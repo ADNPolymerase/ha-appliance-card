@@ -2051,7 +2051,10 @@ const ILLUSTRATION_CSS = {
         .hv-wall{fill:#d9cbb7}
         .hv-tube{fill:#eef1f3;stroke:#aab3bb}
         .hv-fanbody{fill:var(--ac-body-lo,#d5dade);stroke:#9aa3ad;stroke-width:.8}
-        .hv-fan{transform-box:view-box}
+        /* The fan turns about its own box, a circle of its radius around the
+           hub: a centre given in px drifts on Safari once the drawing is
+           zoomed, and the fan then circles around the unit (HACF #245). */
+        .hv-fan{transform-box:fill-box;transform-origin:50% 50%}
         .hv-fan path{fill:#5d6873}
         .hv-on .hv-fan{animation:hv-spin var(--hv-pace,1.4s) linear infinite}
         .hv-flow{fill:none;stroke-width:5;stroke-linecap:round}

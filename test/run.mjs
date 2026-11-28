@@ -12073,7 +12073,8 @@ check('borne : ni un statut reconnu', evMode(evR('SuspendedEVSE', { power_entity
   check('broan : le debit du soufflage sur le dessin', /class="hv-n hv-cfm hv-cfm-in" x="160"[^>]*>50 CFM<\/text>/.test(broan('min')), true);
   check('broan : le debit de l extraction sur le dessin', /class="hv-n hv-cfm hv-cfm-in" x="76"[^>]*>50 CFM<\/text>/.test(broan('min')), true);
   check('broan : arretee, pas de debit dessine', /hv-cfm" x/.test(broan('off')), false);
-  check('broan : les pales tournent sur leur centre', /class="hv-fan hv-fs" style="transform-origin:160px 98px"/.test(broan('min')), true);
+  check('broan : les pales tournent sur leur centre', /class="hv-fan hv-fs"><circle cx="160" cy="98" r="8" fill="none"\/>/.test(broan('min')), true);
+  check('245 : helice centree sur sa propre boite, pas en px (Safari zoome)', /\.hv-fan\{transform-box:fill-box;transform-origin:50% 50%\}/.test(broan('min')) && !/class="hv-fan[^"]*" style="transform-origin/.test(broan('min')), true);
   const fl = (v, unit, extra = {}) => render({ ...bcfg, filter_life_entity: 'sensor.erv_filter', ...extra }, { ...bst('min'), 'sensor.erv_filter': s(v, { unit_of_measurement: unit }) });
   const barW = (h) => ((/class="bar-fill" style="width:(\d+)%/.exec(h)) || [])[1];
   check('broan : le filtre en barre, en jours sur 90', barW(fl(45, 'd')), '50');
