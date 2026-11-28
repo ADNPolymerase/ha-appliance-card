@@ -1,5 +1,5 @@
 // Built by tools/build.mjs from the files of src/: edit those, not this file.
-const CARD_VERSION = "5.9.0";
+const CARD_VERSION = "5.10.0";
 
 console.info(
   "%c HA-APPLIANCE-CARD %c v" + CARD_VERSION + " ",
@@ -202,7 +202,6 @@ const T = {
     strip_usb_on: "On", strip_usb_off: "Off",
   },
 };
-
 function canonicalLanguage(code) {
   const full = String(code || "en").toLowerCase();
   const base = full.split("-")[0];
@@ -323,7 +322,7 @@ const LANGUAGE_NAMES = {
   it: "Italiano", nl: "Nederlands", pt: "Portugu\u00eas", sv: "Svenska",
   no: "Norsk", da: "Dansk", pl: "Polski", ru: "\u0420\u0443\u0441\u0441\u043a\u0438\u0439",
   zh: "\u4e2d\u6587", cs: "\u010ce\u0161tina",
-  hu: "Magyar", "zh-Hant": "\u7e41\u9ad4\u4e2d\u6587",
+  hu: "Magyar", "zh-Hant": "\u7e41\u9ad4\u4e2d\u6587", tr: "T\u00fcrk\u00e7e",
 };
 
 // A card can be pinned to one language whatever Home Assistant is set to.

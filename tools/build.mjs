@@ -2,8 +2,8 @@
  * Builds dist/ from the files of src/.  Run with:  node tools/build.mjs
  *
  * The source, the files of src/ one after the other, holds every language, the
- * editor and every drawing, which is what the tests run on. A dashboard needs neither the editor nor thirteen of the
- * fourteen languages, so a release ships them as files of their own:
+ * editor and every drawing, which is what the tests run on. A dashboard needs neither the editor nor sixteen of the
+ * seventeen languages, so a release ships them as files of their own:
  *
  *   ha-appliance-card.js           the card, with English only
  *   ha-appliance-card-editor.js    the editor, fetched the first time a card is edited
