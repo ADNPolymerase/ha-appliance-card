@@ -2057,7 +2057,11 @@ class ApplianceCardEditor extends HTMLElement {
         }) : "") + (["stair", "stair_under"].includes(lampLayoutOf(this._config, stateObj(hass, this._config.state_entity))) ? this._row("stair_material", "stair_material", {
           type: "select",
           options: STAIR_MATERIAL_NAMES.map((v) => ({ value: v, label: t(hass, `stair_mat_${v}`) })),
-        }) + this._row("stair_wall", "stair_wall", { type: "checkbox", defaultOn: true }) : "") + (lampLayoutOf(this._config, stateObj(hass, this._config.state_entity)) === "barrel_bar" ? this._row("curtain_color", "curtain_color", {
+        }) + this._row("stair_wall", "stair_wall", { type: "checkbox", defaultOn: true }) : "") + (lampLayoutOf(this._config, stateObj(hass, this._config.state_entity)) === "strip_sofa" ? this._row("sofa_color", "sofa_color", {
+          type: "select",
+          value: SOFA_COLOR_NAMES.includes(this._config.sofa_color) ? this._config.sofa_color : "grey",
+          options: SOFA_COLOR_NAMES.map((v) => ({ value: v, label: t(hass, `cov_c_${v}`) })),
+        }) : "") + (lampLayoutOf(this._config, stateObj(hass, this._config.state_entity)) === "barrel_bar" ? this._row("curtain_color", "curtain_color", {
           type: "select",
           options: CURTAIN_COLORS.map((v) => ({ value: v, label: t(hass, `color_${v}`) })),
         }) : "") + this._row("light_color", "light_color", { type: "color", default: "#ffc878" }) + this._row("show_toggle", "show_toggle", { type: "checkbox", defaultOn: true }) : ""}
@@ -2521,6 +2525,7 @@ class ApplianceCardEditor extends HTMLElement {
         // The whole degree is the default and is not written.
         if (field === "temperature_decimals" && value === "0") delete this._config.temperature_decimals;
         if (field === "strip_orientation" && value === "vertical") delete this._config.strip_orientation;
+        if (field === "sofa_color" && value === "grey") delete this._config.sofa_color;
         if (field === "charger_target" && value === "battery") delete this._config.charger_target;
         if (field === "compact") {
           if (value === "side") this._config.compact = "side";

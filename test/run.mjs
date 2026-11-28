@@ -11825,6 +11825,13 @@ check('borne : ni un statut reconnu', evMode(evR('SuspendedEVSE', { power_entity
   check('lampe : ruban sous le socle de la cuisine', shape('light.led_strip_kitchen_kick'), 'strip_plinth');
   check('lampe : ruban sous l ilot', shape('light.ruban_led_ilot'), 'strip_plinth');
   check('lampe : ruban sans lieu reste sous l etagere', shape('light.ruban_led_cuisine'), 'strip');
+  check('lampe : ruban sous le canape (#146)', shape('light.ruban_led_canape'), 'strip_sofa');
+  check('lampe : led strip under the sofa (#146)', shape('light.sofa_led_strip'), 'strip_sofa');
+  check('lampe : couch underglow (#146)', shape('light.couch_strip'), 'strip_sofa');
+  check('lampe : le canape projette son ombre au sol (#146)', /<ellipse cx="48" cy="76\.6" rx="40"[^>]*filter=/.test(lamp('off', {}, { lamp_layout: 'strip_sofa' })), true);
+  check('lampe : canape gris par defaut (#146)', /#8a94a0/.test(lamp('on', {}, { lamp_layout: 'strip_sofa' })), true);
+  for (const [col, hex] of [['beige', '#cdbb9e'], ['brown', '#9a5b34'], ['anthracite', '#4a5058']]) check(`lampe : canape ${col} (#146)`, /<stop offset="0" stop-color="([^"]+)"/.test(lamp('on', {}, { lamp_layout: 'strip_sofa', sofa_color: col })) && lamp('on', {}, { lamp_layout: 'strip_sofa', sofa_color: col }).includes(hex) && !lamp('on', {}, { lamp_layout: 'strip_sofa', sofa_color: col }).includes('#8a94a0'), true);
+  check('lampe : sofa dessine avec son ruban (#146)', (lamp('on', {}, { lamp_layout: 'strip_sofa' }).match(/class="lp-seg lp-lit" x=/g) || []).length, 11);
   check('lampe : spots sur rail', shape('light.spots_rail_salon'), 'spot_track');
   check('lampe : track lights', shape('light.kitchen_track_light'), 'spot_track');
   check('lampe : spots en saillie', shape('light.spots_saillie_cuisine'), 'spot_surface');
@@ -11833,7 +11840,7 @@ check('borne : ni un statut reconnu', evMode(evR('SuspendedEVSE', { power_entity
   check('lampe : up down wall light', shape('light.porch_up_down'), 'spot_updown');
   check('lampe : spots encastres restent', shape('light.spots_salon'), 'spot');
   check('lampe : trail ne devient pas un rail', shape('light.trail_lamp'), 'bulb');
-  for (const l of ['floor_tree', 'strip_cove', 'strip_plinth', 'strip_baseboard', 'strip_slats', 'spot_track', 'spot_surface', 'spot_updown', 'garden_spot', 'flood', 'ceiling', 'ceiling_panel', 'ceiling_ring', 'bollard', 'string', 'curtain', 'icicle', 'festoon', 'squares']) {
+  for (const l of ['floor_tree', 'strip_cove', 'strip_plinth', 'strip_sofa', 'strip_baseboard', 'strip_slats', 'spot_track', 'spot_surface', 'spot_updown', 'garden_spot', 'flood', 'ceiling', 'ceiling_panel', 'ceiling_ring', 'bollard', 'string', 'curtain', 'icicle', 'festoon', 'squares']) {
     check(`lampe : dessin ${l}`, /<svg class="lp-svg"[^>]*>[\s\S]*<\/svg>/.test(lamp('on', {}, { lamp_layout: l })) && !/undefined|NaN/.test(lamp('on', {}, { lamp_layout: l })), true);
   }
   const beams = (h) => (h.match(/class="lp-beam"/g) || []).length;

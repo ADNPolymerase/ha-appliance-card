@@ -1053,8 +1053,16 @@ function mailboxHtml(cls, c) {
 // A lamp, read from its light entity: on or off, how bright, in what colour,
 // and whether an effect runs. A switch or a helper only says on or off, and
 // the lamp is drawn in the warm white of a bulb.
-const LAMP_ONLY_FIELDS = ["lamp_layout", "curtain_color", "stair_material", "stair_wall", "spots", "timer_entity", "motion_entity", "light_color"];
-const LAMP_LAYOUTS = ["barrel_bar", "bulb", "bedside", "floor", "floor_tree", "torch", "pendant", "ceiling", "ceiling_panel", "ceiling_ring", "strip", "strip_cove", "strip_plinth", "strip_baseboard", "strip_slats", "spot", "spot_track", "spot_surface", "spot_updown", "panels", "desk", "wall", "stair", "stair_under", "garden_spot", "garden_tree", "flood", "flood_pir", "bollard", "string", "curtain", "icicle", "festoon", "squares"];
+const LAMP_ONLY_FIELDS = ["lamp_layout", "curtain_color", "stair_material", "stair_wall", "sofa_color", "spots", "timer_entity", "motion_entity", "light_color"];
+// The sofa a strip lights from under (#146): its frame and its cushions.
+const SOFA_COLORS = {
+  grey: ["#8a94a0", "#66707b", "#9aa4b0", "#7a8490", "#66707b"],
+  beige: ["#cdbb9e", "#a8957a", "#dccbb0", "#bba98d", "#a08d72"],
+  brown: ["#9a5b34", "#6f3d1f", "#ad6a3f", "#86502c", "#6a3a1d"],
+  anthracite: ["#4a5058", "#30353b", "#5a6169", "#40464d", "#2c3136"],
+};
+const SOFA_COLOR_NAMES = Object.keys(SOFA_COLORS);
+const LAMP_LAYOUTS = ["barrel_bar", "bulb", "bedside", "floor", "floor_tree", "torch", "pendant", "ceiling", "ceiling_panel", "ceiling_ring", "strip", "strip_cove", "strip_plinth", "strip_baseboard", "strip_slats", "strip_sofa", "spot", "spot_track", "spot_surface", "spot_updown", "panels", "desk", "wall", "stair", "stair_under", "garden_spot", "garden_tree", "flood", "flood_pir", "bollard", "string", "curtain", "icicle", "festoon", "squares"];
 const LAMP_SPOTS = [1, 2, 3, 4, 5];
 // The layouts drawn with as many spots as the light has.
 const LAMP_SPOT_ROWS = ["spot", "spot_track", "spot_surface", "pendant", "floor_tree", "stair"];
@@ -1133,6 +1141,8 @@ function lampLayoutOf(cfg, st) {
     if (/(^|[^a-z])(al)?cove([^a-z]|$)|ceiling|plafond|decke|voute|techo|soffitto|sufit|strop|plafon/.test(hay)) return "strip_cove";
     if (/slat|lamel|latten|tasseau|listell|liston|ripas|(vagg|vegg|vaeg)ribb/.test(hay)) return "strip_slats";
     if (/skirting|baseboard|plinthe|fu(ss|\u00df)leiste|sockelleiste|battiscopa|rodapie|(^|[^a-z])plint([^a-z]|$)|floor|(^|[^a-z])(sol|boden|vloer|suelo|pavimento)([^a-z]|$)/.test(hay)) return "strip_baseboard";
+    // Under a sofa, lighting the floor around it (#146).
+    if (/sofa|couch|canape|divan|settee|bankstel|soffa|kanap|pohovk|sohva/.test(hay)) return "strip_sofa";
     if (/plinth|kick|socle|sockel|zoccolo|zocalo|island|ilot|kookeiland|keukenplint/.test(hay)) return "strip_plinth";
     return "strip";
   }
@@ -1380,6 +1390,27 @@ ${[19, 38, 58, 77].map((x) => `<rect x="${x - 4}" y="23" width="8" height="1.6" 
 <ellipse class="lp-halo" cx="48" cy="80" rx="50" ry="12" fill="url(#lp-kH)"/>
 <path class="lp-beam" d="M14 65 L0 96 H96 L82 65 Z" fill="url(#lp-kB)"/>
 <g>${Array.from({ length: 11 }, (_, i) => `<rect class="lp-seg lp-lit" x="${14.2 + i * 6.2}" y="63" width="5.4" height="2" rx="1"/>`).join("")}</g>`,
+  // A two-seater sofa, a strip run along the underside of its frame washing
+  // the floor all round it (#146).
+  strip_sofa: (c) => {
+    const [f0, f1, k0, k1, ln] = SOFA_COLORS[c && c.sofaColor] || SOFA_COLORS.grey;
+    return `<defs>${lpHalo("cH")}
+<linearGradient id="lp-cF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${f0}"/><stop offset="1" stop-color="${f1}"/></linearGradient>
+<linearGradient id="lp-cK" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${k0}"/><stop offset="1" stop-color="${k1}"/></linearGradient></defs>
+<rect x="0" y="4" width="96" height="72" rx="3" class="lp-wall"/>
+<rect x="0" y="76" width="96" height="20" class="lp-ceiling"/>
+${softShadow(48, 76.6, 40, 3.2, 0.3)}
+<ellipse class="lp-halo" cx="48" cy="80" rx="52" ry="13" fill="url(#lp-cH)"/>
+<g class="lp-wash">${Array.from({ length: 11 }, (_, i) => `<ellipse class="lp-seg lp-lit" cx="${(17 + i * 6.2).toFixed(1)}" cy="79" rx="5.4" ry="4.2" opacity=".4"/>`).join("")}</g>
+<rect x="15" y="70" width="2.4" height="6" rx=".6" fill="#3a3f45"/><rect x="78.6" y="70" width="2.4" height="6" rx=".6" fill="#3a3f45"/>
+<path d="M20 26 Q20 22 24 22 H72 Q76 22 76 26 V52 H20 Z" fill="url(#lp-cF)"/>
+<rect x="22.5" y="25" width="25" height="26" rx="4" fill="url(#lp-cK)"/><rect x="48.5" y="25" width="25" height="26" rx="4" fill="url(#lp-cK)"/>
+<rect x="18" y="49" width="60" height="10" rx="3" fill="url(#lp-cK)" stroke="${ln}" stroke-width=".5"/>
+<path d="M48 49.6 V58.4" stroke="${ln}" stroke-width=".7"/>
+<rect x="10" y="38" width="12" height="32" rx="4" fill="url(#lp-cF)"/><rect x="74" y="38" width="12" height="32" rx="4" fill="url(#lp-cF)"/>
+<rect x="18" y="59" width="60" height="11" fill="url(#lp-cF)"/>
+<g>${Array.from({ length: 11 }, (_, i) => `<rect class="lp-seg lp-lit" x="${(14.4 + i * 6.2).toFixed(1)}" y="70" width="5.2" height="1.6" rx=".8"/>`).join("")}</g>`;
+  },
   // Wooden slats on a wall, a strip running up behind each one's edge.
   strip_slats: () => `<defs><linearGradient id="lp-vG" x1="0" x2="1"><stop offset="0" class="lp-stop" stop-opacity="0"/><stop offset=".5" class="lp-stop" stop-opacity=".95"/><stop offset="1" class="lp-stop" stop-opacity="0"/></linearGradient>
 <linearGradient id="lp-vW" x1="0" x2="1"><stop offset="0" stop-color="#b98757"/><stop offset=".5" stop-color="#d2a271"/><stop offset="1" stop-color="#8d6640"/></linearGradient></defs>
