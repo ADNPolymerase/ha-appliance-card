@@ -307,9 +307,12 @@ const SECTIONS = [
   { field: "tariff_entity", types: ["meter"], labelKey: "section_tariff", includeDomains: ["sensor", "select", "input_select"] },
   { field: "today_entity", types: ["meter"], labelKey: "section_today_use", includeDomains: ["sensor", "input_number"] },
   { field: "total_entity", types: ["meter"], labelKey: "section_meter_index", includeDomains: ["sensor", "input_number"] },
-  // A second current clamp in the panel, and the name of each (HACF #249).
+  // A second and a third current clamp in the panel, and the name of each
+  // (HACF #249). More than three take a second card.
   { field: "clamp_2_entity", types: ["meter"], labelKey: "clamp_2", includeDomains: ["sensor"], when: (c) => meterLayoutOf(c, null) === "clamp",
     extra: (c) => c._row("clamp_1_name", "clamp_1_name", { placeholder: "" }) + c._row("clamp_2_name", "clamp_2_name", { placeholder: "" }) },
+  { field: "clamp_3_entity", types: ["meter"], labelKey: "clamp_3", includeDomains: ["sensor"], when: (c) => meterLayoutOf(c, null) === "clamp",
+    extra: (c) => c._row("clamp_3_name", "clamp_3_name", { placeholder: "" }) },
   { field: "export_total_entity", types: ["meter"], labelKey: "meter_export_index", includeDomains: ["sensor", "input_number"],
     when: (c) => ["linky", "box", "dome"].includes(meterLayoutOf(c, null)) },
   { field: "remaining_time_entity", types: ["robot"], labelKey: "section_remaining", includeDomains: ["sensor", "input_number"],

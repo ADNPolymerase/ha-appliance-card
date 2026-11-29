@@ -2,7 +2,7 @@
 // The nt drawing and its CSS, loaded by the card the first time it shows one.
 export default function defineDrawing(deps) {
 // A page still running the card of an earlier release: an arrow to reload.
-if (!deps || deps.__v !== "5.11.0") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
+if (!deps || deps.__v !== "5.11.1") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
 let { ARC_BUTTONS, ARC_COLORS, BATTERY_LAYOUTS, CAMERA_LAYOUTS, CHARGER_MODES, CO2_ALERT, CO2_COLORS, CO2_WARN, DIFFUSER_LAYOUTS, DOOR_TRANS_S, EV_FLOW_DEFAULT, FT_FLAVORS, HRV_LAYOUTS, LAMP_LAYOUTS, LAMP_SPOTS, LAMP_WARM, LAPTOP_COLORS, MAILBOX_LAYOUTS, MAILBOX_MAX_LETTERS, MB3_PAL, MW_DISHES, NETATMO_COLORS, NET_LAYOUTS, OVEN_DISHES, RACK_TRANS_S, ROBOT_FLOORS, ROBOT_LAYOUTS, SCREEN_LAYOUTS, SCREEN_LIT, SCREEN_TABLETS, SHELTER_COLORS, SOFA_COLORS, SOLAR_LAYOUTS, STAIR_MATERIALS, T, TOASTER_LAYOUTS, TREE_PALETTES, VEHICLE_COLORS, co2LevelOf, esc, ntTint, numberOrNull, t, thsColor, zoneColumns } = deps;
 // A soft shadow on the floor, blurred so it reads as the object standing on
 // the floor rather than a grey plate laid under it. footPath takes the outline
@@ -681,40 +681,49 @@ const ntCable = (x0, n) => Array.from({ length: n }, (_, i) => `<path d="M${x0 +
 // and two cables each running down through its clamp, the clamp's lead back
 // to the module. The current runs down a cable while it draws, up while it
 // feeds in; each clamp says its name and its power.
-function ntClampOne(ch, cx, g, k) {
+// Where each cable leaves its breaker and runs through its clamp, for one,
+// two or three clamps (a Shelly EM has two, a Pro 3EM three).
+const CLAMP_SPOTS = { 1: { bx: [40], cx: [40], k: 1 }, 2: { bx: [40, 72], cx: [30, 72], k: 1 }, 3: { bx: [40, 56, 72], cx: [22, 50, 78], k: .78 } };
+function ntClampCable(bx, cx) {
+  if (bx === cx) return `<path d="M${bx} 45 V128" fill="none" stroke="#6d4c41" stroke-width="3.2"/>`;
+  const d = cx < bx ? -1 : 1;
+  return `<path d="M${bx} 45 V50 Q${bx} 54 ${bx + d * 4} 54 H${cx - d * 2} Q${cx} 54 ${cx} 56 V128" fill="none" stroke="#6d4c41" stroke-width="3.2" stroke-linejoin="round"/>`;
+}
+function ntClampOne(ch, cx, g, i, k) {
   if (!ch) return "";
   const run = ch.flow !== "none" && !ch.unav;
   const dur = ch.heavy ? 0.5 : 1.3;
-  const flowAnim = run ? `<path d="M${cx} 54 V96" stroke="#ffd54f" stroke-width="1.5" stroke-dasharray="2.4 5.6" stroke-linecap="round"><animate attributeName="stroke-dashoffset" values="${ch.flow === "export" ? "0;8" : "0;-8"}" dur="${dur}s" repeatCount="indefinite"/></path>` : "";
+  const flowAnim = run ? `<path d="M${cx} 56 V96" stroke="#ffd54f" stroke-width="1.5" stroke-dasharray="2.4 5.6" stroke-linecap="round"><animate attributeName="stroke-dashoffset" values="${ch.flow === "export" ? "0;8" : "0;-8"}" dur="${dur}s" repeatCount="indefinite"/></path>` : "";
   const name = String(ch.name || "").slice(0, 14);
+  const lw = k < 1 ? 26 / k : 38;
   return `${flowAnim}
+<path d="M${cx + 6 * k} 66 C${cx + 6 * k} 58 ${87 + i * 5} 58 ${88 + i * 5} 47" fill="none" stroke="#3a4047" stroke-width="1.1"/>
+<g${k < 1 ? ` transform="translate(${cx} 66) scale(${k}) translate(${-cx} -66)"` : ""}>
 <path d="M${cx - 10} 66 h20 a3.6 3.6 0 0 1 3.6 3.6 v16.8 a3.6 3.6 0 0 1 -3.6 3.6 h-20 a3.6 3.6 0 0 1 -3.6 -3.6 v-16.8 a3.6 3.6 0 0 1 3.6 -3.6 z M${cx - 4} 72.4 v11.2 h8 v-11.2 z" fill="url(#${g})" fill-rule="evenodd" stroke="#0d0f11" stroke-width=".5"/>
 <path d="M${cx - 13.6} 78 h4 M${cx + 9.6} 78 h4" stroke="#6b757e" stroke-width=".8"/>
 <text x="${cx}" y="88.6" font-size="3" font-weight="700" text-anchor="middle" fill="#cfd6dc" ${NT_FONT}>50A</text>
-<path d="M${cx + 6} 66 C${cx + 6} 58 ${86 + k * 5} 58 ${88 + k * 5} 47" fill="none" stroke="#3a4047" stroke-width="1.1"/>
-<rect x="${cx - 19}" y="97" width="38" height="22" rx="2.4" fill="#fff" stroke="#b9c1c9" stroke-width=".6"/>
-<text x="${cx}" y="105.6" font-size="${ntFit(name, 38, 6.4).toFixed(1)}" font-weight="600" text-anchor="middle" fill="#455a64" ${NT_FONT}>${esc(name)}</text>
-<text x="${cx}" y="115" font-size="${ntFit(ch.text || "", 38, 7.6).toFixed(1)}" font-weight="800" text-anchor="middle" fill="${ch.unav ? "#90a4ae" : ch.flow === "export" ? "#2e7d32" : ch.heavy ? "#c62828" : "#263238"}" ${NT_FONT}>${esc(ch.text || "")}</text>`;
+<rect x="${(cx - lw / 2).toFixed(1)}" y="97" width="${lw.toFixed(1)}" height="22" rx="2.4" fill="#fff" stroke="#b9c1c9" stroke-width=".6"/>
+<text x="${cx}" y="105.6" font-size="${ntFit(name, lw, 6.4).toFixed(1)}" font-weight="600" text-anchor="middle" fill="#455a64" ${NT_FONT}>${esc(name)}</text>
+<text x="${cx}" y="115" font-size="${ntFit(ch.text || "", lw, 7.6).toFixed(1)}" font-weight="800" text-anchor="middle" fill="${ch.unav ? "#90a4ae" : ch.flow === "export" ? "#2e7d32" : ch.heavy ? "#c62828" : "#263238"}" ${NT_FONT}>${esc(ch.text || "")}</text></g>`;
 }
 function ntMeterClamp(c) {
   const pn = ntId(), cl = ntId(), sh = ntId();
   const brk = (x, w = 10) => `<rect x="${x}" y="19" width="${w}" height="26" rx="1" fill="#fbfcfd" stroke="#b9c1c9" stroke-width=".5"/><rect x="${x + w / 2 - 2}" y="26" width="4" height="8.4" rx=".8" fill="#37474f"/><rect x="${x + 1}" y="39" width="${w - 2}" height="3.4" rx=".5" fill="#e3e8ec"/>`;
-  const a = c.a || null, b = c.b || null;
+  const chs = (Array.isArray(c.chs) ? c.chs : []).filter(Boolean).slice(0, 3);
+  const spot = CLAMP_SPOTS[Math.max(1, chs.length)];
   return `<defs>${ntV(pn, "#f7f9fa", "#dde3e8")}${ntV(cl, "#3a3f45", "#16191c")}${ntBlur(sh, 2)}</defs>
 <rect x="7.4" y="5.4" width="108" height="126" rx="5" fill="#000" opacity=".16" filter="url(#${sh})"/>
 <rect x="6" y="4" width="108" height="126" rx="5" fill="url(#${pn})" stroke="#a7b0b9" stroke-width=".7"/>
 <rect x="11" y="9" width="98" height="116" rx="2.4" fill="#e6eaee" stroke="#c9d0d6" stroke-width=".5"/>
 <rect x="13" y="29.4" width="94" height="5.2" fill="#aab2b9"/>${Array.from({ length: 11 }, (_, i) => `<rect x="${15 + i * 8.4}" y="31.2" width="4" height="1.6" rx=".6" fill="#8d969e"/>`).join("")}
-${brk(14, 18)}${brk(25 + 10)}${b ? brk(46 + 21) : ""}
+${brk(14, 18)}${spot.bx.slice(0, Math.max(1, chs.length)).map((x) => brk(x - 5)).join("")}
 <rect x="84" y="18" width="18" height="28" rx="1.2" fill="#2b3036" stroke="#15181b" stroke-width=".5"/>
 <rect x="86" y="21" width="14" height="7" rx=".8" fill="#3c434a"/>
 <text x="93" y="26.2" font-size="3.4" font-weight="700" text-anchor="middle" fill="#cfd6dc" ${NT_FONT}>EM</text>
 <circle cx="88.4" cy="33" r="1.1" fill="${c.unav ? "#555" : "#00e676"}"${c.unav ? "" : ' class="nta-blink"'}/>
-${[0, 1].map((k) => `<circle cx="${88 + k * 5}" cy="43" r="1.4" fill="#1b1f23" stroke="#5b636b" stroke-width=".4"/>`).join("")}
-<path d="M40 45 V50 Q40 54 36 54 H32 Q30 54 30 56 V128" fill="none" stroke="#6d4c41" stroke-width="3.2" stroke-linejoin="round"/>
-${b ? `<path d="M72 45 V128" fill="none" stroke="#6d4c41" stroke-width="3.2"/>` : ""}
-${ntClampOne(a ? { ...a, unav: c.unav || a.unav } : null, 30, cl, 0)}
-${ntClampOne(b ? { ...b, unav: c.unav || b.unav } : null, 72, cl, 1)}`;
+${[0, 1, 2].map((i) => `<circle cx="${88 + i * 5}" cy="43" r="1.4" fill="#1b1f23" stroke="#5b636b" stroke-width=".4"/>`).join("")}
+${chs.map((ch, i) => ntClampCable(spot.bx[i], spot.cx[i])).join("")}
+${chs.map((ch, i) => ntClampOne({ ...ch, unav: c.unav || ch.unav }, spot.cx[i], cl, i, spot.k)).join("")}`;
 }
 // A digital electricity meter on its wall: its display, a pulse LED, its
 // plate and its cables.

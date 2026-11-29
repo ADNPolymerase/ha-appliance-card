@@ -15491,6 +15491,11 @@ if (RECORD) writeFileSync(process.env.HAC_RECORD, JSON.stringify(RECORD));
   check('249 : injection, le courant remonte', /values="0;8"/.test(C(-420, 0)), true);
   check('249 : forte conso au total', stateLine(C(1000, 2500)), 'High use');
   check('249 : une seule pince', /Piscine/.test(render({ appliance_type: 'meter', meter_layout: 'clamp', state_entity: 'sensor.ta', clamp_1_name: 'Maison' }, { 'sensor.ta': s(300) })), false);
+  const C3 = render({ appliance_type: 'meter', state_entity: 'sensor.ta', clamp_2_entity: 'sensor.tb', clamp_3_entity: 'sensor.tc', clamp_1_name: 'L1', clamp_2_name: 'L2', clamp_3_name: 'L3' }, { 'sensor.ta': s(100), 'sensor.tb': s(200), 'sensor.tc': s(300) });
+  check('249 : trois pinces (Pro 3EM)', infoLine(C3, 'L1') + '|' + infoLine(C3, 'L2') + '|' + infoLine(C3, 'L3'), '100\u00a0W|200\u00a0W|300\u00a0W');
+  check('249 : trois pinces dessinees, plus petites', (C3.match(/scale\(0\.78\)/g) || []).length, 3);
+  check('249 : trois pinces, trois cables', (C3.match(/stroke="#6d4c41" stroke-width="3\.2"/g) || []).length, 3);
+  check('249 : la troisieme seule suffit a reconnaitre les pinces', kindOf(render({ appliance_type: 'meter', state_entity: 'sensor.ta', clamp_3_entity: 'sensor.tc' }, { 'sensor.ta': s(1), 'sensor.tc': s(2) })), 'meter_clamp');
   check('249 : en kW', infoLine(render({ appliance_type: 'meter', meter_layout: 'clamp', state_entity: 'sensor.k', clamp_1_name: 'Maison' }, { 'sensor.k': s(1.5, { unit_of_measurement: 'kW' }) }), 'Maison'), '1.5 kW');
 }
 // A motorised shut-off valve (#123) and a wall drying rack (#124).
