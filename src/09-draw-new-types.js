@@ -225,7 +225,7 @@ const NT_ONLY_FIELDS = {
   console: ["console_layout", "game_entity", "playtime_entity", "playtime_left_entity", "system_entity", "image_entity", "arcade_color", "arcade_p1_color", "arcade_p2_color"],
   streamer: ["streamer_layout", "app_entity"],
   climate_sensor: ["climate_sensor_layout", "co2_entity", "co2_warning", "co2_alert", "netatmo_color"],
-  cover: ["cover_layout", "cover_color", "fabric_color", "fabric_stripes", "light_entity"],
+  cover: ["cover_layout", "cover_color", "fabric_color", "fabric_stripes", "cover_wall", "light_entity"],
   pellet_grill: ["grill_layout", "large_temperature", "grill_state_entity", "pellet_level_entity", "probe_entity", "probe_target_entity", "probe_2_entity", "probe_2_target_entity", "probe_state_entity", "probe_alarm_entity", "timer_end_entity", "timer_complete_entity", "super_smoke_entity", "keep_warm_entity"],
   storage_tank: ["temperature_entities", "charge_entity", "charge_min_temp", "charge_max_temp", "tank_volume", "sources", "consumers"],
   fresh_water_station: ["primary_temperature_entity", "cold_water_temperature_entity", "circulation_entity", "circulation_mode_entity", "supply_margin"],
@@ -246,10 +246,10 @@ const OPT_LINES = {
     { field: "heater_mode_entity", key: "opt_heater_mode", icon: "mdi:tune-variant", label: "sec_heater_mode", domains: ["sensor", "select", "input_select", "water_heater"] },
     { field: "showers_entity", key: "opt_showers", icon: "mdi:shower-head", label: "sec_showers", domains: ["sensor"] }],
   space_heater: [
-    { field: "pilot_mode_entity", key: "opt_pilot", icon: "mdi:sine-wave", label: "sec_pilot_mode", domains: ["select", "sensor", "input_select", "climate"] },
+    { field: "pilot_mode_entity", key: "opt_pilot", icon: "mdi:sine-wave", label: "sec_pilot_mode", domains: ["select", "sensor", "input_select", "climate"], pilot: true },
     { field: "window_entity", key: "opt_window", icon: "mdi:window-open-variant", label: "sec_window", domains: ["binary_sensor"], window: true }],
   towel_warmer: [
-    { field: "pilot_mode_entity", key: "opt_pilot", icon: "mdi:sine-wave", label: "sec_pilot_mode", domains: ["select", "sensor", "input_select", "climate"] },
+    { field: "pilot_mode_entity", key: "opt_pilot", icon: "mdi:sine-wave", label: "sec_pilot_mode", domains: ["select", "sensor", "input_select", "climate"], pilot: true },
     { field: "window_entity", key: "opt_window", icon: "mdi:window-open-variant", label: "sec_window", domains: ["binary_sensor"], window: true }],
   mobility: [
     { field: "range_entity", key: "opt_range", icon: "mdi:map-marker-distance", label: "sec_range", domains: ["sensor"] },
@@ -270,6 +270,13 @@ function optLines(hass, cfg, type) {
     const raw = String(s.state).trim().toLowerCase();
     const binary = ["binary_sensor", "switch", "input_boolean"].includes(domainOf(id));
     let value, icon = o.icon, caution = false;
+    // A pilot wire's mode in words, and its menu (HACF #255).
+    if (o.pilot) {
+      const pm = pilotMenuOf(hass, cfg);
+      out.push({ key: o.key, icon, label: t(hass, o.label), entity: id, menu: pm ? "pilot" : "",
+        value: keepTogether(pilotLabel(hass, s, domainOf(id) === "climate" ? s.attributes.preset_mode : s.state, cfg)) });
+      continue;
+    }
     if (o.window) {
       const open = NT_ON.includes(raw);
       value = t(hass, open ? "mb_open" : "mb_closed"); caution = open; if (!open) icon = "mdi:window-closed-variant";
@@ -5059,7 +5066,7 @@ function ntCovShutter(c) {
   const yb = top + (bot - top) * (1 - c.p / 100), dir = cvDir(c), mc = c.color || "#e9ecee";
   const slats = []; for (let y = top - 8.4; y < bot + 8; y += 4.2) slats.push(`<path d="M${x0} ${cvF(y)} H${x1}" stroke="${cvTone(mc, .55)}" stroke-width=".9"/><path d="M${x0} ${cvF(y + 3.2)} H${x1}" stroke="${cvTone(mc, -.38)}" stroke-width=".7"/>`);
   return `<defs>${ntV(fa, "#ece4d6", "#d6cab5")}${ntV(gl, "#d7ebf8", "#9ec7e4")}${ntV(bx, cvTone(mc, .2), cvTone(mc, -.25))}${cvH(rl, [[0, cvTone(mc, -.2)], [.5, cvTone(mc, .2)], [1, cvTone(mc, -.28)]])}${ntV(ap, cvTone(mc, .1), cvTone(mc, -.08))}<clipPath id="${cl}"><rect x="${x0}" y="${top}" width="${x1 - x0}" height="${cvF(Math.max(0, yb - top))}"/></clipPath>${cvBlur(sh, 1.6)}</defs>
-${cvFacade(fa)}
+${c.wall === false ? "" : cvFacade(fa)}
 <rect x="${x0 - 7}" y="${top - 4}" width="${x1 - x0 + 14}" height="${bot - top + 10}" fill="#000" opacity=".1" filter="url(#${sh})"/>
 <rect x="${x0 - 4}" y="${top}" width="${x1 - x0 + 8}" height="${bot - top}" fill="#5f5a52"/>
 <rect x="${x0 + 1}" y="${top + 1}" width="${x1 - x0 - 2}" height="${bot - top - 2}" fill="#f7f7f7"/>
@@ -5081,7 +5088,7 @@ function ntCovBlind(c) {
   const weave = []; for (let x = x0 + 2; x < x1; x += 3) weave.push(`<path d="M${x} ${top} V${bot}" stroke="#000" stroke-opacity=".05" stroke-width=".6"/>`);
   return `<defs>${cvH(wl, [[0, "#f3f4f6"], [1, "#dfe3e7"]])}${ntV(gl, "#e1f0fa", "#a9cfe9")}${ntV(tb, cvTone(fr, .5), cvTone(fr, -.16))}<linearGradient id="${fb}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${color}" stop-opacity=".96"/><stop offset=".5" stop-color="${color}" stop-opacity=".82"/><stop offset="1" stop-color="${color}" stop-opacity=".96"/></linearGradient>
 <clipPath id="${cl}"><rect x="${x0}" y="${top}" width="${x1 - x0}" height="${cvF(Math.max(0, yb - top))}"/></clipPath><radialGradient id="${sun}"><stop offset="0" stop-color="#fff8e1" stop-opacity=".28"/><stop offset="1" stop-color="#fff8e1" stop-opacity="0"/></radialGradient></defs>
-<rect x="-6" y="-10" width="132" height="135" fill="url(#${wl})"/>
+${c.wall === false ? "" : `<rect x="-6" y="-10" width="132" height="135" fill="url(#${wl})"/>`}
 <rect x="${x0 - 4}" y="${top - 4}" width="${x1 - x0 + 8}" height="${bot - top + 8}" fill="#fafafa" stroke="#d2d6da" stroke-width=".5"/>
 ${cvGlass(x0 + 3, top + 3, 59, bot - 3, gl)}${cvGlass(61, top + 3, x1 - 3, bot - 3, gl)}
 <rect x="59" y="${top}" width="2" height="${bot - top}" fill="#f4f4f4"/>
@@ -5140,8 +5147,8 @@ function ntCovCurtain(c) {
   const fabric = c.fabric || "#d8cab2", rail = c.color || "#c9ced2", o = c.opening || "center";
   const motorX = o === "right" ? 6 : 108;
   return `<defs>${cvH(wl, [[0, "#f3f4f6"], [1, "#dfe3e7"]])}${ntV(gl, "#e1f0fa", "#a9cfe9")}${cvFold(fd)}${ntV(fl, "#d9cbb4", "#c4b296")}</defs>
-<rect x="-6" y="-10" width="132" height="135" fill="url(#${wl})"/>
-<rect x="-6" y="112" width="132" height="13" fill="url(#${fl})"/><rect x="-6" y="110" width="132" height="2.4" fill="#f7f7f7" stroke="#d2d6da" stroke-width=".4"/>
+${c.wall === false ? "" : `<rect x="-6" y="-10" width="132" height="135" fill="url(#${wl})"/>
+<rect x="-6" y="112" width="132" height="13" fill="url(#${fl})"/><rect x="-6" y="110" width="132" height="2.4" fill="#f7f7f7" stroke="#d2d6da" stroke-width=".4"/>`}
 <rect x="${x0 - 4}" y="${top - 4}" width="${x1 - x0 + 8}" height="${bot - top + 8}" fill="#fafafa" stroke="#d2d6da" stroke-width=".5"/>
 ${cvGlass(x0 + 3, top + 3, 59, bot - 3, gl)}${cvGlass(61, top + 3, x1 - 3, bot - 3, gl)}
 <rect x="59" y="${top}" width="2" height="${bot - top}" fill="#f4f4f4"/>
@@ -5171,7 +5178,7 @@ function ntCovVenetian(c, outdoor) {
   const bg = ntId(), gl = ntId(), hd = ntId(), x0 = 24, x1 = 96, top = 22, bot = 104, dir = cvDir(c);
   const slat = c.color || (outdoor ? "#6b7279" : "#f3f4f5"), edge = cvTone(slat, -.3), cord = outdoor ? "#2e3338" : "#d6dadd";
   return `<defs>${outdoor ? ntV(bg, "#ece4d6", "#d6cab5") : cvH(bg, [[0, "#f3f4f6"], [1, "#dfe3e7"]])}${ntV(gl, "#d7ebf8", "#9ec7e4")}${ntV(hd, outdoor ? cvTone(slat, .25) : "#ffffff", outdoor ? cvTone(slat, -.2) : "#cfd4d8")}</defs>
-${outdoor ? cvFacade(bg) : `<rect x="-6" y="-10" width="132" height="135" fill="url(#${bg})"/>`}
+${c.wall === false ? "" : outdoor ? cvFacade(bg) : `<rect x="-6" y="-10" width="132" height="135" fill="url(#${bg})"/>`}
 <rect x="${x0 - 4}" y="${top - 4}" width="${x1 - x0 + 8}" height="${bot - top + 8}" fill="${outdoor ? "#5f5a52" : "#fafafa"}" stroke="#d2d6da" stroke-width=".4"/>
 <rect x="${x0}" y="${top}" width="${x1 - x0}" height="${bot - top}" fill="#f7f7f7"/>
 ${cvGlass(x0 + 3, top + 3, 59, bot - 3, gl)}${cvGlass(61, top + 3, x1 - 3, bot - 3, gl)}
@@ -5215,12 +5222,12 @@ function ntCovPergola(c) {
   return `<defs>${ntV(wl, "#ece4d6", "#ddd2bf")}${ntV(gr, "#c9c2b6", "#a99f90")}${ntV(sk, "#d7ebf8", "#a9cfe9")}${ntV(fa, cvTone(mc, .18), mc)}${ntV(sd, cvTone(mc, .08), cvTone(mc, -.15))}${ntV(tp, cvTone(mc, .5), cvTone(mc, .36))}${cvBlur(bl, 1.2)}${cvBlur(hb, 2.4)}
 <radialGradient id="${lp}"><stop offset="0" stop-color="${lc}" stop-opacity=".75"/><stop offset="1" stop-color="${lc}" stop-opacity="0"/></radialGradient>
 <linearGradient id="${lh}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${lc}" stop-opacity=".55"/><stop offset="1" stop-color="${lc}" stop-opacity="0"/></linearGradient></defs>
-<rect x="-6" y="-10" width="132" height="135" fill="url(#${sk})"/>
+${c.wall === false ? "" : `<rect x="-6" y="-10" width="132" height="135" fill="url(#${sk})"/>
 <rect x="18" y="-10" width="108" height="${cvF(GY + 10)}" fill="url(#${wl})"/>
 <rect x="48" y="${cvF(GY - 38)}" width="30" height="38" fill="#5f5a52"/><rect x="50" y="${cvF(GY - 36)}" width="26" height="36" fill="url(#${sk})"/><rect x="62.4" y="${cvF(GY - 36)}" width="1.2" height="36" fill="#f2f2f2"/>
 <polygon points="-6 ${cvF(GY)} 126 ${cvF(GY)} 126 125 -6 125" fill="url(#${gr})"/>
 <path d="M18 ${cvF(GY)} H126" stroke="#000" stroke-opacity=".18" stroke-width=".6"/>
-${[GY + 9, GY + 21, GY + 36].map((y) => `<path d="M-6 ${cvF(y)} H126" stroke="#000" stroke-opacity=".05"/>`).join("")}
+${[GY + 9, GY + 21, GY + 36].map((y) => `<path d="M-6 ${cvF(y)} H126" stroke="#000" stroke-opacity=".05"/>`).join("")}`}
 <g filter="url(#${bl})">${shade}</g>
 ${on ? `<ellipse cx="${cvF(ox + W / 2 + D / 2 * zx)}" cy="${cvF(oy + HP + D / 2 * zy + 2)}" rx="50" ry="13" fill="url(#${lp})"/>` : ""}
 ${post(0, D - bw)}${post(W - bw, D - bw)}
@@ -5251,9 +5258,9 @@ function ntCovAwning(c) {
   const scal = []; for (let i = 0; i < n * 2; i++) { const xa = fx0 + (fx1 - fx0) * i / (n * 2), xb = fx0 + (fx1 - fx0) * (i + 1) / (n * 2); scal.push(`<path d="M${cvF(xa)} ${cvF(fy + 1.8)} V${cvF(fy + 6)} Q${cvF((xa + xb) / 2)} ${cvF(fy + 8.6)} ${cvF(xb)} ${cvF(fy + 6)} V${cvF(fy + 1.8)} Z" fill="${Math.floor(i / 2) % 2 ? cB : cA}" stroke="#000" stroke-opacity=".12" stroke-width=".3"/>`); }
   const arm = (wx, fx) => { const ex = wx + (fx - wx) * .5 + (wx < 60 ? 10 : -10) * (1 - e), ey = top + 6 + (fy - top - 6) * .55; return `<path d="M${wx} ${top + 6} L${cvF(ex)} ${cvF(ey)} L${cvF(fx)} ${cvF(fy)}" fill="none" stroke="#7b8288" stroke-width="1.6" stroke-linejoin="round"/><circle cx="${cvF(ex)}" cy="${cvF(ey)}" r="1.3" fill="#5d646b"/>`; };
   return `<defs>${ntV(wl, "#ece4d6", "#d6cab5")}${ntV(gr, "#c9c2b6", "#a99f90")}${ntV(cs, cvTone(fc, .2), cvTone(fc, -.28))}<linearGradient id="${sh}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".22"/><stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient>${cvBlur(bl, 2.2)}</defs>
-<rect x="-6" y="-10" width="132" height="135" fill="url(#${wl})"/>
+${c.wall === false ? "" : `<rect x="-6" y="-10" width="132" height="135" fill="url(#${wl})"/>
 <rect x="30" y="34" width="60" height="58" fill="#5f5a52"/><rect x="32" y="36" width="56" height="56" fill="#cfe4f3"/><rect x="59.4" y="36" width="1.2" height="56" fill="#f2f2f2"/>
-<polygon points="-6 92 126 92 126 125 -6 125" fill="url(#${gr})"/>
+<polygon points="-6 92 126 92 126 125 -6 125" fill="url(#${gr})"/>`}
 ${e > .02 ? `<polygon points="${cvF(x0)} 92 ${cvF(x1)} 92 ${cvF(fx1 + 4)} ${cvF(Math.min(124, 92 + 34 * e))} ${cvF(fx0 - 4)} ${cvF(Math.min(124, 92 + 34 * e))}" fill="#000" opacity=".16" filter="url(#${bl})"/>
 ${arm(x0 + 6, fx0 + 6)}${arm(x1 - 6, fx1 - 6)}<g${dir ? ` class="cv-sway"` : ""}>${stripes}<polygon points="${x0} ${top + 2} ${x1} ${top + 2} ${cvF(fx1)} ${cvF(fy)} ${cvF(fx0)} ${cvF(fy)}" fill="url(#${sh})" opacity=".5"/></g>
 <rect x="${cvF(fx0 - 1)}" y="${cvF(fy - .4)}" width="${cvF(fx1 - fx0 + 2)}" height="2.4" rx="1" fill="#8f969c"/>${scal.join("")}` : ""}
@@ -7534,7 +7541,7 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
     if (layout === "pergola" && tilt === null && pos !== null) lines.push({ key: "cov_tilt", icon: "mdi:angle-acute", label: t(hass, "cov_tilt"), value: `${Math.round(pos)} %`, entity: cfg.state_entity });
     if (ls && !HA_OFFLINE_STATES.includes(String(ls.state).toLowerCase())) lines.push({ key: "cov_light", icon: lightOn ? "mdi:lightbulb-on" : "mdi:lightbulb-outline", label: t(hass, "cov_light"), value: t(hass, lightOn ? "lamp_on" : "lamp_off"), entity: cfg.light_entity });
     const draw = { kind: `cov_${layout}`, on: !!moving, p, tilt: layout === "pergola" ? value : tilt !== null ? tilt : 60, moving,
-      color: cvColor(cfg.cover_color, COVER_COLORS), fabric: cvColor(cfg.fabric_color, FABRIC_COLORS), stripes: cfg.fabric_stripes !== false, opening: curtainOpeningOf(cfg),
+      color: cvColor(cfg.cover_color, COVER_COLORS), fabric: cvColor(cfg.fabric_color, FABRIC_COLORS), stripes: cfg.fabric_stripes !== false, opening: curtainOpeningOf(cfg), wall: cfg.cover_wall !== false,
       light: lightOn, lightColor: rgb ? "#" + rgb.slice(0, 3).map((x) => Math.max(0, Math.min(255, Math.round(x))).toString(16).padStart(2, "0")).join("") : "" };
     const words = layout === "pergola" ? ["cov_louvers_opening", "cov_louvers_closing", "cov_louvers_open", "cov_louvers_closed", "cov_louvers_at"]
       : layout === "awning" ? ["cov_deploying", "cov_retracting", "cov_deployed", "cov_retracted", "cov_deployed_at"]

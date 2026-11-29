@@ -7098,6 +7098,37 @@ contains('seche-serviettes : la vapeur en orange', twel('heat', { preset_mode: '
 contains('seche-serviettes : la serviette', twel('off'), '<svg class="tw-towel"');
 contains('seche-serviettes : les barres chauffent en boost', twel('heat', { preset_mode: 'boost' }), '.machine.mode-boost .tw-bar { fill: #ff5722;');
 
+// A thermostat's setpoint and presets (#150).
+{
+  const s = (state, attributes = {}) => ({ state, attributes });
+  const act = (cfg, states) => {
+    const c = new Card(), calls = [];
+    c.setConfig({ type: 'custom:ha-appliance-card', ...cfg });
+    c._hass = { ...HASS(states), callService: (d, sv, data) => calls.push({ d, sv, data }) };
+    c._render();
+    return { c, calls, html: markup(c) };
+  };
+  const TH = { appliance_type: 'thermostat', state_entity: 'climate.salon' };
+  const th = (state = 'heat', extra = {}) => act(TH, { 'climate.salon': s(state, { current_temperature: 19.2, temperature: 20, target_temp_step: 0.5, min_temp: 7, max_temp: 30,
+    preset_mode: 'home', preset_modes: ['home', 'eco', 'away'], hvac_action: 'heating', ...extra }) });
+  const a = th();
+  check('150 : le bouton moins', /data-entity="climate\.salon"[^>]*data-value="19\.5"/.test(a.html), true);
+  check('150 : le bouton plus', /data-entity="climate\.salon"[^>]*data-value="20\.5"/.test(a.html), true);
+  a.c._call('climate.salon', { value: '20.5' });
+  check('150 : la consigne va a set_temperature', JSON.stringify(a.calls.pop()), JSON.stringify({ d: 'climate', sv: 'set_temperature', data: { entity_id: 'climate.salon', temperature: 20.5 } }));
+  check('150 : au maximum, il reste au maximum', /data-value="30"/.test(th('heat', { temperature: 30 }).html), true);
+  check('150 : un pas de 1', /data-value="21"/.test(th('heat', { target_temp_step: 1 }).html), true);
+  check('150 : eteint, pas de boutons', /data-value=/.test(th('off').html), false);
+  check('150 : une plage, pas de boutons', /data-value=/.test(th('heat_cool', { temperature: null, target_temp_low: 19, target_temp_high: 24 }).html), false);
+  check('150 : le preset ouvre un menu', /data-line-menu="th_preset"/.test(a.html), true);
+  a.c._lineMenu = 'th_preset'; a.c._render();
+  check('150 : les presets dans le menu', ['home', 'eco', 'away'].every((m) => markup(a.c).includes(`data-line-option="${m}"`)), true);
+  a.c._pickLine('th_preset', 'eco');
+  check('150 : le preset va a set_preset_mode', JSON.stringify(a.calls.pop()), JSON.stringify({ d: 'climate', sv: 'set_preset_mode', data: { entity_id: 'climate.salon', preset_mode: 'eco' } }));
+  const nb = act({ ...TH, target_temperature_entity: 'number.consigne' }, { 'climate.salon': s('heat', { current_temperature: 19 }), 'number.consigne': s('18', { min: 5, max: 28, step: 0.5, unit_of_measurement: '\u00b0C' }) });
+  check('150 : la consigne d un number', /data-entity="number\.consigne"[^>]*data-value="18\.5"/.test(nb.html), true);
+}
+
 // A wall convector on a pilot wire (forum HACF, message 252).
 {
   const s = (state, attributes = {}) => ({ state, attributes });
@@ -7129,6 +7160,34 @@ contains('seche-serviettes : les barres chauffent en boost', twel('heat', { pres
   check('252 : un nom qui dit inertie', /cv-l-inertia/.test(machineCls(render({ appliance_type: 'space_heater', state_entity: 'switch.radiateur_inertie' }, { 'switch.radiateur_inertie': s('on') }))), true);
   check('252 : un nom qui dit rayonnant', /cv-l-radiant/.test(machineCls(render({ appliance_type: 'space_heater', state_entity: 'switch.panneau_rayonnant' }, { 'switch.panneau_rayonnant': s('on') }))), true);
   check('252 : un radiateur soufflant reste soufflant', /class="hf-body"/.test(render({ state_entity: 'switch.radiateur_soufflant' }, { 'switch.radiateur_soufflant': s('on') })), true);
+
+  // The pilot wire's mode, picked from its line (HACF #255): a NodOn, its
+  // switch always on, its select the wire.
+  const act = (cfg, states) => {
+    const c = new Card(), calls = [];
+    c.setConfig({ type: 'custom:ha-appliance-card', ...cfg });
+    c._hass = { ...HASS(states), callService: (d, sv, data) => calls.push({ d, sv, data }) };
+    c._render();
+    return { c, calls, html: markup(c) };
+  };
+  const NO = ['comfort', 'eco', 'anti-freeze', 'stop', 'comfort_-1', 'comfort_-2'];
+  const nod = (mode) => act({ appliance_type: 'space_heater', heater_layout: 'radiant', state_entity: 'switch.radiateur', power_entity: 'sensor.radiateur_power', pilot_mode_entity: 'select.radiateur_pilot_wire_mode' },
+    { 'switch.radiateur': s('on'), 'sensor.radiateur_power': s('3', { unit_of_measurement: 'W' }), 'select.radiateur_pilot_wire_mode': s(mode, { options: NO }) });
+  const n = nod('stop');
+  check('255 : stop, eteint malgre le switch', /mode-off/.test(machineCls(n.html)), true);
+  check('255 : la ligne du fil pilote ouvre un menu', /data-line-menu="pilot"/.test(n.html), true);
+  check('255 : anti-freeze dit hors-gel', stateLine(nod('anti-freeze').html), 'Frost protection');
+  check('255 : comfort -1', infoLine(nod('comfort_-1').html, 'Pilot wire mode'), 'Comfort\u00a0-1');
+  n.c._lineMenu = 'pilot'; n.c._render();
+  check('255 : les six modes dans le menu', NO.every((m) => markup(n.c).includes(`data-line-option="${m}"`)), true);
+  n.c._pickLine('pilot', 'eco');
+  check('255 : le mode va au select', JSON.stringify(n.calls.pop()), JSON.stringify({ d: 'select', sv: 'select_option', data: { entity_id: 'select.radiateur_pilot_wire_mode', option: 'eco' } }));
+  const sl = act({ ...CV }, { 'select.salon_fil_pilote': s('Eco', { options: ['Confort', 'Eco', 'Hors-gel', 'Arret'] }) });
+  check('255 : un select en etat a aussi sa ligne', /data-line-menu="pilot"/.test(sl.html), true);
+  const tw = act({ appliance_type: 'towel_warmer', state_entity: 'climate.sdb' }, { 'climate.sdb': s('heat', { preset_mode: 'eco', preset_modes: ['comfort', 'eco', 'away', 'boost'] }) });
+  check('255 : un seche-serviettes climate, ses presets', /data-line-menu="pilot"/.test(tw.html), true);
+  tw.c._pickLine('pilot', 'boost');
+  check('255 : le preset va a set_preset_mode', JSON.stringify(tw.calls.pop()), JSON.stringify({ d: 'climate', sv: 'set_preset_mode', data: { entity_id: 'climate.sdb', preset_mode: 'boost' } }));
 }
 
 // ---- Detection and editor ----------------------------------------------------
@@ -15776,6 +15835,14 @@ if (RECORD) writeFileSync(process.env.HAC_RECORD, JSON.stringify(RECORD));
   check('109 : couleur inconnue ignoree', svgOf(render({ state_entity: 'cover.salon', cover_color: 'plaid' }, sh('open'))), svgOf(render({ state_entity: 'cover.salon' }, sh('open'))));
   check('109 : forme choisie', kindOf(render({ state_entity: 'cover.salon', cover_layout: 'awning' }, sh('open'))), 'cov_awning');
   check('109 : hors ligne', stateLine(render({ state_entity: 'cover.salon' }, { 'cover.salon': s('unavailable', { device_class: 'shutter' }) })), 'Offline');
+  // Without the wall behind (#149): the drawing stands on the card's own background.
+  for (const l of ['shutter', 'blind', 'venetian', 'raffstore', 'pergola', 'awning', 'curtain']) {
+    const w = svgOf(render({ state_entity: 'cover.salon', cover_layout: l }, sh('open')));
+    const n = svgOf(render({ state_entity: 'cover.salon', cover_layout: l, cover_wall: false }, sh('open')));
+    check(`149 : ${l}, le mur par defaut`, /<rect x="-6" y="-10" width="132" height="135"/.test(w), true);
+    check(`149 : ${l}, sans le mur`, /<rect x="-6" y="-10" width="132" height="135"/.test(n), false);
+  }
+  check('149 : le type vient du champ', kindOf(render({ state_entity: 'cover.x', cover_wall: false }, { 'cover.x': s('open', { current_position: 100 }) })).startsWith('cov_'), true);
   // Curtains (#135): found by their device class or their name, one panel
   // gathering to a side or two from the middle.
   const cu = (a = {}, st = 'open') => ({ 'cover.rideau': s(st, { device_class: 'curtain', current_position: 40, ...a }) });

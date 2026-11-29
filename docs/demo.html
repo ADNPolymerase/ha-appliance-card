@@ -264,6 +264,9 @@ function simulate(sim, domain, service, data) {
     }, 500);
     return;
   }
+  // A thermostat's setpoint and presets (#150).
+  if (service === "set_temperature") return sim.set(id, data.temperature, "temperature");
+  if (service === "set_preset_mode") return sim.set(id, data.preset_mode, "preset_mode");
   if (service === "select_option") return sim.set(id, data.option);
   if (service === "set_value") return sim.set(id, data.value);
   if (service === "toggle") {
@@ -789,7 +792,7 @@ const boilerThermo = () => card({
 const thermo = (name, id, layout, attrs, state = "heat") => () => card({
   name, appliance_type: "thermostat", state_entity: id, thermostat_layout: layout,
 }, [st(id, state, { hvac_modes: ["heat", "off"], ...attrs })]);
-const thSquare = thermo(L("Living room", "Salon"), "climate.netatmo_salon", "square", { current_temperature: 19.5, temperature: 21, hvac_action: "heating" });
+const thSquare = thermo(L("Living room", "Salon"), "climate.netatmo_salon", "square", { current_temperature: 19.5, temperature: 21, hvac_action: "heating", target_temp_step: 0.5, min_temp: 7, max_temp: 30, preset_mode: "home", preset_modes: ["home", "eco", "away", "comfort"] });
 const thRound = thermo("Nest", "climate.nest", "round", { current_temperature: 21, temperature: 21, hvac_action: "idle" });
 const thGlass = thermo("ecobee", "climate.ecobee", "glass", { current_temperature: 18.2, temperature: 17, hvac_action: "idle", preset_mode: "eco" });
 const thValve = thermo(L("Bedroom radiator", "Radiateur chambre"), "climate.trv_chambre", "valve", { current_temperature: 19.5, temperature: 21, hvac_action: "heating", valve_position: 45 });
@@ -1850,6 +1853,50 @@ const withPhoto = (make, photo) => () => {
 };
 const covCard = (name, layout, state, a = {}, more = {}) => () => card({ name, appliance_type: "cover", cover_layout: layout, state_entity: "cover.c_" + layout + "_" + state, ...more },
   [st("cover.c_" + layout + "_" + state, state, { supported_features: 255, ...a }), ...(more.light_entity ? [st(more.light_entity, "on", { rgb_color: [255, 207, 122] })] : [])]);
+// Wall heaters on a pilot wire (HACF #252): the mode in the select a Shelly
+// or a NodOn gives, the meter saying whether it heats.
+const cvCard = (name, layout, mode, watts) => () => card({ name, appliance_type: "space_heater", heater_layout: layout, state_entity: "select.pilot_wire", power_entity: "sensor.heater_power" },
+  [st("select.pilot_wire", mode, { options: ["Confort", "Eco", "Hors-gel", "Arret"] }), st("sensor.heater_power", watts, { unit_of_measurement: "W", device_class: "power" })]);
+const heatConvector = cvCard(L("Living room", "Salon"), "convector", "Confort", 1500);
+const heatConvectorIdle = cvCard(L("Hall", "Entr\u00e9e"), "convector", "Confort", 1);
+const heatRadiant = cvCard(L("Bedroom", "Chambre"), "radiant", "Confort", 1000);
+const heatInertia = cvCard(L("Dining room", "Salle \u00e0 manger"), "inertia", "Eco", 800);
+const heatVertical = cvCard(L("Corridor", "Couloir"), "vertical", "Hors-gel", 2);
+const heatConvectorOff = cvCard(L("Guest room", "Chambre d'amis"), "convector", "Arret", 0);
+// Intercoms (#148): a door station, with or without its camera, the handset
+// and the monitor inside, ringing or at rest, with their door release.
+const icCard = (name, layout, ring) => () => card({ name, appliance_type: "camera", camera_layout: layout, state_entity: "binary_sensor.intercom", door_release_entity: "button.door_release" },
+  [ring ? st("binary_sensor.intercom", "on") : { ...st("binary_sensor.intercom", "off"), last_changed: ago(42) }, st("button.door_release", "unknown")]);
+const icAudio = icCard(L("Door station", "Platine de rue"), "intercom", true);
+const icVideo = icCard(L("Video door station", "Platine vid\u00e9o"), "intercom_video", false);
+const icHandset = icCard(L("Intercom", "Interphone"), "intercom_handset", true);
+const icMonitor = icCard(L("Video intercom", "Visiophone"), "intercom_monitor", true);
+const icMonitorIdle = icCard(L("Hall monitor", "Moniteur de l'entr\u00e9e"), "intercom_monitor", false);
+// A NodOn on a pilot wire (HACF #255): its switch stays on, its select is
+// the wire, picked from its line.
+const nodonCard = (name, mode, watts) => () => card({ name, appliance_type: "space_heater", heater_layout: "radiant", state_entity: "switch.nodon", power_entity: "sensor.nodon_power",
+  pilot_mode_entity: "select.nodon_pilot_wire_mode" },
+  [st("switch.nodon", "on"), st("select.nodon_pilot_wire_mode", mode, { options: ["comfort", "eco", "anti-freeze", "stop", "comfort_-1", "comfort_-2"] }),
+   st("sensor.nodon_power", watts, { unit_of_measurement: "W", device_class: "power" })]);
+const heatNodon = nodonCard(L("Child's room", "Chambre de Clara"), "comfort_-1", 1000);
+const heatNodonStop = nodonCard(L("Office", "Bureau"), "stop", 0);
+// Covers on the card's own background (#149).
+const covNoWall = covCard(L("Terrace", "Terrasse"), "raffstore", "open", { current_position: 100, current_tilt_position: 60 }, { cover_wall: false });
+const covNoWallShutter = covCard(L("Kitchen", "Cuisine"), "shutter", "open", { current_position: 60 }, { cover_wall: false });
+const covNoWallCurtain = covCard(L("Lounge", "Salon"), "curtain", "open", { current_position: 70 }, { cover_wall: false });
+// The sofa's light strip (#146), the current clamps of a panel (HACF #249),
+// the pool's heat pump on the right and the colour of the charged vehicle.
+const lampSofa = lampCard(L("Sofa", "Canap\u00e9"), "light.sofa_strip", { brightness: 220, rgb_color: [255, 150, 60] }, { lamp_layout: "strip_sofa", sofa_color: "beige" });
+const lampSofaBlue = lampCard(L("Couch", "Canap\u00e9 du salon"), "light.couch_strip", { brightness: 255, rgb_color: [70, 140, 255] }, { lamp_layout: "strip_sofa", sofa_color: "anthracite" });
+const meterClamps = () => card({ name: L("Panel", "Tableau"), appliance_type: "meter", meter_layout: "clamp", state_entity: "sensor.clamp_house", clamp_1_name: L("House", "Maison"),
+  clamp_2_entity: "sensor.clamp_pool", clamp_2_name: L("Pool", "Piscine"), clamp_3_entity: "sensor.clamp_solar", clamp_3_name: L("Solar", "Solaire") },
+  [st("sensor.clamp_house", 1840, { unit_of_measurement: "W", device_class: "power" }), st("sensor.clamp_pool", 960, { unit_of_measurement: "W", device_class: "power" }),
+   st("sensor.clamp_solar", -420, { unit_of_measurement: "W", device_class: "power" })]);
+const poolBasinHpRight = pool({ get name() { return L("Pool, heat pump", "Piscine, PAC"); }, ...BASIN, pool_heat_pump_entity: "switch.pool_heat_pump", pool_heat_pump_side: "right" },
+  basinStates(100, false).concat([st("switch.pool_heat_pump", "on")]));
+const chgCarRed = () => card({ name: L("Car battery", "Batterie de la voiture"), appliance_type: "mobility", mobility_layout: "charger", charger_target: "car", vehicle_color: "red", charger_modes: ["car"],
+  state_entity: "switch.chg_plug", power_entity: "sensor.chg_power" },
+  [st("switch.chg_plug", "on"), st("sensor.chg_power", 48, { unit_of_measurement: "W", device_class: "power" })]);
 // A finger bot (HACF #163): a Fingerbot Plus on Zigbee2MQTT charged by a
 // plug, one held down in switch mode, a SwitchBot Bot and the first model.
 const fbCard = (name, id, sw, mode, bat, more = {}, a = {}) => () => card({ name, appliance_type: "fingerbot", state_entity: id, bot_mode_entity: id + "_mode",
@@ -2121,6 +2168,11 @@ function liveGallery() {
         "Appuyez sur les boutons d’une carte (pause, départ, retour à la base) ou ouvrez « Modifier les valeurs » : la démo joue le rôle de l’appareil.")}</p>
   </header>`;
   const FAMILIES = [
+    [L("New: wall heaters on a pilot wire, the heat rising while they really heat (HACF #252)", "Nouveau : chauffages muraux sur fil pilote, la chaleur monte quand ils chauffent vraiment (HACF #252)"), [heatConvector, heatConvectorIdle, heatRadiant, heatInertia, heatVertical, heatConvectorOff], "new"],
+    [L("New: intercoms, door stations, handsets and monitors (#148)", "Nouveau : interphones, platines, combin\u00e9s et moniteurs (#148)"), [icAudio, icVideo, icHandset, icMonitor, icMonitorIdle], "new"],
+    [L("New: a thermostat's setpoint (- and +) and presets, a pilot wire's mode from its line (#150, HACF #255)", "Nouveau : la consigne d'un thermostat (- et +) et ses presets, le mode du fil pilote depuis sa ligne (#150, HACF #255)"), [thSquare, heatNodon, heatNodonStop], "new"],
+    [L("New: covers on the card's own background (#149)", "Nouveau : volets et stores sans le mur derri\u00e8re (#149)"), [covNoWall, covNoWallShutter, covNoWallCurtain], "new"],
+    [L("Sofa light strip, current clamps, heat pump on the right, vehicle colour (#146, HACF #249)", "Ruban sous le canap\u00e9, pinces amp\u00e8rem\u00e9triques, PAC \u00e0 droite, couleur du v\u00e9hicule (#146, HACF #249)"), [lampSofa, lampSofaBlue, meterClamps, poolBasinHpRight, chgCarRed]],
     [L("Laundry", "Linge"), [washer, dryer, EXTRA.iron, steamGenerator]],
     [L("Kitchen", "Cuisine"), [dishwasher, oven, microwave, hood, cooktop, fridge, kettle, cooker, coffee, coffeeBlack, riceCooker, airFryer, toaster]],
     [L("Heating and climate", "Chauffage et climat"), [waterHeater, boiler, boilerWindow, boilerThermo, thSquare, thRound, thGlass, thValve, heatPump, pelletStove, spaceHeater, towelWarmer, towelPanel, airConditioner, dehumidifier, humidifier, humidifierNight, humidifierEmpty, humidifierLifted]],
@@ -2128,12 +2180,12 @@ function liveGallery() {
     [L("SwitchBot meters", "Thermom\u00e8tres SwitchBot"), [EXTRA.sb_co2, EXTRA.sb_co2_high, EXTRA.sb_pro, EXTRA.sb_meter, EXTRA.sb_plus, EXTRA.sb_outdoor]],
     [L("Your own photo (HACF #165)", "Votre photo (HACF #165)"), [EXTRA.photo_shutter, EXTRA.photo_garage, EXTRA.photo_gate, EXTRA.photo_washer, EXTRA.photo_tv]],
     [L("Gates", "Portails"), [EXTRA.gate_swing, EXTRA.gate_swing_open, EXTRA.gate_white, EXTRA.gate_white_open]],
-    [L("New: the pool itself, its spots, its floating cover, its solar shower and its winter tarp (HACF #217)", "Nouveau : le bassin, ses spots, son volet flottant, sa douche solaire et sa b\u00e2che d'hivernage (HACF #217)"), [poolBasin, poolBasinNight, poolBasinWinter], "new"],
-    [L("New: Ninja CREAMi and SLUSHi ice cream and slush makers (HACF #217)", "Nouveau : machines \u00e0 glace et granit\u00e9 Ninja CREAMi et SLUSHi (HACF #217)"), [EXTRA.ft_creami, EXTRA.ft_creami_bar, EXTRA.ft_creami_deluxe, EXTRA.ft_creami_xl, EXTRA.ft_creami_swirl, EXTRA.ft_creami_scoop_swirl, EXTRA.ft_slushi, EXTRA.ft_slushi_duo], "new"],
-    [L("New: battery chargers, for a battery, a motorcycle, a car or a van (HACF #209)", "Nouveau : chargeurs de batterie, pour une batterie, une moto, une voiture ou une camionnette (HACF #209)"), [demo_chgBattery, demo_chgMoto, demo_chgCar, demo_chgVan, demo_chgOff], "new"],
-    [L("New: a jukebox and a barrel bar (HACF #200)", "Nouveau : un jukebox et un bar tonneau (HACF #200)"), [EXTRA.jukebox_play, EXTRA.jukebox_idle, EXTRA.jukebox_off, EXTRA.barrel_open, EXTRA.barrel_closed, EXTRA.barrel_red], "new"],
-    [L("New: water dispensers, chillers and carbonators (#140)", "Nouveau : distributeurs d'eau, refroidisseurs et gaz\u00e9ificateurs (#140)"), [EXTRA.wd_cooling, EXTRA.wd_sparkling, EXTRA.wd_carbonating, EXTRA.wd_co2_low, EXTRA.wd_column, EXTRA.wd_column_cool], "new"],
-    [L("New: pinball cabinets (pincab), the ball in play", "Nouveau : flippers virtuels (pincab), la bille en jeu"), [EXTRA.pincab_menu, EXTRA.pincab_play, EXTRA.pincab_blue, EXTRA.pincab_off], "new"],
+    [L("The pool itself, its spots, its floating cover, its solar shower and its winter tarp (HACF #217)", "Le bassin, ses spots, son volet flottant, sa douche solaire et sa b\u00e2che d'hivernage (HACF #217)"), [poolBasin, poolBasinNight, poolBasinWinter]],
+    [L("Ninja CREAMi and SLUSHi ice cream and slush makers (HACF #217)", "Machines \u00e0 glace et granit\u00e9 Ninja CREAMi et SLUSHi (HACF #217)"), [EXTRA.ft_creami, EXTRA.ft_creami_bar, EXTRA.ft_creami_deluxe, EXTRA.ft_creami_xl, EXTRA.ft_creami_swirl, EXTRA.ft_creami_scoop_swirl, EXTRA.ft_slushi, EXTRA.ft_slushi_duo]],
+    [L("Battery chargers, for a battery, a motorcycle, a car or a van (HACF #209)", "Chargeurs de batterie, pour une batterie, une moto, une voiture ou une camionnette (HACF #209)"), [demo_chgBattery, demo_chgMoto, demo_chgCar, demo_chgVan, demo_chgOff]],
+    [L("A jukebox and a barrel bar (HACF #200)", "Un jukebox et un bar tonneau (HACF #200)"), [EXTRA.jukebox_play, EXTRA.jukebox_idle, EXTRA.jukebox_off, EXTRA.barrel_open, EXTRA.barrel_closed, EXTRA.barrel_red]],
+    [L("Water dispensers, chillers and carbonators (#140)", "Distributeurs d'eau, refroidisseurs et gaz\u00e9ificateurs (#140)"), [EXTRA.wd_cooling, EXTRA.wd_sparkling, EXTRA.wd_carbonating, EXTRA.wd_co2_low, EXTRA.wd_column, EXTRA.wd_column_cool]],
+    [L("Pinball cabinets (pincab), the ball in play", "Flippers virtuels (pincab), la bille en jeu"), [EXTRA.pincab_menu, EXTRA.pincab_play, EXTRA.pincab_blue, EXTRA.pincab_off]],
     [L("Hair straighteners, heat rising as they warm up (#139)", "Lisseurs, la chaleur monte avec la temp\u00e9rature (#139)"), [EXTRA.st_heating, EXTRA.hd_straightener, EXTRA.st_white, EXTRA.st_plain, EXTRA.st_off]],
     [L("Arcade cabinets, the game on the screen (Recalbox)", "Bornes d'arcade, le jeu \u00e0 l'\u00e9cran (Recalbox)"), [EXTRA.arcade_menu, EXTRA.arcade_play, EXTRA.arcade_pic, EXTRA.arcade_upright, EXTRA.arcade_off]],
     [L("Power strips, each socket switched on the drawing", "Multiprises, chaque prise command\u00e9e sur le dessin"), [EXTRA.strip_shelly, EXTRA.strip_classic, EXTRA.strip_standing, EXTRA.strip_standing_shelly]],

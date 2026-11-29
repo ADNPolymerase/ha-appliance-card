@@ -221,6 +221,7 @@ class ApplianceCard extends HTMLElement {
       else if (menu.dom === "time") this._hass.callService("time", "set_value", { entity_id: menu.entity, time: option });
       else if (["number", "input_number"].includes(menu.dom)) this._hass.callService(menu.dom, "set_value", { entity_id: menu.entity, value: Number(option) });
       else if (menu.dom === "humidifier") this._hass.callService("humidifier", "set_mode", { entity_id: menu.entity, mode: option });
+      else if (menu.dom === "climate") this._hass.callService("climate", "set_preset_mode", { entity_id: menu.entity, preset_mode: option });
       else this._hass.callService(menu.dom, "select_option", { entity_id: menu.entity, option });
     }
     this._render();
@@ -606,6 +607,10 @@ class ApplianceCard extends HTMLElement {
     // A button sends no value, which reads as null: its power button is a toggle (#94).
     if (domain === "humidifier" && opts && opts.value !== undefined && opts.value !== null && opts.value !== "") {
       return this._hass.callService("humidifier", "set_humidity", { entity_id: entityId, humidity: Number(opts.value) });
+    }
+    // A thermostat's setpoint, from its buttons (#150).
+    if (domain === "climate" && opts && opts.value !== undefined && opts.value !== null && opts.value !== "" && Number.isFinite(Number(opts.value))) {
+      return this._hass.callService("climate", "set_temperature", { entity_id: entityId, temperature: Number(opts.value) });
     }
     if (domain === "number" || domain === "input_number") {
       const value = opts && opts.value;
@@ -2528,6 +2533,13 @@ class ApplianceCard extends HTMLElement {
     };
     // A preset or a mode worth naming on its own line, in Home Assistant's
     // words for it.
+    // The pilot wire's mode, picked from its line (HACF #255), when the card
+    // reads it from its state entity: a pilot_mode_entity has its own line.
+    const pilotLine = () => {
+      const pm = cfg.pilot_mode_entity ? null : pilotMenuOf(hass, cfg);
+      if (pm) extraLines.push({ key: "pilot", icon: "mdi:sine-wave", label: t(hass, "sec_pilot_mode"), entity: pm.entity, menu: "pilot",
+        value: keepTogether(pilotLabel(hass, stateObj(hass, pm.entity), pm.current, cfg)) });
+    };
     const modeLine = (ent, attr) => {
       const v = ent ? (ent.attributes || {})[attr] : null;
       if (v === undefined || v === null || ["", "none"].includes(String(v).toLowerCase())) return;
@@ -2623,6 +2635,7 @@ class ApplianceCard extends HTMLElement {
         : action ? action === "heating" || action === "preheating"
         : ["comfort", "eco", "boost"].includes(mode);
       const target = roomLine(attrs, ["comfort", "eco", "frost"].includes(mode));
+      pilotLine();
       heater = {
         mode, heat, layout: heaterLayoutOf(cfg, st),
         icon: TW_ICONS[mode] || "",
@@ -2670,7 +2683,13 @@ class ApplianceCard extends HTMLElement {
       if (opening !== null && mode !== "off") {
         extraLines.push({ key: "valve", icon: "mdi:valve", label: t(hass, "th_line_valve"), value: keepTogether(`${Math.round(opening)} %`), entity: cfg.state_entity });
       }
-      if (mode !== "off" && !preset && !/^(none|home|comfort|confort|manual|manuel)$/i.test(String(attrs.preset_mode || "none"))) modeLine(climate, "preset_mode");
+      // Its presets, picked from their line (#150); without a list, only an
+      // unusual one is said.
+      const thPresets = climate && mode !== "off" ? presetMenuOf(hass, cfg.state_entity, "th_preset") : null;
+      if (thPresets) {
+        extraLines.push({ key: "mode", icon: "mdi:tune-variant", label: t(hass, "line_mode"), entity: cfg.state_entity, menu: "th_preset",
+          value: attrs.preset_mode && !["none", ""].includes(String(attrs.preset_mode).toLowerCase()) ? attrLabel(hass, climate, "preset_mode", attrs.preset_mode, cfg) : t(hass, "th_preset_none") });
+      } else if (mode !== "off" && !preset && !/^(none|home|comfort|confort|manual|manuel)$/i.test(String(attrs.preset_mode || "none"))) modeLine(climate, "preset_mode");
       thermo = { ...thermoFace(hass, cfg, room, target), mode, eco: !!preset && mode === "idle", layout: thermostatLayoutOf(cfg, st) };
     }
 
@@ -2692,6 +2711,7 @@ class ApplianceCard extends HTMLElement {
       if (!cfg.state_show_raw) stateLabel = t(hass, TW_LABELS[mode]);
       color = TW_COLORS[mode];
       const target = roomLine(attrs, ["comfort", "eco", "frost"].includes(mode));
+      pilotLine();
       towel = {
         mode,
         layout: cfg.towel_warmer_layout,
@@ -4391,6 +4411,7 @@ class ApplianceCard extends HTMLElement {
       ...(cap.screen ? screenControls(hass, cfg) : []),
       ...(cap.lamp ? lampControls(hass, cfg) : []),
       ...(cap.camera ? cameraControls(hass, cfg) : []),
+      ...(cap.thermostat ? thermostatControls(hass, cfg) : []),
       ...(NT_TYPES.includes(applianceType) ? ntControls(hass, cfg, applianceType) : []),
     ]
       .map((a) => (a.key && a.key !== "toggle" ? { ...a, option: cfg[`${a.key}_option`] ?? a.option, value: cfg[`${a.key}_value`] ?? a.value } : a))
@@ -4414,7 +4435,7 @@ class ApplianceCard extends HTMLElement {
       // when one is set, and nothing else does.
       // A type that already offers its state's switch keeps its own button.
       .filter((a, i, all) => !(a.plugDefault && all.some((b, j) => j !== i && b.entity === a.entity)))
-      .filter((a) => a.entity && (!cap.readOnly || a.key === "toggle"))
+      .filter((a) => a.entity && (!cap.readOnly || ["toggle", "th_down", "th_up"].includes(a.key)))
       // A button whose entity is gone or unavailable cannot do anything, so
       // it is left out unless asked for (issue #48). A button's "unknown"
       // only says it was never pressed.
@@ -4799,7 +4820,9 @@ class ApplianceCard extends HTMLElement {
     // The program and the delayed start, picked in the card between cycles (#79).
     const programMenu = offHidden ? null : programMenuOf(hass, cfg, cap, norm);
     const delayMenu = offHidden ? null : delayMenuOf(hass, cfg, cap, norm);
-    this._lineMenus = { program: programMenu, delay: delayMenu, hum_mode: applianceType === "humidifier" ? humidifierModeMenuOf(hass, cfg) : null, hum_mist: applianceType === "humidifier" ? humidifierMistMenuOf(hass, cfg) : null, shortcut: offHidden ? null : shortcutMenuOf(hass, cfg, cap), gf_flame: applianceType === "gas_fireplace" ? gasFlameMenuOf(hass, cfg) : null };
+    this._lineMenus = { program: programMenu, delay: delayMenu, hum_mode: applianceType === "humidifier" ? humidifierModeMenuOf(hass, cfg) : null, hum_mist: applianceType === "humidifier" ? humidifierMistMenuOf(hass, cfg) : null, shortcut: offHidden ? null : shortcutMenuOf(hass, cfg, cap), gf_flame: applianceType === "gas_fireplace" ? gasFlameMenuOf(hass, cfg) : null,
+      pilot: cap.spaceHeater || cap.towelWarmer ? pilotMenuOf(hass, cfg) : null,
+      th_preset: cap.thermostat && domainOf(cfg.state_entity) === "climate" ? presetMenuOf(hass, cfg.state_entity, "th_preset") : null };
     if (!this._lineMenus[this._lineMenu]) this._lineMenu = null;
     let lines = [];
     if (programText) {

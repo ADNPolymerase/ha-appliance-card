@@ -1228,12 +1228,61 @@ function gasFlameMenuOf(hass, cfg) {
   const cur = parseFloat(st.state);
   return { kind: "gf_flame", entity: id, dom: domainOf(id), options: opts, current: Number.isFinite(cur) ? String(Math.round(cur * 100) / 100) : "", max: opts[opts.length - 1] };
 }
+// A climate entity's preset (#150), or a pilot wire's mode (HACF #255): the
+// presets the entity lists or a select's options, picked from its line.
+function presetMenuOf(hass, id, kind) {
+  const st = id ? stateObj(hass, id) : null;
+  if (!st || HA_OFFLINE_STATES.includes(String(st.state).toLowerCase())) return null;
+  const dom = domainOf(id);
+  if (dom === "climate") {
+    const opts = Array.isArray(st.attributes.preset_modes) ? st.attributes.preset_modes.map(String) : [];
+    return opts.length > 1 ? { kind, entity: id, dom, options: opts, current: String(st.attributes.preset_mode ?? "") } : null;
+  }
+  if (!["select", "input_select"].includes(dom)) return null;
+  const opts = Array.isArray(st.attributes.options) ? st.attributes.options.map(String) : [];
+  return opts.length > 1 ? { kind, entity: id, dom, options: opts, current: String(st.state) } : null;
+}
+// The pilot wire's own entity, or else the select or the climate entity the
+// card reads its mode from.
+const pilotMenuOf = (hass, cfg) => presetMenuOf(hass, cfg.pilot_mode_entity
+  || (["select", "input_select", "climate"].includes(domainOf(cfg.state_entity)) ? cfg.state_entity : null), "pilot");
+// A pilot wire's mode in words: Comfort, Eco, Frost protection, Off, and
+// NodOn's comfort -1 and -2; a preset the wire does not know, as the
+// integration says it.
+function pilotLabel(hass, st, option, cfg) {
+  const m = towelModeOf(option);
+  if (!m) return st && domainOf(st.entity_id || "") === "climate" ? attrLabel(hass, st, "preset_mode", option, cfg) : String(option);
+  const step = /-\s*([12])\s*$/.exec(String(option));
+  return t(hass, TW_LABELS[m]) + (step ? ` -${step[1]}` : "");
+}
+// A thermostat's setpoint, a step down and a step up (#150): on its climate
+// entity, or on the number it is written to. Not while it is off, nor on a
+// range (heat_cool), which has no single setpoint.
+function thermostatControls(hass, cfg) {
+  const tid = cfg.target_temperature_entity;
+  const id = tid && ["number", "input_number"].includes(domainOf(tid)) ? tid : domainOf(cfg.state_entity) === "climate" ? cfg.state_entity : null;
+  const st = id ? stateObj(hass, id) : null;
+  if (!st || HA_OFFLINE_STATES.includes(String(st.state).toLowerCase())) return [];
+  const climate = domainOf(id) === "climate", a = st.attributes || {};
+  if (climate && String(st.state).toLowerCase() === "off") return [];
+  const cur = climate ? numberOrNull(a.temperature) : numberOrNull(st.state);
+  if (cur === null) return [];
+  const unit = String((climate ? hass.config && hass.config.unit_system && hass.config.unit_system.temperature : a.unit_of_measurement) || "");
+  const step = numberOrNull(climate ? a.target_temp_step : a.step) || (/F/.test(unit) ? 1 : 0.5);
+  const lo = numberOrNull(climate ? a.min_temp : a.min), hi = numberOrNull(climate ? a.max_temp : a.max);
+  const dec = String(step).includes(".") ? String(step).split(".")[1].length : 0;
+  const at = (x) => String(Number((Math.round(Math.min(hi ?? Infinity, Math.max(lo ?? -Infinity, x)) / step) * step).toFixed(dec)));
+  return [{ key: "th_down", entity: id, icon: "mdi:minus", label: t(hass, "th_down"), value: at(cur - step) },
+    { key: "th_up", entity: id, icon: "mdi:plus", label: t(hass, "th_up"), value: at(cur + step) }];
+}
 // How a line's menu says an option: a program cleaned up, a delay as its
 // length and the time it would start.
 function lineMenuLabel(hass, cfg, menu, option) {
   if (menu.kind === "program") return programLabel(hass, stateObj(hass, menu.entity), option, cfg);
   if (menu.kind === "gf_flame") return `${option} / ${menu.max}`;
   if (menu.kind === "hum_mode") return attrLabel(hass, stateObj(hass, menu.entity), "mode", option, cfg);
+  if (menu.kind === "pilot") return pilotLabel(hass, stateObj(hass, menu.entity), option, cfg);
+  if (menu.kind === "th_preset") return attrLabel(hass, stateObj(hass, menu.entity), "preset_mode", option, cfg);
   if (menu.kind === "shortcut" && menu.dom === "button") {
     if (menu.labels[option]) return menu.labels[option];
     const st = stateObj(hass, option);
