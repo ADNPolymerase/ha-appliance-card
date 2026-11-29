@@ -247,6 +247,7 @@ const SECTIONS = [
   { field: "spotlight_entity", types: ["camera"], labelKey: "cam_line_spotlight", includeDomains: ["light", "switch", "binary_sensor"] },
   { field: "siren_entity", types: ["camera"], labelKey: "cam_siren", includeDomains: ["siren", "switch", "binary_sensor"] },
   { field: "tracking_entity", types: ["camera"], labelKey: "cam_line_tracking", includeDomains: ["switch", "binary_sensor"] },
+  { field: "cooling_entity", types: ["floor_heating"], labelKey: "floor_cooling_entity", includeDomains: ["binary_sensor", "switch", "input_boolean", "select", "sensor"] },
   { field: "door_release_entity", types: ["camera"], labelKey: "cam_door_release", includeDomains: ["button", "lock", "switch", "script", "input_button"] },
   { field: "pan_entity", types: ["camera"], labelKey: "cam_sec_pan", includeDomains: ["number", "sensor"], when: (c) => cameraLayoutOf(c, null) === "trackmix" },
   { field: "tilt_entity", types: ["camera"], labelKey: "cam_sec_tilt", includeDomains: ["number", "sensor"], when: (c) => cameraLayoutOf(c, null) === "trackmix" },

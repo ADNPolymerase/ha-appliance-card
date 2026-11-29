@@ -1275,6 +1275,16 @@ function thermostatControls(hass, cfg) {
   return [{ key: "th_down", entity: id, icon: "mdi:minus", label: t(hass, "th_down"), value: at(cur - step) },
     { key: "th_up", entity: id, icon: "mdi:plus", label: t(hass, "th_up"), value: at(cur + step) }];
 }
+// A floor's heating and cooling (#151): the climate entity's modes, when it
+// has both.
+function floorHvacMenuOf(hass, cfg) {
+  const st = domainOf(cfg.state_entity) === "climate" ? stateObj(hass, cfg.state_entity) : null;
+  if (!st || HA_OFFLINE_STATES.includes(String(st.state).toLowerCase())) return null;
+  const modes = Array.isArray(st.attributes.hvac_modes) ? st.attributes.hvac_modes.map(String) : [];
+  return modes.includes("cool") && modes.length > 1 ? { kind: "floor_hvac", entity: cfg.state_entity, dom: "climate", hvac: true, options: modes, current: String(st.state) } : null;
+}
+const HVAC_LABELS = { off: "ac_off", heat: "ac_heating", cool: "ac_cooling", auto: "ac_auto", heat_cool: "ac_auto", dry: "ac_drying", fan_only: "ac_fan_only" };
+const hvacLabel = (hass, mode) => (HVAC_LABELS[mode] ? t(hass, HVAC_LABELS[mode]) : String(mode));
 // How a line's menu says an option: a program cleaned up, a delay as its
 // length and the time it would start.
 function lineMenuLabel(hass, cfg, menu, option) {
@@ -1282,6 +1292,7 @@ function lineMenuLabel(hass, cfg, menu, option) {
   if (menu.kind === "gf_flame") return `${option} / ${menu.max}`;
   if (menu.kind === "hum_mode") return attrLabel(hass, stateObj(hass, menu.entity), "mode", option, cfg);
   if (menu.kind === "pilot") return pilotLabel(hass, stateObj(hass, menu.entity), option, cfg);
+  if (menu.kind === "floor_hvac") return hvacLabel(hass, option);
   if (menu.kind === "th_preset") return attrLabel(hass, stateObj(hass, menu.entity), "preset_mode", option, cfg);
   if (menu.kind === "shortcut" && menu.dom === "button") {
     if (menu.labels[option]) return menu.labels[option];

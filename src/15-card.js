@@ -221,6 +221,7 @@ class ApplianceCard extends HTMLElement {
       else if (menu.dom === "time") this._hass.callService("time", "set_value", { entity_id: menu.entity, time: option });
       else if (["number", "input_number"].includes(menu.dom)) this._hass.callService(menu.dom, "set_value", { entity_id: menu.entity, value: Number(option) });
       else if (menu.dom === "humidifier") this._hass.callService("humidifier", "set_mode", { entity_id: menu.entity, mode: option });
+      else if (menu.dom === "climate" && menu.hvac) this._hass.callService("climate", "set_hvac_mode", { entity_id: menu.entity, hvac_mode: option });
       else if (menu.dom === "climate") this._hass.callService("climate", "set_preset_mode", { entity_id: menu.entity, preset_mode: option });
       else this._hass.callService(menu.dom, "select_option", { entity_id: menu.entity, option });
     }
@@ -4822,6 +4823,7 @@ class ApplianceCard extends HTMLElement {
     const delayMenu = offHidden ? null : delayMenuOf(hass, cfg, cap, norm);
     this._lineMenus = { program: programMenu, delay: delayMenu, hum_mode: applianceType === "humidifier" ? humidifierModeMenuOf(hass, cfg) : null, hum_mist: applianceType === "humidifier" ? humidifierMistMenuOf(hass, cfg) : null, shortcut: offHidden ? null : shortcutMenuOf(hass, cfg, cap), gf_flame: applianceType === "gas_fireplace" ? gasFlameMenuOf(hass, cfg) : null,
       pilot: cap.spaceHeater || cap.towelWarmer ? pilotMenuOf(hass, cfg) : null,
+      floor_hvac: applianceType === "floor_heating" ? floorHvacMenuOf(hass, cfg) : null,
       th_preset: cap.thermostat && domainOf(cfg.state_entity) === "climate" ? presetMenuOf(hass, cfg.state_entity, "th_preset") : null };
     if (!this._lineMenus[this._lineMenu]) this._lineMenu = null;
     let lines = [];

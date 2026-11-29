@@ -1,5 +1,5 @@
 // Built by tools/build.mjs from the files of src/: edit those, not this file.
-const CARD_VERSION = "5.13.0";
+const CARD_VERSION = "5.14.0";
 
 console.info(
   "%c HA-APPLIANCE-CARD %c v" + CARD_VERSION + " ",
@@ -179,7 +179,7 @@ const T = {
     section_stove_status: "Stove status", section_room_temperature: "Room temperature", section_flue_temperature: "Flue gas temperature", section_pellet_level: "Pellet level",
     ps_line_room: "Room", ps_line_power: "Power", ps_line_flue: "Flue gas", ps_line_fan: "Fan", ps_line_pellets: "Pellets",
     type_air_conditioner: "Air conditioner", ac_off: "Off", ac_cooling: "Cooling", ac_heating: "Heating", ac_drying: "Drying", ac_fan_only: "Fan only", ac_auto: "Auto", ac_idle: "Standby", ac_defrost: "Defrosting", ac_preheating: "Warming up", ac_line_humidity: "Humidity", section_vane_vertical: "Vane up/down", section_vane_horizontal: "Vane left/right", section_purifier: "Air purifier (nanoe, plasma)", section_defrost: "Defrost indicator",
-    type_dehumidifier: "Dehumidifier", type_space_heater: "Space heater", type_towel_warmer: "Towel warmer", dh_laundry: "Drying laundry", dh_full: "Tank full", dh_line_tank: "Tank", line_mode: "Mode", tw_comfort: "Comfort", tw_eco: "Eco", tw_frost: "Frost protection", tw_boost: "Boost", tw_drying: "Drying", section_tank: "Water tank", section_current_humidity: "Humidity sensor", section_heater_layout: "Model", layout_fan_heater: "Fan heater", layout_oil_radiator: "Oil-filled radiator", layout_convector: "Wall convector", layout_cam_intercom: "Door station, audio", th_down: "Lower the setpoint", th_up: "Raise the setpoint", th_preset_none: "None", layout_cam_intercom_video: "Door station, video", layout_cam_intercom_handset: "Intercom handset", layout_cam_intercom_monitor: "Video intercom monitor", layout_radiant: "Panel radiator", layout_inertia: "Inertia radiator", layout_vertical_heater: "Upright radiator", cam_door_release: "Open the door",
+    type_dehumidifier: "Dehumidifier", type_space_heater: "Space heater", type_towel_warmer: "Towel warmer", dh_laundry: "Drying laundry", dh_full: "Tank full", dh_line_tank: "Tank", line_mode: "Mode", tw_comfort: "Comfort", tw_eco: "Eco", tw_frost: "Frost protection", tw_boost: "Boost", tw_drying: "Drying", section_tank: "Water tank", section_current_humidity: "Humidity sensor", section_heater_layout: "Model", layout_fan_heater: "Fan heater", layout_oil_radiator: "Oil-filled radiator", layout_convector: "Wall convector", layout_cam_intercom: "Door station, audio", th_down: "Lower the setpoint", th_up: "Raise the setpoint", th_preset_none: "None", floor_cooling_entity: "Cooling mode", layout_cam_intercom_video: "Door station, video", layout_cam_intercom_handset: "Intercom handset", layout_cam_intercom_monitor: "Video intercom monitor", layout_radiant: "Panel radiator", layout_inertia: "Inertia radiator", layout_vertical_heater: "Upright radiator", cam_door_release: "Open the door",
     type_air_fryer: "Air fryer", af_cooking: "Cooking", af_shake: "Shake the basket", af_basket_out: "Basket out", af_preheated: "Preheated", af_basket2: "Basket 2", section_fryer_layout: "Model", layout_basket: "Basket", layout_window: "Basket with window", layout_dual: "Dual basket", section_basket: "Basket sensor", section_shake: "Shake reminder", section_basket2: "Basket 2 state (dual)",
     last_cycle: "Last cycle", show_last_cycle: "Show the last cycle", power_off_delay: "Delay before Finished (min, plug only)", section_energy: "Energy used", energy_price: "Price per kWh (number or entity)", energy_line: "Energy", cost_line: "Cost", show_elapsed: "Show the time elapsed in the cycle", elapsed_line: "Elapsed", show_today: "Show today's running time and starts", today_line: "Today", starts_one: "{n} start", starts_other: "{n} starts", section_tower: "Tower (second plug)", tower_line: "Tower", tower_on: "Tower on", tower_toggle: "Tower",
     washer_dryer: "Washer-dryer (washes and dries)", step_drying: "Drying", section_cycle_phase: "Cycle phase",
@@ -5595,6 +5595,16 @@ function thermostatControls(hass, cfg) {
   return [{ key: "th_down", entity: id, icon: "mdi:minus", label: t(hass, "th_down"), value: at(cur - step) },
     { key: "th_up", entity: id, icon: "mdi:plus", label: t(hass, "th_up"), value: at(cur + step) }];
 }
+// A floor's heating and cooling (#151): the climate entity's modes, when it
+// has both.
+function floorHvacMenuOf(hass, cfg) {
+  const st = domainOf(cfg.state_entity) === "climate" ? stateObj(hass, cfg.state_entity) : null;
+  if (!st || HA_OFFLINE_STATES.includes(String(st.state).toLowerCase())) return null;
+  const modes = Array.isArray(st.attributes.hvac_modes) ? st.attributes.hvac_modes.map(String) : [];
+  return modes.includes("cool") && modes.length > 1 ? { kind: "floor_hvac", entity: cfg.state_entity, dom: "climate", hvac: true, options: modes, current: String(st.state) } : null;
+}
+const HVAC_LABELS = { off: "ac_off", heat: "ac_heating", cool: "ac_cooling", auto: "ac_auto", heat_cool: "ac_auto", dry: "ac_drying", fan_only: "ac_fan_only" };
+const hvacLabel = (hass, mode) => (HVAC_LABELS[mode] ? t(hass, HVAC_LABELS[mode]) : String(mode));
 // How a line's menu says an option: a program cleaned up, a delay as its
 // length and the time it would start.
 function lineMenuLabel(hass, cfg, menu, option) {
@@ -5602,6 +5612,7 @@ function lineMenuLabel(hass, cfg, menu, option) {
   if (menu.kind === "gf_flame") return `${option} / ${menu.max}`;
   if (menu.kind === "hum_mode") return attrLabel(hass, stateObj(hass, menu.entity), "mode", option, cfg);
   if (menu.kind === "pilot") return pilotLabel(hass, stateObj(hass, menu.entity), option, cfg);
+  if (menu.kind === "floor_hvac") return hvacLabel(hass, option);
   if (menu.kind === "th_preset") return attrLabel(hass, stateObj(hass, menu.entity), "preset_mode", option, cfg);
   if (menu.kind === "shortcut" && menu.dom === "button") {
     if (menu.labels[option]) return menu.labels[option];
@@ -6424,7 +6435,7 @@ const NT_ONLY_FIELDS = {
   filament_dryer: ["spool_count", "spool_colors"],
   humidifier: HUMIDIFIER_ONLY_FIELDS,
   water_pump: ["pump_layout", "pressure_entity", "level_entity", "high_level_entity", "level_max", "head_entity", "control_mode_entity", "circulator_model", "max_speed"],
-  floor_heating: ["floor_layout"],
+  floor_heating: ["floor_layout", "cooling_entity"],
   spa: ["bubbles_entity"],
   christmas_tree: ["tree_palette", "presents"],
   mobility: ["mobility_layout"],
@@ -8274,14 +8285,30 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
     const isOff = !dead && raw === "off" && !(cfg.power_entity && watts !== null && watts >= threshold);
     if (tmp) lines.push({ key: "nt_temp", icon: "mdi:thermometer", label: t(hass, "temperature"), value: keepTogether(tmp.text), entity: cfg.temperature_entity || cfg.state_entity });
     const target = ntTarget(hass, cfg, st);
+    // Heating or cooling (#151): a switch of its own, or the climate entity's
+    // modes, changed from the line.
+    if (type === "floor_heating") {
+      const cs = cfg.cooling_entity ? stateObj(hass, cfg.cooling_entity) : null;
+      const fm = floorHvacMenuOf(hass, cfg);
+      if (cs && !HA_OFFLINE_STATES.includes(String(cs.state).toLowerCase())) {
+        const c = NT_ON.includes(String(cs.state).toLowerCase()) || /cool|froid|kuehl|kuhl|frio|fredd/.test(stripAccents(String(cs.state)).toLowerCase());
+        lines.push({ key: "floor_mode", icon: c ? "mdi:snowflake" : "mdi:fire", label: t(hass, "line_mode"), value: t(hass, c ? "ac_cooling" : "ac_heating"), entity: cfg.cooling_entity,
+          toggle: ["switch", "input_boolean"].includes(domainOf(cfg.cooling_entity)) && entityUsable(hass, cfg.cooling_entity) ? cfg.cooling_entity : "" });
+      } else if (fm) {
+        lines.push({ key: "floor_mode", icon: fm.current === "cool" ? "mdi:snowflake" : "mdi:fire", label: t(hass, "line_mode"), value: hvacLabel(hass, fm.current), entity: cfg.state_entity, menu: "floor_hvac" });
+      }
+    }
     const draw = type === "sauna"
       ? { kind: "sauna", on: !!running && !isOff, temp: tmp ? tmp.v : null, lcd: tmp ? tmp.text : "" }
       : { kind: "floor", on: !!running && !isOff, electric: floorLayoutOf(cfg) === "electric", lcd: tmp ? tmp.text : "" };
     if (isOff) return out("off", "ac_off", NT_COLORS.off, { ...draw, on: false });
     if (type === "sauna" && tmp && target !== null && tmp.v >= target - 3) return out("ready", "sauna_ready", NT_COLORS.lit, { ...draw, on: true });
-    // A floor that cools (myVAILLANT, MELCloud) does not heat.
-    const cooling = !!running && (String((st && st.attributes && st.attributes.hvac_action) || "").toLowerCase() === "cooling" || raw === "cool");
-    if (cooling) return out("cool", "ac_cooling", "#29b6f6", { ...draw, on: false });
+    // A floor that cools (myVAILLANT, MELCloud), or a heat pump switched to
+    // cooling (#151): cold water runs in its loop.
+    const coolSt = cfg.cooling_entity ? stateObj(hass, cfg.cooling_entity) : null;
+    const coolMode = coolSt && !HA_OFFLINE_STATES.includes(String(coolSt.state).toLowerCase()) ? NT_ON.includes(String(coolSt.state).toLowerCase()) || /cool|froid|kuehl|kuhl|frio|fredd/.test(stripAccents(String(coolSt.state)).toLowerCase()) : null;
+    const cooling = !!running && (coolMode === true || String((st && st.attributes && st.attributes.hvac_action) || "").toLowerCase() === "cooling" || raw === "cool");
+    if (cooling) return out("cool", "ac_cooling", "#29b6f6", { ...draw, on: !draw.electric, cool: true });
     return running ? out("heat", "ac_heating", NT_COLORS.heat, draw) : out("idle", "ac_idle", NT_COLORS.idle, draw);
   }
   if (type === "spa") {
@@ -9757,6 +9784,7 @@ class ApplianceCard extends HTMLElement {
       else if (menu.dom === "time") this._hass.callService("time", "set_value", { entity_id: menu.entity, time: option });
       else if (["number", "input_number"].includes(menu.dom)) this._hass.callService(menu.dom, "set_value", { entity_id: menu.entity, value: Number(option) });
       else if (menu.dom === "humidifier") this._hass.callService("humidifier", "set_mode", { entity_id: menu.entity, mode: option });
+      else if (menu.dom === "climate" && menu.hvac) this._hass.callService("climate", "set_hvac_mode", { entity_id: menu.entity, hvac_mode: option });
       else if (menu.dom === "climate") this._hass.callService("climate", "set_preset_mode", { entity_id: menu.entity, preset_mode: option });
       else this._hass.callService(menu.dom, "select_option", { entity_id: menu.entity, option });
     }
@@ -14358,6 +14386,7 @@ class ApplianceCard extends HTMLElement {
     const delayMenu = offHidden ? null : delayMenuOf(hass, cfg, cap, norm);
     this._lineMenus = { program: programMenu, delay: delayMenu, hum_mode: applianceType === "humidifier" ? humidifierModeMenuOf(hass, cfg) : null, hum_mist: applianceType === "humidifier" ? humidifierMistMenuOf(hass, cfg) : null, shortcut: offHidden ? null : shortcutMenuOf(hass, cfg, cap), gf_flame: applianceType === "gas_fireplace" ? gasFlameMenuOf(hass, cfg) : null,
       pilot: cap.spaceHeater || cap.towelWarmer ? pilotMenuOf(hass, cfg) : null,
+      floor_hvac: applianceType === "floor_heating" ? floorHvacMenuOf(hass, cfg) : null,
       th_preset: cap.thermostat && domainOf(cfg.state_entity) === "climate" ? presetMenuOf(hass, cfg.state_entity, "th_preset") : null };
     if (!this._lineMenus[this._lineMenu]) this._lineMenu = null;
     let lines = [];

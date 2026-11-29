@@ -267,6 +267,7 @@ function simulate(sim, domain, service, data) {
   // A thermostat's setpoint and presets (#150).
   if (service === "set_temperature") return sim.set(id, data.temperature, "temperature");
   if (service === "set_preset_mode") return sim.set(id, data.preset_mode, "preset_mode");
+  if (service === "set_hvac_mode") { sim.set(id, data.hvac_mode === "cool" ? "cooling" : data.hvac_mode === "heat" ? "heating" : "off", "hvac_action"); return sim.set(id, data.hvac_mode); }
   if (service === "select_option") return sim.set(id, data.option);
   if (service === "set_value") return sim.set(id, data.value);
   if (service === "toggle") {
@@ -1880,6 +1881,11 @@ const nodonCard = (name, mode, watts) => () => card({ name, appliance_type: "spa
    st("sensor.nodon_power", watts, { unit_of_measurement: "W", device_class: "power" })]);
 const heatNodon = nodonCard(L("Child's room", "Chambre de Clara"), "comfort_-1", 1000);
 const heatNodonStop = nodonCard(L("Office", "Bureau"), "stop", 0);
+// An underfloor loop that heats or cools (#151), its mode picked from its line.
+const floorCard = (name, mode) => () => card({ name, appliance_type: "floor_heating", state_entity: "climate.floor" },
+  [st("climate.floor", mode, { hvac_modes: ["off", "heat", "cool"], hvac_action: mode === "cool" ? "cooling" : "heating", current_temperature: mode === "cool" ? 24.6 : 19.8, temperature: mode === "cool" ? 23 : 21 })]);
+const floorCooling = floorCard(L("Ground floor, cooling", "Rez-de-chauss\u00e9e, rafra\u00eechissement"), "cool");
+const floorHeatingMode = floorCard(L("Upstairs, heating", "\u00c9tage, chauffage"), "heat");
 // Covers on the card's own background (#149).
 const covNoWall = covCard(L("Terrace", "Terrasse"), "raffstore", "open", { current_position: 100, current_tilt_position: 60 }, { cover_wall: false });
 const covNoWallShutter = covCard(L("Kitchen", "Cuisine"), "shutter", "open", { current_position: 60 }, { cover_wall: false });
@@ -2171,6 +2177,7 @@ function liveGallery() {
     [L("New: wall heaters on a pilot wire, the heat rising while they really heat (HACF #252)", "Nouveau : chauffages muraux sur fil pilote, la chaleur monte quand ils chauffent vraiment (HACF #252)"), [heatConvector, heatConvectorIdle, heatRadiant, heatInertia, heatVertical, heatConvectorOff], "new"],
     [L("New: intercoms, door stations, handsets and monitors (#148)", "Nouveau : interphones, platines, combin\u00e9s et moniteurs (#148)"), [icAudio, icVideo, icHandset, icMonitor, icMonitorIdle], "new"],
     [L("New: a thermostat's setpoint (- and +) and presets, a pilot wire's mode from its line (#150, HACF #255)", "Nouveau : la consigne d'un thermostat (- et +) et ses presets, le mode du fil pilote depuis sa ligne (#150, HACF #255)"), [thSquare, heatNodon, heatNodonStop], "new"],
+    [L("New: underfloor heating that cools, the mode picked from its line (#151)", "Nouveau : plancher chauffant qui rafra\u00eechit, le mode choisi depuis sa ligne (#151)"), [floorCooling, floorHeatingMode], "new"],
     [L("New: covers on the card's own background (#149)", "Nouveau : volets et stores sans le mur derri\u00e8re (#149)"), [covNoWall, covNoWallShutter, covNoWallCurtain], "new"],
     [L("Sofa light strip, current clamps, heat pump on the right, vehicle colour (#146, HACF #249)", "Ruban sous le canap\u00e9, pinces amp\u00e8rem\u00e9triques, PAC \u00e0 droite, couleur du v\u00e9hicule (#146, HACF #249)"), [lampSofa, lampSofaBlue, meterClamps, poolBasinHpRight, chgCarRed]],
     [L("Laundry", "Linge"), [washer, dryer, EXTRA.iron, steamGenerator]],

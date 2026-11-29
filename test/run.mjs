@@ -14124,6 +14124,34 @@ function tvT(w) { return { 'switch.tv': { state: 'on', attributes: {} }, 'sensor
   check('myvaillant : plancher qui rafraichit', FL({ hvac_action: 'cooling' }, 'cool'), 'Cooling');
   check('plancher : chauffe', FL({ hvac_action: 'heating' }), 'Heating');
   check('tuya : sans action, consigne atteinte', FL({ current_temperature: 25, temperature: 20 }) === 'Heating', false);
+  // Cooling drawn, and picked (#151).
+  {
+    const act = (cfg, states) => {
+      const c = new Card(), calls = [];
+      c.setConfig({ type: 'custom:ha-appliance-card', ...cfg });
+      c._hass = { ...HASS(states), callService: (d, sv, data) => calls.push({ d, sv, data }) };
+      c._render();
+      return { c, calls, html: markup(c) };
+    };
+    const cl = (v, a) => act({ appliance_type: 'floor_heating', state_entity: 'climate.f' }, { 'climate.f': s(v, { hvac_modes: ['off', 'heat', 'cool'], ...a }) });
+    const cool = cl('cool', { hvac_action: 'cooling', current_temperature: 24 });
+    check('151 : en froid, les tuyaux bleus', /stroke="#29b6f6" stroke-width="2\.2"/.test(cool.html), true);
+    check('151 : et anime', /nt-on/.test(cool.html), true);
+    check('151 : pas de flamme sur le thermostat en froid', /q\.6 2 2 2\.4 q1 1\.4 0 2\.6 Z/.test(cool.html), false);
+    check('151 : en chaud, les tuyaux rouges', /stroke="#e53935" stroke-width="2\.2"/.test(cl('heat', { hvac_action: 'heating' }).html), true);
+    check('151 : la ligne du mode ouvre un menu', /data-line-menu="floor_hvac"/.test(cool.html), true);
+    check('151 : elle dit le mode', infoLine(cool.html, 'Mode'), 'Cooling');
+    cool.c._lineMenu = 'floor_hvac'; cool.c._render();
+    check('151 : les modes dans le menu', ['off', 'heat', 'cool'].every((m) => markup(cool.c).includes(`data-line-option="${m}"`)), true);
+    cool.c._pickLine('floor_hvac', 'heat');
+    check('151 : le mode va a set_hvac_mode', JSON.stringify(cool.calls.pop()), JSON.stringify({ d: 'climate', sv: 'set_hvac_mode', data: { entity_id: 'climate.f', hvac_mode: 'heat' } }));
+    check('151 : sans froid dans ses modes, pas de menu', /data-line-menu="floor_hvac"/.test(act({ appliance_type: 'floor_heating', state_entity: 'climate.f' }, { 'climate.f': s('heat', { hvac_modes: ['off', 'heat'], hvac_action: 'heating' }) }).html), false);
+    const sw = (c) => act({ appliance_type: 'floor_heating', state_entity: 'switch.pc', cooling_entity: 'input_boolean.froid' }, { 'switch.pc': s('on'), 'input_boolean.froid': s(c) });
+    check('151 : un interrupteur de froid', stateLine(sw('on').html), 'Cooling');
+    check('151 : eteint, en chaud', stateLine(sw('off').html), 'Heating');
+    check('151 : le mode se bascule depuis la ligne', /data-line-toggle="input_boolean\.froid"/.test(sw('off').html), true);
+    check('151 : un plancher electrique ne rafraichit pas en bleu', /stroke="#29b6f6" stroke-width="1\.1"/.test(act({ appliance_type: 'floor_heating', floor_layout: 'electric', state_entity: 'switch.pc', cooling_entity: 'input_boolean.froid' }, { 'switch.pc': s('on'), 'input_boolean.froid': s('on') }).html), false);
+  }
   // Meter.
   const M = (v, u, extra = {}) => render({ appliance_type: 'meter', state_entity: 'sensor.m', ...extra }, { 'sensor.m': s(v, { unit_of_measurement: u }) });
   check('dsmr : 0,45 kW consomme', stateLine(M(0.45, 'kW')) === stateLine(M(0, 'W')), false);
