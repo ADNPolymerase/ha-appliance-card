@@ -743,7 +743,7 @@ On a smart plug alone (`power_entity`, with its switch if it has one): *Asleep*,
 | `display_entity` | humidifier | Its screen goes dark while this is off: a switch, or a select or a light for its brightness (Xiaomi's LED). |
 | `low_water_entity` / `water_level_entity` | humidifier | *Add water*: the water at the bottom of the tank, no more mist, a red drop flashing. A level in percent or in words (empty, low, medium, high, or Tuya's level_n) sets the height of the water; at 5 % or empty it reads the same. |
 | `tank_lifted_entity` | humidifier | *Tank removed*: the tank lifts off its base with a warning, and wins over the rest. A problem sensor is on once lifted (VeSync), a connectivity sensor on while it is in place (Xiaomi): the card reads both. |
-| `state_entity` / `heater_layout` | space heater | A `climate` entity: *Heating*, *Standby* once the setpoint is reached, *Fan only*. `heater_layout`: `fan` (fan heater, the default) or `oil` (oil-filled radiator). |
+| `state_entity` / `heater_layout` | space heater | A `climate` entity: *Heating*, *Standby* once the setpoint is reached, *Fan only*. `heater_layout`: `fan` (fan heater, the default), `oil` (oil-filled radiator) or a wall heater on a pilot wire: `convector` (a convector, its louvres along its top), `radiant` (a panel radiator, its honeycomb front glowing), `inertia` (a radiator with inertia, its smooth front warming up as a whole) or `vertical` (the same, upright). A wall heater reads its mode (*Comfort*, *Eco*, *Frost protection*, *Off*, *Boost*) from a `select` or `input_select` as its state entity (a Shelly, a NodOn), from `pilot_mode_entity`, or from a `climate` entity's preset, and shows its symbol on the control box; its louvres glow and the heat rises while it heats, which its meter (`power_entity`) or its `hvac_action` says. A `select` as the state, or a name that says convector, makes it a convector on its own; a name that says inertia or radiant picks those. |
 | `state_entity` | towel warmer | The pilot wire's mode: *Comfort*, *Eco*, *Frost protection*, *Boost*, *Drying*, read from a `climate` entity's preset (Heatzy, Atlantic) or from a select (NodOn). |
 | `current_temperature_entity` / `target_temperature_entity` | space heater, towel warmer | Room and setpoint, when a `climate` entity does not carry them. |
 | `fan_speed_entity` / `purifier_entity` / `outdoor_temperature_entity` / `defrost_entity` | air conditioner | The fan when the `climate` entity does not carry it; the purifier (nanoe, plasma), lit on the unit; the outdoor temperature; a defrost contact. |
@@ -1693,7 +1693,7 @@ A filament dryer from the front, its spools standing side by side on their rolle
 | `weight_goal_entity` / `weight_goal` | scale | The weight goal, from a sensor or as a number (the sensor wins): a *Goal* line with what is left to lose or to gain, and *Goal reached* within half a unit. |
 | `fat_ratio_entity` / `fat_mass_entity` | scale | Body fat, in % and in mass, on one *Fat* line. |
 | `muscle_mass_entity` / `bone_mass_entity` | scale | Muscle and bone mass, as lines. |
-| `camera_layout` | camera | `indoor` (a pan and tilt camera) \| `tube` (Netatmo Welcome) \| `outdoor` (a battery camera like an Arlo, on its wall bracket) \| `dome` (on the ceiling) \| `doorbell` (a video doorbell) \| `trackmix` (a dual-lens tracking camera like the Reolink TrackMix: its globe turns to follow a motion, its two spotlights light up at night). Left out, a camera with a `ring_entity` or a name that says doorbell is a doorbell, a Netatmo indoor camera is a tube, a name that says dome a dome, and a name or a brand that says outdoor, garden, front, back, Arlo or spotlight an outdoor camera. |
+| `camera_layout` | camera | `indoor` (a pan and tilt camera) \| `tube` (Netatmo Welcome) \| `outdoor` (a battery camera like an Arlo, on its wall bracket) \| `dome` (on the ceiling) \| `doorbell` (a video doorbell) \| `trackmix` (a dual-lens tracking camera like the Reolink TrackMix: its globe turns to follow a motion, its two spotlights light up at night) \| `intercom` (an audio door station) \| `intercom_video` (a door station with its camera) \| `intercom_handset` (the handset inside, shaking while it rings) \| `intercom_monitor` (the video monitor inside, lit with the visitor while it rings). Left out, a name that says intercom, interphone or door station is an intercom (a monitor or a handset if the name says so, a video door station if it is a camera), and a camera with a `ring_entity` or a name that says doorbell is a doorbell, a Netatmo indoor camera is a tube, a name that says dome a dome, and a name or a brand that says outdoor, garden, front, back, Arlo or spotlight an outdoor camera. |
 | `ring_entity` | camera | The doorbell's button: a binary sensor on while it is pressed (Reolink's *visitor*), or an event entity (Ring, Nest, UniFi Protect), *Ringing* for 30 seconds after its last `ring`. The ring of light beats, then a *Last ring* line. |
 | `motion_entity` | camera | A motion sensor: *Motion detected* while it is on, orange waves in front of the lens, then a *Last motion* line. A count above zero (Frigate) also means motion, and an `event` entity (Nest, Ring) means motion for 30 seconds after it fires. |
 | `recording_entity` | camera | A recording sensor, for the integrations whose camera entity does not say *recording*. |
@@ -1702,6 +1702,7 @@ A filament dryer from the front, its spools standing side by side on their rolle
 | `person_entity` / `vehicle_detection_entity` / `animal_entity` | camera | The camera's AI detections (Reolink, UniFi Protect, Frigate): *Person detected*, *Vehicle detected* or *Animal detected*, in that order, with the motion waves. |
 | `spotlight_entity` | camera | The spotlight: lit, a beam falls from the camera and a *Spotlight* line. A button on the card. |
 | `siren_entity` | camera | The siren: on, the card reads *Siren* in red and sound waves leave the camera. A button on the card. |
+| `door_release_entity` | camera | The door release of a door station or a doorbell: a `button`, a `switch` or a `script` is an *Open the door* button; a `lock` opens its own dialog, so that a stray tap never unlocks a door. |
 | `tracking_entity` | camera | Auto tracking (TrackMix): an *Auto tracking* line and a button. On a TrackMix the globe follows the motion faster. |
 | `pan_entity` / `tilt_entity` | camera | The pan and tilt position of a TrackMix (a `number` or a sensor, read between its `min` and `max`): the globe turns to it. |
 | `signal_entity` / `battery_entity` | camera | The Wi-Fi signal and the battery, as lines. An Arlo camera's own attributes are read without them. |
@@ -1848,6 +1849,16 @@ type: custom:ha-appliance-card
 state_entity: camera.front_door
 ring_entity: binary_sensor.front_door_visitor
 motion_entity: binary_sensor.front_door_motion
+```
+
+An intercom without a camera may be nothing but its button, as the state entity: *Ringing* while it is on, the call button's ring beating.
+
+```yaml
+type: custom:ha-appliance-card
+appliance_type: camera
+camera_layout: intercom
+state_entity: binary_sensor.intercom_ring
+door_release_entity: button.intercom_open_door
 ```
 
 </details>

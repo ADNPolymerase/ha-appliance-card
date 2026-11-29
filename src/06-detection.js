@@ -96,6 +96,7 @@ const TYPE_AUTO_PATTERNS = {
     spotlight_entity: /^(light|switch)\..*(floodlight|spotlight|projecteur|scheinwerfer|foco|faro)/i,
     siren_entity: /^(siren|switch)\..*(siren|sirene)(?!.*(event|evenement|on.?motion))/i,
     tracking_entity: /^switch\..*(auto.?track|suivi.?auto|tracking)/i,
+    door_release_entity: /^(button|lock|switch|script)\..*(door|porte|tuer|t\u00fcr|deur|puerta|porta|gate|gache|g\u00e2che|unlock|release|ouvr|open)/i,
     pan_entity: /^(number|sensor)\..*(pan.?position|position.?panoram|ptz.?pan)/i,
     tilt_entity: /^(number|sensor)\..*(tilt.?position|position.?d.?inclinaison|ptz.?tilt)/i,
     battery_entity: /batter|akku/i,
@@ -1017,7 +1018,7 @@ const STATE_DOMAINS = {
   hood: ["fan", "switch", "select"], kettle: ["water_heater", "switch"],
   water_heater: ["water_heater"], boiler: ["water_heater", "climate"], heat_pump: ["climate", "water_heater"],
   pellet_stove: ["climate"], air_conditioner: ["climate", "select", "switch"], dehumidifier: ["humidifier", "climate", "switch"], humidifier: ["humidifier", "switch", "fan", "input_boolean"],
-  space_heater: ["climate", "switch"], towel_warmer: ["climate", "select", "switch"], iron: ["switch"], toaster: ["switch"], hair_dryer: ["switch"], air_fryer: ["switch"],
+  space_heater: ["climate", "switch", "select", "input_select"], towel_warmer: ["climate", "select", "switch"], iron: ["switch"], toaster: ["switch"], hair_dryer: ["switch"], air_fryer: ["switch"],
   screen: ["switch", "media_player", "input_boolean", "binary_sensor"],
   air_purifier: ["fan", "switch", "select", "climate"], fan: ["fan", "switch"],
   pet_fountain: ["switch", "fan", "input_boolean"],
@@ -1025,7 +1026,7 @@ const STATE_DOMAINS = {
   network: ["device_tracker", "switch", "input_boolean"],
   robot: ["vacuum", "lawn_mower", "select", "input_select"],
   pool_pump: ["switch", "binary_sensor", "select", "input_select", "input_boolean", "fan"],
-  camera: ["camera", "switch", "binary_sensor", "input_boolean"],
+  camera: ["camera", "switch", "binary_sensor", "input_boolean", "event"],
   lamp: ["light", "switch", "input_boolean"],
   mailbox: ["binary_sensor", "input_boolean", "sensor", "counter", "input_number", "switch"],
   diffuser: ["fan", "switch", "select", "input_select", "humidifier", "input_boolean"],
@@ -1267,6 +1268,8 @@ function detectApplianceType(cfg, st, nameHay) {
   // or a door is no window covering.
   if (domainOf(cfg.state_entity) === "cover" && !(st && ["garage", "gate", "door", "damper"].includes(String(st.attributes.device_class || "")))) return "cover";
   if (domainOf(cfg.state_entity) === "camera") return "camera";
+  // An intercom may be nothing but its button (#148).
+  if (CAM_BELL_DOMAINS.includes(domainOf(cfg.state_entity)) && /^intercom/.test(cameraLayoutOf(cfg, st))) return "camera";
   if (domainOf(cfg.state_entity) === "light") return "lamp";
   // A smoke, CO, gas or water sensor, a door or window contact (HACF #188)
   // or a vibration sensor by its device class (X-Sense gives none,

@@ -2,8 +2,8 @@
 // The camera drawing and its CSS, loaded by the card the first time it shows one.
 export default function defineDrawing(deps) {
 // A page still running the card of an earlier release: an arrow to reload.
-if (!deps || deps.__v !== "5.11.1") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
-let { ARC_BUTTONS, ARC_COLORS, BATTERY_LAYOUTS, CAMERA_LAYOUTS, CHARGER_MODES, CO2_ALERT, CO2_COLORS, CO2_WARN, DIFFUSER_LAYOUTS, DOOR_TRANS_S, EV_FLOW_DEFAULT, FT_FLAVORS, HRV_LAYOUTS, LAMP_LAYOUTS, LAMP_SPOTS, LAMP_WARM, LAPTOP_COLORS, MAILBOX_LAYOUTS, MAILBOX_MAX_LETTERS, MB3_PAL, MW_DISHES, NETATMO_COLORS, NET_LAYOUTS, OVEN_DISHES, RACK_TRANS_S, ROBOT_FLOORS, ROBOT_LAYOUTS, SCREEN_LAYOUTS, SCREEN_LIT, SCREEN_TABLETS, SHELTER_COLORS, SOFA_COLORS, SOLAR_LAYOUTS, STAIR_MATERIALS, T, TOASTER_LAYOUTS, TREE_PALETTES, VEHICLE_COLORS, co2LevelOf, esc, ntTint, numberOrNull, t, thsColor, zoneColumns } = deps;
+if (!deps || deps.__v !== "5.12.0") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
+let { ARC_BUTTONS, ARC_COLORS, BATTERY_LAYOUTS, CAMERA_LAYOUTS, CHARGER_MODES, CO2_ALERT, CO2_COLORS, CO2_WARN, CONVECTOR_LAYOUTS, DIFFUSER_LAYOUTS, DOOR_TRANS_S, EV_FLOW_DEFAULT, FT_FLAVORS, HRV_LAYOUTS, LAMP_LAYOUTS, LAMP_SPOTS, LAMP_WARM, LAPTOP_COLORS, MAILBOX_LAYOUTS, MAILBOX_MAX_LETTERS, MB3_PAL, MW_DISHES, NETATMO_COLORS, NET_LAYOUTS, OVEN_DISHES, RACK_TRANS_S, ROBOT_FLOORS, ROBOT_LAYOUTS, SCREEN_LAYOUTS, SCREEN_LIT, SCREEN_TABLETS, SHELTER_COLORS, SOFA_COLORS, SOLAR_LAYOUTS, STAIR_MATERIALS, T, TOASTER_LAYOUTS, TREE_PALETTES, VEHICLE_COLORS, co2LevelOf, esc, ntTint, numberOrNull, t, thsColor, zoneColumns } = deps;
 // The camera, drawn in its colour: the lens, its glint, the blue of a live
 // view, an infrared ring that glows red at night, the status light, the REC
 // tag and the waves of a motion.
@@ -41,6 +41,24 @@ const camWaves = (x, y) => `<g class="cam-waves" transform="translate(${x} ${y})
 const CAM_REC = `<g class="cam-rec"><rect x="4" y="4" width="25" height="11" rx="3" fill="#000" opacity=".55"/><circle cx="9.5" cy="9.5" r="2.4" fill="#ff3b30"/><text x="13.5" y="12.4" font-size="7.5" font-family="Arial, sans-serif" font-weight="700" fill="#fff">REC</text></g>`;
 // A soft shadow on the floor or on the wall, blurred rather than a hard ellipse.
 const camShadow = (cx, cy, rx, ry, op = .24) => `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#000" opacity="${op}" filter="url(#cam-f-soft)"/>`;
+// A door station's metal plate, with its top (the speaker, or a camera),
+// the name card, the call button in its ring of light and the badge reader.
+const icPlate = (top) => `${camShadow(62, 60, 26, 56, .14)}
+<rect x="36" y="4" width="48" height="108" rx="6" fill="url(#cam-g-shv)" ${CAM_EDGE} stroke-width=".7"/>
+<rect x="38.4" y="7" width="2.6" height="102" rx="1.3" fill="#fff" opacity=".45"/>
+<path d="M43 9 H77" stroke="#fff" stroke-width="1.6" opacity=".55" stroke-linecap="round"/>
+${top}
+<circle class="cam-led" cx="60" cy="39" r="1.2"/>
+<rect x="44" y="44" width="32" height="15" rx="2" fill="#f4f1e6" stroke="rgba(0,0,0,.25)" stroke-width=".5"/>
+<path d="M48.5 49.4 H71.5 M48.5 54 H65" stroke="#7b8590" stroke-width="1.3" stroke-linecap="round"/>
+<circle class="cam-dbhalo" cx="60" cy="75" r="10"/>
+<circle cx="60" cy="75" r="11" fill="#1b2026"/>
+<circle class="cam-dbring" cx="60" cy="75" r="9.6"/>
+<circle cx="60" cy="75" r="7.8" fill="url(#cam-g-sh)" ${CAM_EDGE} stroke-width=".5"/>
+<path d="M60 70.4 q-3.4 0 -3.4 3.6 v2.2 l-1.2 1.6 h9.2 l-1.2 -1.6 v-2.2 q0 -3.6 -3.4 -3.6 Z M58.8 78.6 a1.2 1.2 0 0 0 2.4 0" fill="#7b8590"/>
+<rect x="50" y="91" width="20" height="14" rx="3" fill="#2a3037"/>
+<path d="M56.6 99.6 a3.4 3.4 0 0 1 6.8 0 M54.6 99.6 a5.4 5.4 0 0 1 10.8 0" stroke="#7b8590" stroke-width=".8" fill="none" stroke-linecap="round"/><circle cx="60" cy="99.6" r="1" fill="#7b8590"/>
+<g class="cam-bell"><path d="M90 67 Q95 75 90 83" style="--dx:4px"/><path d="M96 63 Q103 75 96 87" style="--dx:5px"/><path d="M30 67 Q25 75 30 83" style="--dx:-4px"/><path d="M24 63 Q17 75 24 87" style="--dx:-5px"/></g>`;
 const CAMERA_SVGS = {
   // A pan-and-tilt camera, after the Tapo C200 or the Ezviz C6: a round head
   // with a black face on a neck and a round foot. Tilted down for privacy.
@@ -160,6 +178,49 @@ ${camWaves(92, 76)}${CAM_REC}`,
 <path d="M60 91.4 q-3.4 0 -3.4 3.6 v2.2 l-1.2 1.6 h9.2 l-1.2 -1.6 v-2.2 q0 -3.6 -3.4 -3.6 Z M58.8 99.6 a1.2 1.2 0 0 0 2.4 0" fill="#7b8590"/>
 <g class="cam-bell"><path d="M84 88 Q89 96 84 104" style="--dx:4px"/><path d="M90 84 Q97 96 90 108" style="--dx:5px"/><path d="M36 88 Q31 96 36 104" style="--dx:-4px"/><path d="M30 84 Q23 96 30 108" style="--dx:-5px"/></g>
 ${camWaves(80, 40)}${CAM_REC}`,
+  // An audio door station, after Comelit, Urmet or BTicino: a metal plate
+  // on the wall, the speaker's holes at the top, the name card, the call
+  // button in its ring of light, which beats when someone rings, and the
+  // badge reader under it (#148).
+  intercom: () => icPlate(`${[16, 21, 26, 31].map((y, r) => [50, 55, 60, 65, 70].map((x) => `<circle cx="${x + (r % 2 ? 2.5 : 0)}" cy="${y}" r="1.15" fill="#1c2127"/>`).join("")).join("")}`),
+  // The same plate with a camera at the top, behind its black glass, and the
+  // speaker's slots under it (Comelit, BTicino Linea, Hikvision).
+  intercom_video: () => icPlate(`<rect x="45" y="10" width="30" height="26" rx="5" fill="url(#cam-g-dbglass)"/>
+<g class="cam-on">${camLens(60, 21, 5.2, 8.6)}</g>
+<g class="cam-off"><circle cx="60" cy="21" r="6" fill="#2a3037"/><circle cx="60" cy="21" r="3.8" fill="#1c2127"/></g>
+<path d="M52 32 H68" stroke="#3a4148" stroke-width="1.1" stroke-linecap="round"/>`),
+  // The handset inside, on the hall wall (Urmet Mini Note, Legrand, Aiphone):
+  // its base, the handset in its cradle on its curly cord (its holes face the
+  // base, as it hangs), the door key and the light key. It shakes in its
+  // cradle while it rings.
+  intercom_handset: (c) => `${camShadow(62, 60, 24, 56, .14)}
+<rect x="38" y="6" width="44" height="104" rx="9" fill="url(#cam-g-shv)" ${CAM_EDGE} stroke-width=".7"/>
+<rect x="40.6" y="9" width="2.4" height="98" rx="1.2" fill="#fff" opacity=".45"/>
+<path d="M54 92 q-4 3 0 6 q4 3 0 6 q-4 3 0 6" stroke="#9aa3ad" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+<path d="M47 12 Q44 12 44 16 V88 Q44 94 50 94 H58 Q64 94 64 88 V80 Q64 76 60 76 H56 V30 H60 Q64 30 64 26 V16 Q64 12 61 12 Z" transform="translate(1.8 2.4)" fill="#000" opacity=".16"/>
+<g class="ic-hs">${c && c.mode === "ring" ? `<animateTransform attributeName="transform" type="rotate" values="0 54 94;-2.5 54 94;2.5 54 94;0 54 94" dur=".5s" repeatCount="indefinite"/>` : ""}<path d="M47 12 Q44 12 44 16 V88 Q44 94 50 94 H58 Q64 94 64 88 V80 Q64 76 60 76 H56 V30 H60 Q64 30 64 26 V16 Q64 12 61 12 Z" fill="url(#cam-g-sh)" stroke="rgba(0,0,0,.35)" stroke-width=".8"/>
+<path d="M47 15 V90" stroke="#fff" stroke-width="1.4" opacity=".55" stroke-linecap="round"/>
+<path d="M58 34 V72" stroke="rgba(0,0,0,.12)" stroke-width="1" stroke-linecap="round"/></g>
+<circle class="cam-led" cx="73" cy="20" r="1.2"/>
+<rect x="68" y="30" width="10" height="10" rx="2" fill="#e7ebee" ${CAM_EDGE} stroke-width=".5"/><path d="M71 35 a2 2 0 1 1 4 0 a2 2 0 1 1 -4 0 M75 35 H77" stroke="#7b8590" stroke-width=".9" fill="none"/>
+<rect x="68" y="44" width="10" height="10" rx="2" fill="#e7ebee" ${CAM_EDGE} stroke-width=".5"/><path d="M73 46.6 q-2.2 0 -2.2 2.2 q0 1.3 1 2 v1 h2.4 v-1 q1 -.7 1 -2 q0 -2.2 -2.2 -2.2 Z" fill="#7b8590"/>
+<g class="cam-bell"><path d="M88 52 Q93 60 88 68" style="--dx:4px"/><path d="M94 48 Q101 60 94 72" style="--dx:5px"/><path d="M32 52 Q27 60 32 68" style="--dx:-4px"/><path d="M26 48 Q19 60 26 72" style="--dx:-5px"/></g>`,
+  // The video monitor inside (Comelit Mini, BTicino Classe 300, Aiphone): a
+  // flat screen on the wall, dark at rest, lit with the visitor while it
+  // rings, and its keys down the side.
+  intercom_monitor: () => `${camShadow(62, 60, 50, 36, .14)}
+<rect x="12" y="24" width="96" height="70" rx="7" fill="url(#cam-g-shv)" ${CAM_EDGE} stroke-width=".7"/>
+<path d="M17 26.4 H103" stroke="#fff" stroke-width="1.2" opacity=".6" stroke-linecap="round"/>
+<rect x="19" y="31" width="64" height="56" rx="3" fill="#14191e"/>
+<g class="ic-screen"><rect x="19" y="31" width="64" height="56" rx="3" fill="#2f5d7a"/><rect x="19" y="72" width="64" height="15" fill="#3c6b4f"/>
+<rect x="56" y="38" width="20" height="34" fill="#8a6a4f"/><circle cx="74" cy="56" r="1.1" fill="#d9c08a"/>
+<rect x="40.4" y="56" width="7.2" height="11" rx="2" fill="#d4a47e"/>
+<path d="M27 87 Q27 65 44 64.5 Q61 65 61 87 Z" fill="#c0392b"/><path d="M40 64.8 L44 70 L48 64.8" fill="#d4a47e"/>
+<circle cx="44" cy="52" r="8.5" fill="#e3b892"/><path d="M35.5 50 Q36 41 44 41 Q52 41 52.5 50 Q48 45 44 45.5 Q40 45 35.5 50 Z" fill="#5a3c28"/></g>
+<path d="M21 33 L36 33 L24 50 Z" fill="#fff" opacity=".06"/>
+<circle class="cam-led" cx="95" cy="32" r="1.2"/>
+${[44, 56, 68, 80].map((y, k) => `<circle cx="95" cy="${y}" r="4" fill="#e7ebee" ${CAM_EDGE} stroke-width=".5"/>${k === 0 ? `<path d="M93 ${y} a2 2 0 1 1 4 0" stroke="#7b8590" stroke-width=".9" fill="none"/>` : k === 1 ? `<path d="M93.4 ${y - 1.6} h3.2 v2.2 h-3.2 Z M94.2 ${y + .6} v1" stroke="#7b8590" stroke-width=".8" fill="none"/>` : `<circle cx="95" cy="${y}" r="1" fill="#7b8590"/>`}`).join("")}
+<g class="cam-bell"><path d="M114 50 Q118 59 114 68" style="--dx:4px"/><path d="M6 50 Q2 59 6 68" style="--dx:-4px"/></g>`,
 };
 function cameraHtml(cls, c) {
   const layout = CAMERA_LAYOUTS.includes(c.layout) ? c.layout : "indoor";
@@ -227,6 +288,8 @@ css: () => `
         .cam-m-off .cam-dbring,.cam-m-unav .cam-dbring{opacity:0}
         .cam-dbhalo{fill:#4fc3f7;opacity:0;transform-box:fill-box;transform-origin:center}
         .cam-m-ring .cam-dbhalo{animation:cam-dbhalo 1s ease-out infinite;animation-delay:var(--anim-offset,0s)}
+        .ic-screen{opacity:0;transition:opacity .4s}
+        .cam-m-ring .ic-screen,.cam-m-live .ic-screen{opacity:1}
         .cam-bell{opacity:0}
         .cam-m-ring .cam-bell{opacity:1}
         .cam-bell path{fill:none;stroke:#29b6f6;stroke-width:1.8;stroke-linecap:round;opacity:0;animation:cam-dbwave 1s ease-out infinite}

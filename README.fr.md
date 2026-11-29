@@ -743,7 +743,7 @@ Sur une prise connectée seule (`power_entity`, avec son interrupteur si elle en
 | `display_entity` | humidificateur | Son écran s'éteint quand cette entité est coupée : un interrupteur, ou un select ou une lampe pour sa luminosité (la LED chez Xiaomi). |
 | `low_water_entity` / `water_level_entity` | humidificateur | *Ajouter de l'eau* : l'eau au fond du réservoir, plus de brume, une goutte rouge qui clignote. Un niveau en pourcentage ou en mots (empty, low, medium, high, ou level_n chez Tuya) règle la hauteur de l'eau ; à 5 % ou vide, il dit la même chose. |
 | `tank_lifted_entity` | humidificateur | *Réservoir retiré* : le réservoir se soulève de son socle avec une alerte, et l'emporte sur le reste. Un capteur de problème est actif une fois retiré (VeSync), un capteur de connectivité tant qu'il est en place (Xiaomi) : la carte lit les deux. |
-| `state_entity` / `heater_layout` | petit chauffage | Une entité `climate` : *Chauffage*, *En veille* une fois la consigne atteinte, *Ventilation*. `heater_layout` : `fan` (radiateur soufflant, par défaut) ou `oil` (bain d'huile). |
+| `state_entity` / `heater_layout` | petit chauffage | Une entité `climate` : *Chauffage*, *En veille* une fois la consigne atteinte, *Ventilation*. `heater_layout` : `fan` (radiateur soufflant, par défaut), `oil` (bain d'huile) ou un chauffage mural sur fil pilote : `convector` (convecteur, ses grilles sur le dessus), `radiant` (panneau rayonnant, sa façade à alvéoles qui rougeoie), `inertia` (radiateur à inertie, sa façade lisse qui chauffe en entier) ou `vertical` (le même, debout). Un chauffage mural lit son mode (*Confort*, *Éco*, *Hors-gel*, *Éteint*, *Boost*) dans un `select` ou un `input_select` en entité d'état (un Shelly, un NodOn), dans `pilot_mode_entity` ou dans le preset d'une entité `climate`, et affiche son symbole sur le boîtier de commande ; ses grilles rougeoient et la chaleur monte pendant qu'il chauffe, ce que dit son compteur (`power_entity`) ou son `hvac_action`. Un `select` en état, ou un nom qui dit convecteur, en fait un convecteur tout seul ; un nom qui dit inertie ou rayonnant choisit ceux-là. |
 | `state_entity` | sèche-serviettes | Le mode du fil pilote : *Confort*, *Éco*, *Hors-gel*, *Boost*, *Séchage*, lu sur le preset d'une entité `climate` (Heatzy, Atlantic) ou sur un select (NodOn). |
 | `current_temperature_entity` / `target_temperature_entity` | petit chauffage, sèche-serviettes | La pièce et la consigne, quand une entité `climate` ne les porte pas. |
 | `fan_speed_entity` / `purifier_entity` / `outdoor_temperature_entity` / `defrost_entity` | climatiseur | La ventilation quand l'entité `climate` ne la porte pas ; le purificateur (nanoe, plasma), allumé sur l'unité ; la température extérieure ; un contact de dégivrage. |
@@ -1695,7 +1695,7 @@ Un sécheur de filament vu de face, ses bobines côte à côte sur leurs rouleau
 | `weight_goal_entity` / `weight_goal` | pèse-personne | L'objectif de poids, par un capteur ou un nombre (le capteur l'emporte) : une ligne *Objectif* avec ce qu'il reste à perdre ou à prendre, et *Objectif atteint* à moins d'une demi-unité. |
 | `fat_ratio_entity` / `fat_mass_entity` | pèse-personne | La graisse, en % et en masse, sur une ligne *Graisse*. |
 | `muscle_mass_entity` / `bone_mass_entity` | pèse-personne | Les masses musculaire et osseuse, en lignes. |
-| `camera_layout` | caméra | `indoor` (caméra orientable) \| `tube` (Netatmo Welcome) \| `outdoor` (caméra sur batterie façon Arlo, sur son support mural) \| `dome` (au plafond) \| `doorbell` (sonnette vidéo) \| `trackmix` (caméra à double objectif qui suit les mouvements, façon Reolink TrackMix : sa boule pivote vers le mouvement, ses deux projecteurs s'allument la nuit). Sans réglage, une caméra avec un `ring_entity` ou un nom qui dit sonnette ou doorbell est une sonnette, une caméra intérieure Netatmo est un tube, un nom qui dit dôme un dôme, et un nom ou une marque qui dit extérieur, jardin, avant, arrière, Arlo ou spotlight une caméra extérieure. |
+| `camera_layout` | caméra | `indoor` (caméra orientable) \| `tube` (Netatmo Welcome) \| `outdoor` (caméra sur batterie façon Arlo, sur son support mural) \| `dome` (au plafond) \| `doorbell` (sonnette vidéo) \| `trackmix` (caméra à double objectif qui suit les mouvements, façon Reolink TrackMix : sa boule pivote vers le mouvement, ses deux projecteurs s'allument la nuit) \| `intercom` (platine de rue audio) \| `intercom_video` (platine de rue avec sa caméra) \| `intercom_handset` (le combiné intérieur, qui tremble quand on sonne) \| `intercom_monitor` (le moniteur vidéo intérieur, allumé sur le visiteur quand on sonne). Sans réglage, un nom qui dit interphone, intercom ou portier est un interphone (un moniteur ou un combiné si le nom le dit, une platine vidéo si c'est une caméra), et une caméra avec un `ring_entity` ou un nom qui dit sonnette ou doorbell est une sonnette, une caméra intérieure Netatmo est un tube, un nom qui dit dôme un dôme, et un nom ou une marque qui dit extérieur, jardin, avant, arrière, Arlo ou spotlight une caméra extérieure. |
 | `ring_entity` | caméra | Le bouton de la sonnette : un binary_sensor allumé pendant l'appui (le *visitor* de Reolink), ou une entité event (Ring, Nest, UniFi Protect), *On sonne* pendant 30 secondes après son dernier `ring`. L'anneau lumineux bat, puis une ligne *Dernier appel*. |
 | `motion_entity` | caméra | Un capteur de mouvement : *Mouvement détecté* tant qu'il est actif, des ondes orange devant l'objectif, puis une ligne *Dernier mouvement*. Un compteur au-dessus de zéro (Frigate) vaut aussi mouvement, et une entité `event` (Nest, Ring) vaut mouvement pendant 30 secondes après son déclenchement. |
 | `recording_entity` | caméra | Un capteur d'enregistrement, pour les intégrations dont l'entité caméra ne dit pas *recording*. |
@@ -1704,6 +1704,7 @@ Un sécheur de filament vu de face, ses bobines côte à côte sur leurs rouleau
 | `person_entity` / `vehicle_detection_entity` / `animal_entity` | caméra | Les détections IA de la caméra (Reolink, UniFi Protect, Frigate) : *Personne détectée*, *Véhicule détecté* ou *Animal détecté*, dans cet ordre, avec les ondes de mouvement. |
 | `spotlight_entity` | caméra | Le projecteur : allumé, un faisceau tombe de la caméra et une ligne *Projecteur*. Un bouton sur la carte. |
 | `siren_entity` | caméra | La sirène : activée, la carte dit *Sirène* en rouge et des ondes sonores partent de la caméra. Un bouton sur la carte. |
+| `door_release_entity` | caméra | L'ouvre-porte d'un interphone ou d'une sonnette : un `button`, un `switch` ou un `script` donne un bouton *Ouvrir la porte* ; une `lock` ouvre sa propre fenêtre, pour qu'un appui par erreur ne déverrouille jamais une porte. |
 | `tracking_entity` | caméra | Le suivi automatique (TrackMix) : une ligne *Suivi automatique* et un bouton. Sur une TrackMix, la boule suit le mouvement plus vite. |
 | `pan_entity` / `tilt_entity` | caméra | La position panoramique et inclinaison d'une TrackMix (un `number` ou un capteur, lu entre son `min` et son `max`) : la boule s'y tourne. |
 | `signal_entity` / `battery_entity` | caméra | Le signal Wi-Fi et la batterie, en lignes. Les attributs d'une caméra Arlo sont lus sans eux. |
@@ -1850,6 +1851,16 @@ type: custom:ha-appliance-card
 state_entity: camera.sonnette
 ring_entity: binary_sensor.sonnette_visiteur
 motion_entity: binary_sensor.sonnette_mouvement
+```
+
+Un interphone sans caméra peut n'avoir que son bouton, en entité d'état : *On sonne* tant qu'il est allumé, l'anneau du bouton d'appel bat.
+
+```yaml
+type: custom:ha-appliance-card
+appliance_type: camera
+camera_layout: intercom
+state_entity: binary_sensor.interphone_appel
+door_release_entity: button.interphone_ouvre_porte
 ```
 
 </details>

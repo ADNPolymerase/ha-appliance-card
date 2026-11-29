@@ -472,6 +472,20 @@ function spaceHeaterModeOf(st) {
   return ["heat", "auto", "heat_cool", "on"].includes(state) ? "heating" : "";
 }
 
+// A heater's shape: picked, or a wall convector by its name or by the select
+// of its pilot wire (a fan heater has no pilot wire).
+const HEATER_LAYOUTS = ["fan", "oil", "convector", "radiant", "inertia", "vertical"];
+// The wall heaters on a pilot wire.
+const CONVECTOR_LAYOUTS = ["convector", "radiant", "inertia", "vertical"];
+function heaterLayoutOf(cfg, st) {
+  if (HEATER_LAYOUTS.includes(cfg.heater_layout)) return cfg.heater_layout;
+  if (["select", "input_select"].includes(domainOf(cfg.state_entity))) return "convector";
+  const hay = stripAccents(`${cfg.state_entity || ""} ${cfg.name || ""} ${(st && st.attributes && st.attributes.friendly_name) || ""}`).toLowerCase();
+  if (/inertie|inertia|traegheit|speicherheiz/.test(hay)) return "inertia";
+  if (/rayonnant|radiant|panel.?heater/.test(hay)) return "radiant";
+  return /convect|konvekt|convett|wall.?heater|fil.?pilote|pilot.?wire/.test(hay) ? "convector" : "fan";
+}
+
 // A unit at rest, in its integration's words (Systemair's manual_stop, Swegon's
 // user_stop and ext_stop, Wolf's aus, a language of its own).
 const AIR_STOP_RE = /^(off|stop|stopped|standby|stand_by|power_?off|0|none|aus|uit|eteint|arret|apagad[oa]?|spento|av|ingen)$|_stop$|^stopped_/;

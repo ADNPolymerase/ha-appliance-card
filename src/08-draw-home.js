@@ -521,8 +521,8 @@ function hrvHtml(cls, h) {
 // infrared mode say more when the integration has them, a privacy switch (or
 // Netatmo's monitoring attribute) says it is off, and a connectivity sensor
 // that it is gone.
-const CAMERA_ONLY_FIELDS = ["camera_layout", "motion_entity", "recording_entity", "night_entity", "privacy_entity", "signal_entity", "ring_entity", "spotlight_entity", "siren_entity", "person_entity", "vehicle_detection_entity", "animal_entity", "tracking_entity", "pan_entity", "tilt_entity"];
-const CAMERA_LAYOUTS = ["indoor", "tube", "outdoor", "dome", "doorbell", "trackmix"];
+const CAMERA_ONLY_FIELDS = ["camera_layout", "motion_entity", "recording_entity", "night_entity", "privacy_entity", "signal_entity", "ring_entity", "spotlight_entity", "siren_entity", "person_entity", "vehicle_detection_entity", "animal_entity", "tracking_entity", "pan_entity", "tilt_entity", "door_release_entity"];
+const CAMERA_LAYOUTS = ["indoor", "tube", "outdoor", "dome", "doorbell", "trackmix", "intercom", "intercom_video", "intercom_handset", "intercom_monitor"];
 const CAMERA_LABELS = { idle: "cam_idle", live: "cam_live", rec: "cam_rec", motion: "cam_motion", ring: "cam_ring", siren: "cam_siren", off: "cam_off", unav: "ev_offline" };
 const CAMERA_COLORS = { idle: "var(--secondary-text-color, #727272)", live: "#03a9f4", rec: "#f44336", motion: "#ff9800", ring: "#03a9f4", siren: "#e53935",
   off: "var(--disabled-text-color, #9e9e9e)", unav: "var(--disabled-text-color, #9e9e9e)" };
@@ -570,11 +570,16 @@ function cameraReadOf(hass, cfg, st) {
   const a = (st && st.attributes) || {};
   const conn = cfg.connectivity_entity ? stateObj(hass, cfg.connectivity_entity) : null;
   const gone = !!conn && ["off", "false", "disconnected", "offline", "unavailable"].includes(String(conn.state).toLowerCase());
+  // An intercom without a camera may have nothing but its button: then the
+  // state entity is the bell, off at rest and on while it rings (#148).
+  const bellOnly = /^intercom/.test(cameraLayoutOf(cfg, st)) && !cfg.ring_entity && CAM_BELL_DOMAINS.includes(domainOf(cfg.state_entity));
+  const bell = bellOnly ? cfg.state_entity : cfg.ring_entity;
   let mode;
-  if (!st || ["unavailable", "unknown", "none", ""].includes(raw) || /^offline/.test(raw) || gone) mode = "unav";
+  if (bellOnly) mode = !st || raw === "unavailable" || gone ? "unav" : camRinging(hass, bell) ? "ring" : "idle";
+  else if (!st || ["unavailable", "unknown", "none", ""].includes(raw) || /^offline/.test(raw) || gone) mode = "unav";
   else if (raw === "off" || a.monitoring === false || camOn(hass, cfg.privacy_entity)) mode = "off";
   else if (camOn(hass, cfg.siren_entity)) mode = "siren";
-  else if (camRinging(hass, cfg.ring_entity)) mode = "ring";
+  else if (camRinging(hass, bell)) mode = "ring";
   else if (raw === "recording" || (camOn(hass, cfg.recording_entity) && !/record.?audio/i.test(cfg.recording_entity))) mode = "rec";
   else if (raw === "motion" || camMoving(hass, cfg.motion_entity) || CAM_SMART.some((k) => camOn(hass, cfg[CAM_SMART_FIELDS[k]]))) mode = "motion";
   // Nest and Netatmo always say streaming: nobody is watching for all that.
@@ -584,9 +589,11 @@ function cameraReadOf(hass, cfg, st) {
   // What its AI saw (Reolink, UniFi, Frigate): a person first, then a
   // vehicle, then an animal.
   const what = mode === "motion" ? CAM_SMART.find((k) => camOn(hass, cfg[CAM_SMART_FIELDS[k]])) || "" : "";
-  return { mode, what, night: live && camOn(hass, cfg.night_entity), spot: live && camOn(hass, cfg.spotlight_entity),
+  return { mode, what, bell, night: live && camOn(hass, cfg.night_entity), spot: live && camOn(hass, cfg.spotlight_entity),
     track: live && camOn(hass, cfg.tracking_entity), pan: camShare(hass, cfg.pan_entity), tilt: camShare(hass, cfg.tilt_entity) };
 }
+// The domains a doorbell's button comes as.
+const CAM_BELL_DOMAINS = ["binary_sensor", "event", "input_boolean"];
 // The detections a camera's AI reports, in the order they say most.
 const CAM_SMART = ["person", "vehicle", "animal"];
 const CAM_SMART_FIELDS = { person: "person_entity", vehicle: "vehicle_detection_entity", animal: "animal_entity" };
@@ -603,7 +610,7 @@ function camShare(hass, id) {
 }
 // A camera's own buttons: its spotlight, its siren and its tracking.
 function cameraControls(hass, cfg) {
-  return [["spotlight", "mdi:spotlight-beam", "cam_line_spotlight"], ["siren", "mdi:alarm-light", "cam_siren"], ["tracking", "mdi:target-account", "cam_line_tracking"]]
+  return [["spotlight", "mdi:spotlight-beam", "cam_line_spotlight"], ["siren", "mdi:alarm-light", "cam_siren"], ["tracking", "mdi:target-account", "cam_line_tracking"], ["door_release", "mdi:door-open", "cam_door_release"]]
     .filter(([k]) => cfg[`${k}_entity`] && stateObj(hass, cfg[`${k}_entity`]) && !READ_ONLY_DOMAINS.includes(domainOf(cfg[`${k}_entity`])))
     .map(([k, icon, label]) => ({ key: `cam_${k}`, entity: cfg[`${k}_entity`], icon, label: t(hass, label), on: camOn(hass, cfg[`${k}_entity`]) }));
 }
@@ -614,6 +621,11 @@ function cameraLayoutOf(cfg, st) {
   if (CAMERA_LAYOUTS.includes(cfg.camera_layout)) return cfg.camera_layout;
   const a = (st && st.attributes) || {};
   const hay = stripAccents(`${cfg.state_entity || ""} ${cfg.name || ""} ${a.friendly_name || ""} ${a[DEVICE_ATTR] || ""} ${a.brand || ""} ${a.model_name || a.model || ""}`).toLowerCase();
+  if (/intercom|interphone|interfon|citofon|gegensprech|portier|door.?station|deurintercom|porteiro|domofon|porttelefon|dorrtelefon|door.?buzzer/.test(hay)) {
+    if (/monitor|moniteur|ecran|screen|bildschirm|pantalla|schermo/.test(hay)) return "intercom_monitor";
+    if (/handset|combine|hoerer|horer|telefono|cornetta|telephone/.test(hay)) return "intercom_handset";
+    return /video|camera/.test(hay) || domainOf(cfg.state_entity) === "camera" ? "intercom_video" : "intercom";
+  }
   if (cfg.ring_entity || /doorbell|sonnette|klingel|timbre|campanello|deurbel|campainha|dorrklocka|ringeklokke|dorklokke|dzwonek|zvonek|visitor/.test(hay)) return "doorbell";
   if (/trackmix|dual.?lens|duo.?lens|double.?(optique|objectif)|ptz.*dual|e1.?outdoor/.test(hay)) return "trackmix";
   if (/dome|kuppel|domo|cupola|turret/.test(hay)) return "dome";
@@ -659,6 +671,24 @@ const camWaves = (x, y) => `<g class="cam-waves" transform="translate(${x} ${y})
 const CAM_REC = `<g class="cam-rec"><rect x="4" y="4" width="25" height="11" rx="3" fill="#000" opacity=".55"/><circle cx="9.5" cy="9.5" r="2.4" fill="#ff3b30"/><text x="13.5" y="12.4" font-size="7.5" font-family="Arial, sans-serif" font-weight="700" fill="#fff">REC</text></g>`;
 // A soft shadow on the floor or on the wall, blurred rather than a hard ellipse.
 const camShadow = (cx, cy, rx, ry, op = .24) => `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#000" opacity="${op}" filter="url(#cam-f-soft)"/>`;
+// A door station's metal plate, with its top (the speaker, or a camera),
+// the name card, the call button in its ring of light and the badge reader.
+const icPlate = (top) => `${camShadow(62, 60, 26, 56, .14)}
+<rect x="36" y="4" width="48" height="108" rx="6" fill="url(#cam-g-shv)" ${CAM_EDGE} stroke-width=".7"/>
+<rect x="38.4" y="7" width="2.6" height="102" rx="1.3" fill="#fff" opacity=".45"/>
+<path d="M43 9 H77" stroke="#fff" stroke-width="1.6" opacity=".55" stroke-linecap="round"/>
+${top}
+<circle class="cam-led" cx="60" cy="39" r="1.2"/>
+<rect x="44" y="44" width="32" height="15" rx="2" fill="#f4f1e6" stroke="rgba(0,0,0,.25)" stroke-width=".5"/>
+<path d="M48.5 49.4 H71.5 M48.5 54 H65" stroke="#7b8590" stroke-width="1.3" stroke-linecap="round"/>
+<circle class="cam-dbhalo" cx="60" cy="75" r="10"/>
+<circle cx="60" cy="75" r="11" fill="#1b2026"/>
+<circle class="cam-dbring" cx="60" cy="75" r="9.6"/>
+<circle cx="60" cy="75" r="7.8" fill="url(#cam-g-sh)" ${CAM_EDGE} stroke-width=".5"/>
+<path d="M60 70.4 q-3.4 0 -3.4 3.6 v2.2 l-1.2 1.6 h9.2 l-1.2 -1.6 v-2.2 q0 -3.6 -3.4 -3.6 Z M58.8 78.6 a1.2 1.2 0 0 0 2.4 0" fill="#7b8590"/>
+<rect x="50" y="91" width="20" height="14" rx="3" fill="#2a3037"/>
+<path d="M56.6 99.6 a3.4 3.4 0 0 1 6.8 0 M54.6 99.6 a5.4 5.4 0 0 1 10.8 0" stroke="#7b8590" stroke-width=".8" fill="none" stroke-linecap="round"/><circle cx="60" cy="99.6" r="1" fill="#7b8590"/>
+<g class="cam-bell"><path d="M90 67 Q95 75 90 83" style="--dx:4px"/><path d="M96 63 Q103 75 96 87" style="--dx:5px"/><path d="M30 67 Q25 75 30 83" style="--dx:-4px"/><path d="M24 63 Q17 75 24 87" style="--dx:-5px"/></g>`;
 const CAMERA_SVGS = {
   // A pan-and-tilt camera, after the Tapo C200 or the Ezviz C6: a round head
   // with a black face on a neck and a round foot. Tilted down for privacy.
@@ -778,6 +808,49 @@ ${camWaves(92, 76)}${CAM_REC}`,
 <path d="M60 91.4 q-3.4 0 -3.4 3.6 v2.2 l-1.2 1.6 h9.2 l-1.2 -1.6 v-2.2 q0 -3.6 -3.4 -3.6 Z M58.8 99.6 a1.2 1.2 0 0 0 2.4 0" fill="#7b8590"/>
 <g class="cam-bell"><path d="M84 88 Q89 96 84 104" style="--dx:4px"/><path d="M90 84 Q97 96 90 108" style="--dx:5px"/><path d="M36 88 Q31 96 36 104" style="--dx:-4px"/><path d="M30 84 Q23 96 30 108" style="--dx:-5px"/></g>
 ${camWaves(80, 40)}${CAM_REC}`,
+  // An audio door station, after Comelit, Urmet or BTicino: a metal plate
+  // on the wall, the speaker's holes at the top, the name card, the call
+  // button in its ring of light, which beats when someone rings, and the
+  // badge reader under it (#148).
+  intercom: () => icPlate(`${[16, 21, 26, 31].map((y, r) => [50, 55, 60, 65, 70].map((x) => `<circle cx="${x + (r % 2 ? 2.5 : 0)}" cy="${y}" r="1.15" fill="#1c2127"/>`).join("")).join("")}`),
+  // The same plate with a camera at the top, behind its black glass, and the
+  // speaker's slots under it (Comelit, BTicino Linea, Hikvision).
+  intercom_video: () => icPlate(`<rect x="45" y="10" width="30" height="26" rx="5" fill="url(#cam-g-dbglass)"/>
+<g class="cam-on">${camLens(60, 21, 5.2, 8.6)}</g>
+<g class="cam-off"><circle cx="60" cy="21" r="6" fill="#2a3037"/><circle cx="60" cy="21" r="3.8" fill="#1c2127"/></g>
+<path d="M52 32 H68" stroke="#3a4148" stroke-width="1.1" stroke-linecap="round"/>`),
+  // The handset inside, on the hall wall (Urmet Mini Note, Legrand, Aiphone):
+  // its base, the handset in its cradle on its curly cord (its holes face the
+  // base, as it hangs), the door key and the light key. It shakes in its
+  // cradle while it rings.
+  intercom_handset: (c) => `${camShadow(62, 60, 24, 56, .14)}
+<rect x="38" y="6" width="44" height="104" rx="9" fill="url(#cam-g-shv)" ${CAM_EDGE} stroke-width=".7"/>
+<rect x="40.6" y="9" width="2.4" height="98" rx="1.2" fill="#fff" opacity=".45"/>
+<path d="M54 92 q-4 3 0 6 q4 3 0 6 q-4 3 0 6" stroke="#9aa3ad" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+<path d="M47 12 Q44 12 44 16 V88 Q44 94 50 94 H58 Q64 94 64 88 V80 Q64 76 60 76 H56 V30 H60 Q64 30 64 26 V16 Q64 12 61 12 Z" transform="translate(1.8 2.4)" fill="#000" opacity=".16"/>
+<g class="ic-hs">${c && c.mode === "ring" ? `<animateTransform attributeName="transform" type="rotate" values="0 54 94;-2.5 54 94;2.5 54 94;0 54 94" dur=".5s" repeatCount="indefinite"/>` : ""}<path d="M47 12 Q44 12 44 16 V88 Q44 94 50 94 H58 Q64 94 64 88 V80 Q64 76 60 76 H56 V30 H60 Q64 30 64 26 V16 Q64 12 61 12 Z" fill="url(#cam-g-sh)" stroke="rgba(0,0,0,.35)" stroke-width=".8"/>
+<path d="M47 15 V90" stroke="#fff" stroke-width="1.4" opacity=".55" stroke-linecap="round"/>
+<path d="M58 34 V72" stroke="rgba(0,0,0,.12)" stroke-width="1" stroke-linecap="round"/></g>
+<circle class="cam-led" cx="73" cy="20" r="1.2"/>
+<rect x="68" y="30" width="10" height="10" rx="2" fill="#e7ebee" ${CAM_EDGE} stroke-width=".5"/><path d="M71 35 a2 2 0 1 1 4 0 a2 2 0 1 1 -4 0 M75 35 H77" stroke="#7b8590" stroke-width=".9" fill="none"/>
+<rect x="68" y="44" width="10" height="10" rx="2" fill="#e7ebee" ${CAM_EDGE} stroke-width=".5"/><path d="M73 46.6 q-2.2 0 -2.2 2.2 q0 1.3 1 2 v1 h2.4 v-1 q1 -.7 1 -2 q0 -2.2 -2.2 -2.2 Z" fill="#7b8590"/>
+<g class="cam-bell"><path d="M88 52 Q93 60 88 68" style="--dx:4px"/><path d="M94 48 Q101 60 94 72" style="--dx:5px"/><path d="M32 52 Q27 60 32 68" style="--dx:-4px"/><path d="M26 48 Q19 60 26 72" style="--dx:-5px"/></g>`,
+  // The video monitor inside (Comelit Mini, BTicino Classe 300, Aiphone): a
+  // flat screen on the wall, dark at rest, lit with the visitor while it
+  // rings, and its keys down the side.
+  intercom_monitor: () => `${camShadow(62, 60, 50, 36, .14)}
+<rect x="12" y="24" width="96" height="70" rx="7" fill="url(#cam-g-shv)" ${CAM_EDGE} stroke-width=".7"/>
+<path d="M17 26.4 H103" stroke="#fff" stroke-width="1.2" opacity=".6" stroke-linecap="round"/>
+<rect x="19" y="31" width="64" height="56" rx="3" fill="#14191e"/>
+<g class="ic-screen"><rect x="19" y="31" width="64" height="56" rx="3" fill="#2f5d7a"/><rect x="19" y="72" width="64" height="15" fill="#3c6b4f"/>
+<rect x="56" y="38" width="20" height="34" fill="#8a6a4f"/><circle cx="74" cy="56" r="1.1" fill="#d9c08a"/>
+<rect x="40.4" y="56" width="7.2" height="11" rx="2" fill="#d4a47e"/>
+<path d="M27 87 Q27 65 44 64.5 Q61 65 61 87 Z" fill="#c0392b"/><path d="M40 64.8 L44 70 L48 64.8" fill="#d4a47e"/>
+<circle cx="44" cy="52" r="8.5" fill="#e3b892"/><path d="M35.5 50 Q36 41 44 41 Q52 41 52.5 50 Q48 45 44 45.5 Q40 45 35.5 50 Z" fill="#5a3c28"/></g>
+<path d="M21 33 L36 33 L24 50 Z" fill="#fff" opacity=".06"/>
+<circle class="cam-led" cx="95" cy="32" r="1.2"/>
+${[44, 56, 68, 80].map((y, k) => `<circle cx="95" cy="${y}" r="4" fill="#e7ebee" ${CAM_EDGE} stroke-width=".5"/>${k === 0 ? `<path d="M93 ${y} a2 2 0 1 1 4 0" stroke="#7b8590" stroke-width=".9" fill="none"/>` : k === 1 ? `<path d="M93.4 ${y - 1.6} h3.2 v2.2 h-3.2 Z M94.2 ${y + .6} v1" stroke="#7b8590" stroke-width=".8" fill="none"/>` : `<circle cx="95" cy="${y}" r="1" fill="#7b8590"/>`}`).join("")}
+<g class="cam-bell"><path d="M114 50 Q118 59 114 68" style="--dx:4px"/><path d="M6 50 Q2 59 6 68" style="--dx:-4px"/></g>`,
 };
 function cameraHtml(cls, c) {
   const layout = CAMERA_LAYOUTS.includes(c.layout) ? c.layout : "indoor";

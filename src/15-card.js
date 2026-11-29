@@ -619,6 +619,8 @@ class ApplianceCard extends HTMLElement {
     // log, so the click opens the entity instead, which is the one useful
     // thing left to do with a reading.
     if (READ_ONLY_DOMAINS.includes(domain)) return this._moreInfo(entityId);
+    // A lock is opened from its own dialog: a stray tap must never unlock a door.
+    if (domain === "lock") return this._moreInfo(entityId);
     if (domain === "button" || domain === "input_button") {
       this._hass.callService(domain, "press", { entity_id: entityId });
     } else if (["switch", "input_boolean", "fan", "light", "valve", "humidifier"].includes(domain)) {
@@ -2597,7 +2599,36 @@ class ApplianceCard extends HTMLElement {
     // Space heater, a fan heater or an oil-filled radiator. A climate entity
     // says in hvac_action whether it heats or has reached the setpoint.
     let heater = null;
-    if (cap.spaceHeater) {
+    if (cap.spaceHeater && CONVECTOR_LAYOUTS.includes(heaterLayoutOf(cfg, st))) {
+      // A wall convector on a pilot wire (a Shelly, a NodOn, a Heatzy): its
+      // mode in the select of the wire, in the state entity's select or in a
+      // climate entity's preset, read as the towel warmer reads it; whether
+      // it heats from its meter, its hvac_action, or else from the mode.
+      const climate = domainOf(cfg.state_entity) === "climate" ? st : null;
+      const attrs = (climate && climate.attributes) || {};
+      const pilot = cfg.pilot_mode_entity ? stateObj(hass, cfg.pilot_mode_entity) : null;
+      const sel = st && ["select", "input_select"].includes(domainOf(cfg.state_entity)) ? st : null;
+      let mode = (sel ? (cfg.state_map && TW_MODES.includes(cfg.state_map[sel.state]) ? cfg.state_map[sel.state] : towelModeOf(sel.state)) : "") || mappedMode(TW_MODES);
+      if (!mode && pilot) mode = domainOf(cfg.pilot_mode_entity) === "climate" ? towelModeOf(pilot.attributes.preset_mode) : towelModeOf(pilot.state);
+      if (!mode && climate) {
+        mode = String(climate.state).toLowerCase() === "off" ? "off"
+          : towelModeOf(attrs.preset_mode) || (["unknown", "unavailable"].includes(climate.state) ? "" : "comfort");
+      }
+      if (!mode) mode = plugMode("comfort", "comfort");
+      if (!cfg.state_show_raw || sel) stateLabel = t(hass, TW_LABELS[mode]);
+      color = TW_COLORS[mode];
+      const action = String(attrs.hvac_action || "").toLowerCase();
+      const heat = mode === "off" ? false
+        : watts !== null ? watts > (isFinite(threshold) ? threshold : PLUG_THRESHOLDS.space_heater)
+        : action ? action === "heating" || action === "preheating"
+        : ["comfort", "eco", "boost"].includes(mode);
+      const target = roomLine(attrs, ["comfort", "eco", "frost"].includes(mode));
+      heater = {
+        mode, heat, layout: heaterLayoutOf(cfg, st),
+        icon: TW_ICONS[mode] || "",
+        screen: ["comfort", "eco", "frost"].includes(mode) && target !== null ? acScreenTemp(target) : "",
+      };
+    } else if (cap.spaceHeater) {
       const climate = domainOf(cfg.state_entity) === "climate" ? st : null;
       const attrs = (climate && climate.attributes) || {};
       let mode = mappedMode(["off", "heating", "idle", "fan"]);
@@ -2609,7 +2640,7 @@ class ApplianceCard extends HTMLElement {
       if (mode !== "off") modeLine(climate, "preset_mode");
       heater = {
         mode,
-        layout: cfg.heater_layout === "oil" ? "oil" : "fan",
+        layout: heaterLayoutOf(cfg, st) === "oil" ? "oil" : "fan",
         icon: mode === "off" ? "" : mode === "fan" ? "fan" : "heat",
         screen: (mode === "heating" || mode === "idle") && target !== null ? acScreenTemp(target) : "",
       };
@@ -3748,7 +3779,7 @@ class ApplianceCard extends HTMLElement {
     // motion and its night vision.
     let camera = null;
     if (cap.camera) {
-      const { mode, night, what, spot, track, pan, tilt } = cameraReadOf(hass, cfg, st);
+      const { mode, night, what, spot, track, pan, tilt, bell } = cameraReadOf(hass, cfg, st);
       if (!cfg.state_show_raw || mode === "unav") stateLabel = t(hass, what ? `cam_${what}` : CAMERA_LABELS[mode]);
       color = CAMERA_COLORS[mode];
       const a = (st && st.attributes) || {};
@@ -3770,14 +3801,14 @@ class ApplianceCard extends HTMLElement {
           extraLines.push({ key: "cam_motion", icon: "mdi:motion-sensor", label: t(hass, "cam_line_last_motion"),
             value: keepTogether(feedTime(hass, seen)), entity: cfg.motion_entity });
         }
-        const ringAt = cfg.ring_entity ? camRingAt(hass, cfg.ring_entity) : null;
+        const ringAt = bell ? camRingAt(hass, bell) : null;
         if (ringAt !== null && mode !== "ring") {
           extraLines.push({ key: "cam_ring", icon: "mdi:doorbell", label: t(hass, "cam_line_last_ring"),
-            value: keepTogether(feedTime(hass, ringAt)), entity: cfg.ring_entity });
+            value: keepTogether(feedTime(hass, ringAt)), entity: bell });
         }
         // An event's ring has no end of its own: the card ends it.
         if (this._ringTimer) { clearTimeout(this._ringTimer); this._ringTimer = null; }
-        if (mode === "ring" && domainOf(cfg.ring_entity) === "event") {
+        if (mode === "ring" && domainOf(bell) === "event") {
           this._ringTimer = setTimeout(() => { this._ringTimer = null; this._render(); }, Math.max(0, CAM_RING_MS - (Date.now() - ringAt)) + 50);
         } else if (mode === "motion" && domainOf(cfg.motion_entity) === "event") {
           this._ringTimer = setTimeout(() => { this._ringTimer = null; this._render(); }, Math.max(0, CAM_RING_MS - (Date.now() - camMotionAt(hass, cfg.motion_entity))) + 50);

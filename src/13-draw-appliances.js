@@ -1867,6 +1867,72 @@ ${twTowel(33, 46.4, 30, 30, "#80cbc4", "#5fb3ab")}
 ${box(66, 90, 18, 12, `url(#${g}r)`)}</svg>`;
 }
 
+// A wall convector on its brackets, as French homes have them under a
+// window (Atlantic, Thermor, Noirot): a flat white panel, the warm air out of
+// the louvres along its top, the cool air in at the bottom, and its control
+// box on the right of the top, where the pilot wire's mode shows. Heating,
+// the louvres glow and the heat rises; it casts its shadow on the wall.
+function convectorSvg(layout) {
+  const g = `dw${drawN++}`;
+  const defs = `<defs>${svgGrad(`${g}b`, [[0, "var(--ac-body-hi,#ffffff)"], [0.6, "var(--ac-body,#eef1f3)"], [1, "var(--ac-body-lo,#cfd6db)"]], 0, 1)}
+${svgGrad(`${g}s`, [[0, "rgba(255,255,255,0)"], [0.5, "rgba(255,255,255,.55)"], [1, "rgba(255,255,255,0)"]])}
+${svgGrad(`${g}d`, [[0, "var(--ac-body-lo,#cfd6db)"], [1, "var(--ac-body-lo,#aeb6bd)"]])}
+<linearGradient id="${g}w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7043" stop-opacity=".4"/><stop offset="1" stop-color="#ff8a65" stop-opacity=".12"/></linearGradient>
+<radialGradient id="${g}h" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ff8a50" stop-opacity=".55"/><stop offset="1" stop-color="#ff7043" stop-opacity="0"/></radialGradient></defs>`;
+  const knob = (x, y) => `<circle cx="${x}" cy="${y}" r="2.2" fill="#d5dbe0" stroke="rgba(0,0,0,.25)" stroke-width=".5"/>`;
+  const box = (x, y, w) => `<rect x="${x}" y="${y}" width="${w}" height="9.6" rx="2" fill="rgba(0,0,0,.06)" stroke="rgba(0,0,0,.14)" stroke-width=".5"/>${knob(x + w - 4, y + 4.8)}<circle class="cv-led" cx="${x + 3}" cy="${y + 8}" r=".8"/>`;
+  const louvres = (x0, n, y, h, gap = 4.4) => Array.from({ length: n }, (_, i) => `<rect class="cv-slot" x="${(x0 + i * gap).toFixed(1)}" y="${y}" width="2.4" height="${h}" rx="1.1"/>`).join("");
+  // A panel radiator: honeycomb holes over all its front, behind which the
+  // plate glows; a thin grille along its top.
+  if (layout === "radiant") {
+    const holes = [];
+    for (let r = 0; r < 6; r++) for (let k = 0; k < 15; k++) holes.push(`<circle class="cv-cell" cx="${(12 + k * 4.6 + (r % 2 ? 2.3 : 0)).toFixed(1)}" cy="${51 + r * 4.6}" r="1.45"/>`);
+    return `<svg class="cv-svg" viewBox="0 0 96 108">${defs}
+<rect x="9" y="33.6" width="82" height="52" rx="6" fill="rgba(0,0,0,.1)"/>
+<ellipse class="cv-halo" cx="48" cy="34" rx="44" ry="9" fill="url(#${g}h)"/>
+<rect x="5" y="32" width="82" height="52" rx="6" fill="url(#${g}b)" stroke="rgba(0,0,0,.2)" stroke-width=".7"/>
+<path d="M10 33 H82" stroke="#fff" stroke-width="1" opacity=".8" stroke-linecap="round"/>
+<rect x="9" y="35.6" width="50" height="5" rx="1.6" fill="#2b3036"/>${louvres(10.5, 11, 36.4, 3.4)}
+${box(62, 34.6, 22)}
+<rect class="cv-face" x="8" y="46" width="76" height="34" rx="3" fill="url(#${g}w)"/>
+<g>${holes.join("")}</g>
+<rect x="9" y="46" width="74" height="34" rx="3" fill="url(#${g}s)" opacity=".45"/></svg>`;
+  }
+  // A radiator with inertia, upright or lying down: a thick body whose side
+  // shows, a smooth rounded front that warms up as a whole, the grille set
+  // back on its top, and its control and display on the top right.
+  if (layout === "inertia" || layout === "vertical") {
+    const up = layout === "vertical";
+    const [x, y, w, h] = up ? [31, 30, 34, 76] : [5, 30, 80, 58];
+    const n = up ? 6 : 11;
+    return `<svg class="cv-svg" viewBox="0 0 96 108">${defs}
+<rect x="${x + 5}" y="${y + 3}" width="${w}" height="${h}" rx="7" fill="rgba(0,0,0,.12)"/>
+<ellipse class="cv-halo" cx="${x + w / 2}" cy="${y}" rx="${w * 0.6}" ry="9" fill="url(#${g}h)"/>
+<path d="M${x + w - 4} ${y + 1} H${x + w + 2.6} Q${x + w + 4.6} ${y + 1} ${x + w + 4.6} ${y + 4} V${y + h - 4} Q${x + w + 4.6} ${y + h} ${x + w + 1} ${y + h} H${x + w - 4} Z" fill="url(#${g}d)" stroke="rgba(0,0,0,.18)" stroke-width=".6"/>
+<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="7" fill="url(#${g}b)" stroke="rgba(0,0,0,.2)" stroke-width=".7"/>
+<rect class="cv-face" x="${x + 2}" y="${y + 12}" width="${w - 4}" height="${h - 14}" rx="5" fill="url(#${g}w)"/>
+<path d="M${x + 5} ${y + 1.2} H${x + w - 5}" stroke="#fff" stroke-width="1" opacity=".85" stroke-linecap="round"/>
+<rect x="${x + 4}" y="${y + 3.4}" width="${up ? w - 8 : 50}" height="4.6" rx="1.6" fill="#2b3036"/>${louvres(x + 5.5, n, y + 4, 3.4, up ? 4.4 : 4.4)}
+${up ? box(x + 4, y + 10.6, w - 8) : box(x + 57, y + 2.6, 20)}
+<rect x="${x + 3}" y="${y + 14}" width="${w * 0.42}" height="${h - 18}" rx="4" fill="url(#${g}s)" opacity=".6"/></svg>`;
+  }
+  const xs = Array.from({ length: 11 }, (_, i) => 10 + i * 4.4);
+  const intake = xs.concat([58.4, 62.8, 67.2, 71.6, 76]).map((x) => `<rect x="${x}" y="79.6" width="2.4" height="3.2" rx="1" fill="rgba(0,0,0,.3)"/>`).join("");
+  return `<svg class="cv-svg" viewBox="0 0 96 108">${defs}
+<rect x="9" y="34.6" width="82" height="54" rx="4" fill="rgba(0,0,0,.1)"/>
+<rect x="18" y="31" width="6" height="4" rx="1" fill="#9aa3ad"/><rect x="66" y="31" width="6" height="4" rx="1" fill="#9aa3ad"/>
+<ellipse class="cv-halo" cx="48" cy="34" rx="44" ry="9" fill="url(#${g}h)"/>
+<rect x="5" y="33" width="82" height="53" rx="4" fill="url(#${g}b)" stroke="rgba(0,0,0,.2)" stroke-width=".7"/>
+<path d="M8 34 H84" stroke="#fff" stroke-width="1" opacity=".8" stroke-linecap="round"/>
+<rect x="7.6" y="36.6" width="51.6" height="9.2" rx="2" fill="#2b3036"/>
+${louvres(10, 11, 38, 6.4)}
+${box(62, 36.4, 22)}
+<rect x="9" y="48" width="74" height="28" rx="2" fill="url(#${g}s)" opacity=".7"/>
+<path d="M7 77.4 H85" stroke="rgba(0,0,0,.1)" stroke-width=".8"/>
+${intake}
+<rect x="12" y="86" width="5" height="2.4" rx=".8" fill="#9aa3ad"/><rect x="75" y="86" width="5" height="2.4" rx=".8" fill="#9aa3ad"/></svg>`;
+}
+
 // The kettle, as one drawing in two looks: the classic jug, in the colour of
 // the appliance, and a stainless one with its black handle. The ids carry a
 // number of their own, as each card draws its gradients again.

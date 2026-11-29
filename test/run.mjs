@@ -7098,10 +7098,43 @@ contains('seche-serviettes : la vapeur en orange', twel('heat', { preset_mode: '
 contains('seche-serviettes : la serviette', twel('off'), '<svg class="tw-towel"');
 contains('seche-serviettes : les barres chauffent en boost', twel('heat', { preset_mode: 'boost' }), '.machine.mode-boost .tw-bar { fill: #ff5722;');
 
+// A wall convector on a pilot wire (forum HACF, message 252).
+{
+  const s = (state, attributes = {}) => ({ state, attributes });
+  const CV = { appliance_type: 'space_heater', state_entity: 'select.salon_fil_pilote' };
+  const cv = (mode, extra = {}, more = {}) => render({ ...CV, ...extra }, { 'select.salon_fil_pilote': s(mode, { options: ['Confort', 'Eco', 'Hors-gel', 'Arret'] }), ...more });
+  check('252 : un select fait un convecteur', /class="cv-svg"/.test(cv('Confort')), true);
+  check('252 : confort', stateLine(cv('Confort')), 'Comfort');
+  check('252 : eco', stateLine(cv('Eco')), 'Eco');
+  check('252 : hors-gel', stateLine(cv('Hors-gel')), 'Frost protection');
+  check('252 : arret', /mode-off/.test(machineCls(cv('Arret'))), true);
+  check('252 : sans compteur, le confort chauffe', /cv-heat/.test(machineCls(cv('Confort'))), true);
+  check('252 : le compteur dit qu il ne chauffe pas', /cv-heat/.test(machineCls(cv('Confort', { power_entity: 'sensor.p' }, { 'sensor.p': s('2', { unit_of_measurement: 'W' }) }))), false);
+  check('252 : et qu il chauffe', /cv-heat/.test(machineCls(cv('Eco', { power_entity: 'sensor.p' }, { 'sensor.p': s('900', { unit_of_measurement: 'W' }) }))), true);
+  check('252 : le symbole du mode', /class="mini-lcd cv-lcd"><svg/.test(cv('Eco')), true);
+  const pw = render({ appliance_type: 'space_heater', heater_layout: 'convector', state_entity: 'switch.convecteurs', pilot_mode_entity: 'input_select.fil_pilote' },
+    { 'switch.convecteurs': s('on'), 'input_select.fil_pilote': s('hors_gel') });
+  check('252 : le mode lu dans le fil pilote', stateLine(pw), 'Frost protection');
+  const cl = render({ appliance_type: 'space_heater', heater_layout: 'convector', state_entity: 'climate.salon' }, { 'climate.salon': s('heat', { preset_mode: 'eco', hvac_action: 'idle', current_temperature: 19, temperature: 17 }) });
+  check('252 : un climate, preset eco', stateLine(cl), 'Eco');
+  check('252 : son hvac_action dit qu il ne chauffe pas', /cv-heat/.test(machineCls(cl)), false);
+  check('252 : le nom d un convecteur', /class="cv-svg"/.test(render({ appliance_type: 'space_heater', state_entity: 'switch.convecteur_chambre' }, { 'switch.convecteur_chambre': s('on') })), true);
+  for (const l of ['radiant', 'inertia', 'vertical']) {
+    const h = cv('Confort', { heater_layout: l });
+    check(`252 : ${l}, son dessin`, new RegExp(`cv-l-${l}`).test(machineCls(h)) && /class="cv-svg"/.test(h), true);
+    check(`252 : ${l}, le mode`, stateLine(h), 'Comfort');
+  }
+  check('252 : le panneau rayonnant a ses alveoles', (cv('Confort', { heater_layout: 'radiant' }).match(/class="cv-cell"/g) || []).length, 90);
+  check('252 : l inertie chauffe toute sa facade', /class="cv-face"/.test(cv('Confort', { heater_layout: 'inertia' })), true);
+  check('252 : un nom qui dit inertie', /cv-l-inertia/.test(machineCls(render({ appliance_type: 'space_heater', state_entity: 'switch.radiateur_inertie' }, { 'switch.radiateur_inertie': s('on') }))), true);
+  check('252 : un nom qui dit rayonnant', /cv-l-radiant/.test(machineCls(render({ appliance_type: 'space_heater', state_entity: 'switch.panneau_rayonnant' }, { 'switch.panneau_rayonnant': s('on') }))), true);
+  check('252 : un radiateur soufflant reste soufflant', /class="hf-body"/.test(render({ state_entity: 'switch.radiateur_soufflant' }, { 'switch.radiateur_soufflant': s('on') })), true);
+}
+
 // ---- Detection and editor ----------------------------------------------------
 const typeOf = (id, attrs = {}, state = 'on') => {
   const h = render({ state_entity: id }, { [id]: { state, attributes: attrs } });
-  return /class="dh-body"/.test(h) ? 'dehumidifier' : /class="hf-body"|class="ho-fins"/.test(h) ? 'space_heater'
+  return /class="dh-body"/.test(h) ? 'dehumidifier' : /class="hf-body"|class="ho-fins"|class="cv-svg"/.test(h) ? 'space_heater'
     : /class="tw-rail/.test(h) ? 'towel_warmer' : /class="ps-hopper"/.test(h) ? 'pellet_stove' : 'other';
 };
 check('detection : un humidificateur de classe deshumidificateur', typeOf('humidifier.153931628871137_humidifier', { device_class: 'dehumidifier' }), 'dehumidifier');
@@ -12391,6 +12424,31 @@ check('borne : ni un statut reconnu', evMode(evR('SuspendedEVSE', { power_entity
     check('sonnette : confidentialite activee, desactivee meme si on sonne', sline(c), 'Désactivée');
   }
   check('sonnette : en anglais', sline(card({ state_entity: 'camera.porte', ring_entity: 'binary_sensor.v' }, { 'camera.porte': st('idle'), 'binary_sensor.v': st('on') }, 'en')), 'Ringing');
+
+  // An intercom without a camera, nothing but its button (#148).
+  const ic = (state, extra = {}, more = {}) => card({ state_entity: 'binary_sensor.interphone', ...extra }, { 'binary_sensor.interphone': state, ...more });
+  check('148 : le type et la forme viennent du nom', /cam-l-intercom/.test(mcls(ic(st('off')))), true);
+  check('148 : au repos, en veille', sline(ic(st('off'))), 'En veille');
+  check('148 : allume, on sonne', sline(ic(st('on'))), 'On sonne');
+  check('148 : et le bouton bat', /cam-m-ring/.test(mcls(ic(st('on')))), true);
+  check('148 : le dernier appel en ligne', /^\d\d:30$/.test(infoLine(html(ic(st('off', {}, '2026-08-12T09:30:00Z'))), 'Dernier appel') || ''), true);
+  check('148 : indisponible', sline(ic(st('unavailable'))), 'Hors ligne');
+  check('148 : choisi, sur un evenement', sline(card({ appliance_type: 'camera', camera_layout: 'intercom', state_entity: 'event.portier' }, { 'event.portier': st(new Date(Date.now() - 5000).toISOString(), { event_type: 'ring' }) })).startsWith('On sonne'), true);
+  check('148 : un evenement jamais vu, en veille', sline(card({ appliance_type: 'camera', camera_layout: 'intercom', state_entity: 'event.portier' }, { 'event.portier': st('unknown') })), 'En veille');
+  const op = html(ic(st('off'), { door_release_entity: 'button.ouvre_porte' }, { 'button.ouvre_porte': st('unknown') }));
+  check('148 : le bouton d ouverture', /button\.ouvre_porte/.test(op) && /Ouvrir la porte/.test(op), true);
+  check('148 : une camera de porte reste une sonnette', /cam-l-doorbell/.test(mcls(card({ state_entity: 'camera.porte', ring_entity: 'binary_sensor.visiteur' }, { 'camera.porte': st('idle'), 'binary_sensor.visiteur': st('off') }))), true);
+  for (const l of ['intercom_video', 'intercom_handset', 'intercom_monitor']) {
+    const c = card({ appliance_type: 'camera', camera_layout: l, state_entity: 'binary_sensor.portier' }, { 'binary_sensor.portier': st('on') });
+    check(`148 : ${l}, son dessin`, new RegExp(`cam-l-${l}`).test(mcls(c)), true);
+    check(`148 : ${l}, on sonne`, sline(c), 'On sonne');
+  }
+  check('148 : le combine tremble quand on sonne', /animateTransform/.test(html(card({ appliance_type: 'camera', camera_layout: 'intercom_handset', state_entity: 'binary_sensor.portier' }, { 'binary_sensor.portier': st('on') }))), true);
+  check('148 : et pas au repos', /animateTransform/.test(html(card({ appliance_type: 'camera', camera_layout: 'intercom_handset', state_entity: 'binary_sensor.portier' }, { 'binary_sensor.portier': st('off') }))), false);
+  check('148 : le moniteur montre le visiteur', /class="ic-screen"/.test(html(card({ appliance_type: 'camera', camera_layout: 'intercom_monitor', state_entity: 'binary_sensor.portier' }, { 'binary_sensor.portier': st('on') }))), true);
+  check('148 : un nom qui dit moniteur', /cam-l-intercom_monitor/.test(mcls(card({ state_entity: 'binary_sensor.interphone_moniteur' }, { 'binary_sensor.interphone_moniteur': st('off') }))), true);
+  check('148 : une camera de platine est une platine video', /cam-l-intercom_video/.test(mcls(card({ state_entity: 'camera.interphone' }, { 'camera.interphone': st('idle') }))), true);
+  check('148 : interphone en anglais', sline(card({ state_entity: 'binary_sensor.intercom' }, { 'binary_sensor.intercom': st('on') }, 'en')), 'Ringing');
 
   // The mailbox.
   const BAL = { state_entity: 'input_boolean.bal', mail_count_entity: 'counter.bal', front_door_entity: 'binary_sensor.av', back_door_entity: 'binary_sensor.ar' };

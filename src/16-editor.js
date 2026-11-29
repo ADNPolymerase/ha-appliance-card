@@ -247,6 +247,7 @@ const SECTIONS = [
   { field: "spotlight_entity", types: ["camera"], labelKey: "cam_line_spotlight", includeDomains: ["light", "switch", "binary_sensor"] },
   { field: "siren_entity", types: ["camera"], labelKey: "cam_siren", includeDomains: ["siren", "switch", "binary_sensor"] },
   { field: "tracking_entity", types: ["camera"], labelKey: "cam_line_tracking", includeDomains: ["switch", "binary_sensor"] },
+  { field: "door_release_entity", types: ["camera"], labelKey: "cam_door_release", includeDomains: ["button", "lock", "switch", "script", "input_button"] },
   { field: "pan_entity", types: ["camera"], labelKey: "cam_sec_pan", includeDomains: ["number", "sensor"], when: (c) => cameraLayoutOf(c, null) === "trackmix" },
   { field: "tilt_entity", types: ["camera"], labelKey: "cam_sec_tilt", includeDomains: ["number", "sensor"], when: (c) => cameraLayoutOf(c, null) === "trackmix" },
   { field: "ring_entity", types: ["camera"], labelKey: "section_ring", includeDomains: ["binary_sensor", "event", "input_boolean", "sensor"] },
@@ -1835,6 +1836,10 @@ class ApplianceCardEditor extends HTMLElement {
           options: [
             { value: "fan", label: t(hass, "layout_fan_heater") },
             { value: "oil", label: t(hass, "layout_oil_radiator") },
+            { value: "convector", label: t(hass, "layout_convector") },
+            { value: "radiant", label: t(hass, "layout_radiant") },
+            { value: "inertia", label: t(hass, "layout_inertia") },
+            { value: "vertical", label: t(hass, "layout_vertical_heater") },
           ],
         }) : ""}
         ${this._type === "thermostat" ? this._row("section_thermostat_layout", "thermostat_layout", {

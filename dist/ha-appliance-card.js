@@ -1,5 +1,5 @@
 // Built by tools/build.mjs from the files of src/: edit those, not this file.
-const CARD_VERSION = "5.11.1";
+const CARD_VERSION = "5.12.0";
 
 console.info(
   "%c HA-APPLIANCE-CARD %c v" + CARD_VERSION + " ",
@@ -179,7 +179,7 @@ const T = {
     section_stove_status: "Stove status", section_room_temperature: "Room temperature", section_flue_temperature: "Flue gas temperature", section_pellet_level: "Pellet level",
     ps_line_room: "Room", ps_line_power: "Power", ps_line_flue: "Flue gas", ps_line_fan: "Fan", ps_line_pellets: "Pellets",
     type_air_conditioner: "Air conditioner", ac_off: "Off", ac_cooling: "Cooling", ac_heating: "Heating", ac_drying: "Drying", ac_fan_only: "Fan only", ac_auto: "Auto", ac_idle: "Standby", ac_defrost: "Defrosting", ac_preheating: "Warming up", ac_line_humidity: "Humidity", section_vane_vertical: "Vane up/down", section_vane_horizontal: "Vane left/right", section_purifier: "Air purifier (nanoe, plasma)", section_defrost: "Defrost indicator",
-    type_dehumidifier: "Dehumidifier", type_space_heater: "Space heater", type_towel_warmer: "Towel warmer", dh_laundry: "Drying laundry", dh_full: "Tank full", dh_line_tank: "Tank", line_mode: "Mode", tw_comfort: "Comfort", tw_eco: "Eco", tw_frost: "Frost protection", tw_boost: "Boost", tw_drying: "Drying", section_tank: "Water tank", section_current_humidity: "Humidity sensor", section_heater_layout: "Model", layout_fan_heater: "Fan heater", layout_oil_radiator: "Oil-filled radiator",
+    type_dehumidifier: "Dehumidifier", type_space_heater: "Space heater", type_towel_warmer: "Towel warmer", dh_laundry: "Drying laundry", dh_full: "Tank full", dh_line_tank: "Tank", line_mode: "Mode", tw_comfort: "Comfort", tw_eco: "Eco", tw_frost: "Frost protection", tw_boost: "Boost", tw_drying: "Drying", section_tank: "Water tank", section_current_humidity: "Humidity sensor", section_heater_layout: "Model", layout_fan_heater: "Fan heater", layout_oil_radiator: "Oil-filled radiator", layout_convector: "Wall convector", layout_cam_intercom: "Door station, audio", layout_cam_intercom_video: "Door station, video", layout_cam_intercom_handset: "Intercom handset", layout_cam_intercom_monitor: "Video intercom monitor", layout_radiant: "Panel radiator", layout_inertia: "Inertia radiator", layout_vertical_heater: "Upright radiator", cam_door_release: "Open the door",
     type_air_fryer: "Air fryer", af_cooking: "Cooking", af_shake: "Shake the basket", af_basket_out: "Basket out", af_preheated: "Preheated", af_basket2: "Basket 2", section_fryer_layout: "Model", layout_basket: "Basket", layout_window: "Basket with window", layout_dual: "Dual basket", section_basket: "Basket sensor", section_shake: "Shake reminder", section_basket2: "Basket 2 state (dual)",
     last_cycle: "Last cycle", show_last_cycle: "Show the last cycle", power_off_delay: "Delay before Finished (min, plug only)", section_energy: "Energy used", energy_price: "Price per kWh (number or entity)", energy_line: "Energy", cost_line: "Cost", show_elapsed: "Show the time elapsed in the cycle", elapsed_line: "Elapsed", show_today: "Show today's running time and starts", today_line: "Today", starts_one: "{n} start", starts_other: "{n} starts", section_tower: "Tower (second plug)", tower_line: "Tower", tower_on: "Tower on", tower_toggle: "Tower",
     washer_dryer: "Washer-dryer (washes and dries)", step_drying: "Drying", section_cycle_phase: "Cycle phase",
@@ -1019,6 +1019,20 @@ function spaceHeaterModeOf(st) {
   const room = numberOrNull((st.attributes || {}).current_temperature), target = numberOrNull((st.attributes || {}).temperature);
   if (state === "heat" && room !== null && target !== null) return room < target ? "heating" : "idle";
   return ["heat", "auto", "heat_cool", "on"].includes(state) ? "heating" : "";
+}
+
+// A heater's shape: picked, or a wall convector by its name or by the select
+// of its pilot wire (a fan heater has no pilot wire).
+const HEATER_LAYOUTS = ["fan", "oil", "convector", "radiant", "inertia", "vertical"];
+// The wall heaters on a pilot wire.
+const CONVECTOR_LAYOUTS = ["convector", "radiant", "inertia", "vertical"];
+function heaterLayoutOf(cfg, st) {
+  if (HEATER_LAYOUTS.includes(cfg.heater_layout)) return cfg.heater_layout;
+  if (["select", "input_select"].includes(domainOf(cfg.state_entity))) return "convector";
+  const hay = stripAccents(`${cfg.state_entity || ""} ${cfg.name || ""} ${(st && st.attributes && st.attributes.friendly_name) || ""}`).toLowerCase();
+  if (/inertie|inertia|traegheit|speicherheiz/.test(hay)) return "inertia";
+  if (/rayonnant|radiant|panel.?heater/.test(hay)) return "radiant";
+  return /convect|konvekt|convett|wall.?heater|fil.?pilote|pilot.?wire/.test(hay) ? "convector" : "fan";
 }
 
 // A unit at rest, in its integration's words (Systemair's manual_stop, Swegon's
@@ -2928,6 +2942,7 @@ const TYPE_AUTO_PATTERNS = {
     spotlight_entity: /^(light|switch)\..*(floodlight|spotlight|projecteur|scheinwerfer|foco|faro)/i,
     siren_entity: /^(siren|switch)\..*(siren|sirene)(?!.*(event|evenement|on.?motion))/i,
     tracking_entity: /^switch\..*(auto.?track|suivi.?auto|tracking)/i,
+    door_release_entity: /^(button|lock|switch|script)\..*(door|porte|tuer|t\u00fcr|deur|puerta|porta|gate|gache|g\u00e2che|unlock|release|ouvr|open)/i,
     pan_entity: /^(number|sensor)\..*(pan.?position|position.?panoram|ptz.?pan)/i,
     tilt_entity: /^(number|sensor)\..*(tilt.?position|position.?d.?inclinaison|ptz.?tilt)/i,
     battery_entity: /batter|akku/i,
@@ -3849,7 +3864,7 @@ const STATE_DOMAINS = {
   hood: ["fan", "switch", "select"], kettle: ["water_heater", "switch"],
   water_heater: ["water_heater"], boiler: ["water_heater", "climate"], heat_pump: ["climate", "water_heater"],
   pellet_stove: ["climate"], air_conditioner: ["climate", "select", "switch"], dehumidifier: ["humidifier", "climate", "switch"], humidifier: ["humidifier", "switch", "fan", "input_boolean"],
-  space_heater: ["climate", "switch"], towel_warmer: ["climate", "select", "switch"], iron: ["switch"], toaster: ["switch"], hair_dryer: ["switch"], air_fryer: ["switch"],
+  space_heater: ["climate", "switch", "select", "input_select"], towel_warmer: ["climate", "select", "switch"], iron: ["switch"], toaster: ["switch"], hair_dryer: ["switch"], air_fryer: ["switch"],
   screen: ["switch", "media_player", "input_boolean", "binary_sensor"],
   air_purifier: ["fan", "switch", "select", "climate"], fan: ["fan", "switch"],
   pet_fountain: ["switch", "fan", "input_boolean"],
@@ -3857,7 +3872,7 @@ const STATE_DOMAINS = {
   network: ["device_tracker", "switch", "input_boolean"],
   robot: ["vacuum", "lawn_mower", "select", "input_select"],
   pool_pump: ["switch", "binary_sensor", "select", "input_select", "input_boolean", "fan"],
-  camera: ["camera", "switch", "binary_sensor", "input_boolean"],
+  camera: ["camera", "switch", "binary_sensor", "input_boolean", "event"],
   lamp: ["light", "switch", "input_boolean"],
   mailbox: ["binary_sensor", "input_boolean", "sensor", "counter", "input_number", "switch"],
   diffuser: ["fan", "switch", "select", "input_select", "humidifier", "input_boolean"],
@@ -4099,6 +4114,8 @@ function detectApplianceType(cfg, st, nameHay) {
   // or a door is no window covering.
   if (domainOf(cfg.state_entity) === "cover" && !(st && ["garage", "gate", "door", "damper"].includes(String(st.attributes.device_class || "")))) return "cover";
   if (domainOf(cfg.state_entity) === "camera") return "camera";
+  // An intercom may be nothing but its button (#148).
+  if (CAM_BELL_DOMAINS.includes(domainOf(cfg.state_entity)) && /^intercom/.test(cameraLayoutOf(cfg, st))) return "camera";
   if (domainOf(cfg.state_entity) === "light") return "lamp";
   // A smoke, CO, gas or water sensor, a door or window contact (HACF #188)
   // or a vibration sensor by its device class (X-Sense gives none,
@@ -5822,8 +5839,8 @@ const hrvZoneOpen = (hass, id) => {
 // infrared mode say more when the integration has them, a privacy switch (or
 // Netatmo's monitoring attribute) says it is off, and a connectivity sensor
 // that it is gone.
-const CAMERA_ONLY_FIELDS = ["camera_layout", "motion_entity", "recording_entity", "night_entity", "privacy_entity", "signal_entity", "ring_entity", "spotlight_entity", "siren_entity", "person_entity", "vehicle_detection_entity", "animal_entity", "tracking_entity", "pan_entity", "tilt_entity"];
-const CAMERA_LAYOUTS = ["indoor", "tube", "outdoor", "dome", "doorbell", "trackmix"];
+const CAMERA_ONLY_FIELDS = ["camera_layout", "motion_entity", "recording_entity", "night_entity", "privacy_entity", "signal_entity", "ring_entity", "spotlight_entity", "siren_entity", "person_entity", "vehicle_detection_entity", "animal_entity", "tracking_entity", "pan_entity", "tilt_entity", "door_release_entity"];
+const CAMERA_LAYOUTS = ["indoor", "tube", "outdoor", "dome", "doorbell", "trackmix", "intercom", "intercom_video", "intercom_handset", "intercom_monitor"];
 const CAMERA_LABELS = { idle: "cam_idle", live: "cam_live", rec: "cam_rec", motion: "cam_motion", ring: "cam_ring", siren: "cam_siren", off: "cam_off", unav: "ev_offline" };
 const CAMERA_COLORS = { idle: "var(--secondary-text-color, #727272)", live: "#03a9f4", rec: "#f44336", motion: "#ff9800", ring: "#03a9f4", siren: "#e53935",
   off: "var(--disabled-text-color, #9e9e9e)", unav: "var(--disabled-text-color, #9e9e9e)" };
@@ -5871,11 +5888,16 @@ function cameraReadOf(hass, cfg, st) {
   const a = (st && st.attributes) || {};
   const conn = cfg.connectivity_entity ? stateObj(hass, cfg.connectivity_entity) : null;
   const gone = !!conn && ["off", "false", "disconnected", "offline", "unavailable"].includes(String(conn.state).toLowerCase());
+  // An intercom without a camera may have nothing but its button: then the
+  // state entity is the bell, off at rest and on while it rings (#148).
+  const bellOnly = /^intercom/.test(cameraLayoutOf(cfg, st)) && !cfg.ring_entity && CAM_BELL_DOMAINS.includes(domainOf(cfg.state_entity));
+  const bell = bellOnly ? cfg.state_entity : cfg.ring_entity;
   let mode;
-  if (!st || ["unavailable", "unknown", "none", ""].includes(raw) || /^offline/.test(raw) || gone) mode = "unav";
+  if (bellOnly) mode = !st || raw === "unavailable" || gone ? "unav" : camRinging(hass, bell) ? "ring" : "idle";
+  else if (!st || ["unavailable", "unknown", "none", ""].includes(raw) || /^offline/.test(raw) || gone) mode = "unav";
   else if (raw === "off" || a.monitoring === false || camOn(hass, cfg.privacy_entity)) mode = "off";
   else if (camOn(hass, cfg.siren_entity)) mode = "siren";
-  else if (camRinging(hass, cfg.ring_entity)) mode = "ring";
+  else if (camRinging(hass, bell)) mode = "ring";
   else if (raw === "recording" || (camOn(hass, cfg.recording_entity) && !/record.?audio/i.test(cfg.recording_entity))) mode = "rec";
   else if (raw === "motion" || camMoving(hass, cfg.motion_entity) || CAM_SMART.some((k) => camOn(hass, cfg[CAM_SMART_FIELDS[k]]))) mode = "motion";
   // Nest and Netatmo always say streaming: nobody is watching for all that.
@@ -5885,9 +5907,11 @@ function cameraReadOf(hass, cfg, st) {
   // What its AI saw (Reolink, UniFi, Frigate): a person first, then a
   // vehicle, then an animal.
   const what = mode === "motion" ? CAM_SMART.find((k) => camOn(hass, cfg[CAM_SMART_FIELDS[k]])) || "" : "";
-  return { mode, what, night: live && camOn(hass, cfg.night_entity), spot: live && camOn(hass, cfg.spotlight_entity),
+  return { mode, what, bell, night: live && camOn(hass, cfg.night_entity), spot: live && camOn(hass, cfg.spotlight_entity),
     track: live && camOn(hass, cfg.tracking_entity), pan: camShare(hass, cfg.pan_entity), tilt: camShare(hass, cfg.tilt_entity) };
 }
+// The domains a doorbell's button comes as.
+const CAM_BELL_DOMAINS = ["binary_sensor", "event", "input_boolean"];
 // The detections a camera's AI reports, in the order they say most.
 const CAM_SMART = ["person", "vehicle", "animal"];
 const CAM_SMART_FIELDS = { person: "person_entity", vehicle: "vehicle_detection_entity", animal: "animal_entity" };
@@ -5904,7 +5928,7 @@ function camShare(hass, id) {
 }
 // A camera's own buttons: its spotlight, its siren and its tracking.
 function cameraControls(hass, cfg) {
-  return [["spotlight", "mdi:spotlight-beam", "cam_line_spotlight"], ["siren", "mdi:alarm-light", "cam_siren"], ["tracking", "mdi:target-account", "cam_line_tracking"]]
+  return [["spotlight", "mdi:spotlight-beam", "cam_line_spotlight"], ["siren", "mdi:alarm-light", "cam_siren"], ["tracking", "mdi:target-account", "cam_line_tracking"], ["door_release", "mdi:door-open", "cam_door_release"]]
     .filter(([k]) => cfg[`${k}_entity`] && stateObj(hass, cfg[`${k}_entity`]) && !READ_ONLY_DOMAINS.includes(domainOf(cfg[`${k}_entity`])))
     .map(([k, icon, label]) => ({ key: `cam_${k}`, entity: cfg[`${k}_entity`], icon, label: t(hass, label), on: camOn(hass, cfg[`${k}_entity`]) }));
 }
@@ -5915,6 +5939,11 @@ function cameraLayoutOf(cfg, st) {
   if (CAMERA_LAYOUTS.includes(cfg.camera_layout)) return cfg.camera_layout;
   const a = (st && st.attributes) || {};
   const hay = stripAccents(`${cfg.state_entity || ""} ${cfg.name || ""} ${a.friendly_name || ""} ${a[DEVICE_ATTR] || ""} ${a.brand || ""} ${a.model_name || a.model || ""}`).toLowerCase();
+  if (/intercom|interphone|interfon|citofon|gegensprech|portier|door.?station|deurintercom|porteiro|domofon|porttelefon|dorrtelefon|door.?buzzer/.test(hay)) {
+    if (/monitor|moniteur|ecran|screen|bildschirm|pantalla|schermo/.test(hay)) return "intercom_monitor";
+    if (/handset|combine|hoerer|horer|telefono|cornetta|telephone/.test(hay)) return "intercom_handset";
+    return /video|camera/.test(hay) || domainOf(cfg.state_entity) === "camera" ? "intercom_video" : "intercom";
+  }
   if (cfg.ring_entity || /doorbell|sonnette|klingel|timbre|campanello|deurbel|campainha|dorrklocka|ringeklokke|dorklokke|dzwonek|zvonek|visitor/.test(hay)) return "doorbell";
   if (/trackmix|dual.?lens|duo.?lens|double.?(optique|objectif)|ptz.*dual|e1.?outdoor/.test(hay)) return "trackmix";
   if (/dome|kuppel|domo|cupola|turret/.test(hay)) return "dome";
@@ -9372,7 +9401,7 @@ function requestDrawing(key) {
   drawState[key] = "loading";
   import(assetUrl(`ha-appliance-card-draw-${key}.js`))
     .then((m) => {
-      if (!drawDeps) drawDeps = { __v: CARD_VERSION, ARC_BUTTONS, ARC_COLORS, BATTERY_LAYOUTS, CAMERA_LAYOUTS, CHARGER_MODES, CO2_ALERT, CO2_COLORS, CO2_WARN, DIFFUSER_LAYOUTS, DOOR_TRANS_S, EV_FLOW_DEFAULT, FT_FLAVORS, HRV_LAYOUTS, LAMP_LAYOUTS, LAMP_SPOTS, LAMP_WARM, LAPTOP_COLORS, MAILBOX_LAYOUTS, MAILBOX_MAX_LETTERS, MB3_PAL, MW_DISHES, NETATMO_COLORS, NET_LAYOUTS, OVEN_DISHES, RACK_TRANS_S, ROBOT_FLOORS, ROBOT_LAYOUTS, SCREEN_LAYOUTS, SCREEN_LIT, SCREEN_TABLETS, SHELTER_COLORS, SOFA_COLORS, SOLAR_LAYOUTS, STAIR_MATERIALS, T, TOASTER_LAYOUTS, TREE_PALETTES, VEHICLE_COLORS, co2LevelOf, esc, ntTint, numberOrNull, t, thsColor, zoneColumns };
+      if (!drawDeps) drawDeps = { __v: CARD_VERSION, ARC_BUTTONS, ARC_COLORS, BATTERY_LAYOUTS, CAMERA_LAYOUTS, CHARGER_MODES, CO2_ALERT, CO2_COLORS, CO2_WARN, CONVECTOR_LAYOUTS, DIFFUSER_LAYOUTS, DOOR_TRANS_S, EV_FLOW_DEFAULT, FT_FLAVORS, HRV_LAYOUTS, LAMP_LAYOUTS, LAMP_SPOTS, LAMP_WARM, LAPTOP_COLORS, MAILBOX_LAYOUTS, MAILBOX_MAX_LETTERS, MB3_PAL, MW_DISHES, NETATMO_COLORS, NET_LAYOUTS, OVEN_DISHES, RACK_TRANS_S, ROBOT_FLOORS, ROBOT_LAYOUTS, SCREEN_LAYOUTS, SCREEN_LIT, SCREEN_TABLETS, SHELTER_COLORS, SOFA_COLORS, SOLAR_LAYOUTS, STAIR_MATERIALS, T, TOASTER_LAYOUTS, TREE_PALETTES, VEHICLE_COLORS, co2LevelOf, esc, ntTint, numberOrNull, t, thsColor, zoneColumns };
       drawn[key] = m.default(drawDeps);
       drawState[key] = "ready";
       for (const fn of Array.from(langListeners)) {
@@ -10070,6 +10099,8 @@ class ApplianceCard extends HTMLElement {
     // log, so the click opens the entity instead, which is the one useful
     // thing left to do with a reading.
     if (READ_ONLY_DOMAINS.includes(domain)) return this._moreInfo(entityId);
+    // A lock is opened from its own dialog: a stray tap must never unlock a door.
+    if (domain === "lock") return this._moreInfo(entityId);
     if (domain === "button" || domain === "input_button") {
       this._hass.callService(domain, "press", { entity_id: entityId });
     } else if (["switch", "input_boolean", "fan", "light", "valve", "humidifier"].includes(domain)) {
@@ -12048,7 +12079,36 @@ class ApplianceCard extends HTMLElement {
     // Space heater, a fan heater or an oil-filled radiator. A climate entity
     // says in hvac_action whether it heats or has reached the setpoint.
     let heater = null;
-    if (cap.spaceHeater) {
+    if (cap.spaceHeater && CONVECTOR_LAYOUTS.includes(heaterLayoutOf(cfg, st))) {
+      // A wall convector on a pilot wire (a Shelly, a NodOn, a Heatzy): its
+      // mode in the select of the wire, in the state entity's select or in a
+      // climate entity's preset, read as the towel warmer reads it; whether
+      // it heats from its meter, its hvac_action, or else from the mode.
+      const climate = domainOf(cfg.state_entity) === "climate" ? st : null;
+      const attrs = (climate && climate.attributes) || {};
+      const pilot = cfg.pilot_mode_entity ? stateObj(hass, cfg.pilot_mode_entity) : null;
+      const sel = st && ["select", "input_select"].includes(domainOf(cfg.state_entity)) ? st : null;
+      let mode = (sel ? (cfg.state_map && TW_MODES.includes(cfg.state_map[sel.state]) ? cfg.state_map[sel.state] : towelModeOf(sel.state)) : "") || mappedMode(TW_MODES);
+      if (!mode && pilot) mode = domainOf(cfg.pilot_mode_entity) === "climate" ? towelModeOf(pilot.attributes.preset_mode) : towelModeOf(pilot.state);
+      if (!mode && climate) {
+        mode = String(climate.state).toLowerCase() === "off" ? "off"
+          : towelModeOf(attrs.preset_mode) || (["unknown", "unavailable"].includes(climate.state) ? "" : "comfort");
+      }
+      if (!mode) mode = plugMode("comfort", "comfort");
+      if (!cfg.state_show_raw || sel) stateLabel = t(hass, TW_LABELS[mode]);
+      color = TW_COLORS[mode];
+      const action = String(attrs.hvac_action || "").toLowerCase();
+      const heat = mode === "off" ? false
+        : watts !== null ? watts > (isFinite(threshold) ? threshold : PLUG_THRESHOLDS.space_heater)
+        : action ? action === "heating" || action === "preheating"
+        : ["comfort", "eco", "boost"].includes(mode);
+      const target = roomLine(attrs, ["comfort", "eco", "frost"].includes(mode));
+      heater = {
+        mode, heat, layout: heaterLayoutOf(cfg, st),
+        icon: TW_ICONS[mode] || "",
+        screen: ["comfort", "eco", "frost"].includes(mode) && target !== null ? acScreenTemp(target) : "",
+      };
+    } else if (cap.spaceHeater) {
       const climate = domainOf(cfg.state_entity) === "climate" ? st : null;
       const attrs = (climate && climate.attributes) || {};
       let mode = mappedMode(["off", "heating", "idle", "fan"]);
@@ -12060,7 +12120,7 @@ class ApplianceCard extends HTMLElement {
       if (mode !== "off") modeLine(climate, "preset_mode");
       heater = {
         mode,
-        layout: cfg.heater_layout === "oil" ? "oil" : "fan",
+        layout: heaterLayoutOf(cfg, st) === "oil" ? "oil" : "fan",
         icon: mode === "off" ? "" : mode === "fan" ? "fan" : "heat",
         screen: (mode === "heating" || mode === "idle") && target !== null ? acScreenTemp(target) : "",
       };
@@ -13199,7 +13259,7 @@ class ApplianceCard extends HTMLElement {
     // motion and its night vision.
     let camera = null;
     if (cap.camera) {
-      const { mode, night, what, spot, track, pan, tilt } = cameraReadOf(hass, cfg, st);
+      const { mode, night, what, spot, track, pan, tilt, bell } = cameraReadOf(hass, cfg, st);
       if (!cfg.state_show_raw || mode === "unav") stateLabel = t(hass, what ? `cam_${what}` : CAMERA_LABELS[mode]);
       color = CAMERA_COLORS[mode];
       const a = (st && st.attributes) || {};
@@ -13221,14 +13281,14 @@ class ApplianceCard extends HTMLElement {
           extraLines.push({ key: "cam_motion", icon: "mdi:motion-sensor", label: t(hass, "cam_line_last_motion"),
             value: keepTogether(feedTime(hass, seen)), entity: cfg.motion_entity });
         }
-        const ringAt = cfg.ring_entity ? camRingAt(hass, cfg.ring_entity) : null;
+        const ringAt = bell ? camRingAt(hass, bell) : null;
         if (ringAt !== null && mode !== "ring") {
           extraLines.push({ key: "cam_ring", icon: "mdi:doorbell", label: t(hass, "cam_line_last_ring"),
-            value: keepTogether(feedTime(hass, ringAt)), entity: cfg.ring_entity });
+            value: keepTogether(feedTime(hass, ringAt)), entity: bell });
         }
         // An event's ring has no end of its own: the card ends it.
         if (this._ringTimer) { clearTimeout(this._ringTimer); this._ringTimer = null; }
-        if (mode === "ring" && domainOf(cfg.ring_entity) === "event") {
+        if (mode === "ring" && domainOf(bell) === "event") {
           this._ringTimer = setTimeout(() => { this._ringTimer = null; this._render(); }, Math.max(0, CAM_RING_MS - (Date.now() - ringAt)) + 50);
         } else if (mode === "motion" && domainOf(cfg.motion_entity) === "event") {
           this._ringTimer = setTimeout(() => { this._ringTimer = null; this._render(); }, Math.max(0, CAM_RING_MS - (Date.now() - camMotionAt(hass, cfg.motion_entity))) + 50);

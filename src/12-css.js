@@ -988,6 +988,37 @@ const ILLUSTRATION_CSS = {
         .ho-wheel.w1 { left: 18px; }
         .ho-wheel.w2 { left: 62px; }
         .ho-air { left: 14px; top: 2px; width: 58px; height: 28px; }
+        svg.cv-svg { position: absolute; left: 0; top: 0; width: 96px; height: 108px; overflow: visible; }
+        .cv-slot { fill: #3a4047; transition: fill 0.6s; }
+        .cv-halo { opacity: 0; transition: opacity 0.6s; }
+        .cv-led { fill: #9e9e9e; }
+        .machine.cv.mode-comfort .cv-led, .machine.cv.mode-boost .cv-led { fill: #ff7043; }
+        .machine.cv.mode-eco .cv-led { fill: #9575cd; }
+        .machine.cv.mode-frost .cv-led { fill: #29b6f6; }
+        .machine.cv.mode-comfort .mini-lcd, .machine.cv.mode-boost .mini-lcd { color: #ffab76; }
+        .machine.cv.mode-eco .mini-lcd { color: #b39ddb; }
+        .machine.cv.mode-frost .mini-lcd { color: #81d4fa; }
+        .machine.cv.cv-heat .cv-slot { fill: #ff8a65; }
+        .machine.cv.mode-eco.cv-heat .cv-slot, .machine.cv.mode-frost.cv-heat .cv-slot { fill: #c97b62; }
+        .machine.cv.mode-boost.cv-heat .cv-slot { fill: #ff5722; filter: drop-shadow(0 0 1.2px rgba(255, 87, 34, 0.8)); }
+        .machine.cv.cv-heat .cv-halo { opacity: 1; animation: sh-glow 2.6s ease-in-out infinite; animation-delay: var(--anim-offset, 0s); }
+        .machine.cv.mode-eco.cv-heat .cv-halo, .machine.cv.mode-frost.cv-heat .cv-halo { opacity: 0.45; }
+        .cv-lcd { left: 63px; top: 37.4px; min-width: 13px; }
+        .cv-l-radiant .cv-lcd { left: 63px; top: 35.6px; }
+        .cv-l-inertia .cv-lcd { left: 63px; top: 33.6px; }
+        .cv-l-vertical .cv-lcd { left: 36px; top: 41.6px; }
+        .cv-cell { fill: rgba(0, 0, 0, 0.28); transition: fill 0.6s; }
+        .cv-face { opacity: 0; transition: opacity 0.8s; }
+        .machine.cv.cv-heat .cv-face { opacity: 1; }
+        .machine.cv.mode-eco.cv-heat .cv-face, .machine.cv.mode-frost.cv-heat .cv-face { opacity: 0.5; }
+        .machine.cv.cv-heat .cv-cell { fill: #e8704f; }
+        .machine.cv.mode-eco.cv-heat .cv-cell, .machine.cv.mode-frost.cv-heat .cv-cell { fill: #b98270; }
+        .cv-l-inertia .cv-air { left: 7px; top: 2px; }
+        .cv-l-vertical .cv-air { left: 23px; top: 0; }
+        .cv-air { left: 9px; top: 6px; width: 50px; height: 30px; }
+        .machine.cv.cv-heat .cv-air { display: block; }
+        .machine.cv.mode-eco.cv-heat .cv-air path, .machine.cv.mode-frost.cv-heat .cv-air path { animation-duration: 2.6s; opacity: 0.55; }
+        .machine.cv.mode-boost.cv-heat .cv-air path { animation-duration: 0.8s; }
         @keyframes sh-spin { to { transform: rotate(360deg); } }
         @keyframes sh-glow { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.25); } }
   `,
@@ -2174,6 +2205,8 @@ const ILLUSTRATION_CSS = {
         .cam-m-off .cam-dbring,.cam-m-unav .cam-dbring{opacity:0}
         .cam-dbhalo{fill:#4fc3f7;opacity:0;transform-box:fill-box;transform-origin:center}
         .cam-m-ring .cam-dbhalo{animation:cam-dbhalo 1s ease-out infinite;animation-delay:var(--anim-offset,0s)}
+        .ic-screen{opacity:0;transition:opacity .4s}
+        .cam-m-ring .ic-screen,.cam-m-live .ic-screen{opacity:1}
         .cam-bell{opacity:0}
         .cam-m-ring .cam-bell{opacity:1}
         .cam-bell path{fill:none;stroke:#29b6f6;stroke-width:1.8;stroke-linecap:round;opacity:0;animation:cam-dbwave 1s ease-out infinite}

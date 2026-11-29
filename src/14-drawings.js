@@ -407,6 +407,14 @@ const DRAWINGS = {
   space_heater: (cls, ctx) => {
     const h = ctx.heater || {};
     const mode = h.mode || "off";
+    if (CONVECTOR_LAYOUTS.includes(h.layout)) {
+      return `
+        <div class="machine ${cls} cv cv-l-${h.layout} mode-${mode} ${h.heat ? "cv-heat" : ""}">
+          ${airFlow("cv-air", 50, 30, false)}
+          ${convectorSvg(h.layout)}
+          ${miniLcd("cv-lcd", h.icon, h.screen)}
+        </div>`;
+    }
     if (h.layout === "oil") {
       return `
         <div class="machine ${cls} oil mode-${mode}">
