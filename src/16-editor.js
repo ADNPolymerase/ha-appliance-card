@@ -177,7 +177,9 @@ const SECTIONS = [
   { field: "uv_entity", types: ["pool_pump"], labelKey: "section_uv", includeDomains: ["sensor", "number", "input_number"] },
   { field: "shower_entity", types: ["pool_pump"], labelKey: "section_shower", includeDomains: ["valve", "switch", "binary_sensor", "input_boolean"] },
   { field: "pool_heat_pump_entity", types: ["pool_pump"], labelKey: "section_pool_heat_pump", includeDomains: ["switch", "climate", "binary_sensor", "input_boolean", "light"],
-    when: (c) => c.pool_layout === "basin" },
+    when: (c) => c.pool_layout === "basin",
+    extra: (c, hass) => c._row("pool_hp_side", "pool_heat_pump_side", { type: "select", value: c._config.pool_heat_pump_side === "right" ? "right" : "left",
+      options: ["left", "right"].map((v) => ({ value: v, label: t(hass, `side_${v}`) })) }) },
   { field: "filtration_time_entity", types: ["pool_pump"], labelKey: "section_filtration_time", includeDomains: ["sensor"] },
   { field: "pressure_entity", types: ["pool_pump"], labelKey: "section_filter_pressure", includeDomains: ["sensor"], extra: (c) =>
       c._row("pool_pressure_alert", "pressure_alert", { placeholder: String(POOL_PRESSURE_ALERT) }) },
@@ -305,6 +307,9 @@ const SECTIONS = [
   { field: "tariff_entity", types: ["meter"], labelKey: "section_tariff", includeDomains: ["sensor", "select", "input_select"] },
   { field: "today_entity", types: ["meter"], labelKey: "section_today_use", includeDomains: ["sensor", "input_number"] },
   { field: "total_entity", types: ["meter"], labelKey: "section_meter_index", includeDomains: ["sensor", "input_number"] },
+  // A second current clamp in the panel, and the name of each (HACF #249).
+  { field: "clamp_2_entity", types: ["meter"], labelKey: "clamp_2", includeDomains: ["sensor"], when: (c) => meterLayoutOf(c, null) === "clamp",
+    extra: (c) => c._row("clamp_1_name", "clamp_1_name", { placeholder: "" }) + c._row("clamp_2_name", "clamp_2_name", { placeholder: "" }) },
   { field: "export_total_entity", types: ["meter"], labelKey: "meter_export_index", includeDomains: ["sensor", "input_number"],
     when: (c) => ["linky", "box", "dome"].includes(meterLayoutOf(c, null)) },
   { field: "remaining_time_entity", types: ["robot"], labelKey: "section_remaining", includeDomains: ["sensor", "input_number"],
@@ -2019,7 +2024,11 @@ class ApplianceCardEditor extends HTMLElement {
           type: "select",
           value: CHARGER_TARGETS.includes(this._config.charger_target) ? this._config.charger_target : "battery",
           options: CHARGER_TARGETS.map((v) => ({ value: v, label: t(hass, `chg_target_${v}`) })),
-        }) + this._row("charger_modes", "charger_modes", { type: "checks", options: CHARGER_MODES.map((v) => ({ value: v, label: t(hass, `chg_mode_${v}`) })) }) : ""}
+        }) + (CHARGER_TARGETS.includes(this._config.charger_target) && this._config.charger_target !== "battery" ? this._row("vehicle_color", "vehicle_color", {
+          type: "select",
+          value: VEHICLE_COLOR_NAMES.includes(this._config.vehicle_color) ? this._config.vehicle_color : "auto",
+          options: [{ value: "auto", label: t(hass, "unit_auto") }].concat(VEHICLE_COLOR_NAMES.map((v) => ({ value: v, label: t(hass, v === "red" ? "vlv_h_red" : `color_${v}`) }))),
+        }) : "") + this._row("charger_modes", "charger_modes", { type: "checks", options: CHARGER_MODES.map((v) => ({ value: v, label: t(hass, `chg_mode_${v}`) })) }) : ""}
         ${this._type === "floor_heating" ? this._row("section_screen_layout", "floor_layout", {
           type: "select",
           options: FLOOR_LAYOUTS.map((v) => ({ value: v, label: t(hass, `layout_floor_${v}`) })),
@@ -2526,6 +2535,8 @@ class ApplianceCardEditor extends HTMLElement {
         if (field === "temperature_decimals" && value === "0") delete this._config.temperature_decimals;
         if (field === "strip_orientation" && value === "vertical") delete this._config.strip_orientation;
         if (field === "sofa_color" && value === "grey") delete this._config.sofa_color;
+        if (field === "pool_heat_pump_side" && value === "left") delete this._config.pool_heat_pump_side;
+        if (field === "vehicle_color" && value === "auto") delete this._config.vehicle_color;
         if (field === "charger_target" && value === "battery") delete this._config.charger_target;
         if (field === "compact") {
           if (value === "side") this._config.compact = "side";

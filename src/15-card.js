@@ -3548,7 +3548,8 @@ class ApplianceCard extends HTMLElement {
         pool.basin = { pos: c.pos, moving: c.moving, spots: cfg.spot_count, light: lit ? poolSpotLight(hass, cfg) : "off", night: !!sun && sun.state === "below_horizon",
           shower: cfg.shower_entity ? poolOn(hass, cfg.shower_entity) : null, pump: ["running", "frost", "backwash"].includes(mode), winter: wintered,
           active: cfg.winter_active === true, cover: !!cfg.cover_entity, submerged: cfg.cover_submerged === true,
-          hp: cfg.pool_heat_pump_entity && stateObj(hass, cfg.pool_heat_pump_entity) ? poolHeatPumpOf(hass, cfg.pool_heat_pump_entity) : null };
+          hp: cfg.pool_heat_pump_entity && stateObj(hass, cfg.pool_heat_pump_entity) ? poolHeatPumpOf(hass, cfg.pool_heat_pump_entity) : null,
+          hpSide: cfg.pool_heat_pump_side === "right" ? "right" : "left" };
       }
     }
 

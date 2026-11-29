@@ -231,7 +231,7 @@ const NT_ONLY_FIELDS = {
   fresh_water_station: ["primary_temperature_entity", "cold_water_temperature_entity", "circulation_entity", "circulation_mode_entity", "supply_margin"],
   solar_thermal: ["collector_style", "collector_temperature_entity", "tank_temperature_entity", "collector_shutdown_entity", "tank_full_entity", "stagnation_temp", "heat_power_entity"],
   wood_stove: ["water_jacket", "burning_temp", "embers_temp", "temperature_scale", "flow_temperature_entity", "valve_entity", "last_fire_entity", "overheat_temp"],
-  meter: ["tariff_entity", "high_power", "meter_layout", "today_entity", "total_entity", "export_total_entity", "meter_direction"],
+  meter: ["clamp_2_entity", "clamp_1_name", "clamp_2_name", "tariff_entity", "high_power", "meter_layout", "today_entity", "total_entity", "export_total_entity", "meter_direction"],
 };
 // Optional readings on the older types: each is a line when its entity is
 // set. A level is a caution when low, an open window or an unlocked ride too.
@@ -337,11 +337,13 @@ const NT_NAME_RES = [
 // A meter's drawing: the one chosen, else its unit and its name (#68). A
 // Linky stays a Linky; gas and water by their device class or their name;
 // otherwise the European electricity meter it always was.
-const METER_LAYOUTS = ["linky", "box", "dome", "gas", "water"];
+const METER_LAYOUTS = ["linky", "box", "dome", "gas", "water", "clamp"];
 function meterLayoutOf(cfg, st) {
   if (METER_LAYOUTS.includes(cfg.meter_layout)) return cfg.meter_layout;
   const a = (st && st.attributes) || {};
   const hay = stripAccents(`${cfg.state_entity || ""} ${cfg.total_entity || ""} ${cfg.name || ""} ${a.friendly_name || ""} ${a[DEVICE_ATTR] || ""}`).toLowerCase();
+  // Current clamps in the panel (HACF #249): a second clamp, or the name.
+  if (cfg.clamp_2_entity || /clamp|pince|(^|[^a-z])tores?([^a-z]|$)/.test(hay)) return "clamp";
   if (/linky|teleinfo|papp|sinsts/.test(hay)) return "linky";
   if (a.device_class === "gas" || /(^|[^a-z])(gas|gaz)([^a-z]|$)|gazpar/.test(hay)) return "gas";
   if (a.device_class === "water" || /water|(^|[^a-z])eau([^a-z]|$)|wasser|agua|acqua|water_meter/.test(hay)) return "water";
@@ -1607,6 +1609,46 @@ function ntDrums(x, y, cw, h, text, dec, on) {
 <rect x="${x}" y="${y}" width="${cells.length * cw}" height="${(h * .35).toFixed(2)}" fill="#fff" opacity=".08"/>`;
 }
 const ntCable = (x0, n) => Array.from({ length: n }, (_, i) => `<path d="M${x0 + i * 8} 108 V122" stroke="${i % 2 ? "#1565c0" : "#5d4037"}" stroke-width="3"/>`).join("");
+// Two current clamps in the electrical panel (HACF #249): breakers on their
+// DIN rail, an energy meter module (Shelly Pro EM and the like) beside them,
+// and two cables each running down through its clamp, the clamp's lead back
+// to the module. The current runs down a cable while it draws, up while it
+// feeds in; each clamp says its name and its power.
+function ntClampOne(ch, cx, g, k) {
+  if (!ch) return "";
+  const run = ch.flow !== "none" && !ch.unav;
+  const dur = ch.heavy ? 0.5 : 1.3;
+  const flowAnim = run ? `<path d="M${cx} 54 V96" stroke="#ffd54f" stroke-width="1.5" stroke-dasharray="2.4 5.6" stroke-linecap="round"><animate attributeName="stroke-dashoffset" values="${ch.flow === "export" ? "0;8" : "0;-8"}" dur="${dur}s" repeatCount="indefinite"/></path>` : "";
+  const name = String(ch.name || "").slice(0, 14);
+  return `${flowAnim}
+<path d="M${cx - 10} 66 h20 a3.6 3.6 0 0 1 3.6 3.6 v16.8 a3.6 3.6 0 0 1 -3.6 3.6 h-20 a3.6 3.6 0 0 1 -3.6 -3.6 v-16.8 a3.6 3.6 0 0 1 3.6 -3.6 z M${cx - 4} 72.4 v11.2 h8 v-11.2 z" fill="url(#${g})" fill-rule="evenodd" stroke="#0d0f11" stroke-width=".5"/>
+<path d="M${cx - 13.6} 78 h4 M${cx + 9.6} 78 h4" stroke="#6b757e" stroke-width=".8"/>
+<text x="${cx}" y="88.6" font-size="3" font-weight="700" text-anchor="middle" fill="#cfd6dc" ${NT_FONT}>50A</text>
+<path d="M${cx + 6} 66 C${cx + 6} 58 ${86 + k * 5} 58 ${88 + k * 5} 47" fill="none" stroke="#3a4047" stroke-width="1.1"/>
+<rect x="${cx - 19}" y="97" width="38" height="22" rx="2.4" fill="#fff" stroke="#b9c1c9" stroke-width=".6"/>
+<text x="${cx}" y="105.6" font-size="${ntFit(name, 38, 6.4).toFixed(1)}" font-weight="600" text-anchor="middle" fill="#455a64" ${NT_FONT}>${esc(name)}</text>
+<text x="${cx}" y="115" font-size="${ntFit(ch.text || "", 38, 7.6).toFixed(1)}" font-weight="800" text-anchor="middle" fill="${ch.unav ? "#90a4ae" : ch.flow === "export" ? "#2e7d32" : ch.heavy ? "#c62828" : "#263238"}" ${NT_FONT}>${esc(ch.text || "")}</text>`;
+}
+function ntMeterClamp(c) {
+  const pn = ntId(), cl = ntId(), sh = ntId();
+  const brk = (x, w = 10) => `<rect x="${x}" y="19" width="${w}" height="26" rx="1" fill="#fbfcfd" stroke="#b9c1c9" stroke-width=".5"/><rect x="${x + w / 2 - 2}" y="26" width="4" height="8.4" rx=".8" fill="#37474f"/><rect x="${x + 1}" y="39" width="${w - 2}" height="3.4" rx=".5" fill="#e3e8ec"/>`;
+  const a = c.a || null, b = c.b || null;
+  return `<defs>${ntV(pn, "#f7f9fa", "#dde3e8")}${ntV(cl, "#3a3f45", "#16191c")}${ntBlur(sh, 2)}</defs>
+<rect x="7.4" y="5.4" width="108" height="126" rx="5" fill="#000" opacity=".16" filter="url(#${sh})"/>
+<rect x="6" y="4" width="108" height="126" rx="5" fill="url(#${pn})" stroke="#a7b0b9" stroke-width=".7"/>
+<rect x="11" y="9" width="98" height="116" rx="2.4" fill="#e6eaee" stroke="#c9d0d6" stroke-width=".5"/>
+<rect x="13" y="29.4" width="94" height="5.2" fill="#aab2b9"/>${Array.from({ length: 11 }, (_, i) => `<rect x="${15 + i * 8.4}" y="31.2" width="4" height="1.6" rx=".6" fill="#8d969e"/>`).join("")}
+${brk(14, 18)}${brk(25 + 10)}${b ? brk(46 + 21) : ""}
+<rect x="84" y="18" width="18" height="28" rx="1.2" fill="#2b3036" stroke="#15181b" stroke-width=".5"/>
+<rect x="86" y="21" width="14" height="7" rx=".8" fill="#3c434a"/>
+<text x="93" y="26.2" font-size="3.4" font-weight="700" text-anchor="middle" fill="#cfd6dc" ${NT_FONT}>EM</text>
+<circle cx="88.4" cy="33" r="1.1" fill="${c.unav ? "#555" : "#00e676"}"${c.unav ? "" : ' class="nta-blink"'}/>
+${[0, 1].map((k) => `<circle cx="${88 + k * 5}" cy="43" r="1.4" fill="#1b1f23" stroke="#5b636b" stroke-width=".4"/>`).join("")}
+<path d="M40 45 V50 Q40 54 36 54 H32 Q30 54 30 56 V128" fill="none" stroke="#6d4c41" stroke-width="3.2" stroke-linejoin="round"/>
+${b ? `<path d="M72 45 V128" fill="none" stroke="#6d4c41" stroke-width="3.2"/>` : ""}
+${ntClampOne(a ? { ...a, unav: c.unav || a.unav } : null, 30, cl, 0)}
+${ntClampOne(b ? { ...b, unav: c.unav || b.unav } : null, 72, cl, 1)}`;
+}
 // A digital electricity meter on its wall: its display, a pulse LED, its
 // plate and its cables.
 function ntMeterBox(c) {
@@ -1936,6 +1978,14 @@ ${[0, 1, 2, 3, 4, 5, 6].map((i) => `<path d="M${79 + i * 3.6} 55 V61" stroke="#4
 // up). The current runs down the red lead and back up the black.
 const CHARGER_TARGETS = ["battery", "motorcycle", "car", "van"];
 const CHARGER_ON_W = 15;
+// The colour of the motorcycle, the car or the van (HACF #249): light, dark
+// and outline. Unset, a red motorcycle, a blue car, a white van.
+const VEHICLE_COLORS = {
+  red: ["#ef5350", "#a51e1e", "#7a1414"], blue: ["#64b5f6", "#1565c0", "#0d47a1"], white: ["#f7f9fa", "#b4bcc3", "#7b868f"],
+  black: ["#4a5058", "#16191c", "#000000"], grey: ["#c3cad0", "#6f7880", "#4b535a"], green: ["#66bb6a", "#2e7d32", "#1b5e20"],
+  yellow: ["#ffe082", "#f9a825", "#b07800"], orange: ["#ffb74d", "#ef6c00", "#a84800"],
+};
+const VEHICLE_COLOR_NAMES = Object.keys(VEHICLE_COLORS);
 const CHARGER_MODES = ["moto", "car", "agm", "lithium", "cold"];
 function chgLed(x, y, on, col, pulse, r = 1.3) {
   return `${on ? `<circle cx="${x}" cy="${y}" r="${(r * 2.3).toFixed(2)}" fill="${col}" opacity=".3"${pulse ? ' class="nta-led"' : ""}/>` : ""}<circle cx="${x}" cy="${y}" r="${r}" fill="${on ? col : "#4b5157"}" stroke="${on ? "#fff" : "#5d646a"}" stroke-opacity="${on ? .5 : 1}" stroke-width=".35"${on && pulse ? ' class="nta-led"' : ""}/>`;
@@ -1992,18 +2042,19 @@ const CHG_TARGET_DRAW = {
 <text x="58" y="108.5" font-size="3.6" font-weight="700" text-anchor="middle" fill="#9aa2a9" letter-spacing=".4" ${NT_FONT}>AGM</text>
 <text x="34" y="98" font-size="5" font-weight="700" fill="#e05252" ${NT_FONT}>+</text><text x="80" y="98" font-size="5" font-weight="700" fill="#c3c9ce" ${NT_FONT}>\u2212</text>`, p: [42, 72], m: [86, 72], k: 1, at: [0, 0], cs: 1.3 };
   },
-  motorcycle() {
+  motorcycle(col) {
+    const [v0, v1, v2] = VEHICLE_COLORS[col] || VEHICLE_COLORS.red;
     const tk = ntId(), ch = ntId(), en = ntId(), fr = "#26292d";
     // A classic roadster at its real proportions: wheels about 45 % of the
     // wheelbase, the seat about one and a quarter wheels high; the shock in
     // front of the wheel and the exhaust, on its axis to the swingarm.
     const shock = `<g transform="translate(88 77) rotate(-6.2)"><path d="M0 0 V18.4" stroke="${fr}" stroke-width="1.8" stroke-linecap="round"/><path d="M0 3 L1.8 4.2 L-1.8 5.6 L1.8 7 L-1.8 8.4 L1.8 9.8 L-1.8 11.2 L1.8 12.6 L0 13.6" fill="none" stroke="#f2b632" stroke-width="1"/><rect x="-1.4" y="13.6" width="2.8" height="3" rx=".6" fill="#7d868f"/></g>`;
-    return { svg: `<defs>${ntV(tk, "#ef5350", "#a51e1e")}${ntV(ch, "#f2f5f7", "#9aa3ad")}${ntV(en, "#626a72", "#2c3136")}</defs>${ntShadow(60, 114, 50)}
+    return { svg: `<defs>${ntV(tk, v0, v1)}${ntV(ch, "#f2f5f7", "#9aa3ad")}${ntV(en, "#626a72", "#2c3136")}</defs>${ntShadow(60, 114, 50)}
 ${chgWheel(24, 96, 16)}${chgWheel(96, 96, 16)}
 <path d="M70 93 L96 96" stroke="${fr}" stroke-width="3.4" stroke-linecap="round"/>
 <path d="M66 75 L104 75 M73 91 L98 77" stroke="${fr}" stroke-width="2" stroke-linecap="round"/>
 <path d="M41 70 L69 75 L71 93 M42 73 L47 97 L71 97" fill="none" stroke="${fr}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M9 89 A17 17 0 0 1 34 80" fill="none" stroke="#a51e1e" stroke-width="2.6" stroke-linecap="round"/>
+<path d="M9 89 A17 17 0 0 1 34 80" fill="none" stroke="${v1}" stroke-width="2.6" stroke-linecap="round"/>
 <path d="M41 65 L24 96" stroke="${fr}" stroke-width="3.6" stroke-linecap="round"/><path d="M33.4 79.6 L25.4 93.6" stroke="url(#${ch})" stroke-width="2.6" stroke-linecap="round"/>
 <path d="M49 92 Q48 103 62 103 L84 100" fill="none" stroke="url(#${ch})" stroke-width="2.4" stroke-linecap="round"/>
 <path d="M82 97 L109 91 Q112 91 112 94 L112 96 Q112 99 109 99 L84 102 Z" fill="url(#${ch})" stroke="#6b737b" stroke-width=".5"/>
@@ -2014,50 +2065,52 @@ ${[0, 1, 2, 3].map((i) => `<path d="M49.4 ${82 + i * 3} H68.6" stroke="#868f97" 
 ${chgBatSmall(72, 80, 10, 7)}
 <path d="M63 75 Q65 70.6 74 70.6 L100 71.4 Q106 71.4 108 75 L106 78 L64 78 Z" fill="#1b1d20"/><path d="M68 72.4 Q84 71 102 72.8" stroke="#fff" stroke-width=".6" opacity=".18" fill="none"/>
 ${shock}
-<path d="M104 74 L115 77.6 L113 81 L102 77.6 Z" fill="#a51e1e"/><rect x="112" y="77.6" width="3.6" height="2.4" rx=".6" fill="#ff5252"/>
-<path d="M41 71 Q45 61 58 61 L64 62.4 Q70.6 65.6 69 73 L67.4 78 L44 78 Q39.4 75.4 41 71 Z" fill="url(#${tk})" stroke="#7a1414" stroke-width=".6"/>
+<path d="M104 74 L115 77.6 L113 81 L102 77.6 Z" fill="${v1}"/><rect x="112" y="77.6" width="3.6" height="2.4" rx=".6" fill="#ff5252"/>
+<path d="M41 71 Q45 61 58 61 L64 62.4 Q70.6 65.6 69 73 L67.4 78 L44 78 Q39.4 75.4 41 71 Z" fill="url(#${tk})" stroke="${v2}" stroke-width=".6"/>
 <path d="M46 67 Q53 62.8 63 64.6" fill="none" stroke="#fff" stroke-width="1.1" opacity=".5"/>
 <path d="M41 65 L40 59 L46 57.6" fill="none" stroke="${fr}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M46 57.6 l3 -.6" stroke="#3a3f44" stroke-width="2.6" stroke-linecap="round"/>
 <path d="M40.4 60 L38 54" stroke="${fr}" stroke-width=".7"/><ellipse cx="37.4" cy="53" rx="2.2" ry="1.4" fill="#3a3f44"/>
 <path d="M37 66.4 L40.6 66.4" stroke="${fr}" stroke-width="1.6"/><circle cx="33.6" cy="66.6" r="4.6" fill="#2c3136" stroke="url(#${ch})" stroke-width="1.1"/><circle cx="32.6" cy="66.6" r="2.9" fill="#fffde7"/>`, p: [74, 79.4], m: [80, 79.4], k: .46, at: [48, -6], cs: 1 };
   },
-  car() {
+  car(col) {
+    const [v0, v1, v2] = VEHICLE_COLORS[col] || VEHICLE_COLORS.blue;
     const bd = ntId(), gl = ntId();
-    return { svg: `<defs>${ntV(bd, "#64b5f6", "#1565c0")}${ntV(gl, "#e3f2fd", "#90caf9")}</defs>${ntShadow(61, 114, 56)}
-<path d="M6 103 L6 91 Q6 87 10 86 L44 82 L57 66 Q61 62 68 62 L95 62 Q103 62 107 69 L113 82 Q116 86 116 92 L116 103 Z" fill="url(#${bd})" stroke="#0d47a1" stroke-width=".7"/>
-<path d="M47 82 L58 68 Q61 65 66 65 L80 65 L80 82 Z" fill="url(#${gl})" stroke="#0d47a1" stroke-width=".5"/>
-<path d="M84 65 L95 65 Q100 65 103 71 L108 82 L84 82 Z" fill="url(#${gl})" stroke="#0d47a1" stroke-width=".5"/>
-<path d="M82 64 V100 M49 84 V100" stroke="#0d47a1" stroke-width=".5" opacity=".6"/><rect x="72" y="86" width="6" height="1.4" rx=".7" fill="#0d47a1"/><rect x="99" y="86" width="6" height="1.4" rx=".7" fill="#0d47a1"/>
-<path d="M6 97 H116" stroke="#0d47a1" stroke-width=".5" opacity=".5"/>
+    return { svg: `<defs>${ntV(bd, v0, v1)}${ntV(gl, "#e3f2fd", "#90caf9")}</defs>${ntShadow(61, 114, 56)}
+<path d="M6 103 L6 91 Q6 87 10 86 L44 82 L57 66 Q61 62 68 62 L95 62 Q103 62 107 69 L113 82 Q116 86 116 92 L116 103 Z" fill="url(#${bd})" stroke="${v2}" stroke-width=".7"/>
+<path d="M47 82 L58 68 Q61 65 66 65 L80 65 L80 82 Z" fill="url(#${gl})" stroke="${v2}" stroke-width=".5"/>
+<path d="M84 65 L95 65 Q100 65 103 71 L108 82 L84 82 Z" fill="url(#${gl})" stroke="${v2}" stroke-width=".5"/>
+<path d="M82 64 V100 M49 84 V100" stroke="${v2}" stroke-width=".5" opacity=".6"/><rect x="72" y="86" width="6" height="1.4" rx=".7" fill="${v2}"/><rect x="99" y="86" width="6" height="1.4" rx=".7" fill="${v2}"/>
+<path d="M6 97 H116" stroke="${v2}" stroke-width=".5" opacity=".5"/>
 <circle cx="28" cy="101" r="13" fill="#1a2a3a"/><circle cx="94" cy="101" r="13" fill="#1a2a3a"/>${chgWheel(28, 101, 11)}${chgWheel(94, 101, 11)}
 <path d="M7 89 L14 88 L14 92 L7 93 Z" fill="#fffde7" stroke="#90a4ae" stroke-width=".4"/><path d="M112 84 L116 85 L116 90 L113 90 Z" fill="#e53935"/>
 <rect x="10" y="80" width="33" height="6" fill="#263238"/>
 <rect x="28" y="76" width="12" height="8" rx="1" fill="#455a64"/><circle cx="34" cy="76" r="2.4" fill="#ffca28" stroke="#455a64" stroke-width=".5"/>
 ${chgBatSmall(13, 75, 12, 8)}
-<path d="M44 82 L14 60 L16 57.5 L46 80 Z" fill="url(#${bd})" stroke="#0d47a1" stroke-width=".6"/><path d="M44 82 L14 60 L15 61.8 L43 83.4 Z" fill="#0d47a1" opacity=".55"/>
+<path d="M44 82 L14 60 L16 57.5 L46 80 Z" fill="url(#${bd})" stroke="${v2}" stroke-width=".6"/><path d="M44 82 L14 60 L15 61.8 L43 83.4 Z" fill="${v2}" opacity=".55"/>
 <path d="M22 81 L20 64" stroke="#b0bec5" stroke-width=".8"/>`, p: [15.4, 74], m: [22.6, 74], k: .5, at: [46, -6], cs: 1 };
   },
-  van() {
+  van(col) {
+    const [v0, v1, v2] = VEHICLE_COLORS[col] || VEHICLE_COLORS.white;
     const bd = ntId(), gl = ntId();
-    return { svg: `<defs>${ntV(bd, "#f7f9fa", "#b4bcc3")}${ntV(gl, "#e3f2fd", "#90caf9")}</defs>${ntShadow(61, 114, 56)}
-<path d="M6 103 L6 90 Q6 86 10 85 L27 80 L39 51 Q41 46 47 46 L110 46 Q116 46 116 52 L116 103 Z" fill="url(#${bd})" stroke="#7b868f" stroke-width=".7"/>
-<path d="M30 80 L41 52 Q42 49 46 49 L52 49 L52 80 Z" fill="url(#${gl})" stroke="#7b868f" stroke-width=".5"/>
-<path d="M55 50 L68 50 L68 70 L55 70 Z" fill="url(#${gl})" stroke="#7b868f" stroke-width=".5"/>
-<path d="M53 48 V100 M70 48 V100 M112 48 V100" stroke="#7b868f" stroke-width=".5" opacity=".7"/><path d="M70 60 H116" stroke="#9aa3ab" stroke-width=".5" opacity=".6"/>
-<rect x="61" y="76" width="6" height="1.4" rx=".7" fill="#7b868f"/><rect x="74" y="76" width="6" height="1.4" rx=".7" fill="#7b868f"/>
+    return { svg: `<defs>${ntV(bd, v0, v1)}${ntV(gl, "#e3f2fd", "#90caf9")}</defs>${ntShadow(61, 114, 56)}
+<path d="M6 103 L6 90 Q6 86 10 85 L27 80 L39 51 Q41 46 47 46 L110 46 Q116 46 116 52 L116 103 Z" fill="url(#${bd})" stroke="${v2}" stroke-width=".7"/>
+<path d="M30 80 L41 52 Q42 49 46 49 L52 49 L52 80 Z" fill="url(#${gl})" stroke="${v2}" stroke-width=".5"/>
+<path d="M55 50 L68 50 L68 70 L55 70 Z" fill="url(#${gl})" stroke="${v2}" stroke-width=".5"/>
+<path d="M53 48 V100 M70 48 V100 M112 48 V100" stroke="${v2}" stroke-width=".5" opacity=".7"/><path d="M70 60 H116" stroke="#9aa3ab" stroke-width=".5" opacity=".6"/>
+<rect x="61" y="76" width="6" height="1.4" rx=".7" fill="${v2}"/><rect x="74" y="76" width="6" height="1.4" rx=".7" fill="${v2}"/>
 <rect x="72" y="64" width="38" height="5" rx="1" fill="#1e88e5"/>
 <path d="M50 46 V43 H108 V46" fill="none" stroke="#5d676f" stroke-width="1"/>
-<path d="M6 96 H116" stroke="#7b868f" stroke-width=".5" opacity=".5"/>
+<path d="M6 96 H116" stroke="${v2}" stroke-width=".5" opacity=".5"/>
 <circle cx="28" cy="101" r="13" fill="#2b3238"/><circle cx="94" cy="101" r="13" fill="#2b3238"/>${chgWheel(28, 101, 11)}${chgWheel(94, 101, 11)}
 <path d="M7 88 L15 86.5 L15 91 L7 92 Z" fill="#fffde7" stroke="#90a4ae" stroke-width=".4"/><rect x="113" y="74" width="3" height="10" fill="#e53935"/>
 <rect x="9" y="79" width="20" height="6" fill="#263238"/>
 ${chgBatSmall(11, 74, 11, 8)}
-<path d="M30 79 L8 62 L10 59.6 L32 77 Z" fill="url(#${bd})" stroke="#7b868f" stroke-width=".6"/><path d="M30 79 L8 62 L9 63.8 L29 80.4 Z" fill="#7b868f" opacity=".5"/>
+<path d="M30 79 L8 62 L10 59.6 L32 77 Z" fill="url(#${bd})" stroke="${v2}" stroke-width=".6"/><path d="M30 79 L8 62 L9 63.8 L29 80.4 Z" fill="${v2}" opacity=".5"/>
 <path d="M18 80 L16 66" stroke="#b0bec5" stroke-width=".8"/>`, p: [13.2, 73.2], m: [19.8, 73.2], k: .46, at: [47, -8], cs: 1 };
   },
 };
 function mobBatCharger(c) {
-  const T = (CHG_TARGET_DRAW[c.target] || CHG_TARGET_DRAW.battery)();
+  const T = (CHG_TARGET_DRAW[c.target] || CHG_TARGET_DRAW.battery)(c.vcolor);
   const f = (n) => +n.toFixed(2), tip = (x, y, a, k) => [f(x + 13 * k * Math.sin(a * Math.PI / 180)), f(y - 13 * k * Math.cos(a * Math.PI / 180))];
   const [ax, ay] = T.at, cs = T.cs, tp = tip(T.p[0], T.p[1], -18, T.k), tm = tip(T.m[0], T.m[1], 18, T.k);
   const r0 = [f(ax + 16 * cs), f(ay + 36 * cs)], b0 = [f(ax + 24 * cs), f(ay + 36 * cs)];
@@ -6721,7 +6774,7 @@ function ftSlushiDuo() {
 }
 
 
-const NT_DRAW = { spk_jukebox: (c) => ntJukebox({ on: c.st !== "off" && c.st !== undefined, playing: c.st === "playing" }), wd_under_sink: ntWdUnderSink, wd_column: ntWdColumn, con_pincab: (c) => arcPincab({ ...c, playing: c.st === "playing" }), con_arcade_bartop: (c) => arcBartop({ ...c, playing: c.st === "playing" }), con_arcade_upright: (c) => arcUpright({ ...c, playing: c.st === "playing" }), strip_shelly: ntStripShelly, strip_classic: ntStripClassic, gas_fireplace: ntGasFireplace, fp_tm31: ntFoodTm31, fp_tm6: ntFoodTm6, ft_creami: (c) => ftDraw(c, () => ftCreamiClassic(false)), ft_creami_bar: (c) => ftDraw(c, () => ftCreamiClassic(true)), ft_creami_deluxe: (c) => ftDraw(c, ftCreamiDeluxe), ft_creami_xl: (c) => ftDraw(c, ftCreamiXL), ft_creami_swirl: (c) => ftDraw(c, () => ftCreamiSwirl(false)), ft_creami_scoop_swirl: (c) => ftDraw(c, () => ftCreamiSwirl(true)), ft_slushi: (c) => ftDraw(c, ftSlushi), ft_slushi_duo: (c) => ftDraw(c, ftSlushiDuo), rack_box: ntRackBox, rack_accordion: ntRackAccordion, rack_frame: ntRackFrame, vlv_aqara: ntValveAqara, vlv_tuya: ntValveTuya,  fb_plus: ntFingerbot, fb_switchbot: ntFingerbot, fb_classic: ntFingerbot, ths_co2_eink: ntCo2Eink, ths_switchbot_co2: (c) => ntSbPro(c, true), ths_switchbot_pro: (c) => ntSbPro(c, false), ths_switchbot_meter: (c) => ntSbMeter(c, false), ths_switchbot_plus: (c) => ntSbMeter(c, true), ths_switchbot_outdoor: ntSbOutdoor, ths_co2_box: ntCo2Box, ths_co2_netatmo: (c) => ntCo2Netatmo(c, false), ths_co2_netatmo_module: (c) => ntCo2Netatmo(c, true), cov_shutter: ntCovShutter, cov_blind: ntCovBlind, cov_venetian: (c) => ntCovVenetian(c, false), cov_raffstore: (c) => ntCovVenetian(c, true), cov_pergola: ntCovPergola, cov_awning: ntCovAwning, cov_curtain: ntCovCurtain, pellet_grill: ntPelletGrill, ths_disc: ntThsDisc, ths_square: ntThsSquare, ths_cushion: ntThsCushion, ths_stick: ntThsStick, ths_lcd_stand: ntThsLcdStand, ths_lcd_probe: ntThsLcdProbe, ths_lcd_round: ntThsLcdRound, dryer: ntFilamentDryer, humidifier: ntHumidifier, circulator: ntCirculator, irr_sprinkler: ntIrrSprinkler, irr_tap: ntIrrTap, irr_drip: ntIrrDrip, irr_flowers: ntIrrFlowers, lit_globe: ntLitterGlobe, lit_box: ntLitterBox, det_smoke: ntDetSmoke, det_co: ntDetCo, det_leak: ntDetLeak, det_door: ntDetDoor, det_vibration: ntDetVibration, det_glass: ntDetGlass, spk_smart: ntSpkSmart, spk_homepod_mini: ntSpkMini, spk_sonos_one: ntSpkOne, spk_bookshelf: ntSpkShelf, spk_sonos_move: ntSpkMove, spk_soundbar: ntSpkBar, spk_echo_dot: ntSpkDot, spk_echo_dot_max: ntSpkDotMax, spk_nest_mini: ntSpkNest, spk_sonos_era100: ntSpkEra100, spk_sonos_era300: ntSpkEra300, spk_bose_wave: ntSpkWave, spk_bose_500: ntSpkBose500, spk_bose_soundlink: ntSpkFlex, spk_bose_soundbar: ntSpkBoseBar, spk_sonos_five: ntSpkFive, spk_sonos_play: ntSpkPlay, spk_sonos_roam: ntSpkRoam, spk_sonos_ray: ntSpkRay, spk_sonos_amp: ntSpkAmp, spk_sonos_port: ntSpkPort, spk_bose_ultra: ntSpkBoseUltra, spk_bose_portable: ntSpkBosePortable, spk_bose_amp: ntSpkBoseAmp, spk_focal_bird: ntSpkFocalBird, spk_focal_od6: ntSpkFocalOd6, spk_denon_avr: ntSpkDenon, spk_avr: ntSpkAvr, spk_wiim_amp: ntSpkWiim, spk_smart_clock: ntSpkClock, str_apple_tv: (c) => strZoom(strAppleTv(c), 54, 1.45), str_fire_tv_cube: strFireCube, str_fire_tv_stick: (c) => strStick(c, true), str_google_tv_streamer: strGoogleStreamer, str_chromecast: strChromecast, str_shield: strShield, str_shield_pro: strShieldPro, str_roku: strRoku, str_mi_box: strMiBox, str_freebox: strFreebox, str_decoder: strDecoder, str_box: strBox, str_stick: (c) => strStick(c, false), con_ps1: conPs1, con_ps2: conPs2, con_ps3: conPs3, con_ps4: (c) => conPs4(c, false), con_ps4_pro: (c) => conPs4(c, true), con_ps5: conPs5, con_xbox: conXbox, con_xbox_360: conX360, con_xbox_one: conXone, con_xbox_series_x: conXsx, con_xbox_series_s: conXss, con_switch: (c) => conSwitch(c, false), con_switch_2: (c) => conSwitch(c, true), con_switch_lite: conSwitchLite, con_ps_vita: conVita, con_nes: conNes, con_snes: conSnes, con_n64: conN64, con_gamecube: conGamecube, con_wii: conWii, con_megadrive: conMegadrive, tank: ntTank, fws: ntFresh, solth: ntSolarThermal, wood: ntWoodStove, mob_scooter: mobScooter, mob_offroad: mobOffroad, mob_ebike: mobEbike, mob_gyropode: mobGyropode, mob_motorcycle: mobMotorcycle, mob_charger: mobBatCharger, meter_box: ntMeterBox, meter_dome: ntMeterDome, meter_gas: ntGas, meter_water: ntWater, booster: ntBooster, sump: ntSump, pool: ntPoolRobot, floor: ntFloor, spa: ntSpa, sauna: ntSauna, aquarium: ntAquarium, linky: ntLinky, tree: ntTree };
+const NT_DRAW = { spk_jukebox: (c) => ntJukebox({ on: c.st !== "off" && c.st !== undefined, playing: c.st === "playing" }), wd_under_sink: ntWdUnderSink, wd_column: ntWdColumn, con_pincab: (c) => arcPincab({ ...c, playing: c.st === "playing" }), con_arcade_bartop: (c) => arcBartop({ ...c, playing: c.st === "playing" }), con_arcade_upright: (c) => arcUpright({ ...c, playing: c.st === "playing" }), strip_shelly: ntStripShelly, strip_classic: ntStripClassic, gas_fireplace: ntGasFireplace, fp_tm31: ntFoodTm31, fp_tm6: ntFoodTm6, ft_creami: (c) => ftDraw(c, () => ftCreamiClassic(false)), ft_creami_bar: (c) => ftDraw(c, () => ftCreamiClassic(true)), ft_creami_deluxe: (c) => ftDraw(c, ftCreamiDeluxe), ft_creami_xl: (c) => ftDraw(c, ftCreamiXL), ft_creami_swirl: (c) => ftDraw(c, () => ftCreamiSwirl(false)), ft_creami_scoop_swirl: (c) => ftDraw(c, () => ftCreamiSwirl(true)), ft_slushi: (c) => ftDraw(c, ftSlushi), ft_slushi_duo: (c) => ftDraw(c, ftSlushiDuo), rack_box: ntRackBox, rack_accordion: ntRackAccordion, rack_frame: ntRackFrame, vlv_aqara: ntValveAqara, vlv_tuya: ntValveTuya,  fb_plus: ntFingerbot, fb_switchbot: ntFingerbot, fb_classic: ntFingerbot, ths_co2_eink: ntCo2Eink, ths_switchbot_co2: (c) => ntSbPro(c, true), ths_switchbot_pro: (c) => ntSbPro(c, false), ths_switchbot_meter: (c) => ntSbMeter(c, false), ths_switchbot_plus: (c) => ntSbMeter(c, true), ths_switchbot_outdoor: ntSbOutdoor, ths_co2_box: ntCo2Box, ths_co2_netatmo: (c) => ntCo2Netatmo(c, false), ths_co2_netatmo_module: (c) => ntCo2Netatmo(c, true), cov_shutter: ntCovShutter, cov_blind: ntCovBlind, cov_venetian: (c) => ntCovVenetian(c, false), cov_raffstore: (c) => ntCovVenetian(c, true), cov_pergola: ntCovPergola, cov_awning: ntCovAwning, cov_curtain: ntCovCurtain, pellet_grill: ntPelletGrill, ths_disc: ntThsDisc, ths_square: ntThsSquare, ths_cushion: ntThsCushion, ths_stick: ntThsStick, ths_lcd_stand: ntThsLcdStand, ths_lcd_probe: ntThsLcdProbe, ths_lcd_round: ntThsLcdRound, dryer: ntFilamentDryer, humidifier: ntHumidifier, circulator: ntCirculator, irr_sprinkler: ntIrrSprinkler, irr_tap: ntIrrTap, irr_drip: ntIrrDrip, irr_flowers: ntIrrFlowers, lit_globe: ntLitterGlobe, lit_box: ntLitterBox, det_smoke: ntDetSmoke, det_co: ntDetCo, det_leak: ntDetLeak, det_door: ntDetDoor, det_vibration: ntDetVibration, det_glass: ntDetGlass, spk_smart: ntSpkSmart, spk_homepod_mini: ntSpkMini, spk_sonos_one: ntSpkOne, spk_bookshelf: ntSpkShelf, spk_sonos_move: ntSpkMove, spk_soundbar: ntSpkBar, spk_echo_dot: ntSpkDot, spk_echo_dot_max: ntSpkDotMax, spk_nest_mini: ntSpkNest, spk_sonos_era100: ntSpkEra100, spk_sonos_era300: ntSpkEra300, spk_bose_wave: ntSpkWave, spk_bose_500: ntSpkBose500, spk_bose_soundlink: ntSpkFlex, spk_bose_soundbar: ntSpkBoseBar, spk_sonos_five: ntSpkFive, spk_sonos_play: ntSpkPlay, spk_sonos_roam: ntSpkRoam, spk_sonos_ray: ntSpkRay, spk_sonos_amp: ntSpkAmp, spk_sonos_port: ntSpkPort, spk_bose_ultra: ntSpkBoseUltra, spk_bose_portable: ntSpkBosePortable, spk_bose_amp: ntSpkBoseAmp, spk_focal_bird: ntSpkFocalBird, spk_focal_od6: ntSpkFocalOd6, spk_denon_avr: ntSpkDenon, spk_avr: ntSpkAvr, spk_wiim_amp: ntSpkWiim, spk_smart_clock: ntSpkClock, str_apple_tv: (c) => strZoom(strAppleTv(c), 54, 1.45), str_fire_tv_cube: strFireCube, str_fire_tv_stick: (c) => strStick(c, true), str_google_tv_streamer: strGoogleStreamer, str_chromecast: strChromecast, str_shield: strShield, str_shield_pro: strShieldPro, str_roku: strRoku, str_mi_box: strMiBox, str_freebox: strFreebox, str_decoder: strDecoder, str_box: strBox, str_stick: (c) => strStick(c, false), con_ps1: conPs1, con_ps2: conPs2, con_ps3: conPs3, con_ps4: (c) => conPs4(c, false), con_ps4_pro: (c) => conPs4(c, true), con_ps5: conPs5, con_xbox: conXbox, con_xbox_360: conX360, con_xbox_one: conXone, con_xbox_series_x: conXsx, con_xbox_series_s: conXss, con_switch: (c) => conSwitch(c, false), con_switch_2: (c) => conSwitch(c, true), con_switch_lite: conSwitchLite, con_ps_vita: conVita, con_nes: conNes, con_snes: conSnes, con_n64: conN64, con_gamecube: conGamecube, con_wii: conWii, con_megadrive: conMegadrive, tank: ntTank, fws: ntFresh, solth: ntSolarThermal, wood: ntWoodStove, mob_scooter: mobScooter, mob_offroad: mobOffroad, mob_ebike: mobEbike, mob_gyropode: mobGyropode, mob_motorcycle: mobMotorcycle, mob_charger: mobBatCharger, meter_clamp: ntMeterClamp, meter_box: ntMeterBox, meter_dome: ntMeterDome, meter_gas: ntGas, meter_water: ntWater, booster: ntBooster, sump: ntSump, pool: ntPoolRobot, floor: ntFloor, spa: ntSpa, sauna: ntSauna, aquarium: ntAquarium, linky: ntLinky, tree: ntTree };
 // The card's colour on a drawing made after a real product: its shell, the
 // greys, blacks and whites it is drawn in, takes the colour, lightest to
 // darkest as before; what has a colour of its own (a screen's glow, a
@@ -7637,7 +7690,7 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
     // still running and its green light on.
     const charger = layout === "charger";
     if (charger && (cfg.power_on_threshold === undefined || cfg.power_on_threshold === "")) threshold = CHARGER_ON_W;
-    const extra = charger ? { target: CHARGER_TARGETS.includes(cfg.charger_target) ? cfg.charger_target : "battery",
+    const extra = charger ? { target: CHARGER_TARGETS.includes(cfg.charger_target) ? cfg.charger_target : "battery", vcolor: VEHICLE_COLOR_NAMES.includes(cfg.vehicle_color) ? cfg.vehicle_color : "",
       modes: (Array.isArray(cfg.charger_modes) ? cfg.charger_modes : typeof cfg.charger_modes === "string" ? cfg.charger_modes.split(/[\s,]+/) : []).filter((m) => CHARGER_MODES.includes(m)) } : {};
     const lvUnit = cfg.battery_entity ? unitOf(hass, cfg.battery_entity) : "";
     const lv = cfg.battery_entity && (!lvUnit || lvUnit === "%") ? numericState(hass, cfg.battery_entity) : null;
@@ -7840,6 +7893,30 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
       lines.push({ key: "meter_export_index", icon: "mdi:transmission-tower-export", label: t(hass, "meter_export_index"),
         value: keepTogether(`${netNumber(hass, exportIdx, 3)}${u ? ` ${u}` : ""}`), entity: cfg.export_total_entity });
     };
+    if (layout === "clamp") {
+      // Two clamps in the panel (HACF #249): each its power, its name, its
+      // line; the state from what both draw.
+      const chOf = (id, nameCfg) => {
+        const cs = id ? stateObj(hass, id) : null;
+        if (!id || !cs) return null;
+        const cv = numberOrNull(cs.state);
+        const u = unitOf(hass, id) || "W";
+        const w = cv === null ? null : /^k(w|va)$/i.test(u) ? cv * 1000 : cv;
+        const name = nameCfg || (cs.attributes || {}).friendly_name || id;
+        const text = cv === null ? t(hass, "ev_offline") : `${Math.abs(cv) < 10 && cv % 1 ? netNumber(hass, Math.abs(cv), 1) : Math.round(Math.abs(cv))} ${u}`;
+        return { w, name, text, unav: cv === null, flow: w === null ? "none" : flowOf(w), heavy: w !== null && Math.abs(w) >= highW, entity: id };
+      };
+      const a = chOf(cfg.state_entity, cfg.clamp_1_name), b = chOf(cfg.clamp_2_entity, cfg.clamp_2_name);
+      for (const [ch, key] of [[a, "clamp_1"], [b, "clamp_2"]]) if (ch) lines.push({ key, icon: ch.flow === "export" ? "mdi:transmission-tower-export" : "mdi:current-ac", label: ch.name, value: keepTogether(ch.text), entity: ch.entity, caution: ch.heavy });
+      const draw = { kind: "meter_clamp", on: [a, b].some((ch) => ch && ch.flow !== "none"), a, b };
+      if (!a || a.unav) return out("unav", "ev_offline", NT_COLORS.unav, { ...draw, unav: true });
+      const total = [a, b].reduce((sum, ch) => sum + (ch && ch.w !== null ? ch.w : 0), 0);
+      const flow = flowOf(total);
+      if (flow === "none") return out("idle", "meter_idle", NT_COLORS.idle, draw);
+      if (flow === "export") return out("export", "meter_export", NT_COLORS.lit, draw);
+      const heavy = Math.abs(total) >= highW;
+      return out(heavy ? "high" : "low", heavy ? "meter_high" : "meter_low", heavy ? NT_COLORS.high : NT_COLORS.idle, draw);
+    }
     if (layout === "linky") {
       exportLine();
       if (v === null) return out("unav", "ev_offline", NT_COLORS.unav, { kind: "linky", on: false, unav: true, lcd: "", label: "" });

@@ -10645,6 +10645,10 @@ check('borne : ni un statut reconnu', evMode(evR('SuspendedEVSE', { power_entity
   check('237 : PAC dessinee', /class="pb-hp"/.test(B({ pool_heat_pump_entity: 'switch.pac' }, { 'switch.pac': s('off') })), true);
   check('237 : PAC en marche, voyant vert', /class="pb-hp pb-hp-on"[\s\S]*fill="#00e676"/.test(B({ pool_heat_pump_entity: 'switch.pac' }, { 'switch.pac': s('on') })), true);
   check('237 : PAC en marche, le ventilateur tourne', /class="pb-hp-fan">[^]*?animateTransform/.test(B({ pool_heat_pump_entity: 'switch.pac' }, { 'switch.pac': s('on') })), true);
+  check('249 : PAC a gauche par defaut', /viewBox="1 13 114 71\.25"/.test(B({ pool_heat_pump_entity: 'switch.pac' }, { 'switch.pac': s('on') })), true);
+  check('249 : PAC a droite, la terrasse s elargit', /viewBox="1 13 130 71\.25"/.test(B({ pool_heat_pump_entity: 'switch.pac', pool_heat_pump_side: 'right' }, { 'switch.pac': s('on') })), true);
+  check('249 : PAC a droite, posee apres le volet', /<polygon points="110\.40,33\.00/.test(B({ pool_heat_pump_entity: 'switch.pac', pool_heat_pump_side: 'right' }, { 'switch.pac': s('on') })), true);
+  check('249 : sans PAC, le cote ne change rien', /viewBox="1 13 114 71\.25"/.test(B({ pool_heat_pump_side: 'right' }, {})), true);
   check('237 : PAC arretee, ventilateur fixe', /class="pb-hp-fan">(?:(?!<\/g>).)*animateTransform/.test(B({ pool_heat_pump_entity: 'switch.pac' }, { 'switch.pac': s('off') })), false);
   check('237 : PAC, ligne Marche/Arret qui la commande', /data-line-toggle="switch\.pac"[^>]*title="Heat pump"/.test(B({ pool_heat_pump_entity: 'switch.pac' }, { 'switch.pac': s('off') })), true);
   check('237 : PAC en francais', infoLine(render({ ...P, pool_layout: 'basin', language: 'fr', pool_heat_pump_entity: 'switch.pac' }, { 'binary_sensor.p': s('on'), 'switch.pac': s('on') }), 'PAC'), 'Marche');
@@ -13067,6 +13071,10 @@ function tvT(w) { return { 'switch.tv': { state: 'on', attributes: {} }, 'sensor
   check('chargeur : la batterie par defaut', render(BCH, mbS('on', 40)).includes('>12V</text>'), true);
   check('chargeur : la moto', /fill="#a51e1e"/.test(render({ ...BCH, charger_target: 'motorcycle' }, mbS('on', 40))), true);
   check('chargeur : la voiture', /stroke="#0d47a1"/.test(render({ ...BCH, charger_target: 'car' }, mbS('on', 40))), true);
+  check('249 : voiture rouge', /#ef5350/.test(render({ ...BCH, charger_target: 'car', vehicle_color: 'red' }, mbS('on', 40))) && !/#64b5f6/.test(render({ ...BCH, charger_target: 'car', vehicle_color: 'red' }, mbS('on', 40))), true);
+  check('249 : moto noire', /#4a5058/.test(render({ ...BCH, charger_target: 'motorcycle', vehicle_color: 'black' }, mbS('on', 40))) && !/#ef5350/.test(render({ ...BCH, charger_target: 'motorcycle', vehicle_color: 'black' }, mbS('on', 40))), true);
+  check('249 : camionnette grise', /#6f7880/.test(render({ ...BCH, charger_target: 'van', vehicle_color: 'grey' }, mbS('on', 40))), true);
+  check('249 : couleur inconnue, la couleur par defaut', /#64b5f6/.test(render({ ...BCH, charger_target: 'car', vehicle_color: 'mauve' }, mbS('on', 40))), true);
   check('chargeur : la camionnette', /fill="#1e88e5"/.test(render({ ...BCH, charger_target: 'van' }, mbS('on', 40))), true);
   check('chargeur : une cible inconnue, la batterie', render({ ...BCH, charger_target: 'boat' }, mbS('on', 40)).includes('>12V</text>'), true);
   check('chargeur : une ombre floue', /feGaussianBlur/.test(render({ ...BCH, charger_target: 'car' }, mbS('on', 40))), true);
@@ -15467,6 +15475,24 @@ if (RECORD) writeFileSync(process.env.HAC_RECORD, JSON.stringify(RECORD));
   check('121 : nom dans l\'editeur', /layout_ths_switchbot_outdoor: "SwitchBot Indoor\/Outdoor Meter"/.test(SRC), true);
 }
 
+// Two current clamps in the panel (HACF #249).
+{
+  const s = (state, a = {}) => ({ state: String(state), attributes: { unit_of_measurement: 'W', device_class: 'power', ...a } });
+  const kindOf = (h) => (/\bnt-k-(\w+)/.exec(machineCls(h)) || [, null])[1];
+  const C = (a, b, ex = {}) => render({ appliance_type: 'meter', state_entity: 'sensor.ta', clamp_2_entity: 'sensor.tb', clamp_1_name: 'Maison', clamp_2_name: 'Piscine', ...ex }, { 'sensor.ta': s(a), 'sensor.tb': s(b) });
+  check('249 : pinces par le deuxieme capteur', kindOf(C(1840, 960)), 'meter_clamp');
+  check('249 : pince par le nom', kindOf(render({ appliance_type: 'meter', state_entity: 'sensor.tore_maison' }, { 'sensor.tore_maison': s(500) })), 'meter_clamp');
+  check('249 : forme choisie', kindOf(render({ appliance_type: 'meter', meter_layout: 'clamp', state_entity: 'sensor.x' }, { 'sensor.x': s(500) })), 'meter_clamp');
+  check('249 : une ligne par pince, a son nom', infoLine(C(1840, 960), 'Maison') + '|' + infoLine(C(1840, 960), 'Piscine'), '1840 W|960 W');
+  check('249 : le nom sur l etiquette du tableau', />Piscine<\/text>/.test(C(1840, 960)), true);
+  check('249 : rien ne passe, au repos', stateLine(C(0, 0)), 'No use');
+  check('249 : le courant descend les cables', (C(1840, 960).match(/attributeName="stroke-dashoffset" values="0;-8"/g) || []).length, 2);
+  check('249 : piscine arretee, son cable est immobile', (C(1840, 0).match(/attributeName="stroke-dashoffset"/g) || []).length, 1);
+  check('249 : injection, le courant remonte', /values="0;8"/.test(C(-420, 0)), true);
+  check('249 : forte conso au total', stateLine(C(1000, 2500)), 'High use');
+  check('249 : une seule pince', /Piscine/.test(render({ appliance_type: 'meter', meter_layout: 'clamp', state_entity: 'sensor.ta', clamp_1_name: 'Maison' }, { 'sensor.ta': s(300) })), false);
+  check('249 : en kW', infoLine(render({ appliance_type: 'meter', meter_layout: 'clamp', state_entity: 'sensor.k', clamp_1_name: 'Maison' }, { 'sensor.k': s(1.5, { unit_of_measurement: 'kW' }) }), 'Maison'), '1.5 kW');
+}
 // A motorised shut-off valve (#123) and a wall drying rack (#124).
 {
   const s = (state, a = {}) => ({ state: String(state), attributes: a });

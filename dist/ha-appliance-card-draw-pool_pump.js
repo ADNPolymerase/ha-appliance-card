@@ -2,8 +2,8 @@
 // The pool_pump drawing and its CSS, loaded by the card the first time it shows one.
 export default function defineDrawing(deps) {
 // A page still running the card of an earlier release: an arrow to reload.
-if (!deps || deps.__v !== "5.10.0") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
-let { ARC_BUTTONS, ARC_COLORS, BATTERY_LAYOUTS, CAMERA_LAYOUTS, CHARGER_MODES, CO2_ALERT, CO2_COLORS, CO2_WARN, DIFFUSER_LAYOUTS, DOOR_TRANS_S, EV_FLOW_DEFAULT, FT_FLAVORS, HRV_LAYOUTS, LAMP_LAYOUTS, LAMP_SPOTS, LAMP_WARM, LAPTOP_COLORS, MAILBOX_LAYOUTS, MAILBOX_MAX_LETTERS, MB3_PAL, MW_DISHES, NETATMO_COLORS, NET_LAYOUTS, OVEN_DISHES, RACK_TRANS_S, ROBOT_FLOORS, ROBOT_LAYOUTS, SCREEN_LAYOUTS, SCREEN_LIT, SCREEN_TABLETS, SHELTER_COLORS, SOFA_COLORS, SOLAR_LAYOUTS, STAIR_MATERIALS, T, TOASTER_LAYOUTS, TREE_PALETTES, co2LevelOf, esc, ntTint, numberOrNull, t, thsColor, zoneColumns } = deps;
+if (!deps || deps.__v !== "5.11.0") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
+let { ARC_BUTTONS, ARC_COLORS, BATTERY_LAYOUTS, CAMERA_LAYOUTS, CHARGER_MODES, CO2_ALERT, CO2_COLORS, CO2_WARN, DIFFUSER_LAYOUTS, DOOR_TRANS_S, EV_FLOW_DEFAULT, FT_FLAVORS, HRV_LAYOUTS, LAMP_LAYOUTS, LAMP_SPOTS, LAMP_WARM, LAPTOP_COLORS, MAILBOX_LAYOUTS, MAILBOX_MAX_LETTERS, MB3_PAL, MW_DISHES, NETATMO_COLORS, NET_LAYOUTS, OVEN_DISHES, RACK_TRANS_S, ROBOT_FLOORS, ROBOT_LAYOUTS, SCREEN_LAYOUTS, SCREEN_LIT, SCREEN_TABLETS, SHELTER_COLORS, SOFA_COLORS, SOLAR_LAYOUTS, STAIR_MATERIALS, T, TOASTER_LAYOUTS, TREE_PALETTES, VEHICLE_COLORS, co2LevelOf, esc, ntTint, numberOrNull, t, thsColor, zoneColumns } = deps;
 // A pool pump's drawing: the sand filter on the left with its valve and its
 // gauge, the pump in front of the pool, the pipes between them, and the tank
 // and long tube of a chlorine dosing pump when there is one. The water flows
@@ -119,9 +119,11 @@ function poolBasinSvg(b) {
     <clipPath id="pb-pool"><polygon points="${quad(at(0, 0), at(1, 0), at(1, 1), at(0, 1))}"/></clipPath>
   </defs>`;
   // Deck, in the same oblique projection: parallel sides stay parallel.
-  const L = hasShower ? -0.24 : -0.12, B = -0.2;
-  h += `<polygon points="${quad(at(L, B), at(1.13, B), at(1.13, 1.22), at(L, 1.22))}" fill="url(#pb-deck)" stroke="#c9bfa8" stroke-width=".6"/>`;
-  const f0 = at(L, 1.22), f1 = at(1.13, 1.22), r0 = at(1.13, B);
+  // A heat pump on the right (HACF #249) widens the deck on that side.
+  const hpRight = !!b.hp && b.hpSide === "right";
+  const L = hasShower ? -0.24 : -0.12, B = -0.2, R = hpRight ? 1.36 : 1.13;
+  h += `<polygon points="${quad(at(L, B), at(R, B), at(R, 1.22), at(L, 1.22))}" fill="url(#pb-deck)" stroke="#c9bfa8" stroke-width=".6"/>`;
+  const f0 = at(L, 1.22), f1 = at(R, 1.22), r0 = at(R, B);
   h += `<polygon points="${quad(f0, f1, [f1[0], f1[1] + 4], [f0[0], f0[1] + 4])}" fill="#c2b597"/>`;
   h += `<polygon points="${quad(r0, f1, [f1[0], f1[1] + 4], [r0[0], r0[1] + 4])}" fill="#b3a585"/>`;
   // The basin as a box: tiled walls and floor seen through the water.
@@ -194,10 +196,11 @@ function poolBasinSvg(b) {
     h += `<path class="pb-roller" d="M${pt(e0)} L${pt(e1)}" stroke="#607d8b" stroke-width="${(roll + 0.9).toFixed(2)}" stroke-linecap="round"/><path d="M${pt(e0)} L${pt(e1)}" stroke="#cfd8dc" stroke-width="${roll.toFixed(2)}" stroke-linecap="round"/>`;
     h += `<path d="M${(e0[0] - roll * .2).toFixed(2)} ${(e0[1] - roll * .08).toFixed(2)} L${(e1[0] - roll * .2).toFixed(2)} ${(e1[1] - roll * .08).toFixed(2)}" stroke="#f5f7f8" stroke-width="${(roll * 0.25).toFixed(2)}" stroke-linecap="round"${b.moving ? ` stroke-dasharray="2 2"><animate attributeName="stroke-dashoffset" values="0;4" dur=".5s" repeatCount="indefinite"/></path>` : "/>"}`;
   }
-  // The heat pump in the far left corner, away from the water: its fan
-  // turns while it runs, its light is green while it is on.
+  // The heat pump in the far left corner, away from the water, or on the
+  // right beyond the roller: its fan turns while it runs, its light is green
+  // while it is on.
   if (b.hp) {
-    const x = 15, y = 14, w = 11, hh = 7.6, dx = 0.9, dy = -1.2, cx = x + 3.9, cy = y + hh / 2, f = (v) => v.toFixed(2);
+    const x = hpRight ? 110.4 : 15, y = hpRight ? 33 : 14, w = 11, hh = 7.6, dx = 0.9, dy = -1.2, cx = x + 3.9, cy = y + hh / 2, f = (v) => v.toFixed(2);
     h += `<g class="pb-hp${b.hp.on ? " pb-hp-on" : ""}"><ellipse cx="${f(x + w / 2 + 0.6)}" cy="${f(y + hh + 0.3)}" rx="7" ry="1" fill="rgba(0,0,0,.16)"/>`;
     h += `<polygon points="${f(x)},${f(y)} ${f(x + w)},${f(y)} ${f(x + w + dx)},${f(y + dy)} ${f(x + dx)},${f(y + dy)}" fill="#fafafa" stroke="#b0bec5" stroke-width=".3"/>`;
     h += `<polygon points="${f(x + w)},${f(y)} ${f(x + w + dx)},${f(y + dy)} ${f(x + w + dx)},${f(y + hh + dy)} ${f(x + w)},${f(y + hh)}" fill="#b0bec5"/>`;
@@ -228,7 +231,7 @@ function poolBasinSvg(b) {
       h += `<circle class="pb-fl" cx="${x}" cy="${y0}" r="${(0.6 + (k % 3) * 0.25).toFixed(2)}" fill="#fff" opacity=".9"><animateTransform attributeName="transform" type="translate" from="0 0" to="${k % 2 ? 4 : -4} 120" dur="${d}s" begin="${-((k * 0.7) % d)}s" repeatCount="indefinite"/></circle>`;
     }
   }
-  return `<svg class="pl-pp pl-basin" viewBox="1 13 114 71.25">${h}</svg>`;
+  return `<svg class="pl-pp pl-basin" viewBox="1 13 ${hpRight ? 130 : 114} 71.25">${h}</svg>`;
 }
 function poolHtml(cls, p) {
   if (p.basin) return `
