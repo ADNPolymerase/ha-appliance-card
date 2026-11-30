@@ -2,7 +2,7 @@
 // The nt drawing and its CSS, loaded by the card the first time it shows one.
 export default function defineDrawing(deps) {
 // A page still running the card of an earlier release: an arrow to reload.
-if (!deps || deps.__v !== "5.15.0") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
+if (!deps || deps.__v !== "5.16.0") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
 let { ARC_BUTTONS, ARC_COLORS, BATTERY_LAYOUTS, CAMERA_LAYOUTS, CHARGER_MODES, CO2_ALERT, CO2_COLORS, CO2_WARN, CONVECTOR_LAYOUTS, DIFFUSER_LAYOUTS, DOOR_TRANS_S, EV_FLOW_DEFAULT, FT_FLAVORS, HRV_LAYOUTS, LAMP_LAYOUTS, LAMP_SPOTS, LAMP_WARM, LAPTOP_COLORS, MAILBOX_LAYOUTS, MAILBOX_MAX_LETTERS, MB3_PAL, MW_DISHES, NETATMO_COLORS, NET_LAYOUTS, OVEN_DISHES, RACK_TRANS_S, ROBOT_FLOORS, ROBOT_LAYOUTS, SCREEN_LAYOUTS, SCREEN_LIT, SCREEN_TABLETS, SHELTER_COLORS, SOFA_COLORS, SOLAR_LAYOUTS, STAIR_MATERIALS, T, TOASTER_LAYOUTS, TREE_PALETTES, VEHICLE_COLORS, co2LevelOf, esc, ntTint, numberOrNull, t, thsColor, zoneColumns } = deps;
 // A soft shadow on the floor, blurred so it reads as the object standing on
 // the floor rather than a grey plate laid under it. footPath takes the outline
@@ -5626,20 +5626,20 @@ function ntToolCompressor(c) {
   return `<defs><linearGradient id="${tk}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ef5350"/><stop offset=".35" stop-color="#e53935"/><stop offset=".8" stop-color="#b71c1c"/><stop offset="1" stop-color="#7f1414"/></linearGradient>${ntV(hi, "#ffffff", "#ffffff")}${ntV(mo, "#3d4349", "#1c2024")}<linearGradient id="${al}" x1="0" x2="1"><stop offset="0" stop-color="#8e979e"/><stop offset=".45" stop-color="#e7ebee"/><stop offset="1" stop-color="#7c858c"/></linearGradient></defs>
 ${ntShadow(60, 117, 50)}
 <g class="nta-vib">
-<path d="M20 70 V44 Q20 38 26 38 H34" stroke="#2f353a" stroke-width="3.4" fill="none" stroke-linecap="round"/><path d="M20 70 V44 Q20 38 26 38 H34" stroke="#5d656c" stroke-width="1" fill="none" stroke-linecap="round" opacity=".6"/>
+<path d="M20 77 V44 Q20 38 26 38 H34" stroke="#2f353a" stroke-width="3.4" fill="none" stroke-linecap="round"/><path d="M20 77 V44 Q20 38 26 38 H34" stroke="#5d656c" stroke-width="1" fill="none" stroke-linecap="round" opacity=".6"/><path d="M34 38 V48" stroke="#2f353a" stroke-width="3.4" stroke-linecap="round"/>
 <path d="M24 74 H96 Q106 74 106 90 Q106 106 96 106 H24 Q14 106 14 90 Q14 74 24 74 Z" fill="url(#${tk})" stroke="#6d1212" stroke-width=".6"/>
 <path d="M26 78 H94" stroke="#fff" stroke-width="2.2" opacity=".35" stroke-linecap="round"/><path d="M20 90 Q20 80 24 78" stroke="#fff" stroke-width="1" opacity=".3" fill="none"/>
 <ellipse cx="24" cy="90" rx="3" ry="15" fill="none" stroke="#7f1414" stroke-width=".5" opacity=".6"/><ellipse cx="96" cy="90" rx="3" ry="15" fill="none" stroke="#7f1414" stroke-width=".5" opacity=".6"/>
 <rect x="34" y="66" width="34" height="9" rx="1.5" fill="#2a2f34"/>
 <rect x="36" y="48" width="26" height="20" rx="4" fill="url(#${mo})" stroke="#111" stroke-width=".5"/>${[0, 1, 2, 3, 4].map((i) => `<path d="M${39 + i * 5} 51 V65" stroke="#4d555c" stroke-width="1.1"/>`).join("")}
 <rect x="44" y="38" width="12" height="12" rx="1" fill="url(#${al})" stroke="#5f686f" stroke-width=".4"/>${[0, 1, 2, 3].map((i) => `<path d="M43 ${40 + i * 2.6} H57" stroke="#6f787f" stroke-width=".7"/>`).join("")}
-<path d="M56 42 Q66 42 66 52" stroke="#a7afb5" stroke-width="2" fill="none"/>
+
 <circle cx="74" cy="60" r="11" fill="#22272b" stroke="#111" stroke-width=".5"/>
 <g class="nta-spin">${[0, 1, 2, 3, 4].map((i) => `<path d="M74 60 Q${(74 + Math.cos(i * 1.2566) * 6 - Math.sin(i * 1.2566) * 3).toFixed(2)} ${(60 + Math.sin(i * 1.2566) * 6 + Math.cos(i * 1.2566) * 3).toFixed(2)} ${(74 + Math.cos(i * 1.2566) * 9).toFixed(2)} ${(60 + Math.sin(i * 1.2566) * 9).toFixed(2)}" stroke="#7d868d" stroke-width="2.4" fill="none" stroke-linecap="round"/>`).join("")}<circle cx="74" cy="60" r="9.6" fill="none" stroke="none"/></g>
 ${[0, 1, 2, 3, 4].map((i) => `<path d="M${64 + i * 5} ${50.5} V69.5" stroke="#3a4046" stroke-width=".6" opacity=".8"/>`).join("")}<circle cx="74" cy="60" r="2" fill="#5d656c"/>
-<rect x="84" y="54" width="18" height="18" rx="2" fill="#30363b" stroke="#16191c" stroke-width=".5"/>${toolGauge(93, 62, 6, toolPressureFrac(c), sweep)}
+<rect x="84" y="54" width="18" height="18" rx="2" fill="#30363b" stroke="#16191c" stroke-width=".5"/><path d="M56 42 H86 Q89 42 89 45 V54.4" stroke="#b87333" stroke-width="2" fill="none"/><path d="M56 42 H86 Q89 42 89 45 V54.4" stroke="#f0b27a" stroke-width=".6" fill="none" opacity=".7"/>${toolGauge(93, 62, 6, toolPressureFrac(c), sweep)}
 <rect x="97" y="68" width="5" height="4" rx=".8" fill="#ffca28" stroke="#8d6e00" stroke-width=".3"/><rect x="86" y="68" width="5" height="4" rx=".8" fill="#b0bec5"/>${toolLed(88.5, 56.5, c)}
-<path d="M104 70 h4 v3 h-4" fill="#c0a14a" stroke="#7c6620" stroke-width=".4"/>
+<path d="M101.6 69.4 h6 v3.6 h-6 Z" fill="#c0a14a" stroke="#7c6620" stroke-width=".4"/>
 </g>
 <circle cx="30" cy="108" r="8" fill="#212121"/><circle cx="30" cy="108" r="4" fill="#9e9e9e"/><circle cx="30" cy="108" r="1.4" fill="#616161"/>
 <path d="M88 106 L86 114 H100 L98 106 Z" fill="#2a2f34"/>
@@ -5653,7 +5653,7 @@ ${ntShadow(54, 117, 38)}
 <rect x="30" y="16" width="7" height="88" fill="url(#${cl})" stroke="#6f777e" stroke-width=".4"/>
 <path d="M33 80 H50" stroke="#3b4954" stroke-width="5"/><rect x="28.5" y="76" width="10" height="9" rx="1.5" fill="url(#${bd})"/>
 <ellipse cx="62" cy="84" rx="22" ry="5" fill="#4a5b69" stroke="#25313a" stroke-width=".5"/><ellipse cx="62" cy="82.6" rx="22" ry="5" fill="url(#${bd})"/><path d="M44 82.6 H80" stroke="#1d262d" stroke-width=".6" opacity=".6"/>
-<path d="M58 76 H78 L82 81 H62 Z" fill="url(#${wd})" stroke="#8a5a26" stroke-width=".4"/><ellipse cx="72" cy="78.4" rx="1.6" ry=".6" fill="#5d3a12"/>
+<path d="M58 76 H78 L82 81 H62 Z" fill="url(#${wd})" stroke="#8a5a26" stroke-width=".4"/><ellipse cx="71" cy="78.4" rx="1.6" ry=".6" fill="#5d3a12"/>
 <rect x="8" y="10" width="20" height="26" rx="5" fill="url(#${mo})" stroke="#111" stroke-width=".5"/>${[0, 1, 2, 3].map((i) => `<path d="M11 ${15 + i * 5} H25" stroke="#5b636a" stroke-width=".8"/>`).join("")}
 <path d="M14 6 Q14 2 20 2 H80 Q88 2 88 10 V14 H14 Z" fill="url(#${bd})" stroke="#1f2830" stroke-width=".5"/><path d="M18 5 H80" stroke="#fff" stroke-width=".8" opacity=".35"/>
 <path d="M26 14 H86 Q88 14 88 18 V42 Q88 46 84 46 H30 Q26 46 26 42 Z" fill="url(#${bd})" stroke="#1f2830" stroke-width=".5"/><path d="M30 18 H84" stroke="#fff" stroke-width=".8" opacity=".3"/>
@@ -5762,13 +5762,13 @@ ${ntShadow(60, 117, 34)}
 <path d="M30 78 H90 L88 112 Q88 115 85 115 H35 Q32 115 32 112 Z" fill="url(#${dr})" stroke="#1f2f3c" stroke-width=".5"/><path d="M34 82 V110" stroke="#fff" stroke-width="1.2" opacity=".25"/>
 <rect x="28" y="74" width="64" height="6" rx="1.4" fill="#2c3e4e"/>${[0, 1, 2].map((i) => `<path d="M38 ${90 + i * 8} H82" stroke="#2c3e4e" stroke-width=".6" opacity=".6"/>`).join("")}
 <path d="M40 38 H80 L66 74 H54 Z" fill="url(#${cn})" stroke="#78909c" stroke-width=".6"/>
-<g clip-path="url(#${clp})"><g class="nta-spin-slow">${[0, 1, 2].map((i) => `<path d="M60 56 m-${14 - i * 4} 0 a${14 - i * 4} ${6 - i * 1.6} 0 1 1 ${2 * (14 - i * 4)} 0" fill="none" stroke="#a1887f" stroke-width=".8" opacity="${c.on && !c.unav ? .8 : .2}"/>`).join("")}</g>
+<g clip-path="url(#${clp})">${[[44, 16.6], [52, 13.6], [60, 10.4], [68, 7.2]].map(([y, rx], i) => `<ellipse class="nta-flow ntd${i + 1}" cx="60" cy="${y}" rx="${rx}" ry="${(rx * .2).toFixed(2)}" fill="none" stroke="#a1887f" stroke-width=".9" stroke-dasharray="3 9" opacity="${c.on && !c.unav ? .85 : .25}"/>`).join("")}
 <path d="M54 70 Q60 66 66 70 L66 74 H54 Z" fill="#a1887f" opacity=".7"/></g>
 <path d="M24 46 H42" stroke="#2c3138" stroke-width="7"/><path d="M24 46 Q6 46 8 64 Q10 84 18 100" stroke="#2c3138" stroke-width="5" fill="none"/>${[0, 1, 2, 3, 4, 5].map((i) => `<path d="M${9 + i * .6} ${54 + i * 8} h-0.1" stroke="#555d63" stroke-width="5.4" opacity=".35" stroke-dasharray="1 2"/>`).join("")}
 <rect x="40" y="30" width="40" height="9" rx="2" fill="url(#${mo})"/><rect x="46" y="8" width="28" height="23" rx="4" fill="url(#${mo})" stroke="#111" stroke-width=".5"/>${[0, 1, 2, 3, 4].map((i) => `<path d="M50 ${12 + i * 3.6} H70" stroke="#5b636a" stroke-width="1"/>`).join("")}
 <path d="M80 34 H94 Q100 34 100 40 V52" stroke="#3a4148" stroke-width="5" fill="none"/><rect x="94" y="52" width="12" height="24" rx="3" fill="#e0e4e7" stroke="#8f979e" stroke-width=".5"/>${[0, 1, 2, 3].map((i) => `<path d="M96 ${56 + i * 5} H104" stroke="#a7afb5" stroke-width=".7"/>`).join("")}
 <rect x="76" y="14" width="8" height="10" rx="1.2" fill="#222"/>${toolLed(80, 19, c)}
-${c.on && !c.unav ? `<g class="nt-run">${[0, 1, 2].map((i) => `<path class="nta-flow ntd${i + 1}" d="M${4 + i * 3} 104 Q${10 + i * 3} 92 ${8 + i * 3} 80" fill="none" stroke="#a1887f" stroke-width=".9" stroke-dasharray="2 10"/>`).join("")}</g>` : ""}`;
+${c.on && !c.unav ? `<g class="nt-run"><path class="nta-flow" d="M18 100 Q10 84 8 64 Q6 46 24 46 H44" fill="none" stroke="#a1887f" stroke-width="1.6" stroke-linecap="round" stroke-dasharray=".1 5.9"/></g>` : ""}`;
 }
 function ntToolSandblaster(c) {
   const cb = ntId(), gl = ntId(), clp = ntId();
@@ -5791,15 +5791,21 @@ function ntSteamer(c) {
   const bs = ntId(), bk = ntId(), wt = ntId();
   const on = c.on && !c.unav;
   const basket = (y0, y1, w0, w1, fill) => `<path d="M${60 - w0} ${y0} H${60 + w0} L${60 + w1} ${y1} H${60 - w1} Z" fill="url(#${bk})" stroke="#9fb3bf" stroke-width=".6"/>${fill}<path d="M${60 - w0 - 1.6} ${y0} H${60 + w0 + 1.6}" stroke="#b9c8d1" stroke-width="2.2" stroke-linecap="round"/>`;
-  const veg = (y) => `<circle cx="48" cy="${y}" r="3.4" fill="#43a047"/><circle cx="51.5" cy="${y - 1.5}" r="2.8" fill="#66bb6a"/><circle cx="66" cy="${y + .4}" r="3" fill="#ff8f00"/><circle cx="72" cy="${y - .6}" r="2.6" fill="#ffa726"/>`;
+  // Potatoes at the bottom, vegetables in the middle, salmon on top.
+  const potato = (x, y, rx, ry, r) => `<g transform="rotate(${r} ${x} ${y})"><ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="#c99a5b" stroke="#9c7238" stroke-width=".4"/><ellipse cx="${x - rx * .3}" cy="${y - ry * .35}" rx="${rx * .45}" ry="${ry * .3}" fill="#e3c48e" opacity=".8"/><circle cx="${x + rx * .35}" cy="${y + ry * .1}" r=".45" fill="#7a5426"/><circle cx="${x - rx * .1}" cy="${y + ry * .4}" r=".4" fill="#7a5426"/></g>`;
+  const potatoes = potato(43, 88, 5.6, 3.6, -8) + potato(55, 87.4, 6.2, 4, 6) + potato(68, 88, 5.4, 3.5, -4) + potato(78.5, 88.4, 4.6, 3.2, 10) + potato(49, 84.2, 4.4, 2.9, 14) + potato(62, 84, 4.8, 3, -10);
+  const broccoli = (x, y) => `<path d="M${x - 1} ${y + 4} L${x - .6} ${y} H${x + .6} L${x + 1} ${y + 4} Z" fill="#9ccc65"/>${[[-2.6, 0, 2.3], [0, -1.6, 2.6], [2.6, 0, 2.3], [-1.2, 1.2, 1.9], [1.3, 1.1, 1.9]].map(([dx, dy, r]) => `<circle cx="${x + dx}" cy="${y + dy}" r="${r}" fill="${dy < -1 ? "#43a047" : "#2e7d32"}"/>`).join("")}<circle cx="${x - .8}" cy="${y - 2.4}" r=".9" fill="#66bb6a"/>`;
+  const carrot = (x, y) => `<ellipse cx="${x}" cy="${y}" rx="2.7" ry="1.6" fill="#ef6c00"/><ellipse cx="${x}" cy="${y - .2}" rx="1.4" ry=".8" fill="#ffa726"/>`;
+  const greens = broccoli(44, 70) + broccoli(56, 69.6) + carrot(50, 73.4) + carrot(63, 73.2) + carrot(68.6, 72.6) + broccoli(73, 70) + `<path d="M60 74 L76 72.6" stroke="#7cb342" stroke-width="1.4" stroke-linecap="round"/><path d="M38.5 74 L47 73" stroke="#7cb342" stroke-width="1.3" stroke-linecap="round"/>`;
+  const salmon = `<path d="M40 57.6 Q44 52.4 56 52.6 Q70 52.4 79 55.6 Q80.6 57 78.6 58.2 Q66 59.4 52 59 Q42 59 40 57.6 Z" fill="#a1887f"/><path d="M40.6 57 Q44.6 52 56 52 Q70 51.8 78.4 55 Q66 57.2 52 57.2 Q43 57.4 40.6 57 Z" fill="#ff8a65"/>${[46, 51, 56, 61, 66, 71].map((x) => `<path d="M${x} 52.6 Q${x + 2.2} 54.6 ${x + .6} 57" fill="none" stroke="#ffccbc" stroke-width=".7" opacity=".9"/>`).join("")}<circle cx="70" cy="54" r="2.4" fill="#fff59d" stroke="#fbc02d" stroke-width=".4"/><path d="M70 51.8 V56.2 M67.8 54 H72.2" stroke="#fbc02d" stroke-width=".3"/><path d="M49 53.2 q1.6 -1.6 3 -.4 M50.4 52.4 l.2 -1.4 M51.6 52.8 l1.2 -1" stroke="#558b2f" stroke-width=".5" fill="none"/>`;
   return `<defs>${ntV(bs, "#ffffff", "#dfe4e8")}<linearGradient id="${bk}" x1="0" x2="1"><stop offset="0" stop-color="rgba(190,210,222,.55)"/><stop offset=".4" stop-color="rgba(248,251,252,.85)"/><stop offset="1" stop-color="rgba(180,200,212,.55)"/></linearGradient>${ntV(wt, "#81d4fa", "#29b6f6")}</defs>
 ${ntShadow(60, 117, 38)}
 <path d="M24 98 Q24 92 30 92 H90 Q96 92 96 98 V108 Q96 114 90 114 H30 Q24 114 24 108 Z" fill="url(#${bs})" stroke="#bfc6cc" stroke-width=".6"/>
 <rect x="32" y="98" width="20" height="10" rx="2" fill="#dbe9f1" stroke="#a7b9c4" stroke-width=".4"/><rect x="33" y="102" width="18" height="5" rx="1.4" fill="url(#${wt})"/>${on ? [0, 1, 2].map((i) => `<circle class="nta-rise ntd${i + 1}" cx="${36 + i * 6}" cy="106" r=".8" fill="#e1f5fe"/>`).join("") : ""}
 <circle cx="80" cy="103" r="5" fill="#eceff1" stroke="#9aa3aa" stroke-width=".6"/><path d="M80 103 L82.6 100.4" stroke="#546e7a" stroke-width="1"/>${toolLed(68, 103, c)}
-${basket(78, 92, 30, 28, veg(87))}${basket(62, 76, 31, 29, veg(71))}${basket(46, 60, 32, 30, `<path d="M44 55 Q60 50 76 55 Q60 58 44 55 Z" fill="#ffccbc" stroke="#e57373" stroke-width=".4"/>`)}
+${basket(78, 92, 30, 28, potatoes)}${basket(62, 76, 31, 29, greens)}${basket(46, 60, 32, 30, salmon)}
 <path d="M27 46 Q30 30 60 30 Q90 30 93 46 Z" fill="url(#${bk})" stroke="#9fb3bf" stroke-width=".6"/><rect x="56" y="26" width="8" height="5" rx="1.6" fill="#cfd8dc" stroke="#90a4ae" stroke-width=".4"/>
-${on ? `<g class="nt-run">${[44, 76].map((x, i) => `<path class="nta-drip ntd${i * 2 + 1}" d="M${x} 46 q-1 2 0 3 q1 -1 0 -3 Z" fill="#e1f5fe" stroke="#90caf9" stroke-width=".2"/>`).join("")}</g>${fpSteam(60, 24)}` : ""}`;
+${on ? fpSteam(60, 24) : ""}`;
 }
 function ntCanister(c) {
   const bd = ntId(), cp = ntId();

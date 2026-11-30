@@ -2,7 +2,7 @@
 // The lamp drawing and its CSS, loaded by the card the first time it shows one.
 export default function defineDrawing(deps) {
 // A page still running the card of an earlier release: an arrow to reload.
-if (!deps || deps.__v !== "5.15.0") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
+if (!deps || deps.__v !== "5.16.0") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
 let { ARC_BUTTONS, ARC_COLORS, BATTERY_LAYOUTS, CAMERA_LAYOUTS, CHARGER_MODES, CO2_ALERT, CO2_COLORS, CO2_WARN, CONVECTOR_LAYOUTS, DIFFUSER_LAYOUTS, DOOR_TRANS_S, EV_FLOW_DEFAULT, FT_FLAVORS, HRV_LAYOUTS, LAMP_LAYOUTS, LAMP_SPOTS, LAMP_WARM, LAPTOP_COLORS, MAILBOX_LAYOUTS, MAILBOX_MAX_LETTERS, MB3_PAL, MW_DISHES, NETATMO_COLORS, NET_LAYOUTS, OVEN_DISHES, RACK_TRANS_S, ROBOT_FLOORS, ROBOT_LAYOUTS, SCREEN_LAYOUTS, SCREEN_LIT, SCREEN_TABLETS, SHELTER_COLORS, SOFA_COLORS, SOLAR_LAYOUTS, STAIR_MATERIALS, T, TOASTER_LAYOUTS, TREE_PALETTES, VEHICLE_COLORS, co2LevelOf, esc, ntTint, numberOrNull, t, thsColor, zoneColumns } = deps;
 // A soft shadow on the floor, blurred so it reads as the object standing on
 // the floor rather than a grey plate laid under it. footPath takes the outline
@@ -78,6 +78,26 @@ ${!open ? curt : ""}
 ${hoop(108)}${hoop(116, 3)}
 ${lit && open ? `<path d="${arch}" fill="none" stroke="#ffe7a0" stroke-width=".8" opacity=".6"/>` : ""}`;
 }
+// The light bar (#153): y0 the top of the rod, y1 where its foot stands.
+function lpLightBar(c, table) {
+  const y0 = table ? 40 : 8, y1 = table ? 70 : 87, h = y1 - 3 - y0, n = table ? 6 : 12, seg = h / n;
+  const wash = Array.from({ length: n }, (_, i) => `<ellipse class="lp-seg lp-lit" cx="48" cy="${(y0 + seg * (i + 0.5)).toFixed(1)}" rx="${table ? 15 : 19}" ry="${(seg * 1.3).toFixed(1)}" opacity=".3"/>`).join("");
+  const leds = Array.from({ length: n }, (_, i) => `<rect class="lp-seg lp-lit" x="47.3" y="${(y0 + 1 + seg * i).toFixed(1)}" width="1.4" height="${(seg - 0.8).toFixed(1)}" rx=".5"/>`).join("");
+  const furniture = table
+    ? `<rect x="14" y="70" width="68" height="4" rx="1" fill="#a87b4f"/><rect x="18" y="74" width="60" height="16" fill="#8d6640"/><path d="M48 74 V90" stroke="#6f4f30" stroke-width=".8"/><circle cx="44" cy="82" r=".9" fill="#d8c3a5"/><circle cx="52" cy="82" r=".9" fill="#d8c3a5"/><rect x="22" y="90" width="3" height="4" fill="#5a3f26"/><rect x="71" y="90" width="3" height="4" fill="#5a3f26"/><rect x="64" y="60" width="9" height="10" rx="1.5" fill="#5f8fa8"/><path d="M66 60 Q68.5 52 71 60" fill="none" stroke="#4f7a5c" stroke-width="1.2"/>`
+    : `<rect x="0" y="88" width="96" height="8" class="lp-ceiling"/>`;
+  return `<defs>${lpHalo("gH")}${lpMetal("gM", "#8b949d", "#f4f6f8")}</defs>
+<rect x="0" y="4" width="96" height="${table ? 66 : 84}" rx="3" class="lp-wall"/>
+${table ? `<rect x="0" y="70" width="96" height="26" class="lp-ceiling"/>` : ""}
+<ellipse class="lp-halo" cx="48" cy="${(y0 + h / 2).toFixed(1)}" rx="${table ? 26 : 34}" ry="${(h / 2 + 10).toFixed(1)}" fill="url(#lp-gH)"/>
+<g class="lp-wash">${wash}</g>
+${furniture}
+${softShadow(48, y1 + 0.4, table ? 7 : 9, 2.2, 0.3)}
+<ellipse class="lp-wash lp-lit" cx="48" cy="${y1}" rx="${table ? 14 : 22}" ry="2.2" opacity=".55"/>
+<rect x="46.2" y="${y0}" width="3.6" height="${y1 - 2 - y0}" rx="1.4" fill="url(#lp-gM)"/>
+<g>${leds}</g>
+<path d="M${table ? 41 : 39} ${y1 - 1} Q48 ${y1 - 3.4} ${table ? 55 : 57} ${y1 - 1} Q48 ${y1 + 1.6} ${table ? 41 : 39} ${y1 - 1} Z" fill="#c5ccd3" stroke="#8f98a2" stroke-width=".5"/>`;
+}
 const LAMP_SVGS = {
   barrel_bar: (c) => `<g transform="translate(0 2) scale(.8)">${lpBarrelBar(c)}</g>`,
   bulb: () => `<defs>${lpHalo("bH")}
@@ -124,6 +144,12 @@ ${softShadow(48, 87.4, 11.2, 3.4, 0.29)}
 <path d="M36 86 Q36 83 48 83 Q60 83 60 86 Q60 88.4 48 88.4 Q36 88.4 36 86 Z" fill="#2b3036"/>
 <path d="M34 15 H62 L52 23 H44 Z" fill="url(#lp-tB)" stroke="#8f98a2" stroke-width=".6" stroke-linejoin="round"/>
 <ellipse class="lp-lit" cx="48" cy="15" rx="14" ry="1.8"/>`,
+  // A slim LED light bar standing near a wall (Hue Signe, #153): an
+  // aluminium rod on a round foot, its light thrown on the wall behind,
+  // tall on the floor or short on a sideboard. An effect walks down its
+  // segments like a gradient.
+  light_bar: (c) => lpLightBar(c, false),
+  light_bar_table: (c) => lpLightBar(c, true),
   // A tree floor lamp: adjustable heads up one pole, turning side to side.
   floor_tree: (c) => {
     const n = LAMP_SPOTS.includes(c.spots) ? c.spots : 3;

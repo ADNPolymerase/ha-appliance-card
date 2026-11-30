@@ -1909,6 +1909,10 @@ const covNoWallCurtain = covCard(L("Lounge", "Salon"), "curtain", "open", { curr
 // The sofa's light strip (#146), the current clamps of a panel (HACF #249),
 // the pool's heat pump on the right and the colour of the charged vehicle.
 const lampSofa = lampCard(L("Sofa", "Canap\u00e9"), "light.sofa_strip", { brightness: 220, rgb_color: [255, 150, 60] }, { lamp_layout: "strip_sofa", sofa_color: "beige" });
+const lampBar = lampCard(L("Living room", "Salon"), "light.signe_floor", { brightness: 230, rgb_color: [255, 120, 200] }, { lamp_layout: "light_bar" });
+const lampBarFx = lampCard(L("Lounge", "Coin TV"), "light.signe_gradient", { brightness: 255, rgb_color: [80, 140, 255], effect: "Prism" }, { lamp_layout: "light_bar" });
+const lampBarTable = lampCard(L("Sideboard", "Buffet"), "light.signe_table", { brightness: 200, color_mode: "color_temp", color_temp_kelvin: 2700 }, { lamp_layout: "light_bar_table" });
+const lampBarOff = () => card({ name: L("Bedroom", "Chambre"), state_entity: "light.signe_table_off", lamp_layout: "light_bar_table" }, [st("light.signe_table_off", "off")]);
 const lampSofaBlue = lampCard(L("Couch", "Canap\u00e9 du salon"), "light.couch_strip", { brightness: 255, rgb_color: [70, 140, 255] }, { lamp_layout: "strip_sofa", sofa_color: "anthracite" });
 const meterClamps = () => card({ name: L("Panel", "Tableau"), appliance_type: "meter", meter_layout: "clamp", state_entity: "sensor.clamp_house", clamp_1_name: L("House", "Maison"),
   clamp_2_entity: "sensor.clamp_pool", clamp_2_name: L("Pool", "Piscine"), clamp_3_entity: "sensor.clamp_solar", clamp_3_name: L("Solar", "Solaire") },
@@ -2191,6 +2195,7 @@ function liveGallery() {
   </header>`;
   const FAMILIES = [
     [L("New: workshop tools, at work from their plug (HACF #260)", "Nouveau : outils d'atelier, au travail selon leur prise (HACF #260)"), [wsCompressor, wsDrill, wsTableSaw, wsMiter, wsCnc, wsLathe, wsRouter, wsDust, wsBlast], "new"],
+    [L("New: LED light bars, on the floor or on a sideboard (#153)", "Nouveau : colonnes LED, au sol ou sur un buffet (#153)"), [lampBar, lampBarFx, lampBarTable, lampBarOff], "new"],
     [L("New: a food steamer and a canister vacuum (HACF #260)", "Nouveau : un cuit-vapeur et un aspirateur tra\u00eeneau (HACF #260)"), [wsSteamer, wsSteamerReady, wsCanister, wsCanisterOff], "new"],
     [L("New: wall heaters on a pilot wire, the heat rising while they really heat (HACF #252)", "Nouveau : chauffages muraux sur fil pilote, la chaleur monte quand ils chauffent vraiment (HACF #252)"), [heatConvector, heatConvectorIdle, heatRadiant, heatInertia, heatVertical, heatConvectorOff], "new"],
     [L("New: intercoms, door stations, handsets and monitors (#148)", "Nouveau : interphones, platines, combin\u00e9s et moniteurs (#148)"), [icAudio, icVideo, icHandset, icMonitor, icMonitorIdle], "new"],

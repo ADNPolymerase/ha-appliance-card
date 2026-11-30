@@ -11956,6 +11956,16 @@ check('borne : ni un statut reconnu', evMode(evR('SuspendedEVSE', { power_entity
   check('lampe : arbre', shape('light.tree_lamp'), 'floor_tree');
   check('lampe : lampadaire 3 spots', shape('light.lampadaire_3_spots'), 'floor_tree');
   check('lampe : stehlampe 3 flammig', shape('light.stehlampe_3_flammig'), 'floor_tree');
+  // #153 : colonne LED facon Hue Signe, sur pied ou de table.
+  for (const [e, l] of [['light.hue_signe_salon', 'light_bar'], ['light.signe_gradient_floor', 'light_bar'], ['light.colonne_led_salon', 'light_bar'], ['light.lichtsaule_wohnzimmer', 'light_bar'], ['light.corner_floor_lamp', 'light_bar'], ['light.hue_signe_table', 'light_bar_table'], ['light.colonne_led_buffet', 'light_bar_table'], ['light.hue_play_light_bar', 'light_bar_table']]) check(`lampe : ${e} (#153)`, shape(e), l);
+  check('lampe : un ruban gradient reste un ruban (#153)', shape('light.gradient_strip'), 'strip');
+  check('lampe : un tonneau-bar reste un bar (#153)', shape('light.barrel_bar'), 'barrel_bar');
+  for (const l of ['light_bar', 'light_bar_table']) {
+    const h = lamp('on', {}, { lamp_layout: l });
+    check(`lampe : dessin ${l} (#153)`, /<svg class="lp-svg"[^>]*>[\s\S]*<\/svg>/.test(h) && !/undefined|NaN/.test(h), true);
+    check(`lampe : ${l} segments qui suivent l effet (#153)`, (h.match(/class="lp-seg lp-lit" x=/g) || []).length, l === 'light_bar' ? 12 : 6);
+  }
+  check('lampe : colonne de table sur un buffet (#153)', /#8d6640/.test(lamp('on', {}, { lamp_layout: 'light_bar_table' })) && !/#8d6640/.test(lamp('on', {}, { lamp_layout: 'light_bar' })), true);
   check('lampe : un lampadaire reste un arc', shape('light.lampadaire_salon'), 'floor');
   check('lampe : une suspension par defaut', beams(lamp('on', {}, { lamp_layout: 'pendant' })), 1);
   check('lampe : un bouton marche', actionBtns(lamp('on')).length, 1);
