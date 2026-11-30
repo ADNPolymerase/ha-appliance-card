@@ -1858,6 +1858,22 @@ const covCard = (name, layout, state, a = {}, more = {}) => () => card({ name, a
 // or a NodOn gives, the meter saying whether it heats.
 const cvCard = (name, layout, mode, watts) => () => card({ name, appliance_type: "space_heater", heater_layout: layout, state_entity: "select.pilot_wire", power_entity: "sensor.heater_power" },
   [st("select.pilot_wire", mode, { options: ["Confort", "Eco", "Hors-gel", "Arret"] }), st("sensor.heater_power", watts, { unit_of_measurement: "W", device_class: "power" })]);
+// Workshop tools, a food steamer and a canister vacuum on their plug (HACF #260).
+const plugCard = (name, cfg, plug, watts, extra = []) => () => card({ name, state_entity: "switch.demo_plug", power_entity: "sensor.demo_plug_power", ...cfg },
+  [st("switch.demo_plug", plug), st("sensor.demo_plug_power", watts, { unit_of_measurement: "W", device_class: "power", min: 0, max: 2000, step: 10 }), ...extra]);
+const wsCompressor = plugCard(L("Compressor", "Compresseur"), { appliance_type: "workshop_tool", tool_layout: "compressor", tool_pressure_entity: "sensor.demo_tank" }, "on", 1500, [st("sensor.demo_tank", 6.4, { unit_of_measurement: "bar" })]);
+const wsDrill = plugCard(L("Drill press", "Perceuse \u00e0 colonne"), { appliance_type: "workshop_tool", tool_layout: "drill_press" }, "on", 450);
+const wsTableSaw = plugCard(L("Table saw", "Scie sur table"), { appliance_type: "workshop_tool", tool_layout: "table_saw" }, "on", 1800);
+const wsMiter = plugCard(L("Miter saw", "Scie \u00e0 onglet"), { appliance_type: "workshop_tool", tool_layout: "miter_saw" }, "on", 1, []);
+const wsCnc = plugCard(L("CNC router", "Fraiseuse CNC"), { appliance_type: "workshop_tool", tool_layout: "cnc", tool_progress_entity: "sensor.demo_job" }, "on", 300, [st("sensor.demo_job", 62, { unit_of_measurement: "%" })]);
+const wsLathe = plugCard(L("Wood lathe", "Tour \u00e0 bois"), { appliance_type: "workshop_tool", tool_layout: "lathe" }, "on", 550);
+const wsRouter = plugCard(L("Router table", "Table de d\u00e9fonceuse"), { appliance_type: "workshop_tool", tool_layout: "router_table" }, "on", 1100);
+const wsDust = plugCard(L("Dust extractor", "Aspiration"), { appliance_type: "workshop_tool", tool_layout: "dust_extractor" }, "on", 900);
+const wsBlast = plugCard(L("Sandblasting cabinet", "Cabine de sablage"), { appliance_type: "workshop_tool", tool_layout: "sandblaster" }, "on", 250);
+const wsSteamer = plugCard(L("Steamer", "Cuit-vapeur"), { appliance_type: "steamer" }, "on", 900);
+const wsSteamerReady = plugCard(L("Steamer", "Cuit-vapeur"), { appliance_type: "steamer" }, "on", 1);
+const wsCanister = plugCard(L("Vacuum", "Aspirateur"), { appliance_type: "canister_vacuum" }, "on", 750);
+const wsCanisterOff = plugCard(L("Vacuum", "Aspirateur"), { appliance_type: "canister_vacuum" }, "off", 0);
 const heatConvector = cvCard(L("Living room", "Salon"), "convector", "Confort", 1500);
 const heatConvectorIdle = cvCard(L("Hall", "Entr\u00e9e"), "convector", "Confort", 1);
 const heatRadiant = cvCard(L("Bedroom", "Chambre"), "radiant", "Confort", 1000);
@@ -2164,8 +2180,8 @@ function liveGallery() {
   const wrap = document.getElementById("wrap");
   wrap.innerHTML = `<header>
     <h1>HA Appliance Card</h1>
-    <p>${L("A Lovelace card for 75 kinds of home appliances, each drawn and animated from its own data. These cards run on made-up states: in Home Assistant every field is an entity you pick.",
-      "Une carte Lovelace pour 75 types d'appareils, chacun dessiné et animé à partir de ses propres données. Ces cartes tournent sur des états inventés : dans Home Assistant, chaque champ est une entité que vous choisissez.")}</p>
+    <p>${L("A Lovelace card for 78 kinds of home appliances, each drawn and animated from its own data. These cards run on made-up states: in Home Assistant every field is an entity you pick.",
+      "Une carte Lovelace pour 78 types d'appareils, chacun dessiné et animé à partir de ses propres données. Ces cartes tournent sur des états inventés : dans Home Assistant, chaque champ est une entité que vous choisissez.")}</p>
     <nav>${link("lang", "en", "English", !fr)}${link("lang", "fr", "Français", fr)}<span></span>${link("theme", "light", L("Light", "Clair"), !dark)}${link("theme", "dark", L("Dark", "Sombre"), dark)}<span></span>${link("plug", "0", L("Integrations", "Intégrations"), !plugOnly)}${link("plug", "1", L("Smart plug only", "Prise connectée seule"), plugOnly)}<span></span>${link("color", "", L("Own colours", "Couleurs d'origine"), !demoColor)}${[["white", "White", "Blanc"], ["grey", "Grey", "Gris"], ["black", "Black", "Noir"], ["red", "Red", "Rouge"]].map(([v, en, f]) => link("color", v, L(en, f), demoColor === v)).join("")}<span></span><a href="https://github.com/ADNPolymerase/ha-appliance-card">GitHub</a></nav>
     <p class="hint">${plugOnly
       ? L("Each card below has nothing but a smart plug: its switch and its power meter. Open “Change the values” and move the power, or press the power button.",
@@ -2174,6 +2190,8 @@ function liveGallery() {
         "Appuyez sur les boutons d’une carte (pause, départ, retour à la base) ou ouvrez « Modifier les valeurs » : la démo joue le rôle de l’appareil.")}</p>
   </header>`;
   const FAMILIES = [
+    [L("New: workshop tools, at work from their plug (HACF #260)", "Nouveau : outils d'atelier, au travail selon leur prise (HACF #260)"), [wsCompressor, wsDrill, wsTableSaw, wsMiter, wsCnc, wsLathe, wsRouter, wsDust, wsBlast], "new"],
+    [L("New: a food steamer and a canister vacuum (HACF #260)", "Nouveau : un cuit-vapeur et un aspirateur tra\u00eeneau (HACF #260)"), [wsSteamer, wsSteamerReady, wsCanister, wsCanisterOff], "new"],
     [L("New: wall heaters on a pilot wire, the heat rising while they really heat (HACF #252)", "Nouveau : chauffages muraux sur fil pilote, la chaleur monte quand ils chauffent vraiment (HACF #252)"), [heatConvector, heatConvectorIdle, heatRadiant, heatInertia, heatVertical, heatConvectorOff], "new"],
     [L("New: intercoms, door stations, handsets and monitors (#148)", "Nouveau : interphones, platines, combin\u00e9s et moniteurs (#148)"), [icAudio, icVideo, icHandset, icMonitor, icMonitorIdle], "new"],
     [L("New: a thermostat's setpoint (- and +) and presets, a pilot wire's mode from its line (#150, HACF #255)", "Nouveau : la consigne d'un thermostat (- et +) et ses presets, le mode du fil pilote depuis sa ligne (#150, HACF #255)"), [thSquare, heatNodon, heatNodonStop], "new"],

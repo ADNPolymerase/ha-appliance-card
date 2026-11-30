@@ -29,7 +29,7 @@ Une carte Lovelace qui dessine les appareils de la maison et les anime selon leu
 
 ## Fonctionnalités
 
-- **75 types d'appareils, plus de 180 modèles dessinés**, animés pendant qu'ils travaillent et figés à l'arrêt. Le type est reconnu tout seul, d'après l'entité et la marque et le modèle de son appareil, ou choisi avec `appliance_type`.
+- **78 types d'appareils, plus de 180 modèles dessinés**, animés pendant qu'ils travaillent et figés à l'arrêt. Le type est reconnu tout seul, d'après l'entité et la marque et le modèle de son appareil, ou choisi avec `appliance_type`.
 - **Toutes les intégrations** : chaque champ est une entité à choisir. Une simple prise connectée suffit, sa puissance dit si l'appareil chauffe, lave ou essore.
 - **L'état compris** : `Idle`, `RUNNING`, `En marche`… deviennent veille, en cours, pause, terminé, différé ou erreur, avec l'étape du cycle (lavage, rinçage, essorage…).
 - **Ce qui compte pour chaque appareil** : programme, temps restant, porte, alertes, niveaux, températures, énergie et coût, marche du jour.
@@ -341,6 +341,8 @@ Clique sur une famille pour voir ses appareils en marche. Les dessins sont montr
 
 Une nouvelle carte ne demande qu'une chose : l'entité principale de l'appareil (ou juste une prise 😉). La carte en déduit un type, à garder ou à changer, puis remplit les autres entités qu'elle trouve sur l'appareil.
 
+Le menu des types est rangé par famille : linge, cuisine, chauffage et eau chaude, air et climat, multimédia, sécurité et accès, ménage et soin, jardin, piscine et spa, éclairage et déco, atelier, énergie et mobilité, animaux, réseau et serveurs.
+
 L'éditeur range ensuite tout en cinq onglets :
 
 | Onglet | Ce qu'il contient |
@@ -384,7 +386,7 @@ Seule `state_entity` est obligatoire, sauf quand une autre entité en dit assez 
 | `done_alert` | `true` fait pulser un badge vert sur le dessin en fin de cycle, jusqu'à l'ouverture de la porte ou un appui sur le badge. Pour les appareils à cycle (lave-linge, sèche-linge, lave-vaisselle, four…). |
 | `illustration_color` | `auto` (défaut, suit le thème) \| `white` \| `grey` \| `black` \| `red` (rouge foncé). Ne change que la carrosserie, pas les couleurs d'état. Un dessin fait d'après un vrai produit (console, boîtier de streaming, imprimante, litière…) garde ses vraies couleurs tant qu'aucune couleur n'est choisie ; son écran, la tuile de l'appli et ses pneus gardent les leurs. Les scènes autour d'un appareil (fosse de relevage, jardin, toit) et la lumière des lampes ne changent pas. |
 | `language` | `auto` (défaut, suit Home Assistant) ou l'un des 17 codes : `en`, `fr`, `de`, `es`, `it`, `nl`, `pt`, `sv`, `no`, `da`, `pl`, `ru`, `zh`, `cs`, `hu`, `zh-Hant`, `tr`. `nb` et `nb-NO` donnent le norvégien. `zh` est le chinois simplifié ; `zh-Hant`, `zh-TW` et `zh-HK` donnent le chinois traditionnel. |
-| `appliance_type` | `auto` (défaut) \| `washer` \| `dryer` \| `dishwasher` \| `oven` \| `microwave` \| `hood` \| `cooktop` \| `fridge` \| `kettle` \| `cooker` \| `coffee` \| `rice_cooker` \| `air_fryer` \| `pellet_grill` \| `water_heater` \| `boiler` \| `thermostat` \| `heat_pump` \| `printer_3d` \| `filament_dryer` \| `pet_feeder` \| `pet_fountain` \| `iron` \| `toaster` \| `pellet_stove` \| `air_conditioner` \| `dehumidifier` \| `humidifier` \| `space_heater` \| `towel_warmer` \| `air_purifier` \| `fan` \| `ev_charger` \| `hair_dryer` \| `screen` \| `network` \| `robot` \| `pool_pump` \| `scale` \| `ups` \| `solar` \| `home_battery` \| `camera` \| `diffuser` \| `hrv` \| `lamp` \| `mailbox` \| `water_pump` \| `floor_heating` \| `spa` \| `sauna` \| `aquarium` \| `meter` \| `christmas_tree` \| `mobility` \| `irrigation` \| `litter_box` \| `detector` \| `speaker` \| `console` \| `streamer` \| `climate_sensor` \| `cover` \| `fingerbot` \| `valve` \| `drying_rack` \| `power_strip` \| `food_processor` \| `frozen_treat` \| `storage_tank` \| `fresh_water_station` \| `solar_thermal` \| `wood_stove` \| `gas_fireplace` \| `water_dispenser`. |
+| `appliance_type` | `auto` (défaut) \| `washer` \| `dryer` \| `dishwasher` \| `oven` \| `microwave` \| `hood` \| `cooktop` \| `fridge` \| `kettle` \| `cooker` \| `coffee` \| `rice_cooker` \| `air_fryer` \| `pellet_grill` \| `water_heater` \| `boiler` \| `thermostat` \| `heat_pump` \| `printer_3d` \| `filament_dryer` \| `pet_feeder` \| `pet_fountain` \| `iron` \| `toaster` \| `pellet_stove` \| `air_conditioner` \| `dehumidifier` \| `humidifier` \| `space_heater` \| `towel_warmer` \| `air_purifier` \| `fan` \| `ev_charger` \| `hair_dryer` \| `screen` \| `network` \| `robot` \| `pool_pump` \| `scale` \| `ups` \| `solar` \| `home_battery` \| `camera` \| `diffuser` \| `hrv` \| `lamp` \| `mailbox` \| `water_pump` \| `floor_heating` \| `spa` \| `sauna` \| `aquarium` \| `meter` \| `christmas_tree` \| `mobility` \| `irrigation` \| `litter_box` \| `detector` \| `speaker` \| `console` \| `streamer` \| `climate_sensor` \| `cover` \| `fingerbot` \| `valve` \| `drying_rack` \| `power_strip` \| `food_processor` \| `frozen_treat` \| `storage_tank` \| `fresh_water_station` \| `solar_thermal` \| `wood_stove` \| `gas_fireplace` \| `water_dispenser` \| `workshop_tool` \| `steamer` \| `canister_vacuum`. |
 | `tap_action` | Ce que fait un appui sur la carte, dans les mots de Home Assistant : `more-info` (défaut : l'entité d'état, ou sur une carte sans elle ce qu'elle lit à sa place), `none`, `navigate`, `url`, `toggle`, `perform-action` ou `fire-dom-event`, celle qu'écoutent les cartes popup bâties sur browser_mod. En YAML seulement. |
 | `illustration_tap_action` | Un appui sur le dessin seul, le reste de la carte gardant `tap_action` : `toggle` (une lampe allumée en la touchant), `more-info`, `none`, ou n'importe quelle action de Home Assistant. Sans lui, le dessin fait comme la carte. Avec `toggle`, le dessin répond comme les boutons, selon `controls_activation` : un appui, deux appuis ou un appui long. |
 | `show_light_button` | `false` cache le bouton de la lumière en haut à gauche (four, hotte, imprimante 3D, pompe de piscine, diffuseur) ; la lumière reste visible sur le dessin. |
@@ -1165,6 +1167,15 @@ power_entity: sensor.prise_chargeur_puissance
 
 ### Robots et jardin
 
+Un aspirateur traîneau sur une prise connectée est un `canister_vacuum` : *Éteint*, *Prêt* tant que sa prise est allumée, *Aspiration* au-dessus de 50 W, la poussière aspirée par sa brosse.
+
+```yaml
+type: custom:ha-appliance-card
+appliance_type: canister_vacuum
+state_entity: switch.prise_aspirateur
+power_entity: sensor.prise_aspirateur_puissance
+```
+
 <details>
 <summary><b>Options</b></summary>
 
@@ -1687,6 +1698,29 @@ Un sécheur de filament vu de face, ses bobines côte à côte sur leurs rouleau
 
 </details>
 
+### Atelier
+
+<details>
+<summary><b>Options</b></summary>
+
+Un outil d'atelier sur une prise connectée est un `workshop_tool` : *Éteint*, *Prêt* tant que sa prise est allumée, au travail au-dessus de 20 W. La lame, le mandrin ou la broche tourne et les copeaux volent seulement pendant qu'il marche. Un compresseur dit *Remplissage*, un aspirateur cyclonique *Aspiration*, une CNC *Usinage*, une cabine de sablage *Sablage*, les autres *En marche*.
+
+| Option | Outil | Description |
+|---|---|---|
+| `tool_layout` | tous | `compressor` (un compresseur sur sa cuve) \| `drill_press` (perceuse à colonne) \| `table_saw` (scie sur table) \| `miter_saw` (scie à onglet) \| `cnc` (une fraiseuse CNC de bureau) \| `lathe` (un tour à bois) \| `router_table` (table de défonceuse) \| `dust_extractor` (un cyclone sur son fût) \| `sandblaster` (une cabine de sablage). Sans lui, le nom le choisit (*compresseur*, *perceuse*, *scie*, *onglet*, *cnc*, *tour*, *aspiration*, *sablage*, dans les langues de la carte), sinon `compressor`. |
+| `tool_pressure_entity` | compresseur | La pression de la cuve : une ligne, et l'aiguille de son manomètre (bar jusqu'à 10, psi jusqu'à 150). Sans elle, l'aiguille monte et redescend pendant le remplissage. |
+| `tool_progress_entity` | CNC | La progression du travail en % : une ligne, et la pièce creusée jusque-là. |
+
+```yaml
+type: custom:ha-appliance-card
+appliance_type: workshop_tool
+tool_layout: table_saw
+state_entity: switch.prise_scie
+power_entity: sensor.prise_scie_puissance
+```
+
+</details>
+
 ### Autour de la maison
 
 <details>
@@ -2168,6 +2202,15 @@ appliance_type: food_processor
 food_layout: tm6
 state_entity: switch.prise_thermomix
 power_entity: sensor.prise_thermomix_puissance
+```
+
+Un cuit-vapeur sur une prise connectée est un `steamer` : *Éteint*, *Prêt* sur quelques watts, *Cuisson vapeur* au-dessus de 50 W, l'eau qui bout dans son réservoir et la vapeur qui sort du couvercle.
+
+```yaml
+type: custom:ha-appliance-card
+appliance_type: steamer
+state_entity: switch.prise_cuit_vapeur
+power_entity: sensor.prise_cuit_vapeur_puissance
 ```
 
 Une Ninja CREAMi ou SLUSHi sur une prise connectée est un `frozen_treat` : *Éteint*, *Prêt* sur quelques watts, *Turbinage* pendant que la palette descend dans le pot et tourne (*Préparation* pour une SLUSHi, sa vis qui tourne dans le granité), puis *Terminé* pendant dix minutes (*Prêt à servir* pendant une demi-heure sur une SLUSHi). Ces machines n'ont pas de Wi-Fi : la puissance de la prise est tout ce que la carte lit.

@@ -9620,7 +9620,7 @@ check('borne : ni un statut reconnu', evMode(evR('SuspendedEVSE', { power_entity
   // The type menu, by family.
   const tm = markup(newEditor({ state_entity: 'sensor.w', appliance_type: 'washer' }));
   const menu = (tm.match(/<select data-field="appliance_type">([^]*?)<\/select>/) || [, ''])[1];
-  check('menu des types : huit familles', (menu.match(/<optgroup /g) || []).length, 8);
+  check('menu des types : treize familles', (menu.match(/<optgroup /g) || []).length, 13);
   const listed = [...menu.matchAll(/<option value="([a-z_0-9]+)"/g)].map(m => m[1]);
   check('menu des types : auto en tete', listed[0], 'auto');
   const typesInCard = [...SRC.matchAll(/^  ([a-z_0-9]+): \{ [a-zA-Z]+: true/gm)].map(m => m[1]);
@@ -9630,7 +9630,7 @@ check('borne : ni un statut reconnu', evMode(evR('SuspendedEVSE', { power_entity
   const kitchen = (menu.match(/<optgroup label="Kitchen">([^]*?)<\/optgroup>/) || [, ''])[1];
   const kl = [...kitchen.matchAll(/>([^<]+)<\/option>/g)].map(m => m[1]);
   check('menu des types : trie par nom', kl.join('|'), [...kl].sort((a, b) => a.localeCompare(b)).join('|'));
-  check('menu des types : en francais', /<optgroup label="Maison et multimédia">/.test(markup(newEditor({ state_entity: 'sensor.w', appliance_type: 'washer', language: 'fr' }))), true);
+  check('menu des types : en francais', /<optgroup label="Ménage et soin">/.test(markup(newEditor({ state_entity: 'sensor.w', appliance_type: 'washer', language: 'fr' }))), true);
 }
 
 // The fridge's door lines join the line order (HACF 81728 post 82).
@@ -11174,7 +11174,7 @@ check('borne : ni un statut reconnu', evMode(evR('SuspendedEVSE', { power_entity
   check('editeur lave-linge : la puissance consommee', markup(newEditor({ appliance_type: 'washer', state_entity: 'sensor.w', power_entity: 'sensor.p' })).includes('Power consumption'), true);
   check('editeur : pas de champ batterie ailleurs', /reserve_entity|energy_today_entity/.test(markup(newEditor({ state_entity: 'sensor.w', appliance_type: 'washer' }))), false);
   const menu = (markup(newEditor({ state_entity: 'sensor.w', appliance_type: 'washer' })).match(/<select data-field="appliance_type">([^]*?)<\/select>/) || [, ''])[1];
-  const energy = (menu.match(/<optgroup label="Energy">([^]*?)<\/optgroup>/) || [, ''])[1];
+  const energy = (menu.match(/<optgroup label="Energy and mobility">([^]*?)<\/optgroup>/) || [, ''])[1];
   check('menu : la famille energie', ['solar', 'home_battery', 'ev_charger'].every((v) => energy.includes(`value="${v}"`)), true);
 }
 
@@ -14152,6 +14152,14 @@ function tvT(w) { return { 'switch.tv': { state: 'on', attributes: {} }, 'sensor
     check('151 : le mode se bascule depuis la ligne', /data-line-toggle="input_boolean\.froid"/.test(sw('off').html), true);
     check('151 : un plancher electrique ne rafraichit pas en bleu', /stroke="#29b6f6" stroke-width="1\.1"/.test(act({ appliance_type: 'floor_heating', floor_layout: 'electric', state_entity: 'switch.pc', cooling_entity: 'input_boolean.froid' }, { 'switch.pc': s('on'), 'input_boolean.froid': s('on') }).html), false);
   }
+  // The leak sensor's floor fades on every side, its top too (#152).
+  {
+    const lk = render({ appliance_type: 'detector', detector_layout: 'leak', state_entity: 'binary_sensor.fuite' }, { 'binary_sensor.fuite': s('off', { device_class: 'moisture' }) });
+    const floor = lk.match(/points="-8 125 128 125 128 ([\d.]+) -8 \1"/);
+    const fade = lk.match(/<mask id="[^"]+"><ellipse cx="60" cy="([\d.]+)" rx="70" ry="([\d.]+)"/);
+    check('152 : le sol et son fondu', !!(floor && fade), true);
+    check('152 : le haut du sol passe sous le fondu', floor && fade && +floor[1] <= +fade[1] - +fade[2], true);
+  }
   // Meter.
   const M = (v, u, extra = {}) => render({ appliance_type: 'meter', state_entity: 'sensor.m', ...extra }, { 'sensor.m': s(v, { unit_of_measurement: u }) });
   check('dsmr : 0,45 kW consomme', stateLine(M(0.45, 'kW')) === stateLine(M(0, 'W')), false);
@@ -16789,6 +16797,57 @@ if (RECORD) writeFileSync(process.env.HAC_RECORD, JSON.stringify(RECORD));
   check('suggestion : une duree totale n est pas le temps restant', total.remaining_time_entity, undefined);
   const water = sug('washer', 'sensor.w_x', { 'sensor.w_water_consumption': { state: '40', attributes: { unit_of_measurement: 'L' } } });
   check('suggestion : l eau consommee n est pas l energie', water.energy_entity, undefined);
+}
+
+// Workshop tools, a food steamer and a canister vacuum on a plug (HACF #260).
+{
+  const s = (state, attributes = {}) => ({ state: String(state), attributes });
+  const kindOf = (h) => (/\bnt-k-(\w+)/.exec(machineCls(h)) || [, null])[1];
+  const tool = (extra, plug, w, more = {}) => render({ appliance_type: 'workshop_tool', state_entity: 'switch.t', power_entity: 'sensor.t_w', ...extra }, { 'switch.t': s(plug), 'sensor.t_w': s(w, { unit_of_measurement: 'W' }), ...more });
+  check('260 : outil eteint', stateLine(tool({ tool_layout: 'table_saw' }, 'off', 0)), 'Off');
+  check('260 : outil pret', stateLine(tool({ tool_layout: 'table_saw' }, 'on', 1)), 'Ready');
+  check('260 : outil en marche', stateLine(tool({ tool_layout: 'table_saw' }, 'on', 1200)), 'Running');
+  check('260 : compresseur qui remplit', stateLine(tool({ tool_layout: 'compressor' }, 'on', 1500)), 'Filling the tank');
+  check('260 : aspiration', stateLine(tool({ tool_layout: 'dust_extractor' }, 'on', 900)), 'Extracting');
+  check('260 : CNC qui usine', stateLine(tool({ tool_layout: 'cnc' }, 'on', 300)), 'Carving');
+  check('260 : sablage', stateLine(tool({ tool_layout: 'sandblaster' }, 'on', 300)), 'Blasting');
+  const all = ['compressor', 'drill_press', 'table_saw', 'miter_saw', 'cnc', 'lathe', 'router_table', 'dust_extractor', 'sandblaster'];
+  check('260 : neuf dessins', all.map((l) => kindOf(tool({ tool_layout: l }, 'on', 0))).join(' '), all.map((l) => `tool_${l}`).join(' '));
+  check('260 : chaque dessin a sa propre forme', new Set(all.map((l) => tool({ tool_layout: l }, 'on', 900).split('<svg')[1])).size, 9);
+  check('260 : la scie ne tourne qu en marche', [/nt-on/.test(machineCls(tool({ tool_layout: 'table_saw' }, 'on', 1200))), /nt-on/.test(machineCls(tool({ tool_layout: 'table_saw' }, 'on', 1)))].join(' '), 'true false');
+  check('260 : le dessin par le nom', [kindOf(render({ appliance_type: 'workshop_tool', state_entity: 'switch.scie_a_onglet' }, { 'switch.scie_a_onglet': s('on') })), kindOf(render({ appliance_type: 'workshop_tool', state_entity: 'switch.tour_a_bois' }, { 'switch.tour_a_bois': s('on') })), kindOf(render({ appliance_type: 'workshop_tool', state_entity: 'switch.cnc_3018' }, { 'switch.cnc_3018': s('on') }))].join(' '), 'tool_miter_saw tool_lathe tool_cnc');
+  const pr = tool({ tool_layout: 'compressor', tool_pressure_entity: 'sensor.p' }, 'on', 1, { 'sensor.p': s(8, { unit_of_measurement: 'bar' }) });
+  check('260 : la pression de la cuve', />8(\.0)?[^<0-9]{0,8}bar</.test(pr), true);
+  check('260 : l aiguille suit la pression', /rotate\(81\.0 93 62\)/.test(pr), true);
+  const pg = tool({ tool_layout: 'cnc', tool_progress_entity: 'sensor.g' }, 'on', 300, { 'sensor.g': s(50, { unit_of_measurement: '%' }) });
+  check('260 : la progression de la CNC', />50[^<0-9]{0,8}%</.test(pg), true);
+  check('260 : la piece se creuse a la progression', /<rect x="36" y="80" width="24\.0" height="20"\/>/.test(pg), true);
+  check('260 : pas de pression hors compresseur', (tool({ tool_layout: 'lathe', tool_pressure_entity: 'sensor.p' }, 'on', 1, { 'sensor.p': s(8, { unit_of_measurement: 'bar' }) })).match(/>8(\.0)?[^<0-9]{0,8}bar</) !== null, false);
+  const st = (plug, w) => render({ appliance_type: 'steamer', state_entity: 'switch.v', power_entity: 'sensor.v_w' }, { 'switch.v': s(plug), 'sensor.v_w': s(w, { unit_of_measurement: 'W' }) });
+  check('260 : cuit-vapeur', [stateLine(st('off', 0)), stateLine(st('on', 1)), stateLine(st('on', 800))].join('|'), 'Off|Ready|Steaming');
+  check('260 : la vapeur seulement en cuisson', [/class="nta-steam/.test(st('on', 800)), /class="nta-steam/.test(st('on', 1))].join(' '), 'true false');
+  const cv = (plug, w) => render({ appliance_type: 'canister_vacuum', state_entity: 'switch.a', power_entity: 'sensor.a_w' }, { 'switch.a': s(plug), 'sensor.a_w': s(w, { unit_of_measurement: 'W' }) });
+  check('260 : aspirateur traineau', [stateLine(cv('off', 0)), stateLine(cv('on', 1)), stateLine(cv('on', 700))].join('|'), 'Off|Ready|Vacuuming');
+  check('260 : dessins du cuit-vapeur et du traineau', [kindOf(st('on', 1)), kindOf(cv('on', 1))].join(' '), 'steamer canister');
+  check('260 : en francais', stateLine(render({ appliance_type: 'workshop_tool', tool_layout: 'compressor', state_entity: 'switch.t', power_entity: 'sensor.t_w', language: 'fr' }, { 'switch.t': s('on'), 'sensor.t_w': s(900, { unit_of_measurement: 'W' }) })), 'Remplissage');
+  const auto = (id, name) => kindOf(render({ state_entity: id, name }, { [id]: s('on') }));
+  check('260 : reconnus par leur nom', [auto('switch.compresseur_atelier'), auto('switch.prise', 'Scie sur table'), auto('switch.cuit_vapeur'), auto('switch.aspirateur_traineau')].join(' '), 'tool_compressor tool_table_saw steamer canister');
+  check('260 : une PAC garde son compresseur', auto('switch.pac_compresseur') === 'tool_compressor', false);
+  check('260 : un routeur reste un routeur', auto('switch.routeur_salon') === 'tool_router_table', false);
+  check('260 : un fer a vapeur n est pas un cuit-vapeur', auto('switch.garment_steamer') === 'steamer', false);
+  const ed = markup(newEditor({ appliance_type: 'workshop_tool', state_entity: 'switch.t', tool_layout: 'compressor' }));
+  check('260 : editeur, le choix de l outil', /data-field="tool_layout"/.test(ed), true);
+  check('260 : editeur, la pression du compresseur', /tool_pressure_entity/.test(ed), true);
+  check('260 : editeur, pas de progression sur un compresseur', /tool_progress_entity/.test(ed), false);
+  check('260 : editeur, la progression de la CNC', /tool_progress_entity/.test(markup(newEditor({ appliance_type: 'workshop_tool', state_entity: 'switch.t', tool_layout: 'cnc' }))), true);
+  const menu = (markup(newEditor({ state_entity: 'sensor.w', appliance_type: 'washer' })).match(/<select data-field="appliance_type">([^]*?)<\/select>/) || [, ''])[1];
+  const grp = (label) => (menu.match(new RegExp(`<optgroup label="${label}">([^]*?)</optgroup>`)) || [, ''])[1];
+  check('260 : la famille atelier', ['workshop_tool', 'printer_3d', 'filament_dryer'].every((v) => grp('Workshop').includes(`value="${v}"`)), true);
+  check('260 : le fer a la buanderie', ['washer', 'dryer', 'iron', 'drying_rack'].every((v) => grp('Laundry').includes(`value="${v}"`)), true);
+  check('260 : le multimedia a part', ['screen', 'speaker', 'console', 'streamer'].every((v) => grp('Multimedia').includes(`value="${v}"`)), true);
+  check('260 : le cuit-vapeur en cuisine', grp('Kitchen').includes('value="steamer"'), true);
+  check('260 : le traineau au menage', grp('Cleaning and care').includes('value="canister_vacuum"'), true);
+  check('260 : plus de famille maison', /Home and media/.test(menu), false);
 }
 
 report();

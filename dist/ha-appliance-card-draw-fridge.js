@@ -2,7 +2,7 @@
 // The fridge drawing and its CSS, loaded by the card the first time it shows one.
 export default function defineDrawing(deps) {
 // A page still running the card of an earlier release: an arrow to reload.
-if (!deps || deps.__v !== "5.14.0") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
+if (!deps || deps.__v !== "5.15.0") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
 let { ARC_BUTTONS, ARC_COLORS, BATTERY_LAYOUTS, CAMERA_LAYOUTS, CHARGER_MODES, CO2_ALERT, CO2_COLORS, CO2_WARN, CONVECTOR_LAYOUTS, DIFFUSER_LAYOUTS, DOOR_TRANS_S, EV_FLOW_DEFAULT, FT_FLAVORS, HRV_LAYOUTS, LAMP_LAYOUTS, LAMP_SPOTS, LAMP_WARM, LAPTOP_COLORS, MAILBOX_LAYOUTS, MAILBOX_MAX_LETTERS, MB3_PAL, MW_DISHES, NETATMO_COLORS, NET_LAYOUTS, OVEN_DISHES, RACK_TRANS_S, ROBOT_FLOORS, ROBOT_LAYOUTS, SCREEN_LAYOUTS, SCREEN_LIT, SCREEN_TABLETS, SHELTER_COLORS, SOFA_COLORS, SOLAR_LAYOUTS, STAIR_MATERIALS, T, TOASTER_LAYOUTS, TREE_PALETTES, VEHICLE_COLORS, co2LevelOf, esc, ntTint, numberOrNull, t, thsColor, zoneColumns } = deps;
 // A soft shadow on the floor, blurred so it reads as the object standing on
 // the floor rather than a grey plate laid under it. footPath takes the outline
@@ -34,6 +34,10 @@ const NT_CSS = `
         .nt-on .ntg-dense{animation-duration:2s}
         @keyframes ntg-smoke{0%{transform:translate(0,4px) scale(.7);opacity:0}25%{opacity:.75}100%{transform:translate(4px,-14px) scale(1.6);opacity:0}}
         .machine.nt:not(.nt-on) .nt-run{display:none}
+        .nt-on .ntw-travel{animation:ntw-travel 3.6s ease-in-out infinite}@keyframes ntw-travel{0%,100%{transform:translateX(-12px)}50%{transform:translateX(12px)}}
+        .nt-on .ntw-roll{animation:ntw-roll .3s linear infinite}@keyframes ntw-roll{to{transform:translateY(5px)}}
+        .nt-on .ntw-down{animation:ntw-down 2.6s ease-in-out infinite}@keyframes ntw-down{0%,100%{transform:translateY(0)}50%{transform:translateY(3px)}}
+        .nt-on .ntw-sweep{transform-box:view-box;animation:ntw-sweep 4.8s ease-in-out infinite}@keyframes ntw-sweep{0%{transform:rotate(-120deg)}100%{transform:rotate(90deg)}}
         .machine.nt-unav{opacity:.45;filter:grayscale(1)}
         .ntd1{--d0:.3s}.ntd2{--d0:.7s}.ntd3{--d0:1.1s}.ntd4{--d0:1.5s}.ntd5{--d0:1.9s}.ntd6{--d0:2.3s}
         .nt-on .nta-spin{transform-box:fill-box;transform-origin:center;animation:nt-spin .6s linear infinite}

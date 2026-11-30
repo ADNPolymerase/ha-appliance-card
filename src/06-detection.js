@@ -915,6 +915,11 @@ const TYPE_CAPS = {
   food_processor: { ntFood: true },
   // A Ninja CREAMi or SLUSHi (HACF #217), read from its plug.
   frozen_treat: { ntTreat: true },
+  // A workshop tool, a food steamer and a canister vacuum, read from their
+  // plug: off, ready, at work (HACF #260).
+  workshop_tool: { ntTool: true },
+  steamer: { ntSteamer: true },
+  canister_vacuum: { ntCanister: true },
   // A water dispenser, chiller and carbonator (#140), mostly on a plug.
   water_dispenser: { ntWater: true },
   // A gas fireplace (#130): flame, fan, lights and pilot on their own.
@@ -1050,6 +1055,9 @@ const STATE_DOMAINS = {
   power_strip: ["switch", "input_boolean", "light"],
   food_processor: ["switch", "sensor", "input_boolean", "binary_sensor"],
   frozen_treat: ["switch", "sensor", "input_boolean", "binary_sensor"],
+  workshop_tool: ["switch", "sensor", "input_boolean", "binary_sensor"],
+  steamer: ["switch", "sensor", "input_boolean", "binary_sensor"],
+  canister_vacuum: ["switch", "sensor", "input_boolean", "binary_sensor"],
   water_dispenser: ["switch", "sensor", "input_boolean", "binary_sensor"],
   gas_fireplace: ["switch", "binary_sensor", "climate", "input_boolean"],
   speaker: ["media_player"],
@@ -1176,13 +1184,18 @@ function compactModeOf(v) {
 // The type menu, by family, each sorted by its name in the user's language:
 // thirty types in one list were hard to find one's way in.
 const TYPE_GROUPS = [
-  ["laundry", ["washer", "dryer"]],
-  ["kitchen", ["dishwasher", "oven", "microwave", "hood", "cooktop", "fridge", "kettle", "cooker", "coffee", "rice_cooker", "air_fryer", "toaster", "pellet_grill", "food_processor", "frozen_treat", "water_dispenser"]],
+  ["laundry", ["washer", "dryer", "iron", "drying_rack"]],
+  ["kitchen", ["dishwasher", "oven", "microwave", "hood", "cooktop", "fridge", "kettle", "cooker", "coffee", "rice_cooker", "air_fryer", "toaster", "pellet_grill", "food_processor", "frozen_treat", "water_dispenser", "steamer"]],
   ["heating", ["water_heater", "boiler", "heat_pump", "thermostat", "pellet_stove", "space_heater", "towel_warmer", "floor_heating", "storage_tank", "fresh_water_station", "wood_stove", "gas_fireplace"]],
   ["air", ["air_conditioner", "dehumidifier", "humidifier", "air_purifier", "fan", "diffuser", "hrv", "climate_sensor"]],
-  ["home", ["screen", "iron", "hair_dryer", "printer_3d", "filament_dryer", "robot", "pool_pump", "scale", "camera", "lamp", "mailbox", "water_pump", "spa", "sauna", "aquarium", "christmas_tree", "mobility", "irrigation", "detector", "fingerbot", "valve", "drying_rack", "power_strip", "speaker", "console", "streamer", "cover"]],
-  ["energy", ["solar", "solar_thermal", "home_battery", "ev_charger", "meter"]],
-  ["pets", ["pet_feeder", "pet_fountain", "litter_box"]],
+  ["media", ["screen", "speaker", "console", "streamer"]],
+  ["security", ["camera", "detector", "cover", "valve", "mailbox"]],
+  ["care", ["robot", "canister_vacuum", "hair_dryer", "scale"]],
+  ["outdoor", ["pool_pump", "spa", "sauna", "irrigation", "water_pump"]],
+  ["lighting", ["lamp", "christmas_tree"]],
+  ["workshop", ["workshop_tool", "printer_3d", "filament_dryer", "power_strip", "fingerbot"]],
+  ["energy", ["solar", "solar_thermal", "home_battery", "ev_charger", "meter", "mobility"]],
+  ["pets", ["pet_feeder", "pet_fountain", "litter_box", "aquarium"]],
   ["network", ["network", "ups"]],
 ];
 

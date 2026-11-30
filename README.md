@@ -29,7 +29,7 @@ A Lovelace card that draws the appliances of your home and animates them from th
 
 ## Features
 
-- **75 appliance types, more than 180 models drawn**, animated while they work and still when they stop. The type is detected on its own, from the entity and from the maker and model of its device, or set with `appliance_type`.
+- **78 appliance types, more than 180 models drawn**, animated while they work and still when they stop. The type is detected on its own, from the entity and from the maker and model of its device, or set with `appliance_type`.
 - **Any integration**: every field is an entity you pick. A plain smart plug is enough, its power tells whether the appliance heats, washes or spins.
 - **State understood**: `Idle`, `RUNNING`, `wash`… become idle, running, paused, finished, delayed or error, with the step of the cycle (wash, rinse, spin…).
 - **What matters for each appliance**: program, time left, door, alerts, levels, temperatures, energy and cost, today's running time.
@@ -341,6 +341,8 @@ Click a family to see its appliances at work. The drawings are shown with `illus
 
 A new card asks for one thing: the main entity of your appliance (or just a plug 😉). The card suggests a type from it, to keep or change, then fills in the other entities it finds on the device.
 
+The type menu goes by family: laundry, kitchen, heating and hot water, air and climate, multimedia, security and access, cleaning and care, garden, pool and spa, lighting and decor, workshop, energy and mobility, pets, network and servers.
+
 The editor then holds everything in five tabs:
 
 | Tab | What is in it |
@@ -384,7 +386,7 @@ Only `state_entity` is required, except where another entity says enough on its 
 | `done_alert` | `true` makes a green badge pulse on the drawing when a cycle has finished, until the door opens or the badge is tapped. For appliances with a cycle (washer, dryer, dishwasher, oven…). |
 | `illustration_color` | `auto` (default, follows the theme) \| `white` \| `grey` \| `black` \| `red` (dark red). Only changes the casing, not the state colours. A drawing made after a real product (a console, a streaming box, a printer, a litter box…) is drawn in its real colours until a colour is chosen; its screen, app tile and tyres keep theirs. The scenes around a device (a sump's pit, a garden, a roof) and the lamps' light do not change. |
 | `language` | `auto` (default, follows Home Assistant) or one of the 17 codes: `en`, `fr`, `de`, `es`, `it`, `nl`, `pt`, `sv`, `no`, `da`, `pl`, `ru`, `zh`, `cs`, `hu`, `zh-Hant`, `tr`. `nb` and `nb-NO` give Norwegian. `zh` is Simplified Chinese; `zh-Hant`, `zh-TW` and `zh-HK` give Traditional Chinese. |
-| `appliance_type` | `auto` (default) \| `washer` \| `dryer` \| `dishwasher` \| `oven` \| `microwave` \| `hood` \| `cooktop` \| `fridge` \| `kettle` \| `cooker` \| `coffee` \| `rice_cooker` \| `air_fryer` \| `pellet_grill` \| `water_heater` \| `boiler` \| `thermostat` \| `heat_pump` \| `printer_3d` \| `filament_dryer` \| `pet_feeder` \| `pet_fountain` \| `iron` \| `toaster` \| `pellet_stove` \| `air_conditioner` \| `dehumidifier` \| `humidifier` \| `space_heater` \| `towel_warmer` \| `air_purifier` \| `fan` \| `ev_charger` \| `hair_dryer` \| `screen` \| `network` \| `robot` \| `pool_pump` \| `scale` \| `ups` \| `solar` \| `home_battery` \| `camera` \| `diffuser` \| `hrv` \| `lamp` \| `mailbox` \| `water_pump` \| `floor_heating` \| `spa` \| `sauna` \| `aquarium` \| `meter` \| `christmas_tree` \| `mobility` \| `irrigation` \| `litter_box` \| `detector` \| `speaker` \| `console` \| `streamer` \| `climate_sensor` \| `cover` \| `fingerbot` \| `valve` \| `drying_rack` \| `power_strip` \| `food_processor` \| `frozen_treat` \| `storage_tank` \| `fresh_water_station` \| `solar_thermal` \| `wood_stove` \| `gas_fireplace` \| `water_dispenser`. |
+| `appliance_type` | `auto` (default) \| `washer` \| `dryer` \| `dishwasher` \| `oven` \| `microwave` \| `hood` \| `cooktop` \| `fridge` \| `kettle` \| `cooker` \| `coffee` \| `rice_cooker` \| `air_fryer` \| `pellet_grill` \| `water_heater` \| `boiler` \| `thermostat` \| `heat_pump` \| `printer_3d` \| `filament_dryer` \| `pet_feeder` \| `pet_fountain` \| `iron` \| `toaster` \| `pellet_stove` \| `air_conditioner` \| `dehumidifier` \| `humidifier` \| `space_heater` \| `towel_warmer` \| `air_purifier` \| `fan` \| `ev_charger` \| `hair_dryer` \| `screen` \| `network` \| `robot` \| `pool_pump` \| `scale` \| `ups` \| `solar` \| `home_battery` \| `camera` \| `diffuser` \| `hrv` \| `lamp` \| `mailbox` \| `water_pump` \| `floor_heating` \| `spa` \| `sauna` \| `aquarium` \| `meter` \| `christmas_tree` \| `mobility` \| `irrigation` \| `litter_box` \| `detector` \| `speaker` \| `console` \| `streamer` \| `climate_sensor` \| `cover` \| `fingerbot` \| `valve` \| `drying_rack` \| `power_strip` \| `food_processor` \| `frozen_treat` \| `storage_tank` \| `fresh_water_station` \| `solar_thermal` \| `wood_stove` \| `gas_fireplace` \| `water_dispenser` \| `workshop_tool` \| `steamer` \| `canister_vacuum`. |
 | `tap_action` | What a tap on the card does, in Home Assistant's own words: `more-info` (default: the state entity, or on a card without one what it reads in its place), `none`, `navigate`, `url`, `toggle`, `perform-action` or `fire-dom-event`, which is what the popup cards built on browser_mod listen for. In YAML only. |
 | `illustration_tap_action` | A tap on the drawing alone, the rest of the card keeping `tap_action`: `toggle` (a lamp lit by touching it), `more-info`, `none`, or any of Home Assistant's actions. Left out, the drawing does what the card does. With `toggle`, the drawing answers like the buttons, as `controls_activation` says: a tap, two taps or a long press. |
 | `show_light_button` | `false` hides the light button in the top left corner (oven, hood, 3D printer, pool pump, diffuser); the light still shows on the drawing. |
@@ -1165,6 +1167,15 @@ power_entity: sensor.charger_plug_power
 
 ### Robots and garden
 
+A canister vacuum on a smart plug is a `canister_vacuum`: *Off*, *Ready* while its plug is on, *Vacuuming* above 50 W, the dust drawn into its floor head.
+
+```yaml
+type: custom:ha-appliance-card
+appliance_type: canister_vacuum
+state_entity: switch.vacuum_plug
+power_entity: sensor.vacuum_plug_power
+```
+
 <details>
 <summary><b>Options</b></summary>
 
@@ -1685,6 +1696,29 @@ A filament dryer from the front, its spools standing side by side on their rolle
 
 </details>
 
+### Workshop
+
+<details>
+<summary><b>Options</b></summary>
+
+A workshop tool on a smart plug is a `workshop_tool`: *Off*, *Ready* while its plug is on, at work above 20 W. The blade, the chuck or the spindle turns and the chips fly only while it runs. A compressor says *Filling the tank*, a dust extractor *Extracting*, a CNC *Carving*, a sandblasting cabinet *Blasting*, the others *Running*.
+
+| Option | Tool | Description |
+|---|---|---|
+| `tool_layout` | all | `compressor` (an air compressor on its tank) \| `drill_press` \| `table_saw` \| `miter_saw` \| `cnc` (a desktop CNC router) \| `lathe` (a wood lathe) \| `router_table` \| `dust_extractor` (a cyclone on its drum) \| `sandblaster` (a sandblasting cabinet). Left out, the name picks it (*compressor*, *drill*, *saw*, *miter*, *cnc*, *lathe*, *dust*, *sandblast*, in the card's languages), else `compressor`. |
+| `tool_pressure_entity` | compressor | The tank pressure: a line, and the needle of its gauge (bar up to 10, psi up to 150). Without it the needle sweeps while it fills. |
+| `tool_progress_entity` | CNC | The job's progress in %: a line, and the part carved that far. |
+
+```yaml
+type: custom:ha-appliance-card
+appliance_type: workshop_tool
+tool_layout: table_saw
+state_entity: switch.table_saw_plug
+power_entity: sensor.table_saw_plug_power
+```
+
+</details>
+
 ### Around the house
 
 <details>
@@ -2165,6 +2199,15 @@ appliance_type: food_processor
 food_layout: tm6
 state_entity: switch.thermomix_plug
 power_entity: sensor.thermomix_plug_power
+```
+
+A food steamer on a smart plug is a `steamer`: *Off*, *Ready* on a few watts, *Steaming* above 50 W, the water bubbling in its tank and the steam rising from the lid.
+
+```yaml
+type: custom:ha-appliance-card
+appliance_type: steamer
+state_entity: switch.steamer_plug
+power_entity: sensor.steamer_plug_power
 ```
 
 A Ninja CREAMi or SLUSHi on a smart plug is a `frozen_treat`: *Off*, *Ready* on a few watts, *Churning* while the paddle goes down into the pint and turns (*Freezing* for a SLUSHi, its auger turning in the slush), then *Done* for ten minutes (*Ready to serve* for half an hour on a SLUSHi). These machines have no Wi-Fi: the plug's power is all the card reads.
