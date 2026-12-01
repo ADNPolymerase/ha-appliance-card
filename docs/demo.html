@@ -225,6 +225,12 @@ function simulate(sim, domain, service, data) {
     if (go === "returning") later(id, "docked", 4000);
     return;
   }
+  // A cover dragged on its drawing goes where it was let go (#155).
+  if (domain === "cover" && service === "set_cover_position") {
+    sim.set(id, data.position, "current_position");
+    sim.set(id, data.position > 0 ? "open" : "closed");
+    return;
+  }
   if (config && config.appliance_type === "fingerbot") {
     // A finger bot: a press on a button stamps its time, a switch in click
     // mode presses and lifts again, in switch mode it holds; its plug toggles.
@@ -1913,6 +1919,22 @@ const lampBar = lampCard(L("Living room", "Salon"), "light.signe_floor", { brigh
 const lampBarFx = lampCard(L("Lounge", "Coin TV"), "light.signe_gradient", { brightness: 255, rgb_color: [80, 140, 255], effect: "Prism" }, { lamp_layout: "light_bar" });
 const lampBarTable = lampCard(L("Sideboard", "Buffet"), "light.signe_table", { brightness: 200, color_mode: "color_temp", color_temp_kelvin: 2700 }, { lamp_layout: "light_bar_table" });
 const lampBarOff = () => card({ name: L("Bedroom", "Chambre"), state_entity: "light.signe_table_off", lamp_layout: "light_bar_table" }, [st("light.signe_table_off", "off")]);
+
+// A propane cylinder on its level sensor (#154) and a BBQ thermometer (#156).
+const gasCard = (name, layout, pct, more = {}) => () => card({ name, appliance_type: "gas_cylinder", gas_layout: layout, state_entity: "sensor.gas_" + layout, battery_entity: "sensor.gas_bat", signal_entity: "sensor.gas_rssi", ...more },
+  [st("sensor.gas_" + layout, pct, { unit_of_measurement: "%" }), st("sensor.gas_bat", 84, { unit_of_measurement: "%" }), st("sensor.gas_rssi", -68, { unit_of_measurement: "dBm" })]);
+const gas11 = gasCard(L("Barbecue gas", "Gaz du barbecue"), "11kg", 72);
+const gas5 = gasCard(L("Patio heater", "Parasol chauffant"), "5kg", 16, { gas_color: "red" });
+const gas33 = gasCard(L("Kitchen gas", "Gaz cuisine"), "33kg", 7, { gas_color: "green" });
+const tempSt = (id, v) => st(id, v, { unit_of_measurement: "\u00b0C", device_class: "temperature" });
+const bbqMini = () => card({ name: "iGrill Mini", appliance_type: "bbq_thermometer", bbq_layout: "igrill_mini", state_entity: "sensor.igrill_mini_probe", probe_target: 63, battery_entity: "sensor.igrill_bat" },
+  [tempSt("sensor.igrill_mini_probe", 52), st("sensor.igrill_bat", 76, { unit_of_measurement: "%" })]);
+const bbqFour = () => card({ name: "iGrill 3", appliance_type: "bbq_thermometer", bbq_layout: "igrill", probe_entity: "sensor.ig_p1", probe_target: 74, probe_2_entity: "sensor.ig_p2", probe_2_target: 63, probe_3_entity: "sensor.ig_p3", probe_3_target: 55, ambient_entity: "sensor.ig_amb" },
+  [tempSt("sensor.ig_p1", 41), tempSt("sensor.ig_p2", 58), tempSt("sensor.ig_p3", 55.4), tempSt("sensor.ig_amb", 121)]);
+const bbqMeater = () => card({ name: "MEATER", appliance_type: "bbq_thermometer", bbq_layout: "meater", state_entity: "sensor.meater_probe", probe_target: 57, ambient_entity: "sensor.meater_ambient" },
+  [tempSt("sensor.meater_probe", 38), tempSt("sensor.meater_ambient", 180)]);
+const bbqScreen = () => card({ name: "Inkbird", appliance_type: "bbq_thermometer", bbq_layout: "display", probe_entity: "sensor.ink_p1", probe_2_entity: "sensor.ink_p2" },
+  [tempSt("sensor.ink_p1", 22), tempSt("sensor.ink_p2", 21)]);
 const lampSofaBlue = lampCard(L("Couch", "Canap\u00e9 du salon"), "light.couch_strip", { brightness: 255, rgb_color: [70, 140, 255] }, { lamp_layout: "strip_sofa", sofa_color: "anthracite" });
 const meterClamps = () => card({ name: L("Panel", "Tableau"), appliance_type: "meter", meter_layout: "clamp", state_entity: "sensor.clamp_house", clamp_1_name: L("House", "Maison"),
   clamp_2_entity: "sensor.clamp_pool", clamp_2_name: L("Pool", "Piscine"), clamp_3_entity: "sensor.clamp_solar", clamp_3_name: L("Solar", "Solaire") },
@@ -2184,8 +2206,8 @@ function liveGallery() {
   const wrap = document.getElementById("wrap");
   wrap.innerHTML = `<header>
     <h1>HA Appliance Card</h1>
-    <p>${L("A Lovelace card for 78 kinds of home appliances, each drawn and animated from its own data. These cards run on made-up states: in Home Assistant every field is an entity you pick.",
-      "Une carte Lovelace pour 78 types d'appareils, chacun dessiné et animé à partir de ses propres données. Ces cartes tournent sur des états inventés : dans Home Assistant, chaque champ est une entité que vous choisissez.")}</p>
+    <p>${L("A Lovelace card for 80 kinds of home appliances, each drawn and animated from its own data. These cards run on made-up states: in Home Assistant every field is an entity you pick.",
+      "Une carte Lovelace pour 80 types d'appareils, chacun dessiné et animé à partir de ses propres données. Ces cartes tournent sur des états inventés : dans Home Assistant, chaque champ est une entité que vous choisissez.")}</p>
     <nav>${link("lang", "en", "English", !fr)}${link("lang", "fr", "Français", fr)}<span></span>${link("theme", "light", L("Light", "Clair"), !dark)}${link("theme", "dark", L("Dark", "Sombre"), dark)}<span></span>${link("plug", "0", L("Integrations", "Intégrations"), !plugOnly)}${link("plug", "1", L("Smart plug only", "Prise connectée seule"), plugOnly)}<span></span>${link("color", "", L("Own colours", "Couleurs d'origine"), !demoColor)}${[["white", "White", "Blanc"], ["grey", "Grey", "Gris"], ["black", "Black", "Noir"], ["red", "Red", "Rouge"]].map(([v, en, f]) => link("color", v, L(en, f), demoColor === v)).join("")}<span></span><a href="https://github.com/ADNPolymerase/ha-appliance-card">GitHub</a></nav>
     <p class="hint">${plugOnly
       ? L("Each card below has nothing but a smart plug: its switch and its power meter. Open “Change the values” and move the power, or press the power button.",
@@ -2195,6 +2217,9 @@ function liveGallery() {
   </header>`;
   const FAMILIES = [
     [L("New: workshop tools, at work from their plug (HACF #260)", "Nouveau : outils d'atelier, au travail selon leur prise (HACF #260)"), [wsCompressor, wsDrill, wsTableSaw, wsMiter, wsCnc, wsLathe, wsRouter, wsDust, wsBlast], "new"],
+    [L("New: a propane cylinder on its level sensor (#154)", "Nouveau : une bouteille de propane sur son capteur de niveau (#154)"), [gas11, gas5, gas33], "new"],
+    [L("New: a BBQ thermometer, iGrill, MEATER or a screen (#156)", "Nouveau : un thermom\u00e8tre de cuisson, iGrill, MEATER ou \u00e0 \u00e9cran (#156)"), [bbqMini, bbqFour, bbqMeater, bbqScreen], "new"],
+    [L("New: drag a shutter, a blind or a curtain on its drawing (#155)", "Nouveau : glisser un volet, un store ou un rideau sur son dessin (#155)"), [covCard(L("Living room", "Salon"), "shutter", "open", { current_position: 70 }), covCard(L("Bedroom", "Chambre"), "curtain", "open", { current_position: 40 }), covCard(L("Terrace", "Terrasse"), "awning", "open", { current_position: 60 })], "new"],
     [L("New: LED light bars, on the floor or on a sideboard (#153)", "Nouveau : colonnes LED, au sol ou sur un buffet (#153)"), [lampBar, lampBarFx, lampBarTable, lampBarOff], "new"],
     [L("New: a food steamer and a canister vacuum (HACF #260)", "Nouveau : un cuit-vapeur et un aspirateur tra\u00eeneau (HACF #260)"), [wsSteamer, wsSteamerReady, wsCanister, wsCanisterOff], "new"],
     [L("New: wall heaters on a pilot wire, the heat rising while they really heat (HACF #252)", "Nouveau : chauffages muraux sur fil pilote, la chaleur monte quand ils chauffent vraiment (HACF #252)"), [heatConvector, heatConvectorIdle, heatRadiant, heatInertia, heatVertical, heatConvectorOff], "new"],

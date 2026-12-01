@@ -240,7 +240,7 @@ const SECTIONS = [
   { field: "recording_entity", types: ["camera"], labelKey: "section_recording", includeDomains: ["binary_sensor", "switch", "sensor"] },
   { field: "night_entity", types: ["camera"], labelKey: "section_night_vision", includeDomains: ["binary_sensor", "switch", "select", "sensor", "input_boolean"] },
   { field: "privacy_entity", types: ["camera"], labelKey: "section_privacy", includeDomains: ["switch", "binary_sensor", "input_boolean"] },
-  { field: "signal_entity", types: ["camera"], labelKey: "section_signal", includeDomains: ["sensor"] },
+  { field: "signal_entity", types: ["camera", "gas_cylinder", "bbq_thermometer"], labelKey: "section_signal", includeDomains: ["sensor"] },
   { field: "person_entity", types: ["camera"], labelKey: "cam_sec_person", includeDomains: ["binary_sensor", "sensor"] },
   { field: "vehicle_detection_entity", types: ["camera"], labelKey: "cam_sec_vehicle", includeDomains: ["binary_sensor", "sensor"] },
   { field: "animal_entity", types: ["camera"], labelKey: "cam_sec_animal", includeDomains: ["binary_sensor", "sensor"] },
@@ -287,6 +287,19 @@ const SECTIONS = [
   { field: "co2_entity", types: ["climate_sensor"], labelKey: "ths_co2", includeDomains: ["sensor", "number", "input_number"],
     extra: (c) => c._row("co2_warning", "co2_warning", { placeholder: String(CO2_WARN) }) + c._row("co2_alert", "co2_alert", { placeholder: String(CO2_ALERT) }) },
   { field: "temperature_entity", types: ["climate_sensor"], labelKey: "temperature", includeDomains: ["sensor", "number", "input_number"] },
+  // A propane cylinder (#154): the gas left in kg, its level in %, either one
+  // being its state, and the height of its liquid.
+  { field: "remaining_entity", types: ["gas_cylinder"], labelKey: "gas_remaining", includeDomains: ["sensor", "number", "input_number"] },
+  { field: "level_entity", types: ["gas_cylinder"], labelKey: "gas_level", includeDomains: ["sensor", "number", "input_number"] },
+  { field: "liquid_height_entity", types: ["gas_cylinder"], labelKey: "gas_height", includeDomains: ["sensor", "number", "input_number"] },
+  // A BBQ thermometer (#156): four probes, each with its target, an entity's
+  // or a number; the grill's temperature and the time left.
+  ...[["probe", "pg_probe", "section_probe_target"], ["probe_2", "section_probe_2", "section_probe_2_target"], ["probe_3", "section_probe_3", "section_probe_3_target"], ["probe_4", "section_probe_4", "section_probe_4_target"]].flatMap(([k, lab, tlab]) => [
+    { field: `${k}_entity`, types: ["bbq_thermometer"], labelKey: lab, includeDomains: ["sensor", "climate", "number", "input_number"], extra: (c) => c._row("bbq_target_value", `${k}_target`, { placeholder: "63" }) },
+    { field: `${k}_target_entity`, types: ["bbq_thermometer"], labelKey: tlab, includeDomains: ["number", "sensor", "input_number"] },
+  ]),
+  { field: "ambient_entity", types: ["bbq_thermometer"], labelKey: "pg_grill", includeDomains: ["sensor", "climate", "number"] },
+  { field: "remaining_time_entity", types: ["bbq_thermometer"], labelKey: "section_remaining", includeDomains: ["sensor", "number", "input_number"] },
   { field: "temperature_entity", types: ["hair_dryer"], labelKey: "temperature", includeDomains: ["sensor", "number", "input_number"], when: (c) => c.hair_dryer_layout === "straightener" },
   // The light under a pergola (#109), its LED strip drawn under the beams.
   { field: "light_entity", types: ["cover"], labelKey: "cov_light", includeDomains: ["light", "switch", "input_boolean"], when: (c) => coverLayoutOf(c, null) === "pergola" },
@@ -399,7 +412,7 @@ const SECTIONS = [
   { field: "mail_present_entity", types: ["mailbox"], labelKey: "section_mail_present", includeDomains: ["input_boolean", "binary_sensor", "switch", "sensor"] },
   { field: "front_door_entity", types: ["mailbox"], labelKey: "mb_front_door", includeDomains: ["binary_sensor", "sensor", "input_boolean", "switch"] },
   { field: "back_door_entity", types: ["mailbox"], labelKey: "mb_back_door", includeDomains: ["binary_sensor", "sensor", "input_boolean", "switch"] },
-  { field: "battery_entity", types: ["robot", "home_battery", "ups", "camera", "screen", "mobility", "detector", "climate_sensor", "fingerbot", "valve", "drying_rack"], labelKey: "section_battery", includeDomains: ["sensor", "binary_sensor"],
+  { field: "battery_entity", types: ["robot", "home_battery", "ups", "camera", "screen", "mobility", "detector", "climate_sensor", "gas_cylinder", "bbq_thermometer", "fingerbot", "valve", "drying_rack"], labelKey: "section_battery", includeDomains: ["sensor", "binary_sensor"],
     when: (c) => !(c.appliance_type === "screen" || SCREEN_ONLY_FIELDS.some((f) => c[f])) || screenIsTablet(c) || screenLayoutOf(c) === "laptop", extra: (c) =>
       (caps(c._currentType()).ups ? c._row("ups_battery_low", "battery_low", { placeholder: String(UPS_BATTERY_LOW) }) : "") },
   // A UPS: the time left on its battery, its load and the mains voltage.
@@ -1946,9 +1959,14 @@ class ApplianceCardEditor extends HTMLElement {
           type: "select",
           options: [{ value: "auto", label: t(hass, "unit_auto") }].concat(CIRC_MODELS.map((v) => ({ value: v, label: v === "generic" ? t(hass, "circ_model_generic") : v === "dab" ? "DAB" : v[0].toUpperCase() + v.slice(1) }))),
         }) : "") : ""}
-        ${[["frozen_treat", "frozen_layout", FT_LAYOUTS, "ft"], ["irrigation", "irrigation_layout", IRRIGATION_LAYOUTS, "irr"], ["litter_box", "litter_layout", LITTER_LAYOUTS, "lit"], ["detector", "detector_layout", DETECTOR_LAYOUTS, "det"], ["pellet_grill", "grill_layout", GRILL_LAYOUTS, "pg"], ["speaker", "speaker_layout", SPEAKER_LAYOUTS, "spk"], ["console", "console_layout", CONSOLE_LAYOUTS, "con"], ["streamer", "streamer_layout", STREAMER_LAYOUTS, "str"], ["climate_sensor", "climate_sensor_layout", THS_LAYOUTS, "ths"], ["cover", "cover_layout", COVER_LAYOUTS, "cov"], ["fingerbot", "fingerbot_layout", FINGERBOT_LAYOUTS, "fb"], ["valve", "valve_layout", VALVE_LAYOUTS, "vlv"], ["drying_rack", "rack_layout", RACK_LAYOUTS, "rack"], ["power_strip", "strip_layout", STRIP_LAYOUTS, "strip"], ["water_dispenser", "water_dispenser_layout", WD_LAYOUTS, "wd"], ["food_processor", "food_layout", FP_LAYOUTS, "fp"], ["workshop_tool", "tool_layout", TOOL_LAYOUTS, "tool"]]
+        ${[["gas_cylinder", "gas_layout", GAS_LAYOUTS, "gas"], ["bbq_thermometer", "bbq_layout", BBQ_LAYOUTS, "bbq"], ["frozen_treat", "frozen_layout", FT_LAYOUTS, "ft"], ["irrigation", "irrigation_layout", IRRIGATION_LAYOUTS, "irr"], ["litter_box", "litter_layout", LITTER_LAYOUTS, "lit"], ["detector", "detector_layout", DETECTOR_LAYOUTS, "det"], ["pellet_grill", "grill_layout", GRILL_LAYOUTS, "pg"], ["speaker", "speaker_layout", SPEAKER_LAYOUTS, "spk"], ["console", "console_layout", CONSOLE_LAYOUTS, "con"], ["streamer", "streamer_layout", STREAMER_LAYOUTS, "str"], ["climate_sensor", "climate_sensor_layout", THS_LAYOUTS, "ths"], ["cover", "cover_layout", COVER_LAYOUTS, "cov"], ["fingerbot", "fingerbot_layout", FINGERBOT_LAYOUTS, "fb"], ["valve", "valve_layout", VALVE_LAYOUTS, "vlv"], ["drying_rack", "rack_layout", RACK_LAYOUTS, "rack"], ["power_strip", "strip_layout", STRIP_LAYOUTS, "strip"], ["water_dispenser", "water_dispenser_layout", WD_LAYOUTS, "wd"], ["food_processor", "food_layout", FP_LAYOUTS, "fp"], ["workshop_tool", "tool_layout", TOOL_LAYOUTS, "tool"]]
           .filter(([ty]) => this._type === ty).map(([, f, list, p]) => this._row("section_screen_layout", f, { type: "select",
             options: [{ value: "auto", label: t(hass, "unit_auto") }].concat(list.map((v) => ({ value: v, label: p === "ft" ? FT_LAYOUT_NAMES[v] : t(hass, `layout_${p}_${v}`) }))) })).join("")}
+        ${this._type === "gas_cylinder" ? this._row("gas_color", "gas_color", {
+          type: "select",
+          options: [{ value: "auto", label: t(hass, "unit_auto") }].concat(Object.keys(GAS_COLORS).map((v) => ({ value: v, label: t(hass, `gas_c_${v}`) }))),
+        }) + this._row("gas_capacity", "gas_capacity", { placeholder: String(parseFloat(gasLayoutOf(this._config, stateObj(hass, this._config.state_entity)))) })
+          + this._row("gas_low", "gas_low", { placeholder: String(GAS_LOW) }) + this._row("gas_critical", "gas_critical", { placeholder: String(GAS_CRITICAL) }) : ""}
         ${this._type === "frozen_treat" ? this._row("ft_flavor", "frozen_flavor", { type: "select", value: this._config.frozen_flavor || "vanilla", options: Object.keys(FT_FLAVORS).map((v) => ({ value: v, label: t(hass, `ft_fl_${v}`) })) }) : ""}
         ${this._type === "detector" && DETECTOR_MODELS[detectorLayoutOf(this._config, stateObj(hass, this._config.state_entity))] ? this._row("det_model", "detector_model", {
           type: "select",
@@ -2015,7 +2033,7 @@ class ApplianceCardEditor extends HTMLElement {
         }) : "") + (["blind", "awning", "curtain"].includes(coverLayoutOf(this._config, stateObj(this._hass, this._config.state_entity))) ? this._row("fabric_color", "fabric_color", {
           type: "select",
           options: [{ value: "auto", label: t(hass, "unit_auto") }].concat(Object.keys(FABRIC_COLORS).map((v) => ({ value: v, label: t(hass, `cov_f_${v}`) }))),
-        }) : "") + (coverLayoutOf(this._config, stateObj(this._hass, this._config.state_entity)) === "awning" ? this._row("fabric_stripes", "fabric_stripes", { type: "checkbox", defaultOn: true }) : "") + this._row("cover_wall", "cover_wall", { type: "checkbox", defaultOn: true }) : ""}
+        }) : "") + (coverLayoutOf(this._config, stateObj(this._hass, this._config.state_entity)) === "awning" ? this._row("fabric_stripes", "fabric_stripes", { type: "checkbox", defaultOn: true }) : "") + this._row("cover_wall", "cover_wall", { type: "checkbox", defaultOn: true }) + (coverLayoutOf(this._config, stateObj(this._hass, this._config.state_entity)) !== "pergola" ? this._row("cover_drag", "cover_drag", { type: "checkbox", defaultOn: true }) : "") : ""}
         ${this._type === "climate_sensor" && /^co2_netatmo/.test(thsLayoutOf(this._config, stateObj(this._hass, this._config.state_entity))) ? this._row("netatmo_color", "netatmo_color", {
           type: "select",
           options: Object.keys(NETATMO_COLORS).map((v) => ({ value: v, label: t(hass, `ntm_${v}`) })),
@@ -2532,7 +2550,7 @@ class ApplianceCardEditor extends HTMLElement {
           delete this._config.speed_power_3;
         }
         // Shown is the default and is not written: only false is.
-        if (["show_name", "show_state", "show_controls", "show_toggle", "show_light_button", "large_temperature", "winter_snowfall", "stair_wall", "cover_wall"].includes(field) && value) delete this._config[field];
+        if (["show_name", "show_state", "show_controls", "show_toggle", "show_light_button", "large_temperature", "winter_snowfall", "stair_wall", "cover_wall", "cover_drag"].includes(field) && value) delete this._config[field];
         // Compact is written the way it always was: true for the card without
         // its drawing, nothing at all when it is off.
         if (field === "detector_model" && value === "auto") delete this._config.detector_model;

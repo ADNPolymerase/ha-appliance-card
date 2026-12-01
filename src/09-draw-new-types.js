@@ -3,7 +3,7 @@
 // sauna, an aquarium, a Linky meter and a Christmas tree. Drawn in SVG on a 120 x 135 field; what
 // moves moves only on a machine carrying nt-on, staggered through --d0, and
 // the robot's cable and the sump's float follow their SMIL animations.
-const NT_TYPES = ["workshop_tool", "steamer", "canister_vacuum", "water_dispenser", "power_strip", "food_processor", "frozen_treat", "drying_rack", "valve", "fingerbot", "cover", "pellet_grill", "water_pump", "floor_heating", "spa", "sauna", "aquarium", "meter", "christmas_tree", "mobility", "irrigation", "litter_box", "detector", "speaker", "console", "streamer", "climate_sensor", "storage_tank", "fresh_water_station", "solar_thermal", "wood_stove", "humidifier", "filament_dryer", "gas_fireplace"];
+const NT_TYPES = ["gas_cylinder", "bbq_thermometer", "workshop_tool", "steamer", "canister_vacuum", "water_dispenser", "power_strip", "food_processor", "frozen_treat", "drying_rack", "valve", "fingerbot", "cover", "pellet_grill", "water_pump", "floor_heating", "spa", "sauna", "aquarium", "meter", "christmas_tree", "mobility", "irrigation", "litter_box", "detector", "speaker", "console", "streamer", "climate_sensor", "storage_tank", "fresh_water_station", "solar_thermal", "wood_stove", "humidifier", "filament_dryer", "gas_fireplace"];
 // How many spools a filament dryer holds (#93).
 const FD_COUNTS = [1, 2, 4];
 const FD_COLORS = ["#43a047", "#fb8c00", "#8e24aa", "#eceff1"];
@@ -51,6 +51,36 @@ const STRIP_NAME_RE = /multiprise|power.?strip|(^|[^a-z])pstrip|shellypstrip|s4p
 // A kitchen robot on its plug (HACF #170): Thermomix TM31 or TM6.
 const FP_LAYOUTS = ["tm31", "tm6"];
 const FP_COOK_W = 600;
+// A propane cylinder on a level sensor (#154): the European 5, 11 and 33 kg
+// steel bottles, drawn in their own size and colour, low then almost empty
+// at two levels in %.
+const GAS_LAYOUTS = ["5kg", "11kg", "33kg"];
+const GAS_SIZES = { "5kg": [40, 66], "11kg": [50, 84], "33kg": [32, 98] };
+const GAS_COLORS = { grey: "#9aa1a7", red: "#c8312b", green: "#3f8f4a", blue: "#2f6fb0", yellow: "#e0b32a", white: "#eceff1" };
+const GAS_LOW = 20;
+const GAS_CRITICAL = 10;
+const GAS_NAME_RE = /propan|(^|[^a-z])(lpg|gpl|glp)([^a-z]|$)|butan|gas.?(cylinder|bottle|tank.?level|level)|bouteille.?(de.?)?gaz|gasflasche|bombola.?(del.?|a.?)?gas|bombona|gasfles|gasolflaska|gassflaske|gasflaske|butla.?gaz|mopeka|epttech|lpg.?2412/;
+function gasLayoutOf(cfg, st) {
+  if (GAS_LAYOUTS.includes(String(cfg.gas_layout))) return String(cfg.gas_layout);
+  const cap = numberOrNull(cfg.gas_capacity);
+  if (cap !== null && cap > 0) return cap >= 20 ? "33kg" : cap <= 7 ? "5kg" : "11kg";
+  const hay = stripAccents(`${cfg.state_entity || ""} ${cfg.name || ""} ${stHay(st)}`).toLowerCase();
+  return /(^|[^0-9])3[35].?kg|(^|[^0-9])3[35]([^0-9]|$)/.test(hay) ? "33kg" : /(^|[^0-9.])5.?kg|(^|[^0-9])[56]([^0-9]|$)/.test(hay) ? "5kg" : "11kg";
+}
+const gasCapacityOf = (cfg, layout) => { const n = numberOrNull(cfg.gas_capacity); return n !== null && n > 0 ? n : parseFloat(layout); };
+// A BBQ thermometer (#156): Weber's iGrill Mini (one probe) and iGrill 2/3,
+// a MEATER and its block, or a box with a screen (Inkbird, ThermoPro).
+const BBQ_LAYOUTS = ["igrill_mini", "igrill", "meater", "display"];
+const BBQ_NAME_RE = /^(?!.*(oven|(^|[^a-z])four([^a-z]|$)|backofen|horno|forno|piekarnik|ugn|trouba|suto)).*(igrill|meater|inkbird|(^|[^a-z])(ibt|ibbq)|thermopro|fireboard|tappecue|weber.?connect|meat.?(thermo|probe)|bbq.?(thermo|probe)|grill.?thermo|thermo.?sonde|sonde.?(de.?)?(viande|cuisson)|fleisch.?thermo|braten.?thermo|grill.?thermometer|termometro.?(de.?|per.?(la.?)?)?(carne|barbacoa)|vlees.?thermo|kott.?termo|stek.?termo|termometr.?do.?mies)/;
+function bbqLayoutOf(cfg, st) {
+  if (BBQ_LAYOUTS.includes(cfg.bbq_layout)) return cfg.bbq_layout;
+  const hay = stripAccents(`${cfg.state_entity || ""} ${cfg.probe_entity || ""} ${cfg.name || ""} ${stHay(st)}`).toLowerCase();
+  if (/meater/.test(hay)) return "meater";
+  if (/igrill.?mini|(^|[^a-z])mini([^a-z]|$)/.test(hay)) return "igrill_mini";
+  if (/igrill|weber/.test(hay)) return cfg.probe_2_entity ? "igrill" : "igrill_mini";
+  if (/inkbird|ibt|ibbq|thermopro|fireboard|screen|display|lcd/.test(hay)) return "display";
+  return cfg.probe_2_entity ? "display" : "igrill_mini";
+}
 // Workshop tools, a food steamer and a canister vacuum (HACF #260), read
 // from their plug: dark when off, a lit switch when ready, at work above the
 // power threshold. What turns turns, the dust flies, only while it runs.
@@ -345,6 +375,8 @@ const NT_NAME_RES = [
   ["storage_tank", /pufferspeicher|(^|[^a-z])puffer|buffer.?tank|ballon.?tampon|thermal.?store|schichtspeicher|serbatoio.?(inerziale|di.?accumulo)|deposito.?de.?inercia|buffertank|zbiornik.?buforowy/],
   ["solar_thermal", /solar.?therm|solarthermie|solaire.?thermique|thermique.?solaire|kollektor|collector.?temp|capteur.?solaire|solar.?pump|solarpumpe|solar.?collector/],
   ["pellet_grill", /traeger|timberline|ironwood|woodridge|pit.?boss|prime.?polaris|recteq|rec.?tec.?grill|camp.?chef|woodwind|z.?grills|green.?mountain.?grill|(^|[^a-z])gmg([^a-z]|$)|grilla|pifire|smokefire|searwood|pellet.?(grill|smoker)|grill.?a.?pellet|(barbecue|fumoir).?(a.?)?granul/],
+  ["bbq_thermometer", BBQ_NAME_RE],
+  ["gas_cylinder", GAS_NAME_RE],
   // A gas fireplace (#130), before the wood stove that also says fireplace.
   ["gas_fireplace", /intellifire|gas.?fire.?place|fire.?place.?gas|heat.?(n|and|&).?glo|mertik|gaskamin|gas.?kamin|chemin\w*.?(au.?)?gaz|foyer.?(au.?)?gaz|insert.?gaz|haard.?gas|gashaard/],
   ["wood_stove", /^(?!.*(pellet|granul)).*((^|[^a-z])kamin|wood.?(stove|burner)|log.?(stove|burner)|poele.?(a.?)?bois|cheminee|holzofen|kachelofen|estufa.?de.?lena|stufa.?a.?legna|houtkachel|braskamin|vedovn|braendeovn|brandeovn|piec.?na.?drewno|fireplace)/],
@@ -5087,6 +5119,33 @@ function coverLayoutOf(cfg, st) {
   if (["blind", "shade"].includes(a.device_class) || /blind|shade|store|rollo|estor|tenda|gordijn/.test(hay)) return tilts ? "venetian" : "blind";
   return tilts ? "venetian" : "shutter";
 }
+// Where a finger on the drawing puts the cover (#155), in the drawing's own
+// units: a shutter, a blind and venetian slats follow its height over the
+// window, an awning how far down it reaches, a curtain how far across. Over
+// a photo, the areas drawn on it. A pergola's louvers turn and are not
+// dragged. Null when the finger is not over the window.
+const COVER_DRAG_SPANS = { cov_shutter: [25, 104], cov_blind: [18, 108], cov_venetian: [22, 104], cov_raffstore: [22, 104] };
+function coverDragValue(d, x, y) {
+  if (!d || !/^cov_/.test(d.kind || "") || d.kind === "cov_pergola") return null;
+  const clamp = (v) => Math.max(0, Math.min(100, Math.round(v)));
+  let box = null;
+  if (d.photo) {
+    const bs = (d.photo.areas || []).map(ntPhotoArea);
+    if (!bs.length) return null;
+    box = { x0: Math.min(...bs.map((b) => b.x0)), y0: Math.min(...bs.map((b) => b.y0)), x1: Math.max(...bs.map((b) => b.x1)), y1: Math.max(...bs.map((b) => b.y1)) };
+  }
+  if (d.kind === "cov_curtain") {
+    const [x0, x1] = box ? [box.x0, box.x1] : [10, 110], span = x1 - x0, o = d.opening || "center";
+    if (o === "center") return clamp(200 * Math.abs(x - (x0 + x1) / 2) / span);
+    return clamp(100 * (o === "right" ? x - x0 : x1 - x) / span);
+  }
+  if (d.kind === "cov_awning") {
+    const [y0, y1] = box ? [box.y0, box.y1] : [26, 76];
+    return clamp(100 * (y - y0) / (y1 - y0));
+  }
+  const [top, bot] = box ? [box.y0, box.y1] : COVER_DRAG_SPANS[d.kind] || [25, 104];
+  return clamp(100 * (bot - y) / (bot - top));
+}
 // The window in a wall and the garden in its glass.
 function cvGlass(x0, y0, x1, y1, gid) {
   return `<rect x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}" fill="url(#${gid})"/>
@@ -7063,7 +7122,152 @@ ${ntShadow(46, 117, 30)}${ntShadow(98, 117, 12)}
 <path d="M88 104 H112 Q114 104 114 107 V110 Q114 112 112 112 H88 Q85 112 85 109 V107 Q85 104 88 104 Z" fill="#2a2f34"/><path d="M87 112 H113" stroke="#555d63" stroke-width="1"/>
 ${on ? `<g class="nt-run">${[0, 1, 2].map((i) => `<path class="nta-flow ntd${i + 1}" d="M${80 - i * 8} 114 H${88}" stroke="#a1887f" stroke-width="1" stroke-dasharray="1 5" stroke-linecap="round"/>`).join("")}</g>` : ""}`;
 }
-const NT_DRAW = { tool_compressor: ntToolCompressor, tool_drill_press: ntToolDrillPress, tool_table_saw: ntToolTableSaw, tool_miter_saw: ntToolMiterSaw, tool_cnc: ntToolCnc, tool_lathe: ntToolLathe, tool_router_table: ntToolRouterTable, tool_dust_extractor: ntToolDustExtractor, tool_sandblaster: ntToolSandblaster, steamer: ntSteamer, canister: ntCanister, spk_jukebox: (c) => ntJukebox({ on: c.st !== "off" && c.st !== undefined, playing: c.st === "playing" }), wd_under_sink: ntWdUnderSink, wd_column: ntWdColumn, con_pincab: (c) => arcPincab({ ...c, playing: c.st === "playing" }), con_arcade_bartop: (c) => arcBartop({ ...c, playing: c.st === "playing" }), con_arcade_upright: (c) => arcUpright({ ...c, playing: c.st === "playing" }), strip_shelly: ntStripShelly, strip_classic: ntStripClassic, gas_fireplace: ntGasFireplace, fp_tm31: ntFoodTm31, fp_tm6: ntFoodTm6, ft_creami: (c) => ftDraw(c, () => ftCreamiClassic(false)), ft_creami_bar: (c) => ftDraw(c, () => ftCreamiClassic(true)), ft_creami_deluxe: (c) => ftDraw(c, ftCreamiDeluxe), ft_creami_xl: (c) => ftDraw(c, ftCreamiXL), ft_creami_swirl: (c) => ftDraw(c, () => ftCreamiSwirl(false)), ft_creami_scoop_swirl: (c) => ftDraw(c, () => ftCreamiSwirl(true)), ft_slushi: (c) => ftDraw(c, ftSlushi), ft_slushi_duo: (c) => ftDraw(c, ftSlushiDuo), rack_box: ntRackBox, rack_accordion: ntRackAccordion, rack_frame: ntRackFrame, vlv_aqara: ntValveAqara, vlv_tuya: ntValveTuya,  fb_plus: ntFingerbot, fb_switchbot: ntFingerbot, fb_classic: ntFingerbot, ths_co2_eink: ntCo2Eink, ths_switchbot_co2: (c) => ntSbPro(c, true), ths_switchbot_pro: (c) => ntSbPro(c, false), ths_switchbot_meter: (c) => ntSbMeter(c, false), ths_switchbot_plus: (c) => ntSbMeter(c, true), ths_switchbot_outdoor: ntSbOutdoor, ths_co2_box: ntCo2Box, ths_co2_netatmo: (c) => ntCo2Netatmo(c, false), ths_co2_netatmo_module: (c) => ntCo2Netatmo(c, true), cov_shutter: ntCovShutter, cov_blind: ntCovBlind, cov_venetian: (c) => ntCovVenetian(c, false), cov_raffstore: (c) => ntCovVenetian(c, true), cov_pergola: ntCovPergola, cov_awning: ntCovAwning, cov_curtain: ntCovCurtain, pellet_grill: ntPelletGrill, ths_disc: ntThsDisc, ths_square: ntThsSquare, ths_cushion: ntThsCushion, ths_stick: ntThsStick, ths_lcd_stand: ntThsLcdStand, ths_lcd_probe: ntThsLcdProbe, ths_lcd_round: ntThsLcdRound, dryer: ntFilamentDryer, humidifier: ntHumidifier, circulator: ntCirculator, irr_sprinkler: ntIrrSprinkler, irr_tap: ntIrrTap, irr_drip: ntIrrDrip, irr_flowers: ntIrrFlowers, lit_globe: ntLitterGlobe, lit_box: ntLitterBox, det_smoke: ntDetSmoke, det_co: ntDetCo, det_leak: ntDetLeak, det_door: ntDetDoor, det_vibration: ntDetVibration, det_glass: ntDetGlass, spk_smart: ntSpkSmart, spk_homepod_mini: ntSpkMini, spk_sonos_one: ntSpkOne, spk_bookshelf: ntSpkShelf, spk_sonos_move: ntSpkMove, spk_soundbar: ntSpkBar, spk_echo_dot: ntSpkDot, spk_echo_dot_max: ntSpkDotMax, spk_nest_mini: ntSpkNest, spk_sonos_era100: ntSpkEra100, spk_sonos_era300: ntSpkEra300, spk_bose_wave: ntSpkWave, spk_bose_500: ntSpkBose500, spk_bose_soundlink: ntSpkFlex, spk_bose_soundbar: ntSpkBoseBar, spk_sonos_five: ntSpkFive, spk_sonos_play: ntSpkPlay, spk_sonos_roam: ntSpkRoam, spk_sonos_ray: ntSpkRay, spk_sonos_amp: ntSpkAmp, spk_sonos_port: ntSpkPort, spk_bose_ultra: ntSpkBoseUltra, spk_bose_portable: ntSpkBosePortable, spk_bose_amp: ntSpkBoseAmp, spk_focal_bird: ntSpkFocalBird, spk_focal_od6: ntSpkFocalOd6, spk_denon_avr: ntSpkDenon, spk_avr: ntSpkAvr, spk_wiim_amp: ntSpkWiim, spk_smart_clock: ntSpkClock, str_apple_tv: (c) => strZoom(strAppleTv(c), 54, 1.45), str_fire_tv_cube: strFireCube, str_fire_tv_stick: (c) => strStick(c, true), str_google_tv_streamer: strGoogleStreamer, str_chromecast: strChromecast, str_shield: strShield, str_shield_pro: strShieldPro, str_roku: strRoku, str_mi_box: strMiBox, str_freebox: strFreebox, str_decoder: strDecoder, str_box: strBox, str_stick: (c) => strStick(c, false), con_ps1: conPs1, con_ps2: conPs2, con_ps3: conPs3, con_ps4: (c) => conPs4(c, false), con_ps4_pro: (c) => conPs4(c, true), con_ps5: conPs5, con_xbox: conXbox, con_xbox_360: conX360, con_xbox_one: conXone, con_xbox_series_x: conXsx, con_xbox_series_s: conXss, con_switch: (c) => conSwitch(c, false), con_switch_2: (c) => conSwitch(c, true), con_switch_lite: conSwitchLite, con_ps_vita: conVita, con_nes: conNes, con_snes: conSnes, con_n64: conN64, con_gamecube: conGamecube, con_wii: conWii, con_megadrive: conMegadrive, tank: ntTank, fws: ntFresh, solth: ntSolarThermal, wood: ntWoodStove, mob_scooter: mobScooter, mob_offroad: mobOffroad, mob_ebike: mobEbike, mob_gyropode: mobGyropode, mob_motorcycle: mobMotorcycle, mob_charger: mobBatCharger, meter_clamp: ntMeterClamp, meter_box: ntMeterBox, meter_dome: ntMeterDome, meter_gas: ntGas, meter_water: ntWater, booster: ntBooster, sump: ntSump, pool: ntPoolRobot, floor: ntFloor, spa: ntSpa, sauna: ntSauna, aquarium: ntAquarium, linky: ntLinky, tree: ntTree };
+// A European propane cylinder (#154): the 5, 11 and 33 kg steel bottles,
+// their collar with its handholds, their valve and their foot ring, and a cut
+// in the steel to show the liquid left inside, its surface rocking. Under it
+// the level sensor, its Bluetooth light blinking when one is configured.
+function ntGasCylinder(c) {
+  const [w, h] = GAS_SIZES[c.layout] || GAS_SIZES["11kg"];
+  const cx = 60, foot = 112, bot = foot - 5, top = bot - h, r = w / 2, x0 = cx - r, x1 = cx + r;
+  const dt = r * .62, db = r * .32, col = c.color || GAS_COLORS.grey;
+  const bd = ntId(), cl = ntId(), lq = ntId(), wc = ntId(), sh = ntId(), br = ntId();
+  const body = `M${x0} ${cvF(top + dt)} C${x0} ${cvF(top + dt * .28)} ${cvF(cx - r * .56)} ${top} ${cx} ${top} C${cvF(cx + r * .56)} ${top} ${x1} ${cvF(top + dt * .28)} ${x1} ${cvF(top + dt)} V${cvF(bot - db)} C${x1} ${cvF(bot - db * .2)} ${cvF(cx + r * .6)} ${bot} ${cx} ${bot} C${cvF(cx - r * .6)} ${bot} ${x0} ${cvF(bot - db * .2)} ${x0} ${cvF(bot - db)} Z`;
+  // The collar: a ring of steel over the shoulder, two handholds cut in it.
+  const cw = cvF(c.layout === "33kg" ? w * .86 : w * .62), ch = c.layout === "5kg" ? 12 : 14, cy0 = cvF(top - ch + 4), cy1 = cvF(top + dt * .5);
+  const collar = `<path d="M${cvF(cx - cw / 2)} ${cy0} H${cvF(cx + cw / 2)} V${cy1} Q${cx} ${cvF(cy1 + 3)} ${cvF(cx - cw / 2)} ${cy1} Z" fill="url(#${bd})" stroke="${cvTone(col, -.45)}" stroke-width=".5"/>
+<path d="M${cvF(cx - cw / 2)} ${cvF(cy0 + 1.2)} H${cvF(cx + cw / 2)}" stroke="${cvTone(col, .45)}" stroke-width=".9" opacity=".7"/>
+${[-1, 1].map((k) => `<rect x="${cvF(cx + k * cw * .23 - cw * .13)}" y="${cvF(cy0 + 3.2)}" width="${cvF(cw * .26)}" height="${cvF(ch * .36)}" rx="${cvF(ch * .18)}" fill="#1c1f22" opacity=".82"/>`).join("")}`;
+  // The valve inside the collar: its brass body and its handwheel.
+  const valve = `<rect x="${cx - 3.2}" y="${cvF(cy0 + 1)}" width="6.4" height="6" rx="1" fill="url(#${br})"/>
+<rect x="${cx - 1.6}" y="${cvF(cy0 - 3.4)}" width="3.2" height="5" fill="#b08a3c"/>
+<ellipse cx="${cx}" cy="${cvF(cy0 - 3.6)}" rx="5.6" ry="1.9" fill="${c.layout === "33kg" ? "#2f6fb0" : "#c62828"}" stroke="#000" stroke-opacity=".3" stroke-width=".4"/>
+<rect x="${cx + 3}" y="${cvF(cy0 + 2.2)}" width="4.2" height="2.6" rx=".6" fill="#b08a3c"/>`;
+  // The cut in the steel: the gas above, the liquid below, its surface rocking.
+  const wx0 = cvF(cx - w * .19), wx1 = cvF(cx + w * .19), wy0 = cvF(top + dt + 3), wy1 = cvF(bot - db - 2.5);
+  const p = c.pct === null || c.pct === undefined ? null : Math.max(0, Math.min(100, c.pct));
+  const ly = p === null ? wy1 : cvF(wy1 - (wy1 - wy0) * p / 100);
+  const liquid = c.mode === "critical" ? ["#ff8a80", "#e53935"] : c.mode === "low" ? ["#ffcc80", "#fb8c00"] : ["#b3e5fc", "#4fa8dc"];
+  const ticks = [25, 50, 75].map((k) => { const y = cvF(wy1 - (wy1 - wy0) * k / 100); return `<path d="M${wx0} ${y} h2.6 M${wx1} ${y} h-2.6" stroke="#fff" stroke-opacity=".55" stroke-width=".6"/>`; }).join("");
+  const wave = p === null || p <= 0 ? "" : `<g clip-path="url(#${wc})"><rect x="${wx0}" y="${ly}" width="${cvF(wx1 - wx0)}" height="${cvF(wy1 - ly + 1)}" fill="url(#${lq})"/>
+<g><path d="M${cvF(wx0 - 12)} ${ly} q3 -1.6 6 0 t6 0 t6 0 t6 0 t6 0 t6 0 t6 0 t6 0 V${cvF(ly + 3)} H${cvF(wx0 - 12)} Z" fill="${liquid[0]}" opacity=".9"/><animateTransform attributeName="transform" type="translate" values="0 0;-12 0" dur="2.6s" repeatCount="indefinite"/></g>
+${p > 6 ? [.3, .62, .45].map((k, i) => `<circle cx="${cvF(wx0 + (wx1 - wx0) * k)}" r=".7" fill="#fff" opacity=".7"><animate attributeName="cy" values="${cvF(wy1 - 1)};${cvF(ly + 1)}" dur="${2.4 + i * .7}s" begin="${i * .9}s" repeatCount="indefinite"/><animate attributeName="opacity" values=".7;.7;0" dur="${2.4 + i * .7}s" begin="${i * .9}s" repeatCount="indefinite"/></circle>`).join("") : ""}</g>`;
+  const win = `<rect x="${cvF(wx0 - 1.2)}" y="${cvF(wy0 - 1.2)}" width="${cvF(wx1 - wx0 + 2.4)}" height="${cvF(wy1 - wy0 + 2.4)}" rx="3.4" fill="${cvTone(col, -.5)}"/>
+<rect x="${wx0}" y="${wy0}" width="${cvF(wx1 - wx0)}" height="${cvF(wy1 - wy0)}" rx="2.6" fill="#28313a"/>${wave}${ticks}
+<path d="M${cvF(wx0 + 1.6)} ${cvF(wy0 + 3)} V${cvF(wy1 - 3)}" stroke="#fff" stroke-opacity=".22" stroke-width="1.4" stroke-linecap="round"/>`;
+  // The foot ring, a cut in it showing the sensor under the bottom.
+  const fw = cvF(w * .84), sensor = c.sensor ? `<rect x="${cx - 6}" y="${foot - 4.4}" width="12" height="3.6" rx="1.6" fill="#2b2f33"/><circle cx="${cx + 3.6}" cy="${foot - 2.6}" r=".8" fill="#42a5f5">${c.mode === "unav" ? "" : `<animate attributeName="opacity" values="1;.15;1" dur="2s" repeatCount="indefinite"/>`}</circle>
+${c.mode === "unav" ? "" : [0, 1].map((i) => `<path d="M${cx - 3} ${foot - 6} q3 -1.6 6 0" fill="none" stroke="#90caf9" stroke-width=".6"><animate attributeName="opacity" values=".8;0" dur="1.6s" begin="${i * .8}s" repeatCount="indefinite"/><animateTransform attributeName="transform" type="translate" values="0 0;0 -4" dur="1.6s" begin="${i * .8}s" repeatCount="indefinite"/></path>`).join("")}` : "";
+  const ring = `<path d="M${cvF(cx - fw / 2)} ${bot - 2} H${cvF(cx + fw / 2)} V${foot} H${cx + 8} V${foot - 2.4} Q${cx} ${foot - 5.6} ${cx - 8} ${foot - 2.4} V${foot} H${cvF(cx - fw / 2)} Z" fill="${cvTone(col, -.32)}" stroke="${cvTone(col, -.55)}" stroke-width=".4"/>`;
+  // A low or almost empty cylinder says so in a corner.
+  const warn = c.mode === "low" || c.mode === "critical" ? `<g transform="translate(${cvF(x1 + 4)} ${cvF(top + 8)})"><path d="M0 -6.4 L6 4.2 H-6 Z" fill="${c.mode === "critical" ? "#e53935" : "#fb8c00"}" stroke="#fff" stroke-width=".8" stroke-linejoin="round"/><path d="M0 -2.6 V1" stroke="#fff" stroke-width="1.3" stroke-linecap="round"/><circle cy="2.8" r=".7" fill="#fff"/>${c.mode === "critical" ? `<animate attributeName="opacity" values="1;.35;1" dur="1.1s" repeatCount="indefinite"/>` : ""}</g>` : "";
+  return `<defs>${cvH(bd, [[0, cvTone(col, -.38)], [.28, cvTone(col, .3)], [.5, col], [1, cvTone(col, -.5)]])}${ntV(lq, liquid[0], liquid[1])}${cvH(br, [[0, "#8a6a2a"], [.4, "#e2c068"], [1, "#7a5a20"]])}<clipPath id="${wc}"><rect x="${wx0}" y="${wy0}" width="${cvF(wx1 - wx0)}" height="${cvF(wy1 - wy0)}" rx="2.6"/></clipPath><clipPath id="${cl}"><path d="${body}"/></clipPath><filter id="${sh}" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="1.4"/></filter></defs>
+${ntShadow(cx, foot + 1, w * .62)}
+${sensor}${ring}
+<path d="${body}" fill="url(#${bd})" stroke="${cvTone(col, -.5)}" stroke-width=".6"/>
+<g clip-path="url(#${cl})"><path d="M${x0} ${cvF(top + h * .5)} H${x1}" stroke="${cvTone(col, -.4)}" stroke-width=".9" opacity=".7"/><path d="M${x0} ${cvF(top + h * .5 + 1)} H${x1}" stroke="${cvTone(col, .4)}" stroke-width=".5" opacity=".5"/></g>
+${win}${valve}${collar}${warn}`;
+}
+
+// A BBQ thermometer (#156) and the meat it watches: Weber's iGrill Mini and
+// iGrill 2/3, a MEATER and its block, or a box with a screen. Its light, and
+// each probe's ring, from blue when cold to red at the target.
+function bbqColor(t, aim) {
+  if (t === null || t === undefined) return "#78909c";
+  if (aim !== null && aim !== undefined && aim > 0) {
+    const r = t / aim;
+    return r >= 1 ? "#e53935" : r >= .9 ? "#fb8c00" : r >= .75 ? "#fdd835" : "#43a047";
+  }
+  return t >= 85 ? "#e53935" : t >= 70 ? "#fb8c00" : t >= 55 ? "#fdd835" : t >= 30 ? "#43a047" : "#42a5f5";
+}
+// The meat on a kettle grill, a probe in it for each probe read, smoke
+// rising and the embers glowing while it cooks.
+function bbqMeat(c, n, wireless) {
+  const kt = ntId(), gc = ntId(), mt = ntId(), ms = ntId(), em = ntId(), cooking = c.mode === "cooking" || c.mode === "done";
+  const bars = []; for (let x = 32; x <= 114; x += 6) bars.push(`<path d="M${x} 76 V110" stroke="#9aa4ab" stroke-width="1.1"/>`);
+  const sear = [0, 1, 2, 3, 4].map((i) => `<path d="M${58 + i * 7} 77 l-4 8" stroke="#3e1a08" stroke-width="1.4" opacity=".6" stroke-linecap="round"/>`).join("");
+  const smoke = cooking ? [0, 1, 2].map((i) => `<path d="M${64 + i * 11} 68 q-4 -7 0 -14 t0 -14" fill="none" stroke="#b0bec5" stroke-width="1.8" stroke-linecap="round" opacity="0"><animate attributeName="opacity" values="0;.6;0" dur="3.2s" begin="${i * 1.05}s" repeatCount="indefinite"/><animateTransform attributeName="transform" type="translate" values="0 6;0 -8" dur="3.2s" begin="${i * 1.05}s" repeatCount="indefinite"/></path>`).join("") : "";
+  // Up to four probes along the roast, each with its colour.
+  const at = (i) => [62 + i * 9 - (n - 1) * 2, 79 + (i % 2) * 2.4];
+  const probes = (c.probes || []).slice(0, n).map((p, i) => {
+    const [x, base] = at(i);
+    return wireless
+      ? `<path d="M${x} ${base} l2.6 -13" stroke="#d7dde1" stroke-width="2.6" stroke-linecap="round"/><path d="M${x + 1.8} ${base - 9} l1.6 -7" stroke="#3e2723" stroke-width="2.8" stroke-linecap="round"/><circle cx="${x + 3.5}" cy="${base - 16.4}" r="1.2" fill="${p.color}"/>`
+      : `<path d="M${x} ${base} l2 -11" stroke="#d7dde1" stroke-width="1.3" stroke-linecap="round"/><path d="M${x + 2} ${base - 11} l.9 -4.6" stroke="#263238" stroke-width="2.4" stroke-linecap="round"/><circle cx="${x + 2.5}" cy="${base - 13}" r="1.3" fill="${p.color}"/>`;
+  }).join("");
+  return { probes, ends: (c.probes || []).slice(0, n).map((p, i) => { const [x, base] = at(i); return [x + 2.9, base - 15.6]; }),
+    scene: `<defs><linearGradient id="${kt}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0f1113"/><stop offset=".3" stop-color="#3a4046"/><stop offset=".55" stop-color="#1c2024"/><stop offset="1" stop-color="#08090a"/></linearGradient>
+<clipPath id="${gc}"><ellipse cx="73" cy="93" rx="44" ry="14"/></clipPath>${ntV(mt, "#a0532a", "#6a3015")}${ntV(ms, "#7a3a18", "#4a2009")}
+<radialGradient id="${em}"><stop offset="0" stop-color="#ff9800" stop-opacity=".85"/><stop offset=".6" stop-color="#e65100" stop-opacity=".45"/><stop offset="1" stop-color="#e65100" stop-opacity="0"/></radialGradient></defs>
+${ntShadow(73, 120, 40)}
+<path d="M26 93 A47 16 0 0 0 120 93 L115 104 Q73 128 31 104 Z" fill="url(#${kt})"/>
+<ellipse cx="73" cy="93" rx="47" ry="16" fill="#141618"/>
+${cooking ? `<ellipse cx="73" cy="96" rx="38" ry="11" fill="url(#${em})"><animate attributeName="opacity" values=".7;1;.7" dur="2.2s" repeatCount="indefinite"/></ellipse>` : ""}
+<g clip-path="url(#${gc})">${bars.join("")}</g>
+<ellipse cx="73" cy="93" rx="44" ry="14" fill="none" stroke="#b0bec5" stroke-width="1.3"/>
+<ellipse cx="73" cy="93" rx="47" ry="16" fill="none" stroke="#2a2f34" stroke-width="2"/>
+<ellipse cx="75" cy="91" rx="27" ry="7" fill="#000" opacity=".35"/>
+<path d="M48 80 V88 C48 93 100 93 100 88 V80 Z" fill="url(#${ms})"/>
+<ellipse cx="74" cy="80" rx="26" ry="8.6" fill="url(#${mt})"/>
+<path d="M53 78 C57 73 68 71.6 80 72" fill="none" stroke="#f3dcc0" stroke-width="1.5" opacity=".5" stroke-linecap="round"/>${sear}${smoke}` };
+}
+function ntBbq(c) {
+  const layout = BBQ_LAYOUTS.includes(c.layout) ? c.layout : "igrill_mini";
+  const n = Math.max(1, Math.min(layout === "igrill_mini" ? 1 : 4, (c.probes || []).length || 1));
+  const wireless = layout === "meater";
+  const m = bbqMeat(c, n, wireless), led = c.led || "#78909c", glow = ntId(), bd = ntId();
+  const live = c.mode !== "unav" && c.mode !== "idle";
+  const blink = c.mode === "done" ? `<animate attributeName="opacity" values="1;.25;1" dur="1s" repeatCount="indefinite"/>` : "";
+  let device = "", jacks = [];
+  if (layout === "igrill_mini") {
+    // A white puck, its light around its top and one jack on its side.
+    device = `<defs>${ntV(bd, "#f7f9fa", "#cfd6db")}<radialGradient id="${glow}"><stop offset="0" stop-color="${led}" stop-opacity=".8"/><stop offset="1" stop-color="${led}" stop-opacity="0"/></radialGradient></defs>
+${ntShadow(21, 114, 17)}
+${live ? `<ellipse cx="21" cy="101" rx="24" ry="12" fill="url(#${glow})">${blink}</ellipse>` : ""}
+<path d="M4 101 V109 C4 115.6 38 115.6 38 109 V101 Z" fill="#37474f"/>
+<ellipse cx="21" cy="101" rx="17" ry="6.8" fill="url(#${bd})"/>
+<ellipse cx="21" cy="101" rx="15.4" ry="6" fill="none" stroke="${live ? led : "#90a4ae"}" stroke-width="2">${blink}</ellipse>
+<ellipse cx="21" cy="100.6" rx="6.6" ry="2.5" fill="#e6eaed" stroke="#b0bac1" stroke-width=".5"/>
+<rect x="34" y="104.6" width="5" height="3.2" rx="1" fill="#263238"/>`;
+    jacks = [[38, 106]];
+  } else if (layout === "igrill") {
+    // iGrill 2 and 3: a dark puck, a ring of light, four jacks in front, each
+    // with its own little light.
+    device = `<defs>${ntV(bd, "#454c53", "#1e2226")}<radialGradient id="${glow}"><stop offset="0" stop-color="${led}" stop-opacity=".75"/><stop offset="1" stop-color="${led}" stop-opacity="0"/></radialGradient></defs>
+${ntShadow(23, 116, 22)}
+${live ? `<ellipse cx="23" cy="96" rx="28" ry="13" fill="url(#${glow})">${blink}</ellipse>` : ""}
+<path d="M2 96 V109 C2 117 44 117 44 109 V96 Z" fill="#20252a"/>
+<ellipse cx="23" cy="96" rx="21" ry="8.2" fill="url(#${bd})"/>
+<ellipse cx="23" cy="96" rx="19" ry="7.2" fill="none" stroke="${live ? led : "#607d8b"}" stroke-width="1.8">${blink}</ellipse>
+<ellipse cx="23" cy="95.6" rx="7.6" ry="2.9" fill="#2c3237" stroke="#556068" stroke-width=".5"/>
+${[0, 1, 2, 3].map((i) => `<rect x="${7 + i * 9}" y="106" width="5" height="4" rx="1.2" fill="#0e1012"/><circle cx="${9.5 + i * 9}" cy="103.4" r="1.1" fill="${(c.probes || [])[i] ? c.probes[i].color : "#455a64"}"/>`).join("")}`;
+    jacks = [0, 1, 2, 3].slice(0, n).map((i) => [9.5 + i * 9, 109]);
+  } else if (layout === "meater") {
+    // A MEATER block: wood, its screen and its light; the probes are in the
+    // meat, with no cable.
+    device = `<defs>${ntV(bd, "#c89663", "#8d6239")}</defs>
+${ntShadow(22, 118, 22)}
+<path d="M2 98 L40 98 L40 115 L2 115 Z" fill="url(#${bd})"/><path d="M2 98 L9 91 L47 91 L40 98 Z" fill="#dbb07e"/><path d="M40 98 L47 91 V108 L40 115 Z" fill="#7a5230"/>
+${[0, 1, 2, 3].map((i) => `<rect x="${9 + i * 8.4}" y="92.4" width="6" height="2.6" rx="1.2" fill="#5a3b20" opacity=".75"/>`).join("")}
+<rect x="6" y="102" width="24" height="9" rx="1.6" fill="#16191c"/><text x="18" y="108.8" font-size="6" font-weight="bold" text-anchor="middle" fill="${live ? "#e0f2f1" : "#455a64"}" font-family="sans-serif">${live ? c.screen || "--" : "--"}</text>
+<circle cx="35" cy="106.4" r="1.5" fill="${live ? led : "#607d8b"}">${blink}</circle>`;
+  } else {
+    // A box with a screen (Inkbird, ThermoPro): the hottest probe and its target.
+    device = `<defs>${ntV(bd, "#383e44", "#16191c")}</defs>
+${ntShadow(21, 118, 20)}
+<rect x="3" y="64" width="38" height="52" rx="6" fill="url(#${bd})"/><rect x="6.5" y="69" width="31" height="25" rx="2.4" fill="${live ? "#a7dcc8" : "#33413d"}"/>
+<text x="22" y="84" font-size="10" font-weight="bold" text-anchor="middle" fill="#0f2a22" font-family="sans-serif">${live ? c.screen || "--" : ""}</text>
+<text x="22" y="91" font-size="4.4" text-anchor="middle" fill="#1c3d33" font-family="sans-serif">${live && c.screenAim ? c.screenAim : ""}</text>
+${[0, 1, 2, 3].map((i) => `<circle cx="${10 + i * 8}" cy="104" r="2.6" fill="#0b0d0f" stroke="${(c.probes || [])[i] ? c.probes[i].color : "#455a64"}" stroke-width="1.2"/>`).join("")}`;
+    jacks = [0, 1, 2, 3].slice(0, n).map((i) => [10 + i * 8, 106]);
+  }
+  // A cable from each jack to its probe, over the rim of the grill.
+  const cables = wireless ? "" : jacks.map(([x, y], i) => {
+    const [ex, ey] = m.ends[i] || m.ends[0];
+    return `<path d="M${x} ${y} C${x + 10} ${y + 6} ${ex - 26} ${ey - 30} ${ex} ${ey}" fill="none" stroke="#1f2427" stroke-width="1.1" stroke-linecap="round"/>`;
+  }).join("");
+  return `<g transform="translate(0 -14)">${m.scene}${m.probes}${device}${cables}</g>`;
+}
+const NT_DRAW = { gas: ntGasCylinder, bbq: ntBbq, tool_compressor: ntToolCompressor, tool_drill_press: ntToolDrillPress, tool_table_saw: ntToolTableSaw, tool_miter_saw: ntToolMiterSaw, tool_cnc: ntToolCnc, tool_lathe: ntToolLathe, tool_router_table: ntToolRouterTable, tool_dust_extractor: ntToolDustExtractor, tool_sandblaster: ntToolSandblaster, steamer: ntSteamer, canister: ntCanister, spk_jukebox: (c) => ntJukebox({ on: c.st !== "off" && c.st !== undefined, playing: c.st === "playing" }), wd_under_sink: ntWdUnderSink, wd_column: ntWdColumn, con_pincab: (c) => arcPincab({ ...c, playing: c.st === "playing" }), con_arcade_bartop: (c) => arcBartop({ ...c, playing: c.st === "playing" }), con_arcade_upright: (c) => arcUpright({ ...c, playing: c.st === "playing" }), strip_shelly: ntStripShelly, strip_classic: ntStripClassic, gas_fireplace: ntGasFireplace, fp_tm31: ntFoodTm31, fp_tm6: ntFoodTm6, ft_creami: (c) => ftDraw(c, () => ftCreamiClassic(false)), ft_creami_bar: (c) => ftDraw(c, () => ftCreamiClassic(true)), ft_creami_deluxe: (c) => ftDraw(c, ftCreamiDeluxe), ft_creami_xl: (c) => ftDraw(c, ftCreamiXL), ft_creami_swirl: (c) => ftDraw(c, () => ftCreamiSwirl(false)), ft_creami_scoop_swirl: (c) => ftDraw(c, () => ftCreamiSwirl(true)), ft_slushi: (c) => ftDraw(c, ftSlushi), ft_slushi_duo: (c) => ftDraw(c, ftSlushiDuo), rack_box: ntRackBox, rack_accordion: ntRackAccordion, rack_frame: ntRackFrame, vlv_aqara: ntValveAqara, vlv_tuya: ntValveTuya,  fb_plus: ntFingerbot, fb_switchbot: ntFingerbot, fb_classic: ntFingerbot, ths_co2_eink: ntCo2Eink, ths_switchbot_co2: (c) => ntSbPro(c, true), ths_switchbot_pro: (c) => ntSbPro(c, false), ths_switchbot_meter: (c) => ntSbMeter(c, false), ths_switchbot_plus: (c) => ntSbMeter(c, true), ths_switchbot_outdoor: ntSbOutdoor, ths_co2_box: ntCo2Box, ths_co2_netatmo: (c) => ntCo2Netatmo(c, false), ths_co2_netatmo_module: (c) => ntCo2Netatmo(c, true), cov_shutter: ntCovShutter, cov_blind: ntCovBlind, cov_venetian: (c) => ntCovVenetian(c, false), cov_raffstore: (c) => ntCovVenetian(c, true), cov_pergola: ntCovPergola, cov_awning: ntCovAwning, cov_curtain: ntCovCurtain, pellet_grill: ntPelletGrill, ths_disc: ntThsDisc, ths_square: ntThsSquare, ths_cushion: ntThsCushion, ths_stick: ntThsStick, ths_lcd_stand: ntThsLcdStand, ths_lcd_probe: ntThsLcdProbe, ths_lcd_round: ntThsLcdRound, dryer: ntFilamentDryer, humidifier: ntHumidifier, circulator: ntCirculator, irr_sprinkler: ntIrrSprinkler, irr_tap: ntIrrTap, irr_drip: ntIrrDrip, irr_flowers: ntIrrFlowers, lit_globe: ntLitterGlobe, lit_box: ntLitterBox, det_smoke: ntDetSmoke, det_co: ntDetCo, det_leak: ntDetLeak, det_door: ntDetDoor, det_vibration: ntDetVibration, det_glass: ntDetGlass, spk_smart: ntSpkSmart, spk_homepod_mini: ntSpkMini, spk_sonos_one: ntSpkOne, spk_bookshelf: ntSpkShelf, spk_sonos_move: ntSpkMove, spk_soundbar: ntSpkBar, spk_echo_dot: ntSpkDot, spk_echo_dot_max: ntSpkDotMax, spk_nest_mini: ntSpkNest, spk_sonos_era100: ntSpkEra100, spk_sonos_era300: ntSpkEra300, spk_bose_wave: ntSpkWave, spk_bose_500: ntSpkBose500, spk_bose_soundlink: ntSpkFlex, spk_bose_soundbar: ntSpkBoseBar, spk_sonos_five: ntSpkFive, spk_sonos_play: ntSpkPlay, spk_sonos_roam: ntSpkRoam, spk_sonos_ray: ntSpkRay, spk_sonos_amp: ntSpkAmp, spk_sonos_port: ntSpkPort, spk_bose_ultra: ntSpkBoseUltra, spk_bose_portable: ntSpkBosePortable, spk_bose_amp: ntSpkBoseAmp, spk_focal_bird: ntSpkFocalBird, spk_focal_od6: ntSpkFocalOd6, spk_denon_avr: ntSpkDenon, spk_avr: ntSpkAvr, spk_wiim_amp: ntSpkWiim, spk_smart_clock: ntSpkClock, str_apple_tv: (c) => strZoom(strAppleTv(c), 54, 1.45), str_fire_tv_cube: strFireCube, str_fire_tv_stick: (c) => strStick(c, true), str_google_tv_streamer: strGoogleStreamer, str_chromecast: strChromecast, str_shield: strShield, str_shield_pro: strShieldPro, str_roku: strRoku, str_mi_box: strMiBox, str_freebox: strFreebox, str_decoder: strDecoder, str_box: strBox, str_stick: (c) => strStick(c, false), con_ps1: conPs1, con_ps2: conPs2, con_ps3: conPs3, con_ps4: (c) => conPs4(c, false), con_ps4_pro: (c) => conPs4(c, true), con_ps5: conPs5, con_xbox: conXbox, con_xbox_360: conX360, con_xbox_one: conXone, con_xbox_series_x: conXsx, con_xbox_series_s: conXss, con_switch: (c) => conSwitch(c, false), con_switch_2: (c) => conSwitch(c, true), con_switch_lite: conSwitchLite, con_ps_vita: conVita, con_nes: conNes, con_snes: conSnes, con_n64: conN64, con_gamecube: conGamecube, con_wii: conWii, con_megadrive: conMegadrive, tank: ntTank, fws: ntFresh, solth: ntSolarThermal, wood: ntWoodStove, mob_scooter: mobScooter, mob_offroad: mobOffroad, mob_ebike: mobEbike, mob_gyropode: mobGyropode, mob_motorcycle: mobMotorcycle, mob_charger: mobBatCharger, meter_clamp: ntMeterClamp, meter_box: ntMeterBox, meter_dome: ntMeterDome, meter_gas: ntGas, meter_water: ntWater, booster: ntBooster, sump: ntSump, pool: ntPoolRobot, floor: ntFloor, spa: ntSpa, sauna: ntSauna, aquarium: ntAquarium, linky: ntLinky, tree: ntTree };
 // The card's colour on a drawing made after a real product: its shell, the
 // greys, blacks and whites it is drawn in, takes the colour, lightest to
 // darkest as before; what has a colour of its own (a screen's glow, a
@@ -7384,6 +7588,95 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
   const tmp = ntTemp(hass, cfg, st);
   const out = (mode, labelKey, color, draw) => ({ mode, label: t(hass, labelKey), color, lines, draw: { ...draw, unav } });
   if (type === "power_strip") return stripReadOf(hass, cfg, st, lines);
+  // Their own offline state: they may read their probes or their level
+  // with no state entity at all.
+  const own = (m, k, col, d) => { const o = out(m, k, col, d); o.draw.unav = !!d.unav; return o; };
+  if (type === "gas_cylinder") {
+    // A propane cylinder on its level sensor (#154): its level in %, the gas
+    // left in kg, either one read and the other worked out from the
+    // cylinder's size; low, then almost empty, against two thresholds.
+    const layout = gasLayoutOf(cfg, st), cap = gasCapacityOf(cfg, layout);
+    const u = st ? String((st.attributes || {}).unit_of_measurement || "").trim().toLowerCase() : "";
+    const sv = dead ? null : numberOrNull(st.state);
+    const mass = (id) => { const un = String(unitOf(hass, id) || "").trim().toLowerCase(); return /^(kg|g|lbs?|oz)$/.test(un) ? un : ""; };
+    const toKg = (v, un) => un === "g" ? v / 1000 : /^lbs?$/.test(un) ? v * .45359 : un === "oz" ? v * .02835 : v;
+    const remId = mass(cfg.state_entity) ? cfg.state_entity : cfg.remaining_entity;
+    const remV = remId ? numericState(hass, remId) : null;
+    let pct = u === "%" ? sv : cfg.level_entity ? numericState(hass, cfg.level_entity) : null;
+    let kg = remV !== null ? toKg(remV, mass(remId) || "kg") : null;
+    if (pct === null && kg !== null && cap > 0) pct = Math.max(0, Math.min(100, Math.round(1000 * kg / cap) / 10));
+    const kgShown = kg !== null ? kg : pct !== null && cap > 0 ? cap * pct / 100 : null;
+    const low = heatNum(cfg.gas_low, GAS_LOW), crit = Math.min(low, heatNum(cfg.gas_critical, GAS_CRITICAL));
+    const mode = pct === null ? "unav" : pct <= crit ? "critical" : pct <= low ? "low" : "ok";
+    const fmt = (v, d) => new Intl.NumberFormat(lang(hass), { maximumFractionDigits: d, minimumFractionDigits: d }).format(v);
+    if (kgShown !== null) lines.push(remV !== null && remId !== cfg.state_entity && mass(remId) !== "kg" ? ntLine(hass, cfg, "gas_remaining", "mdi:weight-kilogram", "gas_remaining", remId)
+      : { key: "gas_remaining", icon: "mdi:weight-kilogram", label: t(hass, "gas_remaining"), value: keepTogether(`${kg === null ? "\u2248 " : ""}${fmt(kgShown, 1)} kg`), entity: remId || cfg.state_entity, caution: mode === "critical" });
+    if (pct !== null && u !== "%") lines.push({ key: "gas_level", icon: "mdi:gauge", label: t(hass, "gas_level"), value: `${Math.round(pct)} %`, entity: cfg.level_entity || cfg.state_entity, caution: mode === "critical" });
+    const hl = ntLine(hass, cfg, "gas_height", "mdi:arrow-expand-vertical", "gas_height", cfg.liquid_height_entity);
+    if (hl) lines.push(hl);
+    const bv = cfg.battery_entity ? numericState(hass, cfg.battery_entity) : null;
+    const bLow = bv !== null && bv <= 20;
+    const bl = ntLine(hass, cfg, "gas_battery", bLow ? "mdi:battery-alert-variant-outline" : "mdi:battery", "section_battery", cfg.battery_entity);
+    if (bl) lines.push({ ...bl, caution: bLow });
+    const sl = ntLine(hass, cfg, "gas_signal", "mdi:bluetooth", "section_signal", cfg.signal_entity);
+    if (sl) lines.push(sl);
+    const draw = { kind: "gas", layout, pct, mode, color: cvColor(cfg.gas_color, GAS_COLORS) || GAS_COLORS.grey, sensor: !!(cfg.battery_entity || cfg.signal_entity), unav: mode === "unav" };
+    if (mode === "unav") return own("unav", "ev_offline", NT_COLORS.unav, draw);
+    const word = mode === "critical" ? "gas_st_critical" : mode === "low" ? "gas_st_low" : "gas_st_ok";
+    return { ...own(mode, word, mode === "critical" ? NT_COLORS.alarm : mode === "low" ? "#fb8c00" : NT_COLORS.lit, draw), label: t(hass, word).replace("{pct}", String(Math.round(pct))) };
+  }
+  if (type === "bbq_thermometer") {
+    // A BBQ thermometer (#156): up to four probes, each with its target, an
+    // entity's or a number; the grill's own temperature, the time left, the
+    // battery and the Bluetooth signal. Cooking once a probe is warm, done
+    // when one reaches its target.
+    const layout = bbqLayoutOf(cfg, st);
+    const read = (id) => {
+      const s = id ? stateObj(hass, id) : null;
+      if (!s || HA_OFFLINE_STATES.includes(String(s.state).toLowerCase()) || String(s.state) === "") return null;
+      return domainOf(id) === "climate" ? numberOrNull((s.attributes || {}).current_temperature) : numberOrNull(s.state);
+    };
+    const keys = ["probe", "probe_2", "probe_3", "probe_4"];
+    const ids = keys.map((k, i) => cfg[`${k}_entity`] || (i === 0 && !cfg.probe_entity ? cfg.state_entity : null));
+    const unit = temperatureUnit(hass, ids.find(Boolean) || cfg.state_entity) || "\u00b0C";
+    const fahrenheit = /f/i.test(unit);
+    const probes = ids.map((id, i) => {
+      if (!id) return null;
+      const v = read(id);
+      const aimE = cfg[`${keys[i]}_target_entity`] ? read(cfg[`${keys[i]}_target_entity`]) : null;
+      const aim = aimE !== null ? aimE : heatNum(cfg[`${keys[i]}_target`], null) ?? (domainOf(id) === "climate" ? numberOrNull(((stateObj(hass, id) || {}).attributes || {}).temperature) : null);
+      const vc = v === null ? null : fahrenheit ? (v - 32) / 1.8 : v, ac = aim === null ? null : fahrenheit ? (aim - 32) / 1.8 : aim;
+      return { id, i, v, aim, color: bbqColor(vc, ac), done: v !== null && aim !== null && aim > 0 && v >= aim, live: v !== null };
+    }).filter(Boolean);
+    const many = probes.length > 1;
+    probes.forEach((p) => {
+      const name = many ? `${t(hass, "pg_probe")} ${p.i + 1}` : t(hass, "pg_probe");
+      const text = (v) => tempText(hass, cfg, p.id, v, unit);
+      lines.push({ key: `bbq_probe_${p.i + 1}`, icon: "mdi:thermometer-probe", label: name, entity: p.id, caution: p.done,
+        value: p.v === null ? t(hass, "bbq_unplugged") : keepTogether(p.aim !== null && p.aim > 0 ? `${Math.round(p.v)} \u2192 ${text(p.aim)}` : text(p.v)) });
+    });
+    const amb = ntLine(hass, cfg, "bbq_ambient", "mdi:grill", "pg_grill", cfg.ambient_entity);
+    if (amb) lines.push(amb);
+    const bv = cfg.battery_entity ? numericState(hass, cfg.battery_entity) : null;
+    const bLow = bv !== null && bv <= 20;
+    const bl = ntLine(hass, cfg, "bbq_battery", bLow ? "mdi:battery-alert-variant-outline" : "mdi:battery", "section_battery", cfg.battery_entity);
+    if (bl) lines.push({ ...bl, caution: bLow });
+    const sl = ntLine(hass, cfg, "bbq_signal", "mdi:bluetooth", "section_signal", cfg.signal_entity);
+    if (sl) lines.push(sl);
+    const live = probes.filter((p) => p.live);
+    const warmC = fahrenheit ? 95 : 35;
+    const done = live.some((p) => p.done);
+    const cooking = live.some((p) => p.v >= warmC) || (cfg.ambient_entity && (read(cfg.ambient_entity) || 0) >= (fahrenheit ? 140 : 60));
+    const mode = !live.length && (!st || dead) ? "unav" : done ? "done" : cooking ? "cooking" : live.length ? "ready" : "idle";
+    // The light shows the probe nearest its target, else the warmest.
+    const lead = live.slice().sort((a, b) => (b.aim ? b.v / b.aim : 0) - (a.aim ? a.v / a.aim : 0) || b.v - a.v)[0];
+    const draw = { kind: "bbq", layout, mode, led: lead ? lead.color : "#78909c", probes: probes.map((p) => ({ color: p.live ? p.color : "#607d8b" })),
+      screen: lead ? String(Math.round(lead.v)) + (fahrenheit ? "\u00b0F" : "\u00b0") : "", screenAim: lead && lead.aim ? `\u2192 ${Math.round(lead.aim)}\u00b0` : "", unav: mode === "unav" };
+    if (mode === "unav") return own("unav", "ev_offline", NT_COLORS.unav, draw);
+    if (mode === "done") return own("done", "bbq_done", NT_COLORS.alarm, draw);
+    if (mode === "cooking") return own("cooking", "pg_cooking", NT_COLORS.heat, draw);
+    return own(mode, live.length ? "pg_ready" : "bbq_no_probe", NT_COLORS.idle, draw);
+  }
   if (unav) {
     const ml = meterLayoutOf(cfg, st);
     const kinds = { gas_fireplace: "gas_fireplace", pellet_grill: "pellet_grill", filament_dryer: "dryer", humidifier: "humidifier", water_pump: pumpLayoutOf(cfg, st), floor_heating: "floor", spa: "spa", sauna: "sauna", aquarium: "aquarium", meter: ml === "linky" ? "linky" : `meter_${ml}`, christmas_tree: "tree", mobility: `mob_${mobilityLayoutOf(cfg, st)}`,
@@ -7828,12 +8121,14 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
     const layout = coverLayoutOf(cfg, st);
     const pos = numberOrNull(a.current_position), tilt = numberOrNull(a.current_tilt_position);
     const moving = raw === "opening" ? "opening" : raw === "closing" ? "closing" : null;
-    const p = pos !== null ? pos : raw === "closed" ? 0 : moving ? 50 : 100;
+    // While a finger drags it (#155), the drawing follows the finger.
+    const dragged = numberOrNull(cfg.__cover_drag_p);
+    const p = dragged !== null ? dragged : pos !== null ? pos : raw === "closed" ? 0 : moving ? 50 : 100;
     const value = layout === "pergola" ? (tilt !== null ? tilt : p) : p;
     const ls = cfg.light_entity ? stateObj(hass, cfg.light_entity) : null;
     const lightOn = !!ls && ["on", "true"].includes(String(ls.state).toLowerCase());
     const rgb = ls && Array.isArray(ls.attributes.rgb_color) ? ls.attributes.rgb_color : null;
-    if (pos !== null && !(layout === "pergola" && tilt === null)) lines.push({ key: "cov_position", icon: "mdi:arrow-expand-vertical", label: t(hass, "cov_position"), value: `${Math.round(pos)} %`, entity: cfg.state_entity });
+    if (pos !== null && !(layout === "pergola" && tilt === null)) lines.push({ key: "cov_position", icon: "mdi:arrow-expand-vertical", label: t(hass, "cov_position"), value: `${Math.round(dragged !== null ? dragged : pos)} %`, entity: cfg.state_entity });
     if (tilt !== null) lines.push({ key: "cov_tilt", icon: "mdi:angle-acute", label: t(hass, "cov_tilt"), value: `${Math.round(tilt)} %`, entity: cfg.state_entity });
     if (layout === "pergola" && tilt === null && pos !== null) lines.push({ key: "cov_tilt", icon: "mdi:angle-acute", label: t(hass, "cov_tilt"), value: `${Math.round(pos)} %`, entity: cfg.state_entity });
     if (ls && !HA_OFFLINE_STATES.includes(String(ls.state).toLowerCase())) lines.push({ key: "cov_light", icon: lightOn ? "mdi:lightbulb-on" : "mdi:lightbulb-outline", label: t(hass, "cov_light"), value: t(hass, lightOn ? "lamp_on" : "lamp_off"), entity: cfg.light_entity });

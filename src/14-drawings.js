@@ -759,7 +759,11 @@ function stateFreeSource(config) {
   // A mailbox read from its letter and parcel counters alone (HACF #232).
   const asMailbox = config && (config.appliance_type === "mailbox" || !config.appliance_type);
   const hasMailboxSource = asMailbox && !!(config.mail_count_entity || config.parcel_count_entity || config.mail_present_entity);
+  // A BBQ thermometer read from its probes, a gas cylinder from its level or
+  // the gas left (#154, #156).
+  const hasProbeSource = config && config.appliance_type === "bbq_thermometer" && !!(config.probe_entity || config.probe_2_entity);
+  const hasGasSource = config && config.appliance_type === "gas_cylinder" && !!(config.level_entity || config.remaining_entity);
   return !!(hasFridgeSource || hasFeederSource || hasChargerSource || hasScreenSource || hasPoolSource
-    || hasSolarSource || hasBatterySource || hasUpsSource || hasNtSource || hasStripSource || hasMailboxSource);
+    || hasSolarSource || hasBatterySource || hasUpsSource || hasNtSource || hasStripSource || hasMailboxSource || hasProbeSource || hasGasSource);
 }
 

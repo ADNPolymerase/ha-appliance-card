@@ -156,6 +156,12 @@ class ApplianceCard extends HTMLElement {
     const sig = this._stateSignature(hass);
     const first = this._lastSignature === undefined;
     this._hass = hass;
+    // A dragged cover (#155) shows its own position again once it answers.
+    const cd = this._covDrag;
+    if (cd && cd.until && this._config && (stateObj(hass, this._config.state_entity) || {}).last_updated !== cd.was) {
+      this._covDrag = null;
+      clearTimeout(this._covHold);
+    }
     if (!first && sig !== "" && sig === this._lastSignature) return;
     this._lastSignature = sig;
     this._render();
@@ -272,6 +278,8 @@ class ApplianceCard extends HTMLElement {
   }
 
   disconnectedCallback() {
+    clearTimeout(this._covHold);
+    this._covDrag = null;
     if (this._onLanguage) onLanguageLoaded(this._onLanguage, false);
     if (this._resizer) this._resizer.disconnect();
     this._resizer = null;
@@ -706,6 +714,75 @@ class ApplianceCard extends HTMLElement {
     // A long press on a phone would otherwise bring up the copy menu.
     el.addEventListener("contextmenu", (ev) => { if (ev && ev.preventDefault) ev.preventDefault(); });
     el.addEventListener("click", (ev) => { if (ev && ev.stopPropagation) ev.stopPropagation(); });
+  }
+
+  // A cover moved with a finger on its drawing (#155): up and down for a
+  // shutter, a blind or slats, down and up for an awning, across for a
+  // curtain. The drawing follows the finger; let go, the cover is sent there.
+  // A tap without moving stays a tap. Only a cover that takes a position.
+  _coverDraggable(cfg) {
+    if (!cfg || cfg.cover_drag === false || !this._covDraw || !cfg.state_entity) return false;
+    const s = stateObj(this._hass, cfg.state_entity);
+    if (!s || domainOf(cfg.state_entity) !== "cover") return false;
+    const f = Number((s.attributes || {}).supported_features);
+    return Number.isFinite(f) && (f & 4) > 0 && coverDragValue(this._covDraw, 60, 60) !== null;
+  }
+
+  _wireCoverDrag(cfg) {
+    if (!this._coverDraggable(cfg)) return;
+    const svg = this._root.querySelector(".machine svg");
+    if (!svg) return;
+    const across = this._covDraw.kind === "cov_curtain";
+    svg.style.touchAction = "none";
+    svg.style.cursor = across ? "ew-resize" : "ns-resize";
+    svg.addEventListener("pointerdown", (ev) => {
+      if (ev.button !== undefined && ev.button !== 0) return;
+      this._covDrag = { x: ev.clientX, y: ev.clientY, active: false, p: null };
+      const valueAt = (e) => {
+        const cur = this._root.querySelector(".machine svg");
+        const m = cur && cur.getScreenCTM && cur.getScreenCTM();
+        if (!m || !cur.createSVGPoint) return null;
+        const pt = cur.createSVGPoint();
+        pt.x = e.clientX; pt.y = e.clientY;
+        const q = pt.matrixTransform(m.inverse());
+        return coverDragValue(this._covDraw, q.x, q.y);
+      };
+      const move = (e) => {
+        const d = this._covDrag;
+        if (!d) return;
+        if (!d.active && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 6) return;
+        d.active = true;
+        const v = valueAt(e);
+        if (v === null || v === d.p) return;
+        d.p = v;
+        if (!this._covFrame) this._covFrame = requestAnimationFrame(() => { this._covFrame = null; this._lastCardHtml = undefined; this._render(); });
+      };
+      const end = (e) => {
+        window.removeEventListener("pointermove", move);
+        window.removeEventListener("pointerup", end);
+        window.removeEventListener("pointercancel", end);
+        const d = this._covDrag;
+        if (!d || !d.active) { this._covDrag = null; return; }
+        // The click that ends a drag opens nothing.
+        const eat = (c) => { c.stopPropagation(); c.preventDefault(); };
+        window.addEventListener("click", eat, { capture: true, once: true });
+        setTimeout(() => window.removeEventListener("click", eat, { capture: true }), 350);
+        if (e.type === "pointerup" && d.p !== null) {
+          this._hass.callService("cover", "set_cover_position", { entity_id: cfg.state_entity, position: d.p });
+          // Held where the finger left it until the cover answers.
+          const was = (stateObj(this._hass, cfg.state_entity) || {}).last_updated;
+          d.until = Date.now() + 4000;
+          d.was = was;
+          clearTimeout(this._covHold);
+          this._covHold = setTimeout(() => { this._covDrag = null; this._lastCardHtml = undefined; this._render(); }, 4000);
+        } else this._covDrag = null;
+        this._lastCardHtml = undefined;
+        this._render();
+      };
+      window.addEventListener("pointermove", move);
+      window.addEventListener("pointerup", end);
+      window.addEventListener("pointercancel", end);
+    });
   }
 
   _showArmed(el) {
@@ -3934,7 +4011,9 @@ class ApplianceCard extends HTMLElement {
     // aquarium, a meter, a Christmas tree.
     let ntDraw = null;
     if (NT_TYPES.includes(applianceType)) {
-      const r = ntReadOf(applianceType, hass, cfg, st, watts, isFinite(threshold) ? threshold : 10);
+      // A cover dragged on its drawing (#155) is drawn where the finger is.
+      const dragP = applianceType === "cover" && this._covDrag ? this._covDrag.p : null;
+      const r = ntReadOf(applianceType, hass, dragP !== null && dragP !== undefined ? { ...cfg, __cover_drag_p: dragP } : cfg, st, watts, isFinite(threshold) ? threshold : 10);
       if (!cfg.state_show_raw || r.mode === "unav") stateLabel = r.label;
       color = r.color;
       extraLines.push(...r.lines);
@@ -3976,6 +4055,7 @@ class ApplianceCard extends HTMLElement {
       const photo = photoOf(cfg, applianceType);
       if (photo) ntDraw = { ...ntDraw, photo, tint: "" };
     }
+    this._covDraw = applianceType === "cover" ? ntDraw : null;
     // A smart plug switched off: the appliance on it is off, whatever it
     // says at rest (a washer's Idle, a heater's Standby, a printer's
     // Offline). A fridge, a ride or a pump says it in words of its own.
@@ -5277,6 +5357,7 @@ class ApplianceCard extends HTMLElement {
       if (pic && pic.action === "toggle" && cfg.state_entity) this._wireControl(el, cfg.controls_activation, cfg.state_entity, run);
       else el.addEventListener("click", (ev) => { ev.stopPropagation(); run(); });
     });
+    this._wireCoverDrag(cfg);
     this._root.querySelectorAll("[data-lines-toggle]").forEach((el) => {
       const flip = (ev) => {
         ev.stopPropagation();

@@ -29,7 +29,7 @@ A Lovelace card that draws the appliances of your home and animates them from th
 
 ## Features
 
-- **78 appliance types, more than 180 models drawn**, animated while they work and still when they stop. The type is detected on its own, from the entity and from the maker and model of its device, or set with `appliance_type`.
+- **80 appliance types, more than 180 models drawn**, animated while they work and still when they stop. The type is detected on its own, from the entity and from the maker and model of its device, or set with `appliance_type`.
 - **Any integration**: every field is an entity you pick. A plain smart plug is enough, its power tells whether the appliance heats, washes or spins.
 - **State understood**: `Idle`, `RUNNING`, `wash`… become idle, running, paused, finished, delayed or error, with the step of the cycle (wash, rinse, spin…).
 - **What matters for each appliance**: program, time left, door, alerts, levels, temperatures, energy and cost, today's running time.
@@ -386,7 +386,7 @@ Only `state_entity` is required, except where another entity says enough on its 
 | `done_alert` | `true` makes a green badge pulse on the drawing when a cycle has finished, until the door opens or the badge is tapped. For appliances with a cycle (washer, dryer, dishwasher, oven…). |
 | `illustration_color` | `auto` (default, follows the theme) \| `white` \| `grey` \| `black` \| `red` (dark red). Only changes the casing, not the state colours. A drawing made after a real product (a console, a streaming box, a printer, a litter box…) is drawn in its real colours until a colour is chosen; its screen, app tile and tyres keep theirs. The scenes around a device (a sump's pit, a garden, a roof) and the lamps' light do not change. |
 | `language` | `auto` (default, follows Home Assistant) or one of the 17 codes: `en`, `fr`, `de`, `es`, `it`, `nl`, `pt`, `sv`, `no`, `da`, `pl`, `ru`, `zh`, `cs`, `hu`, `zh-Hant`, `tr`. `nb` and `nb-NO` give Norwegian. `zh` is Simplified Chinese; `zh-Hant`, `zh-TW` and `zh-HK` give Traditional Chinese. |
-| `appliance_type` | `auto` (default) \| `washer` \| `dryer` \| `dishwasher` \| `oven` \| `microwave` \| `hood` \| `cooktop` \| `fridge` \| `kettle` \| `cooker` \| `coffee` \| `rice_cooker` \| `air_fryer` \| `pellet_grill` \| `water_heater` \| `boiler` \| `thermostat` \| `heat_pump` \| `printer_3d` \| `filament_dryer` \| `pet_feeder` \| `pet_fountain` \| `iron` \| `toaster` \| `pellet_stove` \| `air_conditioner` \| `dehumidifier` \| `humidifier` \| `space_heater` \| `towel_warmer` \| `air_purifier` \| `fan` \| `ev_charger` \| `hair_dryer` \| `screen` \| `network` \| `robot` \| `pool_pump` \| `scale` \| `ups` \| `solar` \| `home_battery` \| `camera` \| `diffuser` \| `hrv` \| `lamp` \| `mailbox` \| `water_pump` \| `floor_heating` \| `spa` \| `sauna` \| `aquarium` \| `meter` \| `christmas_tree` \| `mobility` \| `irrigation` \| `litter_box` \| `detector` \| `speaker` \| `console` \| `streamer` \| `climate_sensor` \| `cover` \| `fingerbot` \| `valve` \| `drying_rack` \| `power_strip` \| `food_processor` \| `frozen_treat` \| `storage_tank` \| `fresh_water_station` \| `solar_thermal` \| `wood_stove` \| `gas_fireplace` \| `water_dispenser` \| `workshop_tool` \| `steamer` \| `canister_vacuum`. |
+| `appliance_type` | `auto` (default) \| `washer` \| `dryer` \| `dishwasher` \| `oven` \| `microwave` \| `hood` \| `cooktop` \| `fridge` \| `kettle` \| `cooker` \| `coffee` \| `rice_cooker` \| `air_fryer` \| `pellet_grill` \| `water_heater` \| `boiler` \| `thermostat` \| `heat_pump` \| `printer_3d` \| `filament_dryer` \| `pet_feeder` \| `pet_fountain` \| `iron` \| `toaster` \| `pellet_stove` \| `air_conditioner` \| `dehumidifier` \| `humidifier` \| `space_heater` \| `towel_warmer` \| `air_purifier` \| `fan` \| `ev_charger` \| `hair_dryer` \| `screen` \| `network` \| `robot` \| `pool_pump` \| `scale` \| `ups` \| `solar` \| `home_battery` \| `camera` \| `diffuser` \| `hrv` \| `lamp` \| `mailbox` \| `water_pump` \| `floor_heating` \| `spa` \| `sauna` \| `aquarium` \| `meter` \| `christmas_tree` \| `mobility` \| `irrigation` \| `litter_box` \| `detector` \| `speaker` \| `console` \| `streamer` \| `climate_sensor` \| `cover` \| `fingerbot` \| `valve` \| `drying_rack` \| `power_strip` \| `food_processor` \| `frozen_treat` \| `storage_tank` \| `fresh_water_station` \| `solar_thermal` \| `wood_stove` \| `gas_fireplace` \| `water_dispenser` \| `workshop_tool` \| `steamer` \| `canister_vacuum` \| `gas_cylinder` \| `bbq_thermometer`. |
 | `tap_action` | What a tap on the card does, in Home Assistant's own words: `more-info` (default: the state entity, or on a card without one what it reads in its place), `none`, `navigate`, `url`, `toggle`, `perform-action` or `fire-dom-event`, which is what the popup cards built on browser_mod listen for. In YAML only. |
 | `illustration_tap_action` | A tap on the drawing alone, the rest of the card keeping `tap_action`: `toggle` (a lamp lit by touching it), `more-info`, `none`, or any of Home Assistant's actions. Left out, the drawing does what the card does. With `toggle`, the drawing answers like the buttons, as `controls_activation` says: a tap, two taps or a long press. |
 | `show_light_button` | `false` hides the light button in the top left corner (oven, hood, 3D printer, pool pump, diffuser); the light still shows on the drawing. |
@@ -1787,12 +1787,21 @@ power_entity: sensor.table_saw_plug_power
 | `co2_warning` / `co2_alert` | temperature sensor | The CO₂ thresholds in ppm: orange above `co2_warning` (1000 by default), red above `co2_alert` (1500 by default). |
 | `temperature_entity` | temperature sensor | The temperature, as a line and on the screen, when the state is the CO₂. |
 | `netatmo_color` | temperature sensor | The colour of a Netatmo station or module: `aluminium` (default) \| `sand` \| `mint` \| `graphite`. |
+| `gas_layout` | gas cylinder | `5kg` \| `11kg` (default) \| `33kg`, the European propane cylinders. Left out, from `gas_capacity` or the name. |
+| `gas_color` | gas cylinder | `grey` (default) \| `red` \| `green` \| `blue` \| `yellow` \| `white`, or `#rrggbb`. |
+| `gas_capacity` | gas cylinder | The gas a full cylinder holds, in kg (5, 11 or 33 by its size): the gas left is worked out from the level, or the level from the gas left. |
+| `gas_low` / `gas_critical` | gas cylinder | The levels in % below which it reads *Low* (orange, 20 by default) and *Almost empty* (red, 10 by default). |
+| `level_entity` / `remaining_entity` / `liquid_height_entity` | gas cylinder | Its level in %, the gas left in kg and the height of its liquid, as lines; either the level or the gas left can be its state. |
+| `bbq_layout` | BBQ thermometer | `igrill_mini` (Weber iGrill Mini, one probe) \| `igrill` (iGrill 2 and 3) \| `meater` (a MEATER and its block) \| `display` (a box with a screen: Inkbird, ThermoPro). |
+| `probe_entity` ... `probe_4_entity` | BBQ thermometer | Up to four probes; the state entity is the first one when `probe_entity` is left out. Each has a target, `probe_target_entity` ... `probe_4_target_entity` or a number, `probe_target` ... `probe_4_target`. |
+| `ambient_entity` | BBQ thermometer | The grill's own temperature (a MEATER's ambient), as a line. |
 | `cover_layout` | cover | `shutter` (a roller shutter with its box) \| `blind` (an indoor roller blind) \| `venetian` (a venetian blind) \| `raffstore` (an exterior venetian blind) \| `pergola` (a bioclimatic pergola against the house, its louvers turning) \| `awning` \| `curtain` (a curtain on a motorised rail). Left out, it is read from the device class (`shutter`, `blind`, `shade`, `awning`, `curtain`), the name (pergola, awning, raffstore, venetian, curtain) and whether it tilts: a blind that tilts is a venetian blind, a shutter that tilts a raffstore. A garage door, a gate or a door is no window covering. The state is a `cover`: its position (`current_position`), its tilt (`current_tilt_position`), *Opening* and *Closing* animated, and three buttons (open, stop, close) as far as the device supports them. A pergola reads its louvers from the tilt, else from the position; an awning is *Extended* or *Retracted*. |
 | `cover_color` | cover | The colour of the apron, the slats, the pergola's frame or the awning's cassette: `white` \| `grey` \| `anthracite` \| `black` \| `beige` \| `wood` \| `brown`, or `#rrggbb`. |
 | `curtain_opening` | cover | Which way a curtain opens: `center` (two panels from the middle, the default) \| `left` \| `right` (one panel gathering to that side). |
 | `fabric_color` | cover | The fabric of a roller blind, an awning or a curtain: `white` \| `ecru` \| `linen` \| `grey` \| `anthracite` \| `blue` \| `petrol` \| `terracotta` \| `green`, or `#rrggbb`. |
 | `fabric_stripes` | cover | Awning: a striped fabric (default) or a plain one (`false`). |
 | `cover_wall` | cover | `false` draws the cover without the wall, the facade or the terrace behind it, straight on the card's background. Default `true`. |
+| `cover_drag` | cover | A shutter, a blind, venetian slats, an awning or a curtain that takes a position can be dragged on its drawing: up and down, or across for a curtain; let go, the cover goes there (#155). `false` turns it off. Not on a pergola. |
 | `illustration_image` | cover, detector, washer, dryer, screen, lamp | Your own photo in place of the drawing: a path such as `/local/shutter.jpg` (a file in `/config/www/`), a web address, or a photo uploaded from the editor (*Upload a photo*, stored by Home Assistant). Take it from the front, the cover open, the door shut, the garage door or gate open (it is drawn over the photo, as the shutter's apron is), the washer off with its door shut, the screen off, the lamp off. |
 | `illustration_image_crop` | cover, detector, washer, dryer, screen, lamp | The part of the photo shown, `[x, y, width, height]` in % of the photo, shaped like the drawing. Left out, the photo fills the drawing from its middle. The editor writes it as you drag and zoom the photo. |
 | `illustration_area` | cover, detector, washer, dryer, screen, lamp | Where it moves over the photo, `[x, y, width, height]` in % of the drawing: the window, for a cover's apron, fabric or slats to come down in it to its position; the door, window, garage door or gate, which opens there as the real one does (swinging, sliding, rising; a garage door or a gate is drawn there, closing and opening over the photo); the porthole, where the drum is drawn and turns while it runs; the screen, where its picture shows; the bulb of a lamp, where its light glows in its colour, dimmed with it, and washes the whole photo. Up to four, as a list of lists: a window seen from inside, one per pane, keeps its middle post in front of the shutter. The editor writes it as you move the dashed frames (*Add an area* splits the first one in two). |
@@ -2208,6 +2217,33 @@ type: custom:ha-appliance-card
 appliance_type: steamer
 state_entity: switch.steamer_plug
 power_entity: sensor.steamer_plug_power
+```
+
+A propane cylinder on a level sensor (EPTTECH LPG-2412-BT, Mopeka) is a `gas_cylinder`: its level in %, the gas left in kg, *Low* under 20 %, *Almost empty* under 10 %, the liquid seen through a cut in the steel and the sensor blinking under the bottle (#154).
+
+```yaml
+type: custom:ha-appliance-card
+appliance_type: gas_cylinder
+gas_layout: 11kg
+state_entity: sensor.propane_level
+remaining_entity: sensor.propane_remaining
+liquid_height_entity: sensor.propane_liquid_height
+battery_entity: sensor.propane_battery
+signal_entity: sensor.propane_rssi
+```
+
+A BBQ thermometer is a `bbq_thermometer`: each probe and its target as a line, *Cooking* once a probe is warm, *Target reached* in red when one gets there. The light, and each probe's ring, go from blue when cold to green, yellow, orange and red at the target (#156).
+
+```yaml
+type: custom:ha-appliance-card
+appliance_type: bbq_thermometer
+bbq_layout: igrill
+probe_entity: sensor.igrill_probe_1
+probe_target: 63
+probe_2_entity: sensor.igrill_probe_2
+probe_2_target: 74
+battery_entity: sensor.igrill_battery
+signal_entity: sensor.igrill_rssi
 ```
 
 A Ninja CREAMi or SLUSHi on a smart plug is a `frozen_treat`: *Off*, *Ready* on a few watts, *Churning* while the paddle goes down into the pint and turns (*Freezing* for a SLUSHi, its auger turning in the slush), then *Done* for ten minutes (*Ready to serve* for half an hour on a SLUSHi). These machines have no Wi-Fi: the plug's power is all the card reads.

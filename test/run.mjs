@@ -16860,4 +16860,106 @@ if (RECORD) writeFileSync(process.env.HAC_RECORD, JSON.stringify(RECORD));
   check('260 : plus de famille maison', /Home and media/.test(menu), false);
 }
 
+
+// =============================================================================
+// A cover dragged on its drawing (#155)
+// =============================================================================
+{
+  const ctx = { window: { customCards: [] }, document: { currentScript: null, querySelectorAll: () => [], createElement: () => ({}) }, customElements: { define() {}, get() {} }, HTMLElement: class {}, navigator: {}, console: { info() {}, log() {}, warn() {} }, setTimeout, clearTimeout, fetch: async () => ({ ok: false }) };
+  vm.createContext(ctx);
+  vm.runInContext(`${SRC}\n;globalThis.__drag = coverDragValue;`, ctx);
+  const v = (kind, x, y, extra = {}) => ctx.__drag({ kind, ...extra }, x, y);
+  check('155 : volet, en haut ouvert, en bas ferme', [v('cov_shutter', 60, 25), v('cov_shutter', 60, 104), v('cov_shutter', 60, 64.5)].join(' '), '100 0 50');
+  check('155 : au-dela de la fenetre, borne', [v('cov_shutter', 60, -5), v('cov_shutter', 60, 130)].join(' '), '100 0');
+  check('155 : store enrouleur', v('cov_blind', 60, 63), 50);
+  check('155 : lames, meme sens', [v('cov_venetian', 60, 22), v('cov_raffstore', 60, 104)].join(' '), '100 0');
+  check('155 : store banne, vers le bas il se deploie', [v('cov_awning', 60, 26), v('cov_awning', 60, 76), v('cov_awning', 60, 51)].join(' '), '0 100 50');
+  check('155 : rideau par le milieu', [v('cov_curtain', 60, 50), v('cov_curtain', 10, 50), v('cov_curtain', 85, 50)].join(' '), '0 100 50');
+  check('155 : rideau vers la gauche', [v('cov_curtain', 110, 50, { opening: 'left' }), v('cov_curtain', 10, 50, { opening: 'left' })].join(' '), '0 100');
+  check('155 : rideau vers la droite', [v('cov_curtain', 10, 50, { opening: 'right' }), v('cov_curtain', 110, 50, { opening: 'right' })].join(' '), '0 100');
+  check('155 : pergola, pas de glisser', v('cov_pergola', 60, 60), null);
+  check('155 : autre dessin, rien', v('wd_column', 60, 60), null);
+  check('155 : sur une photo, la zone dessinee', [v('cov_shutter', 60, 3.5, { photo: { areas: [[0, 10, 100, 80]] } }), v('cov_shutter', 60, 111.5, { photo: { areas: [[0, 10, 100, 80]] } })].join(' '), '100 0');
+
+  const s = (state, a = {}) => ({ state, attributes: a });
+  const sh = (a = {}) => ({ 'cover.salon': s('open', { device_class: 'shutter', current_position: 80, supported_features: 15, ...a }) });
+  const { card } = build({ state_entity: 'cover.salon' }, sh());
+  check('155 : le volet se glisse', card._coverDraggable(card._config), true);
+  card._covDrag = { p: 20, active: true };
+  card._lastCardHtml = undefined; card._render();
+  check('155 : le dessin suit le doigt', stateLine(markup(card)), 'Open 20 %');
+  check('155 : la ligne de position aussi', /20 %/.test(markup(card)), true);
+  card._covDrag = null; card._lastCardHtml = undefined; card._render();
+  check('155 : relache, sa vraie position', stateLine(markup(card)), 'Open 80 %');
+  check('155 : sans position reglable, pas de glisser', build({ state_entity: 'cover.salon' }, sh({ supported_features: 11 })).card._coverDraggable({ state_entity: 'cover.salon' }), false);
+  check('155 : desactive', build({ state_entity: 'cover.salon', cover_drag: false }, sh()).card._coverDraggable({ state_entity: 'cover.salon', cover_drag: false }), false);
+  check('155 : pergola, pas de glisser', build({ state_entity: 'cover.salon', cover_layout: 'pergola' }, sh()).card._coverDraggable({ state_entity: 'cover.salon', cover_layout: 'pergola' }), false);
+  check('155 : editeur, la case', /data-field="cover_drag"/.test(markup(newEditor({ appliance_type: 'cover', state_entity: 'cover.salon' }))), true);
+  check('155 : editeur, pas sur une pergola', /data-field="cover_drag"/.test(markup(newEditor({ appliance_type: 'cover', state_entity: 'cover.salon', cover_layout: 'pergola' }))), false);
+}
+
+
+// =============================================================================
+// A propane cylinder (#154) and a BBQ thermometer (#156)
+// =============================================================================
+{
+  const s = (state, a = {}) => ({ state: String(state), attributes: a });
+  const kindOf = (h) => (h.match(/class="machine [^"]*\bnt-k-([a-z0-9_]+)/) || [])[1];
+  const unavOf = (h) => /class="machine [^"]*\bnt-unav/.test(h);
+  const svgOf = (h) => (/<svg class="nt-svg"[\s\S]*?<\/svg>/.exec(h) || [''])[0];
+  const gas = (v, cfg = {}, extra = {}) => render({ appliance_type: 'gas_cylinder', state_entity: 'sensor.propane', ...cfg }, { 'sensor.propane': s(v, { unit_of_measurement: '%' }), ...extra });
+  check('154 : bouteille de gaz', kindOf(gas(72)), 'gas');
+  check('154 : niveau', stateLine(gas(72)), '72 % left');
+  check('154 : bas', stateLine(gas(16)), 'Low, 16 % left');
+  check('154 : presque vide', stateLine(gas(6)), 'Almost empty, 6 %');
+  check('154 : seuils reglables', [stateLine(gas(30, { gas_low: 35 })), stateLine(gas(30, { gas_low: 40, gas_critical: 30 }))].join('|'), 'Low, 30 % left|Almost empty, 30 %');
+  check('154 : le gaz restant deduit de la taille', /≈\s5[.,]5\skg/.test(gas(50, { gas_layout: '11kg' })), true);
+  check('154 : contenance donnee', /≈\s2[.,]5\skg/.test(gas(50, { gas_capacity: 5 })), true);
+  check('154 : le gaz restant lu', /7[.,]9\skg/.test(gas(72, { remaining_entity: 'sensor.kg' }, { 'sensor.kg': s(7.9, { unit_of_measurement: 'kg' }) })), true);
+  const kg = render({ appliance_type: 'gas_cylinder', state_entity: 'sensor.kg', gas_layout: '11kg' }, { 'sensor.kg': s(2.2, { unit_of_measurement: 'kg' }) });
+  check('154 : en kg, le niveau en deduit', [stateLine(kg), /20 %/.test(kg)].join(' '), 'Low, 20 % left true');
+  check('154 : hors ligne', [stateLine(render({ appliance_type: 'gas_cylinder', state_entity: 'sensor.propane' }, { 'sensor.propane': s('unavailable') })), unavOf(render({ appliance_type: 'gas_cylinder', state_entity: 'sensor.propane' }, { 'sensor.propane': s('unavailable') }))].join(' '), 'Offline true');
+  check('154 : sans entite principale, le niveau seul', [stateLine(render({ appliance_type: 'gas_cylinder', level_entity: 'sensor.lvl' }, { 'sensor.lvl': s(55, { unit_of_measurement: '%' }) })), unavOf(render({ appliance_type: 'gas_cylinder', level_entity: 'sensor.lvl' }, { 'sensor.lvl': s(55, { unit_of_measurement: '%' }) }))].join(' '), '55 % left false');
+  const svg = (h) => svgOf(h);
+  check('154 : trois tailles differentes', new Set(['5kg', '11kg', '33kg'].map((l) => svg(gas(50, { gas_layout: l })))).size, 3);
+  check('154 : la taille par la contenance', [kindOf(gas(50, { gas_capacity: 33 })), svg(gas(50, { gas_capacity: 33 })) === svg(gas(50, { gas_layout: '33kg' }))].join(' '), 'gas true');
+  check('154 : couleur', /#c8312b/.test(svg(gas(50, { gas_color: 'red' }))), true);
+  check('154 : le liquide suit le niveau', svg(gas(80)) !== svg(gas(30)), true);
+  check('154 : le capteur sous la bouteille', [/#42a5f5/.test(svg(gas(50, { battery_entity: 'sensor.b' }, { 'sensor.b': s(80, { unit_of_measurement: '%' }) }))), /#42a5f5/.test(svg(gas(50)))].join(' '), 'true false');
+  check('154 : batterie et signal', [/Battery/.test(gas(50, { battery_entity: 'sensor.b', signal_entity: 'sensor.r' }, { 'sensor.b': s(80, { unit_of_measurement: '%' }), 'sensor.r': s(-70, { unit_of_measurement: 'dBm' }) })), /70\sdBm/.test(gas(50, { battery_entity: 'sensor.b', signal_entity: 'sensor.r' }, { 'sensor.b': s(80, { unit_of_measurement: '%' }), 'sensor.r': s(-70, { unit_of_measurement: 'dBm' }) }))].join(' '), 'true true');
+  check('154 : en francais', stateLine(gas(72, { language: 'fr' })), '72 % restants');
+  const auto = (id, v = 50, a = { unit_of_measurement: '%' }) => kindOf(render({ state_entity: id }, { [id]: s(v, a) }));
+  check('154 : reconnue par son nom', [auto('sensor.propane_tank_level'), auto('sensor.mopeka_level'), auto('sensor.bouteille_de_gaz_niveau')].join(' '), 'gas gas gas');
+  check('154 : un compteur de gaz reste un compteur', auto('sensor.gas_meter', 1234, { unit_of_measurement: 'm³', device_class: 'gas' }) === 'gas', false);
+  const edG = markup(newEditor({ appliance_type: 'gas_cylinder', state_entity: 'sensor.propane' }));
+  check('154 : editeur', ['gas_layout', 'gas_color', 'gas_capacity', 'gas_low', 'gas_critical'].every((f) => edG.includes(`data-field="${f}"`)), true);
+
+  const temp = (v) => s(v, { unit_of_measurement: '°C', device_class: 'temperature' });
+  const bbq = (cfg, states) => render({ appliance_type: 'bbq_thermometer', ...cfg }, states);
+  check('156 : thermometre', kindOf(bbq({ state_entity: 'sensor.p' }, { 'sensor.p': temp(20) })), 'bbq');
+  check('156 : froid, pret', stateLine(bbq({ state_entity: 'sensor.p' }, { 'sensor.p': temp(20) })), 'Ready');
+  check('156 : en cuisson', stateLine(bbq({ state_entity: 'sensor.p', probe_target: 63 }, { 'sensor.p': temp(48) })), 'Cooking');
+  check('156 : cible atteinte', stateLine(bbq({ state_entity: 'sensor.p', probe_target: 63 }, { 'sensor.p': temp(63.4) })), 'Target reached');
+  check('156 : la cible par une entite', stateLine(bbq({ state_entity: 'sensor.p', probe_target_entity: 'number.t' }, { 'sensor.p': temp(70), 'number.t': s(68) })), 'Target reached');
+  const four = bbq({ bbq_layout: 'igrill', probe_entity: 'sensor.a', probe_target: 74, probe_2_entity: 'sensor.b', probe_3_entity: 'sensor.c', probe_4_entity: 'sensor.d', ambient_entity: 'sensor.amb' },
+    { 'sensor.a': temp(41), 'sensor.b': temp(58), 'sensor.c': temp(30), 'sensor.d': s('unavailable'), 'sensor.amb': temp(121) });
+  check('156 : quatre sondes sans entite principale', [stateLine(four), unavOf(four)].join(' '), 'Cooking false');
+  check('156 : sonde et sa cible', /Probe 1/.test(four) && /41\s→\s74/.test(four), true);
+  check('156 : sonde debranchee', /Unplugged/.test(four), true);
+  check('156 : la grille', /121/.test(four), true);
+  check('156 : une couleur par sonde', svgOf(four).includes('#43a047') && svgOf(four).includes('#fdd835'), true);
+  check('156 : tout debranche, hors ligne', stateLine(bbq({ probe_entity: 'sensor.a' }, { 'sensor.a': s('unavailable') })), 'Offline');
+  check('156 : quatre dessins', new Set(['igrill_mini', 'igrill', 'meater', 'display'].map((l) => svgOf(bbq({ state_entity: 'sensor.p', bbq_layout: l }, { 'sensor.p': temp(50) })))).size, 4);
+  check('156 : l ecran montre la sonde', />50°</.test(svgOf(bbq({ state_entity: 'sensor.p', bbq_layout: 'display' }, { 'sensor.p': temp(50) }))), true);
+  check('156 : en fahrenheit', stateLine(bbq({ state_entity: 'sensor.p', probe_target: 145 }, { 'sensor.p': s(150, { unit_of_measurement: '°F' }) })), 'Target reached');
+  const autoB = (id, v = 40) => kindOf(render({ state_entity: id }, { [id]: temp(v) }));
+  check('156 : reconnu par son nom', [autoB('sensor.igrill_mini_probe_1'), autoB('sensor.meater_probe_temperature'), autoB('sensor.inkbird_ibt_4xs_probe_1')].join(' '), 'bbq bbq bbq');
+  check('156 : la sonde du four reste au four', autoB('sensor.oven_meat_probe') === 'bbq', false);
+  check('156 : MEATER par son nom', /<text[^>]*>40°</.test(svgOf(render({ state_entity: 'sensor.meater_probe', appliance_type: 'bbq_thermometer' }, { 'sensor.meater_probe': temp(40) }))), true);
+  const edB = markup(newEditor({ appliance_type: 'bbq_thermometer', state_entity: 'sensor.p' }));
+  check('156 : editeur', ['bbq_layout', 'probe_entity', 'probe_2_entity', 'probe_3_entity', 'probe_4_entity', 'ambient_entity'].every((f) => edB.includes(f)), true);
+  const menu = (markup(newEditor({ state_entity: 'sensor.w', appliance_type: 'washer' })).match(/<select data-field="appliance_type">([^]*?)<\/select>/) || [, ''])[1];
+  check('154-156 : dans le menu', menu.includes('value="gas_cylinder"') && menu.includes('value="bbq_thermometer"'), true);
+}
+
 report();

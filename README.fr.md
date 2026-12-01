@@ -29,7 +29,7 @@ Une carte Lovelace qui dessine les appareils de la maison et les anime selon leu
 
 ## Fonctionnalités
 
-- **78 types d'appareils, plus de 180 modèles dessinés**, animés pendant qu'ils travaillent et figés à l'arrêt. Le type est reconnu tout seul, d'après l'entité et la marque et le modèle de son appareil, ou choisi avec `appliance_type`.
+- **80 types d'appareils, plus de 180 modèles dessinés**, animés pendant qu'ils travaillent et figés à l'arrêt. Le type est reconnu tout seul, d'après l'entité et la marque et le modèle de son appareil, ou choisi avec `appliance_type`.
 - **Toutes les intégrations** : chaque champ est une entité à choisir. Une simple prise connectée suffit, sa puissance dit si l'appareil chauffe, lave ou essore.
 - **L'état compris** : `Idle`, `RUNNING`, `En marche`… deviennent veille, en cours, pause, terminé, différé ou erreur, avec l'étape du cycle (lavage, rinçage, essorage…).
 - **Ce qui compte pour chaque appareil** : programme, temps restant, porte, alertes, niveaux, températures, énergie et coût, marche du jour.
@@ -386,7 +386,7 @@ Seule `state_entity` est obligatoire, sauf quand une autre entité en dit assez 
 | `done_alert` | `true` fait pulser un badge vert sur le dessin en fin de cycle, jusqu'à l'ouverture de la porte ou un appui sur le badge. Pour les appareils à cycle (lave-linge, sèche-linge, lave-vaisselle, four…). |
 | `illustration_color` | `auto` (défaut, suit le thème) \| `white` \| `grey` \| `black` \| `red` (rouge foncé). Ne change que la carrosserie, pas les couleurs d'état. Un dessin fait d'après un vrai produit (console, boîtier de streaming, imprimante, litière…) garde ses vraies couleurs tant qu'aucune couleur n'est choisie ; son écran, la tuile de l'appli et ses pneus gardent les leurs. Les scènes autour d'un appareil (fosse de relevage, jardin, toit) et la lumière des lampes ne changent pas. |
 | `language` | `auto` (défaut, suit Home Assistant) ou l'un des 17 codes : `en`, `fr`, `de`, `es`, `it`, `nl`, `pt`, `sv`, `no`, `da`, `pl`, `ru`, `zh`, `cs`, `hu`, `zh-Hant`, `tr`. `nb` et `nb-NO` donnent le norvégien. `zh` est le chinois simplifié ; `zh-Hant`, `zh-TW` et `zh-HK` donnent le chinois traditionnel. |
-| `appliance_type` | `auto` (défaut) \| `washer` \| `dryer` \| `dishwasher` \| `oven` \| `microwave` \| `hood` \| `cooktop` \| `fridge` \| `kettle` \| `cooker` \| `coffee` \| `rice_cooker` \| `air_fryer` \| `pellet_grill` \| `water_heater` \| `boiler` \| `thermostat` \| `heat_pump` \| `printer_3d` \| `filament_dryer` \| `pet_feeder` \| `pet_fountain` \| `iron` \| `toaster` \| `pellet_stove` \| `air_conditioner` \| `dehumidifier` \| `humidifier` \| `space_heater` \| `towel_warmer` \| `air_purifier` \| `fan` \| `ev_charger` \| `hair_dryer` \| `screen` \| `network` \| `robot` \| `pool_pump` \| `scale` \| `ups` \| `solar` \| `home_battery` \| `camera` \| `diffuser` \| `hrv` \| `lamp` \| `mailbox` \| `water_pump` \| `floor_heating` \| `spa` \| `sauna` \| `aquarium` \| `meter` \| `christmas_tree` \| `mobility` \| `irrigation` \| `litter_box` \| `detector` \| `speaker` \| `console` \| `streamer` \| `climate_sensor` \| `cover` \| `fingerbot` \| `valve` \| `drying_rack` \| `power_strip` \| `food_processor` \| `frozen_treat` \| `storage_tank` \| `fresh_water_station` \| `solar_thermal` \| `wood_stove` \| `gas_fireplace` \| `water_dispenser` \| `workshop_tool` \| `steamer` \| `canister_vacuum`. |
+| `appliance_type` | `auto` (défaut) \| `washer` \| `dryer` \| `dishwasher` \| `oven` \| `microwave` \| `hood` \| `cooktop` \| `fridge` \| `kettle` \| `cooker` \| `coffee` \| `rice_cooker` \| `air_fryer` \| `pellet_grill` \| `water_heater` \| `boiler` \| `thermostat` \| `heat_pump` \| `printer_3d` \| `filament_dryer` \| `pet_feeder` \| `pet_fountain` \| `iron` \| `toaster` \| `pellet_stove` \| `air_conditioner` \| `dehumidifier` \| `humidifier` \| `space_heater` \| `towel_warmer` \| `air_purifier` \| `fan` \| `ev_charger` \| `hair_dryer` \| `screen` \| `network` \| `robot` \| `pool_pump` \| `scale` \| `ups` \| `solar` \| `home_battery` \| `camera` \| `diffuser` \| `hrv` \| `lamp` \| `mailbox` \| `water_pump` \| `floor_heating` \| `spa` \| `sauna` \| `aquarium` \| `meter` \| `christmas_tree` \| `mobility` \| `irrigation` \| `litter_box` \| `detector` \| `speaker` \| `console` \| `streamer` \| `climate_sensor` \| `cover` \| `fingerbot` \| `valve` \| `drying_rack` \| `power_strip` \| `food_processor` \| `frozen_treat` \| `storage_tank` \| `fresh_water_station` \| `solar_thermal` \| `wood_stove` \| `gas_fireplace` \| `water_dispenser` \| `workshop_tool` \| `steamer` \| `canister_vacuum` \| `gas_cylinder` \| `bbq_thermometer`. |
 | `tap_action` | Ce que fait un appui sur la carte, dans les mots de Home Assistant : `more-info` (défaut : l'entité d'état, ou sur une carte sans elle ce qu'elle lit à sa place), `none`, `navigate`, `url`, `toggle`, `perform-action` ou `fire-dom-event`, celle qu'écoutent les cartes popup bâties sur browser_mod. En YAML seulement. |
 | `illustration_tap_action` | Un appui sur le dessin seul, le reste de la carte gardant `tap_action` : `toggle` (une lampe allumée en la touchant), `more-info`, `none`, ou n'importe quelle action de Home Assistant. Sans lui, le dessin fait comme la carte. Avec `toggle`, le dessin répond comme les boutons, selon `controls_activation` : un appui, deux appuis ou un appui long. |
 | `show_light_button` | `false` cache le bouton de la lumière en haut à gauche (four, hotte, imprimante 3D, pompe de piscine, diffuseur) ; la lumière reste visible sur le dessin. |
@@ -1789,12 +1789,21 @@ power_entity: sensor.prise_scie_puissance
 | `co2_warning` / `co2_alert` | capteur de température | Les seuils du CO₂ en ppm : orange au-dessus de `co2_warning` (1000 par défaut), rouge au-dessus de `co2_alert` (1500 par défaut). |
 | `temperature_entity` | capteur de température | La température, en ligne et sur l'écran, quand l'état est le CO₂. |
 | `netatmo_color` | capteur de température | La couleur d'une station ou d'un module Netatmo : `aluminium` (défaut) \| `sand` \| `mint` \| `graphite`. |
+| `gas_layout` | bouteille de gaz | `5kg` \| `11kg` (défaut) \| `33kg`, les bouteilles de propane européennes. Sans valeur, d'après `gas_capacity` ou le nom. |
+| `gas_color` | bouteille de gaz | `grey` (défaut) \| `red` \| `green` \| `blue` \| `yellow` \| `white`, ou `#rrggbb`. |
+| `gas_capacity` | bouteille de gaz | Le gaz que contient une bouteille pleine, en kg (5, 11 ou 33 selon sa taille) : le gaz restant se calcule d'après le niveau, ou le niveau d'après le gaz restant. |
+| `gas_low` / `gas_critical` | bouteille de gaz | Les niveaux en % sous lesquels elle affiche *Bas* (orange, 20 par défaut) et *Presque vide* (rouge, 10 par défaut). |
+| `level_entity` / `remaining_entity` / `liquid_height_entity` | bouteille de gaz | Son niveau en %, le gaz restant en kg et la hauteur du liquide, en lignes ; le niveau ou le gaz restant peut être son état. |
+| `bbq_layout` | thermomètre de cuisson | `igrill_mini` (Weber iGrill Mini, une sonde) \| `igrill` (iGrill 2 et 3) \| `meater` (un MEATER et son bloc) \| `display` (un boîtier à écran : Inkbird, ThermoPro). |
+| `probe_entity` ... `probe_4_entity` | thermomètre de cuisson | Jusqu'à quatre sondes ; l'entité d'état est la première quand `probe_entity` est absent. Chacune a sa cible, `probe_target_entity` ... `probe_4_target_entity` ou un nombre, `probe_target` ... `probe_4_target`. |
+| `ambient_entity` | thermomètre de cuisson | La température du barbecue (l'ambiante d'un MEATER), en ligne. |
 | `cover_layout` | volet | `shutter` (volet roulant avec son coffre) \| `blind` (store enrouleur intérieur) \| `venetian` (store vénitien) \| `raffstore` (brise-soleil orientable extérieur) \| `pergola` (pergola bioclimatique adossée, ses lames qui tournent) \| `awning` (store banne) \| `curtain` (rideau sur rail motorisé). Sans cette option, il se lit dans la classe de l'appareil (`shutter`, `blind`, `shade`, `awning`, `curtain`), dans le nom (pergola, store banne, brise-soleil, vénitien, rideau) et dans l'orientation des lames : un store qui s'oriente est vénitien, un volet qui s'oriente un brise-soleil. Une porte de garage, un portail ou une porte ne sont pas des volets. L'état est un `cover` : position (`current_position`), orientation (`current_tilt_position`), *Ouverture* et *Fermeture* animées, et trois boutons (ouvrir, stop, fermer) selon ce que l'appareil sait faire. Une pergola lit ses lames dans l'orientation, sinon dans la position ; un store banne se dit *Déployé* ou *Replié*. |
 | `cover_color` | volet | La couleur du tablier, des lames, du cadre de la pergola ou du coffre : `white` \| `grey` \| `anthracite` \| `black` \| `beige` \| `wood` \| `brown`, ou `#rrggbb`. |
 | `curtain_opening` | volet | Le sens d'ouverture d'un rideau : `center` (deux pans par le milieu, par défaut) \| `left` \| `right` (un seul pan qui se replie de ce côté). |
 | `fabric_color` | volet | La toile d'un store enrouleur, d'un store banne ou d'un rideau : `white` \| `ecru` \| `linen` \| `grey` \| `anthracite` \| `blue` \| `petrol` \| `terracotta` \| `green`, ou `#rrggbb`. |
 | `fabric_stripes` | volet | Store banne : toile rayée (défaut) ou unie (`false`). |
 | `cover_wall` | volet | `false` dessine le volet ou le store sans le mur, la façade ou la terrasse derrière, directement sur le fond de la carte. Défaut `true`. |
+| `cover_drag` | volet | Un volet, un store, des lames, un store banne ou un rideau qui accepte une position se glisse sur son dessin : de haut en bas, ou de côté pour un rideau ; relâché, il part à cette position (#155). `false` le désactive. Pas sur une pergola. |
 | `illustration_image` | volet, détecteur, lave-linge, sèche-linge, écran, lampe | Votre photo à la place du dessin : un chemin comme `/local/volet.jpg` (un fichier de `/config/www/`), une adresse web, ou une photo importée depuis l'éditeur (*Importer une photo*, gardée par Home Assistant). Prenez-la de face, volet ouvert, porte fermée, porte de garage ou portail ouvert (ils sont dessinés par-dessus la photo, comme le tablier du volet), lave-linge éteint porte fermée, écran éteint, lampe éteinte. |
 | `illustration_image_crop` | volet, détecteur, lave-linge, sèche-linge, écran, lampe | La partie de la photo affichée, `[x, y, largeur, hauteur]` en % de la photo, au format du dessin. Sans cette option, la photo remplit le dessin depuis son milieu. L'éditeur l'écrit quand vous faites glisser et zoomez la photo. |
 | `illustration_area` | volet, détecteur, lave-linge, sèche-linge, écran, lampe | L'endroit où ça bouge sur la photo, `[x, y, largeur, hauteur]` en % du dessin : la fenêtre, pour que le tablier, la toile ou les lames d'un volet y descendent selon la position ; la porte, la fenêtre, la porte de garage ou le portail, qui s'y ouvre comme le vrai (battant, coulissant, qui remonte ; une porte de garage ou un portail y est dessiné, qui se ferme et s'ouvre sur la photo) ; le hublot, où le tambour est dessiné et tourne pendant le cycle ; l'écran, où s'affiche son image ; l'ampoule d'une lampe, où sa lumière brille à sa couleur, baisse avec elle et éclaire toute la photo. Jusqu'à quatre, en liste de listes : une fenêtre vue de l'intérieur, une zone par vantail, garde son montant central devant le volet. L'éditeur l'écrit quand vous déplacez les cadres en pointillés (*Ajouter une zone* coupe le premier en deux). |
@@ -2211,6 +2220,33 @@ type: custom:ha-appliance-card
 appliance_type: steamer
 state_entity: switch.prise_cuit_vapeur
 power_entity: sensor.prise_cuit_vapeur_puissance
+```
+
+Une bouteille de propane sur un capteur de niveau (EPTTECH LPG-2412-BT, Mopeka) est une `gas_cylinder` : son niveau en %, le gaz restant en kg, *Bas* sous 20 %, *Presque vide* sous 10 %, le liquide vu par une découpe dans l'acier et le capteur qui clignote sous la bouteille (#154).
+
+```yaml
+type: custom:ha-appliance-card
+appliance_type: gas_cylinder
+gas_layout: 11kg
+state_entity: sensor.niveau_propane
+remaining_entity: sensor.propane_restant
+liquid_height_entity: sensor.hauteur_propane
+battery_entity: sensor.capteur_propane_batterie
+signal_entity: sensor.capteur_propane_rssi
+```
+
+Un thermomètre de cuisson est un `bbq_thermometer` : chaque sonde et sa cible en ligne, *Cuisson* dès qu'une sonde chauffe, *Cible atteinte* en rouge quand l'une y arrive. Le voyant, et l'anneau de chaque sonde, passent du bleu quand c'est froid au vert, jaune, orange puis rouge à la cible (#156).
+
+```yaml
+type: custom:ha-appliance-card
+appliance_type: bbq_thermometer
+bbq_layout: igrill
+probe_entity: sensor.igrill_sonde_1
+probe_target: 63
+probe_2_entity: sensor.igrill_sonde_2
+probe_2_target: 74
+battery_entity: sensor.igrill_batterie
+signal_entity: sensor.igrill_rssi
 ```
 
 Une Ninja CREAMi ou SLUSHi sur une prise connectée est un `frozen_treat` : *Éteint*, *Prêt* sur quelques watts, *Turbinage* pendant que la palette descend dans le pot et tourne (*Préparation* pour une SLUSHi, sa vis qui tourne dans le granité), puis *Terminé* pendant dix minutes (*Prêt à servir* pendant une demi-heure sur une SLUSHi). Ces machines n'ont pas de Wi-Fi : la puissance de la prise est tout ce que la carte lit.
