@@ -716,6 +716,9 @@ function drawCssOf(key) {
 // What makes a card complete without a state entity: a fridge's probe, a
 // feeder's control, a charger's plug, and so on. The editor asks for a state
 // entity only when nothing else will do (#55).
+// How the lines are laid out: one under the other, in two columns, or as
+// tiles (#154).
+const LINES_LAYOUTS = ["list", "columns", "tiles"];
 function stateFreeSource(config) {
   // Every type but the fridge is defined by a state entity. A fridge has no
   // state to report: a temperature probe and a door contact on an ordinary

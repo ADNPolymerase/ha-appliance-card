@@ -16971,4 +16971,49 @@ if (RECORD) writeFileSync(process.env.HAC_RECORD, JSON.stringify(RECORD));
   check('154-156 : dans le menu', menu.includes('value="gas_cylinder"') && menu.includes('value="bbq_thermometer"'), true);
 }
 
+
+// =============================================================================
+// #154 and #156 follow-ups: the gas left as Home Assistant prints it, the
+// lines in columns or tiles, a probe's target set from the card
+// =============================================================================
+{
+  const s = (state, a = {}) => ({ state: String(state), attributes: a });
+  const HASSP = (states) => ({ ...HASS(states), formatEntityState: (st) => st.entity_id === 'sensor.kg' ? '2.89 kg' : `${st.state} ${st.attributes.unit_of_measurement || ''}`.trim() });
+  const c = new Card();
+  c.setConfig({ type: 'custom:ha-appliance-card', appliance_type: 'gas_cylinder', state_entity: 'sensor.p', remaining_entity: 'sensor.kg' });
+  const st = { 'sensor.p': { entity_id: 'sensor.p', ...s(58, { unit_of_measurement: '%' }) }, 'sensor.kg': { entity_id: 'sensor.kg', ...s(2.89, { unit_of_measurement: 'kg' }) } };
+  c._hass = HASSP(st); c._render();
+  check('154b : le gaz restant a la precision de HA', /2\.89\skg/.test(markup(c)), true);
+  const lay = (v) => (render({ appliance_type: 'gas_cylinder', state_entity: 'sensor.p', battery_entity: 'sensor.b', lines_layout: v }, { 'sensor.p': s(58, { unit_of_measurement: '%' }), 'sensor.b': s(80, { unit_of_measurement: '%' }) }).match(/<div class="info-lines([^"]*)"/) || [, ''])[1];
+  check('154b : lignes en liste par defaut', [lay(undefined), lay('list')].join('|'), '|');
+  check('154b : deux colonnes et tuiles', [lay('columns').trim(), lay('tiles').trim()].join(' '), 'columns tiles');
+  check('154b : valeur inconnue ignoree', lay('grid'), '');
+  const ed = markup(newEditor({ appliance_type: 'gas_cylinder', state_entity: 'sensor.p' }));
+  check('154b : editeur, la disposition des lignes', /data-field="lines_layout"/.test(ed), true);
+  const gsv = (l, extra = {}) => render({ appliance_type: 'gas_cylinder', gas_layout: l, state_entity: 'sensor.p', ...extra }, { 'sensor.p': s(50, { unit_of_measurement: '%' }) });
+  check('154b : proportions reelles, 11 kg', /d="M32.5 [\d.]+ A27.5 /.test(gsv('11kg')), true);
+  check('154b : 33 kg rouge par defaut', [/#c8312b/.test(gsv('33kg')), /#c8312b/.test(gsv('11kg'))].join(' '), 'true false');
+  check('154b : 5 et 11 kg, les gardes et le capuchon rouge', /transform="rotate\(-24 /.test(gsv('5kg')) && !/transform="rotate\(-24 /.test(gsv('33kg')), true);
+
+  const temp = (v) => s(v, { unit_of_measurement: '°C', device_class: 'temperature' });
+  const states = { 'sensor.a': temp(41), 'sensor.b': temp(58), 'number.t1': s(63, { min: 30, max: 95, step: 1 }), 'input_number.t2': s(74, { min: 30, max: 74.5, step: 0.5 }) };
+  const cfgB = { appliance_type: 'bbq_thermometer', probe_entity: 'sensor.a', probe_target_entity: 'number.t1', probe_2_entity: 'sensor.b', probe_2_target_entity: 'input_number.t2' };
+  const b = build(cfgB, states);
+  const btns = (h) => (h.match(/class="action-btn[^"]*"[^>]*><ha-icon icon="mdi:(minus|plus)"/g) || []).length;
+  check('156b : la ligne ouvre son curseur', /data-line-slide="number.t1"/.test(b.html) && /data-line-slide="input_number.t2"/.test(b.html), true);
+  check('156b : pas de curseur ferme', /data-slider=/.test(b.html), false);
+  check('156b : moins et plus', btns(b.html), 2);
+  check('156b : moins et plus sur la premiere cible', /data-entity="number.t1" data-value="62"/.test(b.html) && /data-entity="number.t1" data-value="64"/.test(b.html), true);
+  b.card._lineSlide = 'input_number.t2'; b.card._lastCardHtml = undefined; b.card._render();
+  const h2 = markup(b.card);
+  check('156b : le curseur de la cible ouverte', /data-slider="input_number.t2"[^>]*min="30" max="74.5" step="0.5"/.test(h2), true);
+  check('156b : moins et plus suivent la sonde ouverte', /data-entity="input_number.t2" data-value="73.5"/.test(h2) && /data-entity="input_number.t2" data-value="74.5"/.test(h2), true);
+  const calls = []; b.card._hass.callService = (d, sv, data) => calls.push([d, sv, data]);
+  b.card._call('input_number.t2', { value: '74.5' });
+  check('156b : la cible envoyee', JSON.stringify(calls[0]), JSON.stringify(['input_number', 'set_value', { entity_id: 'input_number.t2', value: 74.5 }]));
+  check('156b : desactive', /data-line-slide|icon="mdi:minus"/.test(render({ ...cfgB, bbq_controls: false }, states)), false);
+  check('156b : une cible en nombre ne se regle pas', /data-line-slide/.test(render({ appliance_type: 'bbq_thermometer', state_entity: 'sensor.a', probe_target: 63 }, states)), false);
+  check('156b : editeur, la case', /data-field="bbq_controls"/.test(markup(newEditor(cfgB))), true);
+}
+
 report();

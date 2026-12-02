@@ -1923,7 +1923,7 @@ const lampBarOff = () => card({ name: L("Bedroom", "Chambre"), state_entity: "li
 // A propane cylinder on its level sensor (#154) and a BBQ thermometer (#156).
 const gasCard = (name, layout, pct, more = {}) => () => card({ name, appliance_type: "gas_cylinder", gas_layout: layout, state_entity: "sensor.gas_" + layout, battery_entity: "sensor.gas_bat", signal_entity: "sensor.gas_rssi", ...more },
   [st("sensor.gas_" + layout, pct, { unit_of_measurement: "%" }), st("sensor.gas_bat", 84, { unit_of_measurement: "%" }), st("sensor.gas_rssi", -68, { unit_of_measurement: "dBm" })]);
-const gas11 = gasCard(L("Barbecue gas", "Gaz du barbecue"), "11kg", 72);
+const gas11 = gasCard(L("Barbecue gas", "Gaz du barbecue"), "11kg", 72, { lines_layout: "tiles" });
 const gas5 = gasCard(L("Patio heater", "Parasol chauffant"), "5kg", 16, { gas_color: "red" });
 const gas33 = gasCard(L("Kitchen gas", "Gaz cuisine"), "33kg", 7, { gas_color: "green" });
 const tempSt = (id, v) => st(id, v, { unit_of_measurement: "\u00b0C", device_class: "temperature" });

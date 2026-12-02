@@ -4013,7 +4013,9 @@ class ApplianceCard extends HTMLElement {
     if (NT_TYPES.includes(applianceType)) {
       // A cover dragged on its drawing (#155) is drawn where the finger is.
       const dragP = applianceType === "cover" && this._covDrag ? this._covDrag.p : null;
-      const r = ntReadOf(applianceType, hass, dragP !== null && dragP !== undefined ? { ...cfg, __cover_drag_p: dragP } : cfg, st, watts, isFinite(threshold) ? threshold : 10);
+      // A BBQ probe's target slider opened from its line (#156).
+      const ntCfg = applianceType === "bbq_thermometer" && this._lineSlide ? { ...cfg, __bbq_slide: this._lineSlide } : cfg;
+      const r = ntReadOf(applianceType, hass, dragP !== null && dragP !== undefined ? { ...ntCfg, __cover_drag_p: dragP } : ntCfg, st, watts, isFinite(threshold) ? threshold : 10);
       if (!cfg.state_show_raw || r.mode === "unav") stateLabel = r.label;
       color = r.color;
       extraLines.push(...r.lines);
@@ -4493,7 +4495,7 @@ class ApplianceCard extends HTMLElement {
       ...(cap.lamp ? lampControls(hass, cfg) : []),
       ...(cap.camera ? cameraControls(hass, cfg) : []),
       ...(cap.thermostat ? thermostatControls(hass, cfg) : []),
-      ...(NT_TYPES.includes(applianceType) ? ntControls(hass, cfg, applianceType) : []),
+      ...(NT_TYPES.includes(applianceType) ? ntControls(hass, applianceType === "bbq_thermometer" && this._lineSlide ? { ...cfg, __bbq_slide: this._lineSlide } : cfg, applianceType) : []),
     ]
       .map((a) => (a.key && a.key !== "toggle" ? { ...a, option: cfg[`${a.key}_option`] ?? a.option, value: cfg[`${a.key}_value`] ?? a.value } : a))
       // A button's icon can be swapped for another, `start_icon` and its
@@ -4704,6 +4706,20 @@ class ApplianceCard extends HTMLElement {
         .info-lines.right .info-line .label { min-width: 0; }
         .info-lines.compact .info-line { font-size: 0.92em; }
         .info-lines.compact .info-line ha-icon { --mdc-icon-size: 18px; }
+        /* The lines in two columns, or as tiles (#154): the label and its icon
+           small on top, the value under them. A line with a bar or that
+           wraps takes the whole width. */
+        .info-lines.columns, .info-lines.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; }
+        .info-lines.tiles { gap: 6px; }
+        .info-lines.tiles .info-line { display: grid; grid-template-columns: 1fr auto minmax(0, auto) 1fr; align-items: center; column-gap: 4px; row-gap: 2px;
+          padding: 6px 8px; border-radius: 10px; background: var(--secondary-background-color, rgba(127, 127, 127, 0.12)); text-align: center; }
+        .info-lines.tiles .info-line.fit { padding-left: 8px; }
+        .info-lines.tiles .info-line ha-icon, .info-lines.tiles .info-line.fit ha-icon { position: static; grid-column: 2; grid-row: 1; --mdc-icon-size: 14px; }
+        .info-lines.tiles .info-line .label { grid-column: 3; grid-row: 1; font-size: 0.75em; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .info-lines.tiles .info-line > span:not(.label):not(.lbar) { grid-column: 1 / -1; grid-row: 2; font-weight: 600; font-size: 1.05em; justify-self: center; }
+        .info-lines.tiles .info-line .chev { grid-column: 4; grid-row: 1; justify-self: start; }
+        .info-lines.tiles .info-line .lbar { grid-column: 1 / -1; grid-row: 3; }
+        .info-lines.columns .info-line.has-bar, .info-lines.columns .info-line.wrap, .info-lines.tiles .info-line.has-bar, .info-lines.tiles .info-line.wrap { grid-column: 1 / -1; }
         .history-toggle {
           margin-top: 10px; display: flex; justify-content: center; align-items: center; gap: 4px;
           font-size: 0.85em; color: var(--secondary-text-color); cursor: pointer; user-select: none;
@@ -5050,8 +5066,8 @@ class ApplianceCard extends HTMLElement {
       ? `<div class="line-menu" role="listbox">${lineMenu.options.map((o) => `<div class="mode-row${o === lineMenu.current ? " sel" : ""}" role="option" aria-selected="${o === lineMenu.current}" data-line-option="${esc(o)}"><span>${esc(lineMenuLabel(hass, cfg, lineMenu, o))}</span>${o === lineMenu.current ? `<ha-icon icon="mdi:check"></ha-icon>` : ""}</div>`).join("")}</div>`
       : "";
     const linesHtml = lines.length
-      ? `<div class="info-lines${infoEntities.length > INFO_COMPACT_ABOVE ? " compact" : ""}${cfg.values_right ? " right" : ""}">${lines
-          .map((l) => ({ ...l, open: !l.menu && !l.del && !l.toggle && !!l.entity && entityUsable(hass, l.entity) }))
+      ? `<div class="info-lines${infoEntities.length > INFO_COMPACT_ABOVE ? " compact" : ""}${cfg.values_right ? " right" : ""}${LINES_LAYOUTS.includes(cfg.lines_layout) && cfg.lines_layout !== "list" ? ` ${cfg.lines_layout}` : ""}">${lines
+          .map((l) => ({ ...l, open: !l.menu && !l.slide && !l.del && !l.toggle && !!l.entity && entityUsable(hass, l.entity) }))
           .map((l) => {
             // A line that deletes (#136): a first tap arms it, red, a second
             // one within three seconds deletes.
@@ -5062,7 +5078,7 @@ class ApplianceCard extends HTMLElement {
             const tick = l.tick ? ` data-fire="${l.tick.fire}" data-dur="${l.tick.dur}"` : "";
             if (tick) this._hasTick = true;
             const bar = !armed && l.bar !== undefined && l.bar !== null ? `<span class="lbar"><i${tick} style="width:${Math.round(l.bar * 10) / 10}%"></i></span>` : "";
-            return `<div class="info-line ${armed || l.warn ? "warn" : l.caution ? "caution" : ""}${l.open || l.menu || l.toggle || delKey ? " clickable" : ""}${l.menu ? " has-menu" : ""}${l.wrap && !bar ? " wrap" : ""}${l.lit ? " lit" : ""}${l.dim ? " dim" : ""}${l.good ? " good" : ""}${l.bad ? " bad" : ""}${l.del ? " timed" : ""}${armed ? " armed" : ""}${bar ? " has-bar" : ""}${!bar && !l.wrap && !l.bare && value && String(value).length <= 14 ? " fit" : ""}"${l.open ? ` data-more="${esc(l.entity)}"` : ""}${l.toggle ? ` data-line-toggle="${esc(l.toggle)}"` : ""}${delKey ? ` data-del="${esc(delKey)}"` : ""}${l.menu ? ` data-line-menu="${l.menu}" aria-expanded="${this._lineMenu === l.menu}"` : ""} title="${esc(l.label)}"><ha-icon icon="${esc(armed ? "mdi:delete" : l.icon)}"></ha-icon>${l.bare && value ? "" : `<span class="label">${esc(l.label)}</span>`}${bar}${value ? `<span${!armed && tick ? ` class="cd"${tick}` : ""}>${esc(value)}</span>` : ""}${l.menu ? `<ha-icon class="chev" icon="mdi:chevron-${this._lineMenu === l.menu ? "up" : "down"}"></ha-icon>` : ""}</div>`;
+            return `<div class="info-line ${armed || l.warn ? "warn" : l.caution ? "caution" : ""}${l.open || l.menu || l.slide || l.toggle || delKey ? " clickable" : ""}${l.menu || l.slide ? " has-menu" : ""}${l.wrap && !bar ? " wrap" : ""}${l.lit ? " lit" : ""}${l.dim ? " dim" : ""}${l.good ? " good" : ""}${l.bad ? " bad" : ""}${l.del ? " timed" : ""}${armed ? " armed" : ""}${bar ? " has-bar" : ""}${!bar && !l.wrap && !l.bare && value && String(value).length <= 14 ? " fit" : ""}"${l.open ? ` data-more="${esc(l.entity)}"` : ""}${l.toggle ? ` data-line-toggle="${esc(l.toggle)}"` : ""}${delKey ? ` data-del="${esc(delKey)}"` : ""}${l.menu ? ` data-line-menu="${l.menu}" aria-expanded="${this._lineMenu === l.menu}"` : ""}${l.slide ? ` data-line-slide="${esc(l.slide)}" aria-expanded="${this._lineSlide === l.slide}"` : ""} title="${esc(l.label)}"><ha-icon icon="${esc(armed ? "mdi:delete" : l.icon)}"></ha-icon>${l.bare && value ? "" : `<span class="label">${esc(l.label)}</span>`}${bar}${value ? `<span${!armed && tick ? ` class="cd"${tick}` : ""}>${esc(value)}</span>` : ""}${l.menu ? `<ha-icon class="chev" icon="mdi:chevron-${this._lineMenu === l.menu ? "up" : "down"}"></ha-icon>` : ""}${l.slide ? `<ha-icon class="chev" icon="mdi:chevron-${this._lineSlide === l.slide ? "up" : "down"}"></ha-icon>` : ""}</div>`;
           })
           .join("")}${lineMenuHtml}</div>`
       : "";
@@ -5450,6 +5466,14 @@ class ApplianceCard extends HTMLElement {
         return this._call(id);
       });
     });
+    // A probe line opens or closes the slider of its target (#156).
+    this._root.querySelectorAll("[data-line-slide]").forEach((el) => el.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      const id = el.getAttribute("data-line-slide");
+      this._lineSlide = this._lineSlide === id ? null : id;
+      this._lastCardHtml = undefined;
+      this._render();
+    }));
     // A line that switches its entity (the pool's shower, HACF #224).
     this._root.querySelectorAll("[data-line-toggle]").forEach((el) => {
       const id = el.getAttribute("data-line-toggle");

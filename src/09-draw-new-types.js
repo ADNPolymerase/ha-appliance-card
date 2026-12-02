@@ -55,8 +55,10 @@ const FP_COOK_W = 600;
 // steel bottles, drawn in their own size and colour, low then almost empty
 // at two levels in %.
 const GAS_LAYOUTS = ["5kg", "11kg", "33kg"];
-const GAS_SIZES = { "5kg": [40, 66], "11kg": [50, 84], "33kg": [32, 98] };
-const GAS_COLORS = { grey: "#9aa1a7", red: "#c8312b", green: "#3f8f4a", blue: "#2f6fb0", yellow: "#e0b32a", white: "#eceff1" };
+// Width and full height in the drawing, after the real ratios (5 kg 229 x
+// 505 mm, 11 kg 300 x 610 mm, 33 kg 318 x 1300 mm).
+const GAS_SIZES = { "5kg": [46, 101], "11kg": [55, 112], "33kg": [29, 119] };
+const GAS_COLORS = { grey: "#8f8b78", red: "#c8312b", green: "#3f8f4a", blue: "#2f6fb0", yellow: "#e0b32a", white: "#eceff1" };
 const GAS_LOW = 20;
 const GAS_CRITICAL = 10;
 const GAS_NAME_RE = /propan|(^|[^a-z])(lpg|gpl|glp)([^a-z]|$)|butan|gas.?(cylinder|bottle|tank.?level|level)|bouteille.?(de.?)?gaz|gasflasche|bombola.?(del.?|a.?)?gas|bombona|gasfles|gasolflaska|gassflaske|gasflaske|butla.?gaz|mopeka|epttech|lpg.?2412/;
@@ -7122,50 +7124,66 @@ ${ntShadow(46, 117, 30)}${ntShadow(98, 117, 12)}
 <path d="M88 104 H112 Q114 104 114 107 V110 Q114 112 112 112 H88 Q85 112 85 109 V107 Q85 104 88 104 Z" fill="#2a2f34"/><path d="M87 112 H113" stroke="#555d63" stroke-width="1"/>
 ${on ? `<g class="nt-run">${[0, 1, 2].map((i) => `<path class="nta-flow ntd${i + 1}" d="M${80 - i * 8} 114 H${88}" stroke="#a1887f" stroke-width="1" stroke-dasharray="1 5" stroke-linecap="round"/>`).join("")}</g>` : ""}`;
 }
-// A European propane cylinder (#154): the 5, 11 and 33 kg steel bottles,
-// their collar with its handholds, their valve and their foot ring, and a cut
-// in the steel to show the liquid left inside, its surface rocking. Under it
-// the level sensor, its Bluetooth light blinking when one is configured.
+// A European propane cylinder (#154), drawn after the real ones: the 5 and
+// 11 kg steel bottles (229 x 505 mm, 300 x 610 mm) with the two guards that
+// rise from the shoulder around the red cap, the hazard label and the foot
+// ring with its cut-outs; the tall 33 kg one (318 x 1300 mm) with its round
+// collar around the valve. A cut in the steel shows the liquid left, its
+// surface rocking; under it the level sensor, its light blinking.
 function ntGasCylinder(c) {
-  const [w, h] = GAS_SIZES[c.layout] || GAS_SIZES["11kg"];
-  const cx = 60, foot = 112, bot = foot - 5, top = bot - h, r = w / 2, x0 = cx - r, x1 = cx + r;
-  const dt = r * .62, db = r * .32, col = c.color || GAS_COLORS.grey;
-  const bd = ntId(), cl = ntId(), lq = ntId(), wc = ntId(), sh = ntId(), br = ntId();
-  const body = `M${x0} ${cvF(top + dt)} C${x0} ${cvF(top + dt * .28)} ${cvF(cx - r * .56)} ${top} ${cx} ${top} C${cvF(cx + r * .56)} ${top} ${x1} ${cvF(top + dt * .28)} ${x1} ${cvF(top + dt)} V${cvF(bot - db)} C${x1} ${cvF(bot - db * .2)} ${cvF(cx + r * .6)} ${bot} ${cx} ${bot} C${cvF(cx - r * .6)} ${bot} ${x0} ${cvF(bot - db * .2)} ${x0} ${cvF(bot - db)} Z`;
-  // The collar: a ring of steel over the shoulder, two handholds cut in it.
-  const cw = cvF(c.layout === "33kg" ? w * .86 : w * .62), ch = c.layout === "5kg" ? 12 : 14, cy0 = cvF(top - ch + 4), cy1 = cvF(top + dt * .5);
-  const collar = `<path d="M${cvF(cx - cw / 2)} ${cy0} H${cvF(cx + cw / 2)} V${cy1} Q${cx} ${cvF(cy1 + 3)} ${cvF(cx - cw / 2)} ${cy1} Z" fill="url(#${bd})" stroke="${cvTone(col, -.45)}" stroke-width=".5"/>
-<path d="M${cvF(cx - cw / 2)} ${cvF(cy0 + 1.2)} H${cvF(cx + cw / 2)}" stroke="${cvTone(col, .45)}" stroke-width=".9" opacity=".7"/>
-${[-1, 1].map((k) => `<rect x="${cvF(cx + k * cw * .23 - cw * .13)}" y="${cvF(cy0 + 3.2)}" width="${cvF(cw * .26)}" height="${cvF(ch * .36)}" rx="${cvF(ch * .18)}" fill="#1c1f22" opacity=".82"/>`).join("")}`;
-  // The valve inside the collar: its brass body and its handwheel.
-  const valve = `<rect x="${cx - 3.2}" y="${cvF(cy0 + 1)}" width="6.4" height="6" rx="1" fill="url(#${br})"/>
-<rect x="${cx - 1.6}" y="${cvF(cy0 - 3.4)}" width="3.2" height="5" fill="#b08a3c"/>
-<ellipse cx="${cx}" cy="${cvF(cy0 - 3.6)}" rx="5.6" ry="1.9" fill="${c.layout === "33kg" ? "#2f6fb0" : "#c62828"}" stroke="#000" stroke-opacity=".3" stroke-width=".4"/>
-<rect x="${cx + 3}" y="${cvF(cy0 + 2.2)}" width="4.2" height="2.6" rx=".6" fill="#b08a3c"/>`;
+  const g = GAS_SIZES[c.layout] || GAS_SIZES["11kg"], tall = c.layout === "33kg";
+  const w = g[0], H = g[1], cx = 60, foot = 112, fh = tall ? 5 : 7, r = w / 2, x0 = cx - r, x1 = cx + r;
+  const capH = tall ? 9 : H * .11, bodyTop = foot - H + capH * (tall ? .7 : .62), bot = foot - fh + 1.5;
+  const dt = tall ? r * .85 : r * .62, db = r * .24, col = c.color || GAS_COLORS[tall ? "red" : "grey"];
+  const bd = ntId(), cl = ntId(), lq = ntId(), wc = ntId(), cp = ntId(), sh = ntId();
+  // A rounded head on top and a shallower one at the bottom, as pressed.
+  const body = `M${x0} ${cvF(bodyTop + dt)} A${cvF(r)} ${cvF(dt)} 0 0 1 ${x1} ${cvF(bodyTop + dt)} V${cvF(bot - db)} A${cvF(r)} ${cvF(db)} 0 0 1 ${x0} ${cvF(bot - db)} Z`;
+  const capTop = foot - H;
+  let top = "";
+  if (tall) {
+    // A round collar on the dome, the valve's handwheel inside it.
+    const cw = w * .56, cy0 = capTop + 2, cy1 = bodyTop + dt * .35;
+    top = `<ellipse cx="${cx}" cy="${cvF(cy0 + 1)}" rx="5" ry="1.6" fill="#9aa1a7"/><rect x="${cx - 1.3}" y="${cvF(cy0 + 1)}" width="2.6" height="4" fill="#8a6a2a"/>
+<path d="M${cvF(cx - cw / 2)} ${cvF(cy0 + 2)} V${cvF(cy1)} Q${cx} ${cvF(cy1 + 2.4)} ${cvF(cx + cw / 2)} ${cvF(cy1)} V${cvF(cy0 + 2)} Z" fill="url(#${bd})" stroke="${cvTone(col, -.45)}" stroke-width=".5"/>
+<ellipse cx="${cx}" cy="${cvF(cy0 + 2)}" rx="${cvF(cw / 2)}" ry="1.7" fill="${cvTone(col, -.5)}"/><ellipse cx="${cx}" cy="${cvF(cy0 + 2)}" rx="${cvF(cw / 2 - 1)}" ry="1.1" fill="#2a2d30"/>
+<rect x="${cvF(cx - 2)}" y="${cvF(cy0 + 5)}" width="4" height="2.6" rx=".8" fill="#1c1f22" opacity=".7"/>`;
+  } else {
+    // Two guards rising from the shoulder, splayed, and the red cap between.
+    const cw = w * .36, gy = bodyTop + dt * .32;
+    const guard = (k) => { const bx = cx + k * w * .19, tx = cx + k * w * .33; return `<path d="M${cvF(bx - 2.8)} ${cvF(gy + 2)} L${cvF(tx - 3.4)} ${cvF(capTop + capH * .25)} L${cvF(tx + 3.4)} ${cvF(capTop + capH * .05)} L${cvF(bx + 3.4)} ${cvF(gy)} Z" fill="url(#${bd})" stroke="${cvTone(col, -.5)}" stroke-width=".5" stroke-linejoin="round"/><rect x="${cvF(tx - 1.6)}" y="${cvF(capTop + capH * .45)}" width="3.2" height="3.4" rx=".8" fill="#1c1f22" opacity=".55" transform="rotate(${k * 24} ${cvF(tx)} ${cvF(capTop + capH * .6)})"/>`; };
+    top = `${guard(-1)}${guard(1)}
+<path d="M${cvF(cx - cw / 2)} ${cvF(capTop + cw * .32)} Q${cvF(cx - cw / 2)} ${cvF(capTop)} ${cx} ${cvF(capTop)} Q${cvF(cx + cw / 2)} ${cvF(capTop)} ${cvF(cx + cw / 2)} ${cvF(capTop + cw * .32)} V${cvF(capTop + capH)} H${cvF(cx - cw / 2)} Z" fill="url(#${cp})"/>
+<path d="M${cvF(cx - cw / 2)} ${cvF(capTop + capH)} H${cvF(cx + cw / 2)}" stroke="#7f1414" stroke-width="1"/><path d="M${cvF(cx - cw * .28)} ${cvF(capTop + cw * .3)} V${cvF(capTop + capH - 1.5)}" stroke="#fff" stroke-opacity=".35" stroke-width="1.4" stroke-linecap="round"/>`;
+  }
+  // The hazard label on the shoulder: white, its red diamond, two lines of text.
+  const ly0 = bodyTop + dt * (tall ? .5 : .62), lw = w * (tall ? .74 : .58), lx = cx - lw / 2;
+  const label = `<rect x="${cvF(lx)}" y="${cvF(ly0)}" width="${cvF(lw)}" height="${cvF(tall ? 5.4 : 6.2)}" rx="1.2" fill="#f6f6f4"/><path d="M${cvF(lx + 3.2)} ${cvF(ly0 + .8)} l2.2 2.3 l-2.2 2.3 l-2.2 -2.3 Z" fill="#d32f2f"/><path d="M${cvF(lx + 7)} ${cvF(ly0 + 2.2)} h${cvF(lw * .58)} M${cvF(lx + 7)} ${cvF(ly0 + 4)} h${cvF(lw * .4)}" stroke="#333" stroke-width=".9"/>`;
   // The cut in the steel: the gas above, the liquid below, its surface rocking.
-  const wx0 = cvF(cx - w * .19), wx1 = cvF(cx + w * .19), wy0 = cvF(top + dt + 3), wy1 = cvF(bot - db - 2.5);
+  const wx0 = cvF(cx - w * (tall ? .2 : .13)), wx1 = cvF(cx + w * (tall ? .2 : .13)), wy0 = cvF(ly0 + 10), wy1 = cvF(bot - db - 2.5);
   const p = c.pct === null || c.pct === undefined ? null : Math.max(0, Math.min(100, c.pct));
-  const ly = p === null ? wy1 : cvF(wy1 - (wy1 - wy0) * p / 100);
+  const lyq = p === null ? wy1 : cvF(wy1 - (wy1 - wy0) * p / 100);
   const liquid = c.mode === "critical" ? ["#ff8a80", "#e53935"] : c.mode === "low" ? ["#ffcc80", "#fb8c00"] : ["#b3e5fc", "#4fa8dc"];
-  const ticks = [25, 50, 75].map((k) => { const y = cvF(wy1 - (wy1 - wy0) * k / 100); return `<path d="M${wx0} ${y} h2.6 M${wx1} ${y} h-2.6" stroke="#fff" stroke-opacity=".55" stroke-width=".6"/>`; }).join("");
-  const wave = p === null || p <= 0 ? "" : `<g clip-path="url(#${wc})"><rect x="${wx0}" y="${ly}" width="${cvF(wx1 - wx0)}" height="${cvF(wy1 - ly + 1)}" fill="url(#${lq})"/>
-<g><path d="M${cvF(wx0 - 12)} ${ly} q3 -1.6 6 0 t6 0 t6 0 t6 0 t6 0 t6 0 t6 0 t6 0 V${cvF(ly + 3)} H${cvF(wx0 - 12)} Z" fill="${liquid[0]}" opacity=".9"/><animateTransform attributeName="transform" type="translate" values="0 0;-12 0" dur="2.6s" repeatCount="indefinite"/></g>
-${p > 6 ? [.3, .62, .45].map((k, i) => `<circle cx="${cvF(wx0 + (wx1 - wx0) * k)}" r=".7" fill="#fff" opacity=".7"><animate attributeName="cy" values="${cvF(wy1 - 1)};${cvF(ly + 1)}" dur="${2.4 + i * .7}s" begin="${i * .9}s" repeatCount="indefinite"/><animate attributeName="opacity" values=".7;.7;0" dur="${2.4 + i * .7}s" begin="${i * .9}s" repeatCount="indefinite"/></circle>`).join("") : ""}</g>`;
+  const ticks = [25, 50, 75].map((k) => { const y = cvF(wy1 - (wy1 - wy0) * k / 100); return `<path d="M${wx0} ${y} h2.4 M${wx1} ${y} h-2.4" stroke="#fff" stroke-opacity=".55" stroke-width=".6"/>`; }).join("");
+  const wave = p === null || p <= 0 ? "" : `<g clip-path="url(#${wc})"><rect x="${wx0}" y="${lyq}" width="${cvF(wx1 - wx0)}" height="${cvF(wy1 - lyq + 1)}" fill="url(#${lq})"/>
+<g><path d="M${cvF(wx0 - 12)} ${lyq} q3 -1.6 6 0 t6 0 t6 0 t6 0 t6 0 t6 0 t6 0 t6 0 V${cvF(lyq + 3)} H${cvF(wx0 - 12)} Z" fill="${liquid[0]}" opacity=".9"/><animateTransform attributeName="transform" type="translate" values="0 0;-12 0" dur="2.6s" repeatCount="indefinite"/></g>
+${p > 6 ? [.3, .62, .45].map((k, i) => `<circle cx="${cvF(wx0 + (wx1 - wx0) * k)}" r=".7" fill="#fff" opacity=".7"><animate attributeName="cy" values="${cvF(wy1 - 1)};${cvF(lyq + 1)}" dur="${2.4 + i * .7}s" begin="${i * .9}s" repeatCount="indefinite"/><animate attributeName="opacity" values=".7;.7;0" dur="${2.4 + i * .7}s" begin="${i * .9}s" repeatCount="indefinite"/></circle>`).join("") : ""}</g>`;
   const win = `<rect x="${cvF(wx0 - 1.2)}" y="${cvF(wy0 - 1.2)}" width="${cvF(wx1 - wx0 + 2.4)}" height="${cvF(wy1 - wy0 + 2.4)}" rx="3.4" fill="${cvTone(col, -.5)}"/>
 <rect x="${wx0}" y="${wy0}" width="${cvF(wx1 - wx0)}" height="${cvF(wy1 - wy0)}" rx="2.6" fill="#28313a"/>${wave}${ticks}
 <path d="M${cvF(wx0 + 1.6)} ${cvF(wy0 + 3)} V${cvF(wy1 - 3)}" stroke="#fff" stroke-opacity=".22" stroke-width="1.4" stroke-linecap="round"/>`;
-  // The foot ring, a cut in it showing the sensor under the bottom.
-  const fw = cvF(w * .84), sensor = c.sensor ? `<rect x="${cx - 6}" y="${foot - 4.4}" width="12" height="3.6" rx="1.6" fill="#2b2f33"/><circle cx="${cx + 3.6}" cy="${foot - 2.6}" r=".8" fill="#42a5f5">${c.mode === "unav" ? "" : `<animate attributeName="opacity" values="1;.15;1" dur="2s" repeatCount="indefinite"/>`}</circle>
-${c.mode === "unav" ? "" : [0, 1].map((i) => `<path d="M${cx - 3} ${foot - 6} q3 -1.6 6 0" fill="none" stroke="#90caf9" stroke-width=".6"><animate attributeName="opacity" values=".8;0" dur="1.6s" begin="${i * .8}s" repeatCount="indefinite"/><animateTransform attributeName="transform" type="translate" values="0 0;0 -4" dur="1.6s" begin="${i * .8}s" repeatCount="indefinite"/></path>`).join("")}` : "";
-  const ring = `<path d="M${cvF(cx - fw / 2)} ${bot - 2} H${cvF(cx + fw / 2)} V${foot} H${cx + 8} V${foot - 2.4} Q${cx} ${foot - 5.6} ${cx - 8} ${foot - 2.4} V${foot} H${cvF(cx - fw / 2)} Z" fill="${cvTone(col, -.32)}" stroke="${cvTone(col, -.55)}" stroke-width=".4"/>`;
-  // A low or almost empty cylinder says so in a corner.
-  const warn = c.mode === "low" || c.mode === "critical" ? `<g transform="translate(${cvF(x1 + 4)} ${cvF(top + 8)})"><path d="M0 -6.4 L6 4.2 H-6 Z" fill="${c.mode === "critical" ? "#e53935" : "#fb8c00"}" stroke="#fff" stroke-width=".8" stroke-linejoin="round"/><path d="M0 -2.6 V1" stroke="#fff" stroke-width="1.3" stroke-linecap="round"/><circle cy="2.8" r=".7" fill="#fff"/>${c.mode === "critical" ? `<animate attributeName="opacity" values="1;.35;1" dur="1.1s" repeatCount="indefinite"/>` : ""}</g>` : "";
-  return `<defs>${cvH(bd, [[0, cvTone(col, -.38)], [.28, cvTone(col, .3)], [.5, col], [1, cvTone(col, -.5)]])}${ntV(lq, liquid[0], liquid[1])}${cvH(br, [[0, "#8a6a2a"], [.4, "#e2c068"], [1, "#7a5a20"]])}<clipPath id="${wc}"><rect x="${wx0}" y="${wy0}" width="${cvF(wx1 - wx0)}" height="${cvF(wy1 - wy0)}" rx="2.6"/></clipPath><clipPath id="${cl}"><path d="${body}"/></clipPath><filter id="${sh}" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="1.4"/></filter></defs>
+  // The foot ring and its cut-outs; the sensor under the bottom shows in one.
+  const fw = w * .9, fx0 = cx - fw / 2;
+  const holes = tall ? "" : [-1, 1].map((k) => `<rect x="${cvF(cx + k * fw * .3 - 3)}" y="${cvF(foot - fh + 2.2)}" width="6" height="${cvF(fh - 3.6)}" rx="1" fill="#1c1f22" opacity=".75"/>`).join("");
+  const ring = `<path d="M${cvF(fx0)} ${cvF(foot - fh)} H${cvF(fx0 + fw)} V${foot} H${cx + 6} V${cvF(foot - 2.2)} Q${cx} ${cvF(foot - 4.6)} ${cx - 6} ${cvF(foot - 2.2)} V${foot} H${cvF(fx0)} Z" fill="${cvTone(col, -.3)}" stroke="${cvTone(col, -.55)}" stroke-width=".4"/>${holes}`;
+  const sensor = c.sensor ? `<rect x="${cx - 5}" y="${foot - 3.6}" width="10" height="3.2" rx="1.4" fill="#2b2f33"/><circle cx="${cx + 3}" cy="${foot - 2}" r=".75" fill="#42a5f5">${c.mode === "unav" ? "" : `<animate attributeName="opacity" values="1;.15;1" dur="2s" repeatCount="indefinite"/>`}</circle>
+${c.mode === "unav" ? "" : [0, 1].map((i) => `<path d="M${cx - 3} ${foot - 5} q3 -1.6 6 0" fill="none" stroke="#90caf9" stroke-width=".6"><animate attributeName="opacity" values=".8;0" dur="1.6s" begin="${i * .8}s" repeatCount="indefinite"/><animateTransform attributeName="transform" type="translate" values="0 0;0 -4" dur="1.6s" begin="${i * .8}s" repeatCount="indefinite"/></path>`).join("")}` : "";
+  // A low or almost empty cylinder says so beside its shoulder.
+  const warn = c.mode === "low" || c.mode === "critical" ? `<g transform="translate(${cvF(x1 + 5.5)} ${cvF(bodyTop + dt)})"><path d="M0 -6.4 L6 4.2 H-6 Z" fill="${c.mode === "critical" ? "#e53935" : "#fb8c00"}" stroke="#fff" stroke-width=".8" stroke-linejoin="round"/><path d="M0 -2.6 V1" stroke="#fff" stroke-width="1.3" stroke-linecap="round"/><circle cy="2.8" r=".7" fill="#fff"/>${c.mode === "critical" ? `<animate attributeName="opacity" values="1;.35;1" dur="1.1s" repeatCount="indefinite"/>` : ""}</g>` : "";
+  return `<defs>${cvH(bd, [[0, cvTone(col, -.4)], [.28, cvTone(col, .28)], [.5, col], [1, cvTone(col, -.5)]])}${cvH(cp, [[0, "#9e1b1b"], [.35, "#ef3b36"], [1, "#8a1414"]])}${ntV(lq, liquid[0], liquid[1])}<clipPath id="${wc}"><rect x="${wx0}" y="${wy0}" width="${cvF(wx1 - wx0)}" height="${cvF(wy1 - wy0)}" rx="2.6"/></clipPath><clipPath id="${cl}"><path d="${body}"/></clipPath><filter id="${sh}" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="1.4"/></filter></defs>
 ${ntShadow(cx, foot + 1, w * .62)}
 ${sensor}${ring}
 <path d="${body}" fill="url(#${bd})" stroke="${cvTone(col, -.5)}" stroke-width=".6"/>
-<g clip-path="url(#${cl})"><path d="M${x0} ${cvF(top + h * .5)} H${x1}" stroke="${cvTone(col, -.4)}" stroke-width=".9" opacity=".7"/><path d="M${x0} ${cvF(top + h * .5 + 1)} H${x1}" stroke="${cvTone(col, .4)}" stroke-width=".5" opacity=".5"/></g>
-${win}${valve}${collar}${warn}`;
+<g clip-path="url(#${cl})"><path d="M${x0} ${cvF((bodyTop + bot) / 2 + 4)} H${x1}" stroke="${cvTone(col, -.4)}" stroke-width=".9" opacity=".7"/><path d="M${x0} ${cvF((bodyTop + bot) / 2 + 5)} H${x1}" stroke="${cvTone(col, .4)}" stroke-width=".5" opacity=".5"/></g>
+${top}${label}${win}${warn}`;
 }
 
 // A BBQ thermometer (#156) and the meat it watches: Weber's iGrill Mini and
@@ -7609,7 +7627,9 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
     const low = heatNum(cfg.gas_low, GAS_LOW), crit = Math.min(low, heatNum(cfg.gas_critical, GAS_CRITICAL));
     const mode = pct === null ? "unav" : pct <= crit ? "critical" : pct <= low ? "low" : "ok";
     const fmt = (v, d) => new Intl.NumberFormat(lang(hass), { maximumFractionDigits: d, minimumFractionDigits: d }).format(v);
-    if (kgShown !== null) lines.push(remV !== null && remId !== cfg.state_entity && mass(remId) !== "kg" ? ntLine(hass, cfg, "gas_remaining", "mdi:weight-kilogram", "gas_remaining", remId)
+    // The gas left read from an entity reads as Home Assistant prints it, its
+    // display precision included (2.89 kg); worked out, with one decimal and an approximate sign.
+    if (kgShown !== null) lines.push(remV !== null ? { ...ntLine(hass, cfg, "gas_remaining", "mdi:weight-kilogram", "gas_remaining", remId), caution: mode === "critical" }
       : { key: "gas_remaining", icon: "mdi:weight-kilogram", label: t(hass, "gas_remaining"), value: keepTogether(`${kg === null ? "\u2248 " : ""}${fmt(kgShown, 1)} kg`), entity: remId || cfg.state_entity, caution: mode === "critical" });
     if (pct !== null && u !== "%") lines.push({ key: "gas_level", icon: "mdi:gauge", label: t(hass, "gas_level"), value: `${Math.round(pct)} %`, entity: cfg.level_entity || cfg.state_entity, caution: mode === "critical" });
     const hl = ntLine(hass, cfg, "gas_height", "mdi:arrow-expand-vertical", "gas_height", cfg.liquid_height_entity);
@@ -7620,7 +7640,7 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
     if (bl) lines.push({ ...bl, caution: bLow });
     const sl = ntLine(hass, cfg, "gas_signal", "mdi:bluetooth", "section_signal", cfg.signal_entity);
     if (sl) lines.push(sl);
-    const draw = { kind: "gas", layout, pct, mode, color: cvColor(cfg.gas_color, GAS_COLORS) || GAS_COLORS.grey, sensor: !!(cfg.battery_entity || cfg.signal_entity), unav: mode === "unav" };
+    const draw = { kind: "gas", layout, pct, mode, color: cvColor(cfg.gas_color, GAS_COLORS) || GAS_COLORS[layout === "33kg" ? "red" : "grey"], sensor: !!(cfg.battery_entity || cfg.signal_entity), unav: mode === "unav" };
     if (mode === "unav") return own("unav", "ev_offline", NT_COLORS.unav, draw);
     const word = mode === "critical" ? "gas_st_critical" : mode === "low" ? "gas_st_low" : "gas_st_ok";
     return { ...own(mode, word, mode === "critical" ? NT_COLORS.alarm : mode === "low" ? "#fb8c00" : NT_COLORS.lit, draw), label: t(hass, word).replace("{pct}", String(Math.round(pct))) };
@@ -7652,7 +7672,11 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
     probes.forEach((p) => {
       const name = many ? `${t(hass, "pg_probe")} ${p.i + 1}` : t(hass, "pg_probe");
       const text = (v) => tempText(hass, cfg, p.id, v, unit);
-      lines.push({ key: `bbq_probe_${p.i + 1}`, icon: "mdi:thermometer-probe", label: name, entity: p.id, caution: p.done,
+      // A target in a number or an input_number is set from the card (#156):
+      // a tap on the line opens its slider.
+      const tid = cfg[`${keys[p.i]}_target_entity`];
+      const slide = cfg.bbq_controls !== false && tid && ["number", "input_number"].includes(domainOf(tid)) && stateObj(hass, tid) ? tid : null;
+      lines.push({ key: `bbq_probe_${p.i + 1}`, icon: "mdi:thermometer-probe", label: name, entity: p.id, caution: p.done, ...(slide ? { slide } : {}),
         value: p.v === null ? t(hass, "bbq_unplugged") : keepTogether(p.aim !== null && p.aim > 0 ? `${Math.round(p.v)} \u2192 ${text(p.aim)}` : text(p.v)) });
     });
     const amb = ntLine(hass, cfg, "bbq_ambient", "mdi:grill", "pg_grill", cfg.ambient_entity);
@@ -7672,10 +7696,15 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
     const lead = live.slice().sort((a, b) => (b.aim ? b.v / b.aim : 0) - (a.aim ? a.v / a.aim : 0) || b.v - a.v)[0];
     const draw = { kind: "bbq", layout, mode, led: lead ? lead.color : "#78909c", probes: probes.map((p) => ({ color: p.live ? p.color : "#607d8b" })),
       screen: lead ? String(Math.round(lead.v)) + (fahrenheit ? "\u00b0F" : "\u00b0") : "", screenAim: lead && lead.aim ? `\u2192 ${Math.round(lead.aim)}\u00b0` : "", unav: mode === "unav" };
+    // The slider of the target opened, sent when let go.
+    const open = cfg.__bbq_slide && lines.find((l) => l.slide === cfg.__bbq_slide);
+    const tk = (i) => i === 0 ? "section_probe_target" : `section_probe_${i + 1}_target`;
+    const openIdx = open ? Number(open.key.split("_").pop()) - 1 : 0;
+    const withSlider = (r) => open ? { ...r, sliders: [{ entity: open.slide, icon: "mdi:target", label: t(hass, tk(openIdx)) }] } : r;
     if (mode === "unav") return own("unav", "ev_offline", NT_COLORS.unav, draw);
-    if (mode === "done") return own("done", "bbq_done", NT_COLORS.alarm, draw);
-    if (mode === "cooking") return own("cooking", "pg_cooking", NT_COLORS.heat, draw);
-    return own(mode, live.length ? "pg_ready" : "bbq_no_probe", NT_COLORS.idle, draw);
+    if (mode === "done") return withSlider(own("done", "bbq_done", NT_COLORS.alarm, draw));
+    if (mode === "cooking") return withSlider(own("cooking", "pg_cooking", NT_COLORS.heat, draw));
+    return withSlider(own(mode, live.length ? "pg_ready" : "bbq_no_probe", NT_COLORS.idle, draw));
   }
   if (unav) {
     const ml = meterLayoutOf(cfg, st);
@@ -8614,8 +8643,24 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
 }
 // Each new type's switch, unless the card has a power switch of its own; the
 // spa's bubbles have theirs.
+// A BBQ probe's target, a step down and a step up (#156): the one whose
+// slider is open, else the first one set in a number or an input_number.
+function bbqTargetControls(hass, cfg) {
+  if (cfg.bbq_controls === false) return [];
+  const ids = ["probe", "probe_2", "probe_3", "probe_4"].map((k) => cfg[`${k}_target_entity`]).filter((id) => id && ["number", "input_number"].includes(domainOf(id)));
+  const id = ids.includes(cfg.__bbq_slide) ? cfg.__bbq_slide : ids.find((x) => numericState(hass, x) !== null);
+  if (!id) return [];
+  const st = stateObj(hass, id), a = (st && st.attributes) || {}, cur = numericState(hass, id);
+  if (cur === null) return [];
+  const step = numberOrNull(a.step) || 1, lo = numberOrNull(a.min), hi = numberOrNull(a.max);
+  const dec = String(step).includes(".") ? String(step).split(".")[1].length : 0;
+  const at = (x) => String(Number((Math.round(Math.min(hi ?? Infinity, Math.max(lo ?? -Infinity, x)) / step) * step).toFixed(dec)));
+  return [{ key: "th_down", entity: id, icon: "mdi:minus", label: t(hass, "th_down"), value: at(cur - step) },
+    { key: "th_up", entity: id, icon: "mdi:plus", label: t(hass, "th_up"), value: at(cur + step) }];
+}
 function ntControls(hass, cfg, type) {
   const out = [];
+  if (type === "bbq_thermometer") return bbqTargetControls(hass, cfg);
   const st = stateObj(hass, cfg.state_entity);
   if (st && !cfg.toggle_entity && type !== "meter" && type !== "fingerbot" && type !== "power_strip" && (["light", "switch", "input_boolean", "valve"].includes(domainOf(cfg.state_entity)) || (type === "humidifier" && domainOf(cfg.state_entity) === "humidifier"))) {
     out.push({ key: "toggle", entity: cfg.state_entity, icon: type === "valve" ? (["on", "open", "opening"].includes(String(st.state).toLowerCase()) ? "mdi:valve-open" : "mdi:valve-closed") : type === "christmas_tree" ? "mdi:pine-tree" : type === "aquarium" ? "mdi:lightbulb" : type === "mobility" ? "mdi:power-plug" : "mdi:power", label: t(hass, "toggle"),
