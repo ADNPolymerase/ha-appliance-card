@@ -1171,6 +1171,18 @@ function lampColorOf(v) {
   const h = m[1].length === 3 ? m[1].replace(/./g, "$&$&") : m[1];
   return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
 }
+// Whether a lamp shows a colour of its own, not only white: its colour mode
+// says so, else its colour is far enough from white.
+function lampHasColour(a, rgb) {
+  const mode = String(a.color_mode || "").toLowerCase();
+  if (["color_temp", "white", "brightness", "onoff"].includes(mode)) return false;
+  if (!rgb) return false;
+  const hi = Math.max(...rgb), lo = Math.min(...rgb);
+  if (hi <= 0) return false;
+  // Warm and cold whites are not colours when no colour mode says otherwise.
+  const sat = (hi - lo) / hi;
+  return ["rgb", "rgbw", "rgbww", "hs", "xy"].includes(mode) ? sat >= .15 : sat >= .15 && !numberOrNull(a.color_temp_kelvin);
+}
 function lampReadOf(hass, cfg, st) {
   const raw = st ? String(st.state).trim().toLowerCase() : "";
   const a = (st && st.attributes) || {};
@@ -1186,9 +1198,11 @@ function lampReadOf(hass, cfg, st) {
   else if (kelvin) rgb = kelvinRgb(kelvin);
   else if (Array.isArray(a.hs_color) && a.hs_color.length === 2) rgb = hsRgb(Number(a.hs_color[0]) || 0, Number(a.hs_color[1]) || 0);
   else if (numberOrNull(a.color_temp_kelvin)) rgb = kelvinRgb(numberOrNull(a.color_temp_kelvin));
-  // A lamp that tells no colour (a bulb on a smart plug, HACF #209) takes
-  // the one set.
-  if (!rgb) rgb = lampColorOf(cfg && cfg.light_color);
+  // The colour set (HACF #209) for a lamp that tells none, a bulb on a smart
+  // plug, and for one that only tells white (HACF #262): a dimmer or a strip
+  // in white or colour temperature mode. A lamp set to a real colour keeps it.
+  const own = lampColorOf(cfg && cfg.light_color);
+  if (own && !lampHasColour(a, rgb)) rgb = own;
   const effect = on && typeof a.effect === "string" && !LAMP_NO_EFFECT.includes(a.effect.trim().toLowerCase()) ? a.effect : null;
   return { mode, pct, kelvin, effect, rgb: rgb || LAMP_WARM };
 }

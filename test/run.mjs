@@ -16324,6 +16324,15 @@ if (RECORD) writeFileSync(process.env.HAC_RECORD, JSON.stringify(RECORD));
   check('lampe : la couleur reglee aussi sur le dessin', /--lc:rgb\(47,107,255\)/.test(build({ appliance_type: 'lamp', state_entity: 'switch.l', light_color: '#2f6bff' }, { 'switch.l': { state: 'on', attributes: {} } }).html), true);
   check('lampe : une couleur fausse ignoree', /--lc:rgb\(47,107,255\)/.test(build({ appliance_type: 'lamp', state_entity: 'switch.l', light_color: 'bleu' }, { 'switch.l': { state: 'on', attributes: {} } }).html), false);
   check('lampe : light_color en fait une lampe', /\blp\b/.test(build({ state_entity: 'switch.l', light_color: '#2f6bff' }, { 'switch.l': { state: 'on', attributes: {} } }).html), true);
+  // HACF #262: a strip that only tells white takes the colour set; a lamp set
+  // to a real colour keeps its own.
+  const lc = (attrs) => /--lc:rgb\(0,255,128\)/.test(build({ appliance_type: 'lamp', lamp_layout: 'strip_plinth', state_entity: 'light.evier', light_color: '#00ff80' }, { 'light.evier': { state: 'on', attributes: { brightness: 255, ...attrs } } }).html);
+  check('262 : temperature de couleur, la couleur reglee', lc({ color_mode: 'color_temp', color_temp_kelvin: 4000, rgb_color: [255, 206, 166] }), true);
+  check('262 : blanc en mode rgb, la couleur reglee', lc({ color_mode: 'rgb', rgb_color: [255, 255, 255] }), true);
+  check('262 : mode white, la couleur reglee', lc({ color_mode: 'white' }), true);
+  check('262 : une vraie couleur reste la sienne', lc({ color_mode: 'rgb', rgb_color: [255, 0, 0] }), false);
+  check('262 : teinte hs reste la sienne', lc({ color_mode: 'hs', hs_color: [240, 100], rgb_color: [0, 0, 255] }), false);
+  check('262 : sans couleur reglee, le blanc de la lampe', /--lc:rgb\(255,206,166\)/.test(build({ appliance_type: 'lamp', lamp_layout: 'strip_plinth', state_entity: 'light.evier' }, { 'light.evier': { state: 'on', attributes: { brightness: 255, color_mode: 'color_temp', color_temp_kelvin: 4000, rgb_color: [255, 206, 166] } } }).html), true);
   const edL = markup(newEditor({ appliance_type: 'lamp', state_entity: 'switch.l', light_color: '#2f6bff' }));
   check('editeur lampe : la couleur de la lumiere', /type="color" data-field="light_color" value="#2f6bff"/.test(edL), true);
   check('editeur lampe : la photo', /data-slot="__photo"/.test(edL), true);
