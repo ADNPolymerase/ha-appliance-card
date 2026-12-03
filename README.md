@@ -387,7 +387,7 @@ Only `state_entity` is required, except where another entity says enough on its 
 | `done_alert` | `true` makes a green badge pulse on the drawing when a cycle has finished, until the door opens or the badge is tapped. For appliances with a cycle (washer, dryer, dishwasher, oven…). |
 | `illustration_color` | `auto` (default, follows the theme) \| `white` \| `grey` \| `black` \| `red` (dark red). Only changes the casing, not the state colours. A drawing made after a real product (a console, a streaming box, a printer, a litter box…) is drawn in its real colours until a colour is chosen; its screen, app tile and tyres keep theirs. The scenes around a device (a sump's pit, a garden, a roof) and the lamps' light do not change. |
 | `language` | `auto` (default, follows Home Assistant) or one of the 17 codes: `en`, `fr`, `de`, `es`, `it`, `nl`, `pt`, `sv`, `no`, `da`, `pl`, `ru`, `zh`, `cs`, `hu`, `zh-Hant`, `tr`. `nb` and `nb-NO` give Norwegian. `zh` is Simplified Chinese; `zh-Hant`, `zh-TW` and `zh-HK` give Traditional Chinese. |
-| `appliance_type` | `auto` (default) \| `washer` \| `dryer` \| `dishwasher` \| `oven` \| `microwave` \| `hood` \| `cooktop` \| `fridge` \| `kettle` \| `cooker` \| `coffee` \| `rice_cooker` \| `air_fryer` \| `pellet_grill` \| `water_heater` \| `boiler` \| `thermostat` \| `heat_pump` \| `printer_3d` \| `filament_dryer` \| `pet_feeder` \| `pet_fountain` \| `iron` \| `toaster` \| `pellet_stove` \| `air_conditioner` \| `dehumidifier` \| `humidifier` \| `space_heater` \| `towel_warmer` \| `air_purifier` \| `fan` \| `ev_charger` \| `hair_dryer` \| `screen` \| `network` \| `robot` \| `pool_pump` \| `scale` \| `ups` \| `solar` \| `home_battery` \| `camera` \| `diffuser` \| `hrv` \| `lamp` \| `mailbox` \| `water_pump` \| `floor_heating` \| `spa` \| `sauna` \| `aquarium` \| `meter` \| `christmas_tree` \| `mobility` \| `irrigation` \| `litter_box` \| `detector` \| `speaker` \| `console` \| `streamer` \| `climate_sensor` \| `cover` \| `fingerbot` \| `valve` \| `drying_rack` \| `power_strip` \| `food_processor` \| `frozen_treat` \| `storage_tank` \| `fresh_water_station` \| `solar_thermal` \| `wood_stove` \| `gas_fireplace` \| `water_dispenser` \| `workshop_tool` \| `steamer` \| `canister_vacuum` \| `gas_cylinder` \| `bbq_thermometer`. |
+| `appliance_type` | `auto` (default) \| `washer` \| `dryer` \| `dishwasher` \| `oven` \| `microwave` \| `hood` \| `cooktop` \| `fridge` \| `kettle` \| `cooker` \| `coffee` \| `rice_cooker` \| `air_fryer` \| `pellet_grill` \| `water_heater` \| `boiler` \| `thermostat` \| `heat_pump` \| `printer_3d` \| `filament_dryer` \| `pet_feeder` \| `pet_fountain` \| `iron` \| `toaster` \| `pellet_stove` \| `air_conditioner` \| `dehumidifier` \| `humidifier` \| `space_heater` \| `towel_warmer` \| `heated_blanket` \| `air_purifier` \| `fan` \| `ev_charger` \| `hair_dryer` \| `screen` \| `network` \| `robot` \| `pool_pump` \| `scale` \| `ups` \| `solar` \| `home_battery` \| `camera` \| `diffuser` \| `hrv` \| `lamp` \| `mailbox` \| `water_pump` \| `floor_heating` \| `spa` \| `sauna` \| `aquarium` \| `meter` \| `christmas_tree` \| `mobility` \| `irrigation` \| `litter_box` \| `detector` \| `speaker` \| `console` \| `streamer` \| `climate_sensor` \| `cover` \| `fingerbot` \| `valve` \| `drying_rack` \| `power_strip` \| `food_processor` \| `frozen_treat` \| `storage_tank` \| `fresh_water_station` \| `solar_thermal` \| `wood_stove` \| `gas_fireplace` \| `water_dispenser` \| `workshop_tool` \| `steamer` \| `canister_vacuum` \| `gas_cylinder` \| `bbq_thermometer`. |
 | `tap_action` | What a tap on the card does, in Home Assistant's own words: `more-info` (default: the state entity, or on a card without one what it reads in its place), `none`, `navigate`, `url`, `toggle`, `perform-action` or `fire-dom-event`, which is what the popup cards built on browser_mod listen for. In YAML only. |
 | `illustration_tap_action` | A tap on the drawing alone, the rest of the card keeping `tap_action`: `toggle` (a lamp lit by touching it), `more-info`, `none`, or any of Home Assistant's actions. Left out, the drawing does what the card does. With `toggle`, the drawing answers like the buttons, as `controls_activation` says: a tap, two taps or a long press. |
 | `show_light_button` | `false` hides the light button in the top left corner (oven, hood, 3D printer, pool pump, diffuser); the light still shows on the drawing. |
@@ -1788,6 +1788,12 @@ power_entity: sensor.table_saw_plug_power
 | `co2_warning` / `co2_alert` | temperature sensor | The CO₂ thresholds in ppm: orange above `co2_warning` (1000 by default), red above `co2_alert` (1500 by default). |
 | `temperature_entity` | temperature sensor | The temperature, as a line and on the screen, when the state is the CO₂. |
 | `netatmo_color` | temperature sensor | The colour of a Netatmo station or module: `aluminium` (default) \| `sand` \| `mint` \| `graphite`. |
+| `blanket_layout` | heated blanket | `bed` (default, over a bed, its two sides apart when a second one is set) \| `throw` (a folded throw). |
+| `blanket_color` | heated blanket | `cream` (default) \| `grey` \| `navy` \| `red` \| `sage` \| `white`, or `#rrggbb`. |
+| `heat_level_entity` | heated blanket | Its level, a `number` (1 to 10 most often) or a `select`; the state entity is the level when it is one. Lit on the controller's screen. |
+| `zone_2_entity` / `heat_level_2_entity` | heated blanket | The second side of a double blanket, heated apart: its own switch and its own level. |
+| `remaining_time_entity` / `remaining_time_2_entity` | heated blanket | When it switches itself off: a `timer`, a time left or a date. |
+| `blanket_controls` | heated blanket | Minus and plus buttons for the level (a `number`, an `input_number` or a `select`), and a tap on a side's level opens its slider (default `true`). |
 | `gas_layout` | gas cylinder | `5kg` \| `11kg` (default) \| `33kg`, the European propane cylinders. Left out, from `gas_capacity` or the name. |
 | `gas_color` | gas cylinder | `grey` (default; `red` for a 33 kg one) \| `red` \| `green` \| `blue` \| `yellow` \| `white`, or `#rrggbb`. |
 | `gas_capacity` | gas cylinder | The gas a full cylinder holds, in kg (5, 11 or 33 by its size): the gas left is worked out from the level, or the level from the gas left. |
@@ -2219,6 +2225,19 @@ type: custom:ha-appliance-card
 appliance_type: steamer
 state_entity: switch.steamer_plug
 power_entity: sensor.steamer_plug_power
+```
+
+A heated blanket is a `heated_blanket`: *Heating* while it draws power, *Keeping warm* when it is on below the threshold (5 W), its level as a line and on its controller's screen, the wires glowing brighter with the level and warm air rising while it heats. A double one has its two sides apart, each with its controller, its line and its switch (#157).
+
+```yaml
+type: custom:ha-appliance-card
+appliance_type: heated_blanket
+state_entity: switch.blanket_left
+heat_level_entity: number.blanket_left_level
+zone_2_entity: switch.blanket_right
+heat_level_2_entity: number.blanket_right_level
+remaining_time_entity: timer.blanket_auto_off
+power_entity: sensor.blanket_power
 ```
 
 A propane cylinder on a level sensor (EPTTECH LPG-2412-BT, Mopeka) is a `gas_cylinder`: its level in %, the gas left in kg, *Low* under 20 %, *Almost empty* under 10 %, the liquid seen through a cut in the steel and the sensor blinking under the bottle (#154).

@@ -17016,4 +17016,80 @@ if (RECORD) writeFileSync(process.env.HAC_RECORD, JSON.stringify(RECORD));
   check('156b : editeur, la case', /data-field="bbq_controls"/.test(markup(newEditor(cfgB))), true);
 }
 
+
+// =============================================================================
+// A heated blanket (#157)
+// =============================================================================
+{
+  const s = (state, a = {}) => ({ state: String(state), attributes: a });
+  const kindOf = (h) => (h.match(/class="machine [^"]*\bnt-k-([a-z0-9_]+)/) || [])[1];
+  const svgOf = (h) => (/<svg class="nt-svg"[\s\S]*?<\/svg>/.exec(h) || [''])[0];
+  const lvl = (v, max = 10) => s(v, { min: 0, max, step: 1 });
+  const base = { 'switch.hb': s('on'), 'switch.off': s('off'), 'switch.hb2': s('off'), 'number.l': lvl(6), 'number.l2': lvl(2), 'sensor.pw': s(85, { unit_of_measurement: 'W' }), 'sensor.low': s(2, { unit_of_measurement: 'W' }),
+    'select.th': s('level_7', { options: ['off', 'level_1', 'level_2', 'level_3', 'level_4', 'level_5', 'level_6', 'level_7', 'level_8', 'level_9'] }),
+    'climate.hb': s('heat', { hvac_action: 'heating', current_temperature: 31, temperature: 36, target_temp_step: 1, min_temp: 20, max_temp: 40 }),
+    'timer.off': s('active', { finishes_at: new Date(Date.now() + 80 * 60000 + 20000).toISOString() }) };
+  const hb = (cfg, extra = {}) => render({ appliance_type: 'heated_blanket', ...cfg }, { ...base, ...extra });
+  check('157 : couverture', kindOf(hb({ state_entity: 'switch.hb' })), 'blanket');
+  check('157 : allumee, chauffe', stateLine(hb({ state_entity: 'switch.hb' })), 'Heating');
+  check('157 : prise sous le seuil, maintien', stateLine(hb({ state_entity: 'switch.hb', power_entity: 'sensor.low' })), 'Keeping warm');
+  check('157 : prise au-dessus, chauffe', stateLine(hb({ state_entity: 'switch.hb', power_entity: 'sensor.pw' })), 'Heating');
+  check('157 : eteinte', stateLine(hb({ state_entity: 'switch.off' })), 'Off');
+  check('157 : hors ligne', stateLine(hb({ state_entity: 'switch.dead' }, { 'switch.dead': s('unavailable') })), 'Offline');
+  check('157 : le niveau sur dix', /Heat level[\s\S]*?6\s\/\s10/.test(hb({ state_entity: 'switch.hb', heat_level_entity: 'number.l' })), true);
+  check('157 : eteinte, pas de niveau', /Heat level/.test(hb({ state_entity: 'switch.off', heat_level_entity: 'number.l' })), false);
+  check('157 : le niveau seul suffit', [stateLine(hb({ heat_level_entity: 'number.l' })), stateLine(hb({ heat_level_entity: 'number.z' }, { 'number.z': lvl(0) }))].join('|'), 'Heating|Off');
+  check('157 : un select, son chiffre', [stateLine(hb({ state_entity: 'select.th' })), />7</.test(hb({ state_entity: 'select.th' }))].join(' '), 'Heating true');
+  check('157 : un select sur off', stateLine(hb({ state_entity: 'select.th' }, { 'select.th': s('off', { options: ['off', 'level_1'] }) })), 'Off');
+  check('157 : arret auto', /Auto-off in[\s\S]*?1h20/.test(hb({ state_entity: 'switch.hb', remaining_time_entity: 'timer.off' })), true);
+  check('157 : arret auto, pas eteinte', /Auto-off in/.test(hb({ state_entity: 'switch.off', remaining_time_entity: 'timer.off' })), false);
+  const cl = hb({ state_entity: 'climate.hb' });
+  check('157 : climate, chauffe et temperature', [stateLine(cl), /31[.,]0\s°C\s→\s36\s°C/.test(cl)].join(' '), 'Heating true');
+  check('157 : climate au repos, maintien', stateLine(hb({ state_entity: 'climate.hb' }, { 'climate.hb': s('heat', { hvac_action: 'idle', current_temperature: 36, temperature: 36 }) })), 'Keeping warm');
+  const dual = hb({ state_entity: 'switch.hb', heat_level_entity: 'number.l', zone_2_entity: 'switch.hb2', heat_level_2_entity: 'number.l2' });
+  check('157 : deux cotes', /Left side[\s\S]*?6\s\/\s10/.test(dual) && /Right side[\s\S]*?Off/.test(dual), true);
+  check('157 : deux cotes, la couture', /stroke-dasharray="2 1.4"/.test(svgOf(dual)), true);
+  check('157 : un seul cote, pas de couture', /stroke-dasharray="2 1.4"/.test(svgOf(hb({ state_entity: 'switch.hb' }))), false);
+  check('157 : deux telecommandes', (svgOf(dual).match(/rx="3.4"/g) || []).length, 2);
+  check('157 : un cote eteint, sa moitie froide', (svgOf(dual).match(/<radialGradient/g) || []).length, 1);
+  check('157 : les deux allumes', (svgOf(hb({ state_entity: 'switch.hb', zone_2_entity: 'switch.hb' })).match(/<radialGradient/g) || []).length, 2);
+  check('157 : eteinte, rien ne chauffe', /<radialGradient|#ff8a65/.test(svgOf(hb({ state_entity: 'switch.off' }))), false);
+  check('157 : chauffe, l air monte', /#ff8a65/.test(svgOf(hb({ state_entity: 'switch.hb' }))), true);
+  check('157 : maintien, l air ne monte pas', /#ff8a65/.test(svgOf(hb({ state_entity: 'switch.hb', power_entity: 'sensor.low' }))), false);
+  check('157 : le niveau a l ecran', />6<\/text>/.test(svgOf(hb({ state_entity: 'switch.hb', heat_level_entity: 'number.l' }))), true);
+  check('157 : plus chaud, plus vif', svgOf(hb({ state_entity: 'switch.hb', heat_level_entity: 'number.l' })) !== svgOf(hb({ state_entity: 'switch.hb', heat_level_entity: 'number.l2' })), true);
+  check('157 : plaid', [svgOf(hb({ state_entity: 'switch.hb', blanket_layout: 'throw' })) !== svgOf(hb({ state_entity: 'switch.hb' })), /M24 60 H96/.test(svgOf(hb({ state_entity: 'switch.hb', blanket_layout: 'throw' })))].join(' '), 'true true');
+  check('157 : plaid, pas de second cote', /Right side/.test(hb({ state_entity: 'switch.hb', blanket_layout: 'throw', zone_2_entity: 'switch.hb2' })), false);
+  check('157 : couleur', [svgOf(hb({ state_entity: 'switch.hb', blanket_color: 'navy' })) !== svgOf(hb({ state_entity: 'switch.hb' })), svgOf(hb({ state_entity: 'switch.hb', blanket_color: 'navy' })) === svgOf(hb({ state_entity: 'switch.hb', blanket_color: '#3a4c70' }))].join(' '), 'true true');
+  check('157 : en francais', [stateLine(hb({ state_entity: 'switch.hb', language: 'fr' })), stateLine(hb({ state_entity: 'switch.hb', power_entity: 'sensor.low', language: 'fr' }))].join('|'), 'Chauffe|Maintien au chaud');
+
+  const btn = (h, ent, attr) => new RegExp(`data-entity="${ent.replace('.', '\\.')}" ${attr}`).test(h);
+  const one = build({ appliance_type: 'heated_blanket', state_entity: 'switch.hb', heat_level_entity: 'number.l' }, base);
+  check('157 : moins et plus sur le niveau', btn(one.html, 'number.l', 'data-value="5"') && btn(one.html, 'number.l', 'data-value="7"'), true);
+  check('157 : marche arret', /data-entity="switch\.hb"[^>]*><ha-icon icon="mdi:power"/.test(one.html), true);
+  const sel = render({ appliance_type: 'heated_blanket', state_entity: 'select.th' }, base);
+  check('157 : un select, l option voisine', btn(sel, 'select.th', 'data-option="level_6"') && btn(sel, 'select.th', 'data-option="level_8"'), true);
+  const clb = render({ appliance_type: 'heated_blanket', state_entity: 'climate.hb' }, base);
+  check('157 : climate sans niveau, sa consigne', btn(clb, 'climate.hb', 'data-value="35"') && btn(clb, 'climate.hb', 'data-value="37"'), true);
+  const two = build({ appliance_type: 'heated_blanket', state_entity: 'switch.hb', heat_level_entity: 'number.l', zone_2_entity: 'switch.hb2', heat_level_2_entity: 'number.l2' }, base);
+  check('157 : le second cote a son bouton', /data-entity="switch\.hb2"/.test(two.html), true);
+  check('157 : la ligne ouvre son curseur', /data-line-slide="number.l"/.test(two.html) && /data-line-slide="number.l2"/.test(two.html), true);
+  two.card._lineSlide = 'number.l2'; two.card._lastCardHtml = undefined; two.card._render();
+  const h2 = markup(two.card);
+  check('157 : le curseur du cote ouvert', /data-slider="number.l2"/.test(h2), true);
+  check('157 : moins et plus suivent le cote ouvert', btn(h2, 'number.l2', 'data-value="1"') && btn(h2, 'number.l2', 'data-value="3"'), true);
+  check('157 : boutons du niveau desactives', /icon="mdi:minus"|data-line-slide/.test(render({ appliance_type: 'heated_blanket', state_entity: 'switch.hb', heat_level_entity: 'number.l', blanket_controls: false }, base)), false);
+
+  const auto = (id) => kindOf(render({ state_entity: id }, { [id]: s('on') }));
+  check('157 : reconnue par son nom', [auto('switch.heated_blanket'), auto('switch.couverture_chauffante'), auto('switch.heizdecke'), auto('switch.electric_blanket_left')].join(' '), 'blanket blanket blanket blanket');
+  check('157 : un seche-serviettes reste lui-meme', auto('switch.seche_serviette') === 'blanket', false);
+  const ed = markup(newEditor({ appliance_type: 'heated_blanket', state_entity: 'switch.hb' }));
+  check('157 : editeur', ['blanket_layout', 'blanket_color', 'blanket_controls', 'heat_level_entity', 'zone_2_entity', 'heat_level_2_entity', 'remaining_time_entity', 'current_temperature_entity'].every((f) => ed.includes(f)), true);
+  check('157 : editeur, plaid sans second cote', /zone_2_entity/.test(markup(newEditor({ appliance_type: 'heated_blanket', state_entity: 'switch.hb', blanket_layout: 'throw' }))), false);
+  check('157 : editeur, arret auto du second cote', [/remaining_time_2_entity/.test(ed), /remaining_time_2_entity/.test(markup(newEditor({ appliance_type: 'heated_blanket', state_entity: 'switch.hb', zone_2_entity: 'switch.hb2' })))].join(' '), 'false true');
+  check('157 : type deduit de ses champs', kindOf(render({ state_entity: 'switch.x', heat_level_entity: 'number.l' }, { ...base, 'switch.x': s('on') })), 'blanket');
+  const menu = (markup(newEditor({ state_entity: 'sensor.w', appliance_type: 'washer' })).match(/<select data-field="appliance_type">([^]*?)<\/select>/) || [, ''])[1];
+  check('157 : dans le menu', menu.includes('value="heated_blanket"'), true);
+}
+
 report();

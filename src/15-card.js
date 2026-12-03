@@ -4014,7 +4014,7 @@ class ApplianceCard extends HTMLElement {
       // A cover dragged on its drawing (#155) is drawn where the finger is.
       const dragP = applianceType === "cover" && this._covDrag ? this._covDrag.p : null;
       // A BBQ probe's target slider opened from its line (#156).
-      const ntCfg = applianceType === "bbq_thermometer" && this._lineSlide ? { ...cfg, __bbq_slide: this._lineSlide } : cfg;
+      const ntCfg = ["bbq_thermometer", "heated_blanket"].includes(applianceType) && this._lineSlide ? { ...cfg, __bbq_slide: this._lineSlide } : cfg;
       const r = ntReadOf(applianceType, hass, dragP !== null && dragP !== undefined ? { ...ntCfg, __cover_drag_p: dragP } : ntCfg, st, watts, isFinite(threshold) ? threshold : 10);
       if (!cfg.state_show_raw || r.mode === "unav") stateLabel = r.label;
       color = r.color;
@@ -4495,7 +4495,7 @@ class ApplianceCard extends HTMLElement {
       ...(cap.lamp ? lampControls(hass, cfg) : []),
       ...(cap.camera ? cameraControls(hass, cfg) : []),
       ...(cap.thermostat ? thermostatControls(hass, cfg) : []),
-      ...(NT_TYPES.includes(applianceType) ? ntControls(hass, applianceType === "bbq_thermometer" && this._lineSlide ? { ...cfg, __bbq_slide: this._lineSlide } : cfg, applianceType) : []),
+      ...(NT_TYPES.includes(applianceType) ? ntControls(hass, ["bbq_thermometer", "heated_blanket"].includes(applianceType) && this._lineSlide ? { ...cfg, __bbq_slide: this._lineSlide } : cfg, applianceType) : []),
     ]
       .map((a) => (a.key && a.key !== "toggle" ? { ...a, option: cfg[`${a.key}_option`] ?? a.option, value: cfg[`${a.key}_value`] ?? a.value } : a))
       // A button's icon can be swapped for another, `start_icon` and its

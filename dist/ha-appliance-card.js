@@ -1,5 +1,5 @@
 // Built by tools/build.mjs from the files of src/: edit those, not this file.
-const CARD_VERSION = "5.18.0";
+const CARD_VERSION = "5.19.0";
 
 console.info(
   "%c HA-APPLIANCE-CARD %c v" + CARD_VERSION + " ",
@@ -13,6 +13,7 @@ console.info(
 
 const T = {
   en: {
+    heated_blanket: "Heated blanket", layout_hb_bed: "On a bed", layout_hb_throw: "Throw", hb_color: "Blanket colour", hb_c_cream: "Cream", hb_c_grey: "Grey", hb_c_navy: "Navy", hb_c_red: "Burgundy", hb_c_sage: "Sage", hb_c_white: "White", hb_level: "Heat level", hb_level_2: "Heat level, second side", hb_zone_2: "Second side", hb_zone_left: "Left side", hb_zone_right: "Right side", hb_auto_off: "Auto-off in", hb_auto_off_2: "Auto-off in, second side", hb_controls: "Heat level buttons on the card", hb_off: "Off", hb_on: "On", hb_heating: "Heating", hb_warm: "Keeping warm",
     pg_large_temperature: "Large temperature on the drawing",
     pg_pellets_low: "Low", section_probe_target: "Probe target", section_probe_2: "Probe 2", section_probe_2_target: "Probe 2 target", layout_pg_timberline: "Cabinet, no chimney (Timberline)", layout_pg_drum: "Drum with chimney (Pit Boss, Z Grills)", layout_pg_cart: "Drum on a cart (recteq)", layout_pg_vertical: "Vertical smoker",
     type_pellet_grill: "Pellet grill", pg_asleep: "Asleep", pg_ready: "Ready", pg_igniting: "Igniting", pg_preheating: "Preheating", pg_cooking: "Cooking", pg_cool_down: "Cooling down", pg_shutdown: "Shutting down", pg_probe_done: "Probe at temperature", pg_probe_out: "Fell out", pg_timer_done: "Timer finished", pg_grill: "Grill", pg_probe: "Probe", pg_super_smoke: "Super Smoke", pg_keep_warm: "Keep Warm", section_grill_state: "Grill state", section_probe_state: "Probe state", section_probe_alarm: "Probe alarm", section_timer_done: "Timer finished",
@@ -2895,6 +2896,7 @@ const TYPE_AUTO_PATTERNS = {
     super_smoke_entity: /(^|[._])smoke$|super.?smoke|smoke.?(mode|plus)/i,
     keep_warm_entity: /keep.?warm/i,
   },
+  heated_blanket: { heat_level_entity: /level|niveau|stufe|nivel|livello|setting|heat.?set/i, remaining_time_entity: /timer|remain|auto.?off|shut.?off|restant|minuterie/i, current_temperature_entity: /temp/i },
   gas_cylinder: { battery_entity: /batter/i, signal_entity: /rssi|signal/i, liquid_height_entity: /height|hauteur|hoehe|altezza|altura/i, remaining_entity: /^(?!.*batter).*(remain|restant|(^|[^a-z])kg|weight|poids|gewicht|gas.?left)/i, level_entity: /^(?!.*batter).*(level|niveau|fill|percent|pourcent)/i },
   bbq_thermometer: { battery_entity: /batter/i, signal_entity: /rssi|signal/i, ambient_entity: /ambient|(^|[^i])grill.?temp|pit.?temp/i, remaining_time_entity: /remain|time.?left|estimat|restant/i, probe_2_entity: /probe.?2|sonde.?2/i, probe_3_entity: /probe.?3|sonde.?3/i, probe_4_entity: /probe.?4|sonde.?4/i },
   climate_sensor: { humidity_entity: /humid|hygro/i, battery_entity: /batter/i, co2_entity: /co2|carbon.?dioxide|dioxyde/i, temperature_entity: /temp/i },
@@ -3778,6 +3780,8 @@ const TYPE_CAPS = {
   // A streaming box: Apple TV, Fire TV, Chromecast, Shield, Roku, a set-top box.
   streamer: { ntStreamer: true },
   climate_sensor: { readOnly: true },
+  // A heated blanket (#157), one side or two.
+  heated_blanket: {},
   // A propane cylinder and a BBQ thermometer (#154, #156), read only.
   gas_cylinder: { readOnly: true },
   bbq_thermometer: { readOnly: true },
@@ -3915,6 +3919,7 @@ const STATE_DOMAINS = {
   console: ["media_player", "sensor", "switch", "binary_sensor", "device_tracker", "input_boolean"],
   streamer: ["media_player", "remote", "switch", "binary_sensor", "input_boolean", "sensor"],
   climate_sensor: ["sensor", "number", "input_number"],
+  heated_blanket: ["switch", "climate", "number", "input_number", "select", "input_select", "input_boolean", "light", "fan", "sensor", "binary_sensor"],
   gas_cylinder: ["sensor", "number", "input_number"],
   bbq_thermometer: ["sensor", "climate", "number", "input_number"],
   cover: ["cover"],
@@ -4039,7 +4044,7 @@ function compactModeOf(v) {
 const TYPE_GROUPS = [
   ["laundry", ["washer", "dryer", "iron", "drying_rack"]],
   ["kitchen", ["dishwasher", "oven", "microwave", "hood", "cooktop", "fridge", "kettle", "cooker", "coffee", "rice_cooker", "air_fryer", "toaster", "pellet_grill", "food_processor", "frozen_treat", "water_dispenser", "steamer", "bbq_thermometer"]],
-  ["heating", ["water_heater", "boiler", "heat_pump", "thermostat", "pellet_stove", "space_heater", "towel_warmer", "floor_heating", "storage_tank", "fresh_water_station", "wood_stove", "gas_fireplace"]],
+  ["heating", ["water_heater", "boiler", "heat_pump", "thermostat", "pellet_stove", "space_heater", "towel_warmer", "heated_blanket", "floor_heating", "storage_tank", "fresh_water_station", "wood_stove", "gas_fireplace"]],
   ["air", ["air_conditioner", "dehumidifier", "humidifier", "air_purifier", "fan", "diffuser", "hrv", "climate_sensor"]],
   ["media", ["screen", "speaker", "console", "streamer"]],
   ["security", ["camera", "detector", "cover", "valve", "mailbox"]],
@@ -4456,7 +4461,7 @@ const HD_HIGH_W = 1200;
 // their own way and are not here.
 const PLUG_THRESHOLDS = {
   washer: 10, dryer: 10, dishwasher: 10, oven: 50, microwave: 50, cooker: 20, coffee: 200, rice_cooker: 100,
-  air_fryer: 50, kettle: 50, toaster: 50, water_heater: 50, space_heater: 30, towel_warmer: 10, dehumidifier: 30, humidifier: 5,
+  air_fryer: 50, kettle: 50, toaster: 50, water_heater: 50, space_heater: 30, towel_warmer: 10, heated_blanket: 5, dehumidifier: 30, humidifier: 5,
   air_purifier: 3, fan: 3, hood: 5, pool_pump: 50, printer_3d: 30, filament_dryer: 15, cooktop: 50, pet_fountain: 1,
   pellet_grill: 15, spa: 50, sauna: 100, aquarium: 3, water_pump: 30, floor_heating: 30, christmas_tree: 2, iron: 10, mobility: 40, irrigation: 3, litter_box: 5, speaker: 3, console: 8, streamer: 4, food_processor: 5, frozen_treat: 20, water_dispenser: 3, workshop_tool: 20, steamer: 50, canister_vacuum: 50,
 };
@@ -6271,7 +6276,7 @@ const STAIR_MATERIAL_NAMES = Object.keys(STAIR_MATERIALS);
 // sauna, an aquarium, a Linky meter and a Christmas tree. Drawn in SVG on a 120 x 135 field; what
 // moves moves only on a machine carrying nt-on, staggered through --d0, and
 // the robot's cable and the sump's float follow their SMIL animations.
-const NT_TYPES = ["gas_cylinder", "bbq_thermometer", "workshop_tool", "steamer", "canister_vacuum", "water_dispenser", "power_strip", "food_processor", "frozen_treat", "drying_rack", "valve", "fingerbot", "cover", "pellet_grill", "water_pump", "floor_heating", "spa", "sauna", "aquarium", "meter", "christmas_tree", "mobility", "irrigation", "litter_box", "detector", "speaker", "console", "streamer", "climate_sensor", "storage_tank", "fresh_water_station", "solar_thermal", "wood_stove", "humidifier", "filament_dryer", "gas_fireplace"];
+const NT_TYPES = ["heated_blanket", "gas_cylinder", "bbq_thermometer", "workshop_tool", "steamer", "canister_vacuum", "water_dispenser", "power_strip", "food_processor", "frozen_treat", "drying_rack", "valve", "fingerbot", "cover", "pellet_grill", "water_pump", "floor_heating", "spa", "sauna", "aquarium", "meter", "christmas_tree", "mobility", "irrigation", "litter_box", "detector", "speaker", "console", "streamer", "climate_sensor", "storage_tank", "fresh_water_station", "solar_thermal", "wood_stove", "humidifier", "filament_dryer", "gas_fireplace"];
 // How many spools a filament dryer holds (#93).
 const FD_COUNTS = [1, 2, 4];
 const FD_COLORS = ["#43a047", "#fb8c00", "#8e24aa", "#eceff1"];
@@ -6348,6 +6353,20 @@ function bbqLayoutOf(cfg, st) {
   if (/inkbird|ibt|ibbq|thermopro|fireboard|screen|display|lcd/.test(hay)) return "display";
   return cfg.probe_2_entity ? "display" : "igrill_mini";
 }
+// A heated blanket (#157): over a bed, its two sides heated apart on a
+// double one, or a throw. Its level from a number or a select, its own or
+// the state's; on a plug alone, heating above the threshold, keeping warm
+// below it while the plug is on.
+const BLANKET_LAYOUTS = ["bed", "throw"];
+const BLANKET_COLORS = { cream: "#e8dcc4", grey: "#a3a8ad", navy: "#3a4c70", red: "#8a3440", sage: "#93a88e", white: "#eef0f1" };
+const BLANKET_NAME_RE = /heat(ed|ing)?.?(blanket|throw|under.?blanket|mattress.?(pad|cover|topper)|over.?blanket)|electric.?(blanket|throw)|(^|[^a-z])under.?blanket|couverture.?chauffante|surmatelas.?chauffant|chauffe.?lit|plaid.?chauffant|heizdecke|w(a|ae)rme.?unterbett|heiz.?unterbett|manta.?(electrica|termica)|calienta.?camas|termocoperta|scalda.?letto|coperta.?(elettrica|termica)|elektrische.?deken|warmte.?deken|elektrisk.?filt|varme.?filt|varme.?teppe|varme.?t(a|ae)ppe|elektrisk.?t(a|ae)ppe|koc.?elektryczny|elektricka.?deka|vyhrivaci.?deka|elektromos.?takaro|elektrikli.?battaniye|isitmali.?battaniye|\u7535\u70ed\u6bef|\u96fb\u71b1\u6bef|\u044d\u043b\u0435\u043a\u0442\u0440\u043e\u043e\u0434\u0435\u044f\u043b/;
+function blanketLayoutOf(cfg, st) {
+  if (BLANKET_LAYOUTS.includes(cfg.blanket_layout)) return cfg.blanket_layout;
+  const hay = stripAccents(`${cfg.state_entity || ""} ${cfg.name || ""} ${stHay(st)}`).toLowerCase();
+  return /throw|plaid|uberwurf|ueberwurf|plaid|manta.?de.?sofa|sofa|couch|canape/.test(hay) && !cfg.zone_2_entity && !cfg.heat_level_2_entity ? "throw" : "bed";
+}
+// Two sides heated apart: a second state or a second level.
+const blanketDual = (cfg) => !!(cfg.zone_2_entity || cfg.heat_level_2_entity);
 // Workshop tools, a food steamer and a canister vacuum (HACF #260), read
 // from their plug: dark when off, a lit switch when ready, at work above the
 // power threshold. What turns turns, the dust flies, only while it runs.
@@ -6529,6 +6548,7 @@ const FLOOR_LAYOUTS = ["water", "electric"];
 const SPK_RADIO_URI_RE = /^(x-rincon-mp3radio|x-sonosapi-stream|x-sonosapi-radio|x-sonosapi-hls)|^radio[:/]/i;
 const HUMIDIFIER_ONLY_FIELDS = ["mist_level_entity", "low_water_entity", "tank_lifted_entity", "night_light_entity"];
 const NT_ONLY_FIELDS = {
+  heated_blanket: ["blanket_layout", "blanket_color", "heat_level_entity", "zone_2_entity", "heat_level_2_entity", "remaining_time_2_entity", "blanket_controls"],
   filament_dryer: ["spool_count", "spool_colors"],
   humidifier: HUMIDIFIER_ONLY_FIELDS,
   water_pump: ["pump_layout", "pressure_entity", "level_entity", "high_level_entity", "level_max", "head_entity", "control_mode_entity", "circulator_model", "max_speed"],
@@ -6642,6 +6662,7 @@ const NT_NAME_RES = [
   ["storage_tank", /pufferspeicher|(^|[^a-z])puffer|buffer.?tank|ballon.?tampon|thermal.?store|schichtspeicher|serbatoio.?(inerziale|di.?accumulo)|deposito.?de.?inercia|buffertank|zbiornik.?buforowy/],
   ["solar_thermal", /solar.?therm|solarthermie|solaire.?thermique|thermique.?solaire|kollektor|collector.?temp|capteur.?solaire|solar.?pump|solarpumpe|solar.?collector/],
   ["pellet_grill", /traeger|timberline|ironwood|woodridge|pit.?boss|prime.?polaris|recteq|rec.?tec.?grill|camp.?chef|woodwind|z.?grills|green.?mountain.?grill|(^|[^a-z])gmg([^a-z]|$)|grilla|pifire|smokefire|searwood|pellet.?(grill|smoker)|grill.?a.?pellet|(barbecue|fumoir).?(a.?)?granul/],
+  ["heated_blanket", BLANKET_NAME_RE],
   ["bbq_thermometer", BBQ_NAME_RE],
   ["gas_cylinder", GAS_NAME_RE],
   // A gas fireplace (#130), before the wood stove that also says fireplace.
@@ -7664,6 +7685,47 @@ function grillTimerLeft(hass, id) {
   if (/^\d+:[0-5]\d(:[0-5]\d)?$/.test(String(s.state).trim())) return remainingSeconds(hass, id, undefined, true);
   return ntRemaining(hass, id);
 }
+// A heated blanket's level (#157): a number, 1 to 10 most often, or a
+// select whose options are its settings; how warm it is, from 0 to 1.
+const BLANKET_OFF_RE = /^(off|none|0|aus|arret|apagad[oa]|spent[oa]|uit|av|fra|wylaczon[ya]|vypnut[oa]?|ki|kapali|\u5173|\u95dc|\u0432\u044b\u043a\u043b.*)$/;
+function blanketLevelOf(hass, id) {
+  const s = id ? stateObj(hass, id) : null;
+  if (!s || String(s.state) === "" || HA_OFFLINE_STATES.includes(String(s.state).toLowerCase())) return null;
+  const dom = domainOf(id), a = s.attributes || {}, raw = String(s.state).trim();
+  const isOff = (w) => BLANKET_OFF_RE.test(stripAccents(String(w)).trim().toLowerCase());
+  if (["select", "input_select"].includes(dom)) {
+    const opts = Array.isArray(a.options) ? a.options.map(String) : [];
+    const steps = opts.filter((o) => !isOff(o));
+    const off = isOff(raw), i = steps.indexOf(raw), digit = (raw.match(/\d+/) || [])[0];
+    const word = raw.replace(/[_-]+/g, " ");
+    return { id, dom, off, frac: off ? 0 : i >= 0 && steps.length ? (i + 1) / steps.length : .5, text: off ? "" : digit || word.charAt(0).toUpperCase() + word.slice(1), options: opts, cur: raw };
+  }
+  const v = numberOrNull(raw);
+  if (v === null) return { id, dom, off: isOff(raw), frac: .5, text: raw };
+  const max = numberOrNull(a.max), lo = numberOrNull(a.min);
+  const top = max !== null && max > 0 ? max : 10;
+  const text = new Intl.NumberFormat(lang(hass), { maximumFractionDigits: 1 }).format(v);
+  return { id, dom, v, off: v <= 0 || (lo !== null && lo <= 0 && v <= lo), frac: Math.max(0, Math.min(1, v / top)), text, of: max !== null && max <= 20 ? max : null };
+}
+// One side of a heated blanket: on or off, heating or keeping warm, its level.
+function blanketZoneOf(hass, id, levelId, watts, threshold) {
+  const s = id ? stateObj(hass, id) : null;
+  const dom = id ? domainOf(id) : "";
+  const asLevel = ["number", "input_number", "select", "input_select"].includes(dom);
+  const level = blanketLevelOf(hass, levelId || (asLevel ? id : null));
+  const raw = s ? String(s.state).trim().toLowerCase() : "";
+  const dead = !s || raw === "" || HA_OFFLINE_STATES.includes(raw);
+  if (dead && !level) return id || levelId ? { known: false, on: false, heating: false, level: null } : null;
+  let on, heating = null;
+  if (dead || asLevel) on = !!level && !level.off;
+  else if (dom === "climate") {
+    on = raw !== "off";
+    const act = String((s.attributes || {}).hvac_action || "").toLowerCase();
+    if (act) heating = act === "heating" || act === "preheating";
+  } else on = NT_ON.includes(raw) || numberOrNull(raw) > 0 || /heat|warm|chauff|heiz|calent|riscald/.test(raw);
+  if (on && heating === null) heating = watts !== null && isFinite(threshold) ? watts >= threshold : true;
+  return { known: true, on, heating: on && !!heating, level, climate: dom === "climate" && !dead ? s : null };
+}
 // One reading of the new types: the mode, the state line, its colour, the
 // lines under it and what the drawing needs.
 function ntReadOf(type, hass, cfg, st, watts, threshold) {
@@ -7684,6 +7746,48 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
   // Their own offline state: they may read their probes or their level
   // with no state entity at all.
   const own = (m, k, col, d) => { const o = out(m, k, col, d); o.draw.unav = !!d.unav; return o; };
+  if (type === "heated_blanket") {
+    // A heated blanket (#157): one side, or two heated apart, each on or
+    // off with its level; its temperature, when it switches itself off, and
+    // the power it draws, from the card's own power line.
+    const layout = blanketLayoutOf(cfg, st), dual = blanketDual(cfg) && layout === "bed";
+    const metered = cfg.power_entity && watts !== null ? watts : null;
+    const z1 = blanketZoneOf(hass, cfg.state_entity, cfg.heat_level_entity, metered, threshold);
+    const z2 = dual ? blanketZoneOf(hass, cfg.zone_2_entity, cfg.heat_level_2_entity, metered, threshold) : null;
+    const zones = [z1, z2].filter(Boolean);
+    const known = zones.filter((z) => z.known);
+    const mode = !known.length ? "unav" : known.some((z) => z.heating) ? "heating" : known.some((z) => z.on) ? "warm" : "off";
+    const sides = ["hb_zone_left", "hb_zone_right"];
+    const levelIds = [cfg.heat_level_entity, cfg.heat_level_2_entity];
+    [z1, z2].forEach((z, i) => {
+      if (!z || !z.known) return;
+      const label = dual ? t(hass, sides[i]) : t(hass, "hb_level");
+      const lv = z.level;
+      if (!dual && (!lv || !z.on)) return;
+      const slide = cfg.blanket_controls !== false && lv && ["number", "input_number"].includes(lv.dom) ? lv.id : null;
+      const value = !z.on ? t(hass, "hb_off") : lv ? (lv.of ? `${lv.text} / ${lv.of}` : lv.text) : t(hass, "hb_on");
+      lines.push({ key: `hb_level_${i + 1}`, icon: z.on ? "mdi:heating-coil" : "mdi:power-off", label, entity: (lv && lv.id) || (i ? cfg.zone_2_entity : cfg.state_entity), ...(slide ? { slide } : {}), value: keepTogether(value) });
+    });
+    // Its temperature, from an entity or its climate; and its target.
+    const clim = (z1 && z1.climate) || null;
+    const curId = cfg.current_temperature_entity || (clim ? cfg.state_entity : null);
+    const cur = cfg.current_temperature_entity ? numericState(hass, cfg.current_temperature_entity) : clim ? numberOrNull(clim.attributes.current_temperature) : null;
+    const aim = cfg.target_temperature_entity ? numericState(hass, cfg.target_temperature_entity) : clim ? numberOrNull(clim.attributes.temperature) : null;
+    if (cur !== null) lines.push({ key: "hb_temp", icon: "mdi:thermometer", label: t(hass, "temperature"), entity: curId, value: thermoLine(hass, cfg, curId, cur, mode === "off" ? null : aim) });
+    // When it switches itself off: a timer, a time left or a date.
+    [[cfg.remaining_time_entity, z1], [cfg.remaining_time_2_entity, z2]].forEach(([id, z], i) => {
+      const left = id && (!z || z.on) ? grillTimerLeft(hass, id) : null;
+      if (left !== null && left > 0) lines.push({ key: `hb_auto_off_${i + 1}`, icon: "mdi:timer-sand", label: dual ? `${t(hass, "hb_auto_off")} (${t(hass, sides[i])})` : t(hass, "hb_auto_off"), entity: id, value: keepTogether(formatDuration(left, hass)) });
+    });
+    const draw = { kind: "blanket", layout, mode, dual, color: cvColor(cfg.blanket_color, BLANKET_COLORS) || BLANKET_COLORS.cream,
+      zones: (dual ? [z1, z2] : [z1]).map((z) => ({ on: !!z && z.on, heat: !!z && z.heating, frac: z && z.level ? z.level.frac : z && z.on ? .6 : 0, text: z && z.on && z.level ? String(z.level.text).slice(0, 3) : "" })), unav: mode === "unav" };
+    const open = cfg.__bbq_slide && lines.find((l) => l.slide === cfg.__bbq_slide);
+    const withSlider = (r) => open ? { ...r, sliders: [{ entity: open.slide, icon: "mdi:heating-coil", label: open.label }] } : r;
+    if (mode === "unav") return own("unav", "ev_offline", NT_COLORS.unav, draw);
+    if (mode === "heating") return withSlider(own("heating", "hb_heating", NT_COLORS.heat, draw));
+    if (mode === "warm") return withSlider(own("warm", "hb_warm", "#fb8c00", draw));
+    return withSlider(own("off", "hb_off", NT_COLORS.off, draw));
+  }
   if (type === "gas_cylinder") {
     // A propane cylinder on its level sensor (#154): its level in %, the gas
     // left in kg, either one read and the other worked out from the
@@ -8733,8 +8837,49 @@ function bbqTargetControls(hass, cfg) {
   return [{ key: "th_down", entity: id, icon: "mdi:minus", label: t(hass, "th_down"), value: at(cur - step) },
     { key: "th_up", entity: id, icon: "mdi:plus", label: t(hass, "th_up"), value: at(cur + step) }];
 }
+// A heated blanket's buttons (#157): each side on and off, and its level a
+// step down and a step up, the side whose slider is open, else the first;
+// a climate without a level steps its target.
+function blanketControls(hass, cfg) {
+  const out = [];
+  const dual = blanketDual(cfg) && blanketLayoutOf(cfg, stateObj(hass, cfg.state_entity)) === "bed";
+  const power = (id, key, label) => {
+    const s = id ? stateObj(hass, id) : null;
+    if (!s || !["switch", "input_boolean", "light", "climate", "fan"].includes(domainOf(id))) return;
+    const raw = String(s.state).toLowerCase();
+    out.push({ key, entity: id, icon: "mdi:power", label, on: domainOf(id) === "climate" ? raw !== "off" && !HA_OFFLINE_STATES.includes(raw) : NT_ON.includes(raw) });
+  };
+  power(cfg.state_entity, "toggle", t(hass, dual ? "hb_zone_left" : "toggle"));
+  if (dual) power(cfg.zone_2_entity, "hb_toggle_2", t(hass, "hb_zone_right"));
+  if (cfg.blanket_controls === false) return out;
+  const asLevel = (id) => id && ["number", "input_number", "select", "input_select"].includes(domainOf(id)) ? id : null;
+  const ids = [cfg.heat_level_entity || asLevel(cfg.state_entity), dual ? cfg.heat_level_2_entity || asLevel(cfg.zone_2_entity) : null].filter(Boolean);
+  const id = ids.includes(cfg.__bbq_slide) ? cfg.__bbq_slide : ids.find((x) => blanketLevelOf(hass, x));
+  const lv = id ? blanketLevelOf(hass, id) : null;
+  if (lv && ["select", "input_select"].includes(lv.dom)) {
+    const i = lv.options.indexOf(lv.cur);
+    if (i < 0) return out;
+    out.push({ key: "th_down", entity: id, icon: "mdi:minus", label: t(hass, "th_down"), option: lv.options[Math.max(0, i - 1)] },
+      { key: "th_up", entity: id, icon: "mdi:plus", label: t(hass, "th_up"), option: lv.options[Math.min(lv.options.length - 1, i + 1)] });
+    return out;
+  }
+  let target = lv && lv.v !== undefined ? id : null;
+  if (!target && !ids.length && domainOf(cfg.state_entity) === "climate" && numberOrNull(((stateObj(hass, cfg.state_entity) || {}).attributes || {}).temperature) !== null) target = cfg.state_entity;
+  if (!target) return out;
+  const st = stateObj(hass, target), a = (st && st.attributes) || {};
+  const clim = domainOf(target) === "climate";
+  const cur = clim ? numberOrNull(a.temperature) : numericState(hass, target);
+  if (cur === null) return out;
+  const step = numberOrNull(clim ? a.target_temp_step : a.step) || (clim ? .5 : 1), lo = numberOrNull(clim ? a.min_temp : a.min), hi = numberOrNull(clim ? a.max_temp : a.max);
+  const dec = String(step).includes(".") ? String(step).split(".")[1].length : 0;
+  const at = (x) => String(Number((Math.round(Math.min(hi ?? Infinity, Math.max(lo ?? -Infinity, x)) / step) * step).toFixed(dec)));
+  out.push({ key: "th_down", entity: target, icon: "mdi:minus", label: t(hass, "th_down"), value: at(cur - step) },
+    { key: "th_up", entity: target, icon: "mdi:plus", label: t(hass, "th_up"), value: at(cur + step) });
+  return out;
+}
 function ntControls(hass, cfg, type) {
   const out = [];
+  if (type === "heated_blanket") return blanketControls(hass, cfg);
   if (type === "bbq_thermometer") return bbqTargetControls(hass, cfg);
   const st = stateObj(hass, cfg.state_entity);
   if (st && !cfg.toggle_entity && type !== "meter" && type !== "fingerbot" && type !== "power_strip" && (["light", "switch", "input_boolean", "valve"].includes(domainOf(cfg.state_entity)) || (type === "humidifier" && domainOf(cfg.state_entity) === "humidifier"))) {
@@ -9766,7 +9911,7 @@ function requestDrawing(key) {
   drawState[key] = "loading";
   import(assetUrl(`ha-appliance-card-draw-${key}.js`))
     .then((m) => {
-      if (!drawDeps) drawDeps = { __v: CARD_VERSION, ARC_BUTTONS, ARC_COLORS, BATTERY_LAYOUTS, BBQ_LAYOUTS, CAMERA_LAYOUTS, CHARGER_MODES, CO2_ALERT, CO2_COLORS, CO2_WARN, CONVECTOR_LAYOUTS, DIFFUSER_LAYOUTS, DOOR_TRANS_S, EV_FLOW_DEFAULT, FT_FLAVORS, GAS_COLORS, HRV_LAYOUTS, LAMP_LAYOUTS, LAMP_SPOTS, LAMP_WARM, LAPTOP_COLORS, MAILBOX_LAYOUTS, MAILBOX_MAX_LETTERS, MB3_PAL, MW_DISHES, NETATMO_COLORS, NET_LAYOUTS, OVEN_DISHES, RACK_TRANS_S, ROBOT_FLOORS, ROBOT_LAYOUTS, SCREEN_LAYOUTS, SCREEN_LIT, SCREEN_TABLETS, SHELTER_COLORS, SOFA_COLORS, SOLAR_LAYOUTS, STAIR_MATERIALS, T, TOASTER_LAYOUTS, TREE_PALETTES, VEHICLE_COLORS, co2LevelOf, cvF, esc, ntPhotoArea, ntTint, numberOrNull, t, thsColor, zoneColumns };
+      if (!drawDeps) drawDeps = { __v: CARD_VERSION, ARC_BUTTONS, ARC_COLORS, BATTERY_LAYOUTS, BBQ_LAYOUTS, BLANKET_COLORS, CAMERA_LAYOUTS, CHARGER_MODES, CO2_ALERT, CO2_COLORS, CO2_WARN, CONVECTOR_LAYOUTS, DIFFUSER_LAYOUTS, DOOR_TRANS_S, EV_FLOW_DEFAULT, FT_FLAVORS, GAS_COLORS, HRV_LAYOUTS, LAMP_LAYOUTS, LAMP_SPOTS, LAMP_WARM, LAPTOP_COLORS, MAILBOX_LAYOUTS, MAILBOX_MAX_LETTERS, MB3_PAL, MW_DISHES, NETATMO_COLORS, NET_LAYOUTS, OVEN_DISHES, RACK_TRANS_S, ROBOT_FLOORS, ROBOT_LAYOUTS, SCREEN_LAYOUTS, SCREEN_LIT, SCREEN_TABLETS, SHELTER_COLORS, SOFA_COLORS, SOLAR_LAYOUTS, STAIR_MATERIALS, T, TOASTER_LAYOUTS, TREE_PALETTES, VEHICLE_COLORS, co2LevelOf, cvF, esc, ntPhotoArea, ntTint, numberOrNull, t, thsColor, zoneColumns };
       drawn[key] = m.default(drawDeps);
       drawState[key] = "ready";
       for (const fn of Array.from(langListeners)) {
@@ -9846,8 +9991,10 @@ function stateFreeSource(config) {
   // the gas left (#154, #156).
   const hasProbeSource = config && config.appliance_type === "bbq_thermometer" && !!(config.probe_entity || config.probe_2_entity);
   const hasGasSource = config && config.appliance_type === "gas_cylinder" && !!(config.level_entity || config.remaining_entity);
+  // A heated blanket read from its level alone (#157).
+  const hasBlanketSource = config && config.appliance_type === "heated_blanket" && !!(config.heat_level_entity || config.zone_2_entity);
   return !!(hasFridgeSource || hasFeederSource || hasChargerSource || hasScreenSource || hasPoolSource
-    || hasSolarSource || hasBatterySource || hasUpsSource || hasNtSource || hasStripSource || hasMailboxSource || hasProbeSource || hasGasSource);
+    || hasSolarSource || hasBatterySource || hasUpsSource || hasNtSource || hasStripSource || hasMailboxSource || hasProbeSource || hasGasSource || hasBlanketSource);
 }
 
 // An entity id, as found in the card's lists.
@@ -13866,7 +14013,7 @@ class ApplianceCard extends HTMLElement {
       // A cover dragged on its drawing (#155) is drawn where the finger is.
       const dragP = applianceType === "cover" && this._covDrag ? this._covDrag.p : null;
       // A BBQ probe's target slider opened from its line (#156).
-      const ntCfg = applianceType === "bbq_thermometer" && this._lineSlide ? { ...cfg, __bbq_slide: this._lineSlide } : cfg;
+      const ntCfg = ["bbq_thermometer", "heated_blanket"].includes(applianceType) && this._lineSlide ? { ...cfg, __bbq_slide: this._lineSlide } : cfg;
       const r = ntReadOf(applianceType, hass, dragP !== null && dragP !== undefined ? { ...ntCfg, __cover_drag_p: dragP } : ntCfg, st, watts, isFinite(threshold) ? threshold : 10);
       if (!cfg.state_show_raw || r.mode === "unav") stateLabel = r.label;
       color = r.color;
@@ -14347,7 +14494,7 @@ class ApplianceCard extends HTMLElement {
       ...(cap.lamp ? lampControls(hass, cfg) : []),
       ...(cap.camera ? cameraControls(hass, cfg) : []),
       ...(cap.thermostat ? thermostatControls(hass, cfg) : []),
-      ...(NT_TYPES.includes(applianceType) ? ntControls(hass, applianceType === "bbq_thermometer" && this._lineSlide ? { ...cfg, __bbq_slide: this._lineSlide } : cfg, applianceType) : []),
+      ...(NT_TYPES.includes(applianceType) ? ntControls(hass, ["bbq_thermometer", "heated_blanket"].includes(applianceType) && this._lineSlide ? { ...cfg, __bbq_slide: this._lineSlide } : cfg, applianceType) : []),
     ]
       .map((a) => (a.key && a.key !== "toggle" ? { ...a, option: cfg[`${a.key}_option`] ?? a.option, value: cfg[`${a.key}_value`] ?? a.value } : a))
       // A button's icon can be swapped for another, `start_icon` and its
@@ -15465,7 +15612,7 @@ function loadEditor() {
   if (customElements.get("ha-appliance-card-editor")) return Promise.resolve();
   if (!editorLoading) {
     editorLoading = import(assetUrl("ha-appliance-card-editor.js"))
-      .then((m) => m.default({ __v: CARD_VERSION, t, onLanguageLoaded, LANGUAGE_NAMES, localizedHass, activationOf, TH_LAYOUTS, EV_POWER_THRESHOLD, stateObj, parseValueMap, stringifyValueMap, alertsArray, entityEntries, LIST_OTHER, ENTITY_LISTS, listCandidates, defaultCardName, stripDeviceName, domainOf, INFO_MAX, autoSuggest, APPLIANCE_TYPES, STATE_DOMAINS, SCREEN_ONLY_FIELDS, PRINT_PARTS, illustrationSizeOf, illustrationBackdropOf, fontScaleOf, compactModeOf, TYPE_GROUPS, caps, detectApplianceType, SCREEN_STANDBY_W, SCREEN_LAYOUTS, SCREEN_IMAGES, screenLayoutOf, screenIsTablet, HD_HEAT_W, PLUG_THRESHOLDS, ZONE_POWER_W, PLUG_SOURCE_TYPES, plugSourceOf, DW_DRY_MIN, WASH_HEAT_W, WASH_SPIN_W, DRYER_HEAT_W, ST_READY_C, NET_LAYOUTS, SWITCH_PORTS, NET_BAYS, NET_BUSY_MBIT, NET_TEMP_ALERT, ROUTER_STYLES, netLayoutOf, ROBOT_LAYOUTS, ROBOT_STATIONS, ROBOT_BOX_COLORS, ROBOT_FLOORS, ROBOT_SERVICES, STICK_AWAY_W, robotLayoutOf, PRINTER_STYLES, printerStyleOf, POOL_PRESSURE_ALERT, WINTER_TYPES, SOLAR_LAYOUTS, BATTERY_LAYOUTS, BATTERY_IDLE_W, DIFFUSER_LAYOUTS, illustrationTapOf, UNIT_FILTERS, fieldUnits, unitFilterAccepts, HRV_LAYOUTS, hrvLayoutOf, CAMERA_LAYOUTS, cameraLayoutOf, MAILBOX_LAYOUTS, MAILBOX_SIDES, mailboxLayoutOf, MAILBOX_COLORS_3D, SOFA_COLOR_NAMES, LAMP_LAYOUTS, LAMP_SPOTS, LAMP_SPOT_ROWS, CURTAIN_COLORS, lampColorOf, lampLayoutOf, STAIR_MATERIAL_NAMES, FD_COUNTS, CONSOLE_LAYOUTS, IRRIGATION_LAYOUTS, TAP_MODELS, TAP_WALLS, LITTER_LAYOUTS, DETECTOR_LAYOUTS, DETECTOR_MODELS, DOOR_STYLES, gateLeavesOf, gateSideOf, WINDOW_STYLES, FRAME_COLORS, FINGERBOT_LAYOUTS, VALVE_LAYOUTS, RACK_LAYOUTS, STRIP_LAYOUTS, STRIP_ORIENTATIONS, STRIP_MAX, FP_LAYOUTS, FP_COOK_W, GAS_LAYOUTS, GAS_COLORS, GAS_LOW, GAS_CRITICAL, gasLayoutOf, BBQ_LAYOUTS, TOOL_LAYOUTS, toolLayoutOf, WD_LAYOUTS, WD_COOL_W, WD_CARB_W, VALVE_HANDLE_COLORS, VALVE_FLUIDS, FINGERBOT_COLORS, GRILL_LAYOUTS, SPEAKER_LAYOUTS, STREAMER_LAYOUTS, THS_LAYOUTS, thsLayoutOf, MOBILITY_LAYOUTS, PUMP_LAYOUTS, CIRC_MODELS, FLOOR_LAYOUTS, NT_ONLY_FIELDS, OPT_LINES, METER_LAYOUTS, meterLayoutOf, irrigationLayoutOf, detectorLayoutOf, doorStyleOf, consoleLayoutOf, mobilityLayoutOf, TREE_PALETTES, TREE_PRESENTS, pumpLayoutOf, CHARGER_TARGETS, VEHICLE_COLOR_NAMES, CHARGER_MODES, SPK_COLORS, CO2_WARN, CO2_ALERT, NETATMO_COLORS, COVER_LAYOUTS, CURTAIN_OPENINGS, curtainOpeningOf, COVER_COLORS, FABRIC_COLORS, coverLayoutOf, PHOTO_TYPES, photoAreaFor, photoUrlOf, photoBoxOf, PHOTO_AREAS_MAX, photoAreasOf, photoAreasValue, photoCoverCrop, photoShrink, ARC_COLORS, ARC_BUTTONS, FT_LAYOUTS, FT_LAYOUT_NAMES, FT_FLAVORS, COLLECTOR_STYLES, UPS_BATTERY_LOW, HISTORY_HOURS, BODY_COLORS, esc, MOWER_STYLES, SHELTER_STYLES, SHELTER_COLORS, LAPTOP_COLORS, LAPTOP_STYLES, drawn, LINES_LAYOUTS, stateFreeSource }))
+      .then((m) => m.default({ __v: CARD_VERSION, t, onLanguageLoaded, LANGUAGE_NAMES, localizedHass, activationOf, TH_LAYOUTS, EV_POWER_THRESHOLD, stateObj, parseValueMap, stringifyValueMap, alertsArray, entityEntries, LIST_OTHER, ENTITY_LISTS, listCandidates, defaultCardName, stripDeviceName, domainOf, INFO_MAX, autoSuggest, APPLIANCE_TYPES, STATE_DOMAINS, SCREEN_ONLY_FIELDS, PRINT_PARTS, illustrationSizeOf, illustrationBackdropOf, fontScaleOf, compactModeOf, TYPE_GROUPS, caps, detectApplianceType, SCREEN_STANDBY_W, SCREEN_LAYOUTS, SCREEN_IMAGES, screenLayoutOf, screenIsTablet, HD_HEAT_W, PLUG_THRESHOLDS, ZONE_POWER_W, PLUG_SOURCE_TYPES, plugSourceOf, DW_DRY_MIN, WASH_HEAT_W, WASH_SPIN_W, DRYER_HEAT_W, ST_READY_C, NET_LAYOUTS, SWITCH_PORTS, NET_BAYS, NET_BUSY_MBIT, NET_TEMP_ALERT, ROUTER_STYLES, netLayoutOf, ROBOT_LAYOUTS, ROBOT_STATIONS, ROBOT_BOX_COLORS, ROBOT_FLOORS, ROBOT_SERVICES, STICK_AWAY_W, robotLayoutOf, PRINTER_STYLES, printerStyleOf, POOL_PRESSURE_ALERT, WINTER_TYPES, SOLAR_LAYOUTS, BATTERY_LAYOUTS, BATTERY_IDLE_W, DIFFUSER_LAYOUTS, illustrationTapOf, UNIT_FILTERS, fieldUnits, unitFilterAccepts, HRV_LAYOUTS, hrvLayoutOf, CAMERA_LAYOUTS, cameraLayoutOf, MAILBOX_LAYOUTS, MAILBOX_SIDES, mailboxLayoutOf, MAILBOX_COLORS_3D, SOFA_COLOR_NAMES, LAMP_LAYOUTS, LAMP_SPOTS, LAMP_SPOT_ROWS, CURTAIN_COLORS, lampColorOf, lampLayoutOf, STAIR_MATERIAL_NAMES, FD_COUNTS, CONSOLE_LAYOUTS, IRRIGATION_LAYOUTS, TAP_MODELS, TAP_WALLS, LITTER_LAYOUTS, DETECTOR_LAYOUTS, DETECTOR_MODELS, DOOR_STYLES, gateLeavesOf, gateSideOf, WINDOW_STYLES, FRAME_COLORS, FINGERBOT_LAYOUTS, VALVE_LAYOUTS, RACK_LAYOUTS, STRIP_LAYOUTS, STRIP_ORIENTATIONS, STRIP_MAX, FP_LAYOUTS, FP_COOK_W, GAS_LAYOUTS, GAS_COLORS, GAS_LOW, GAS_CRITICAL, gasLayoutOf, BBQ_LAYOUTS, BLANKET_LAYOUTS, BLANKET_COLORS, blanketLayoutOf, blanketDual, TOOL_LAYOUTS, toolLayoutOf, WD_LAYOUTS, WD_COOL_W, WD_CARB_W, VALVE_HANDLE_COLORS, VALVE_FLUIDS, FINGERBOT_COLORS, GRILL_LAYOUTS, SPEAKER_LAYOUTS, STREAMER_LAYOUTS, THS_LAYOUTS, thsLayoutOf, MOBILITY_LAYOUTS, PUMP_LAYOUTS, CIRC_MODELS, FLOOR_LAYOUTS, NT_ONLY_FIELDS, OPT_LINES, METER_LAYOUTS, meterLayoutOf, irrigationLayoutOf, detectorLayoutOf, doorStyleOf, consoleLayoutOf, mobilityLayoutOf, TREE_PALETTES, TREE_PRESENTS, pumpLayoutOf, CHARGER_TARGETS, VEHICLE_COLOR_NAMES, CHARGER_MODES, SPK_COLORS, CO2_WARN, CO2_ALERT, NETATMO_COLORS, COVER_LAYOUTS, CURTAIN_OPENINGS, curtainOpeningOf, COVER_COLORS, FABRIC_COLORS, coverLayoutOf, PHOTO_TYPES, photoAreaFor, photoUrlOf, photoBoxOf, PHOTO_AREAS_MAX, photoAreasOf, photoAreasValue, photoCoverCrop, photoShrink, ARC_COLORS, ARC_BUTTONS, FT_LAYOUTS, FT_LAYOUT_NAMES, FT_FLAVORS, COLLECTOR_STYLES, UPS_BATTERY_LOW, HISTORY_HOURS, BODY_COLORS, esc, MOWER_STYLES, SHELTER_STYLES, SHELTER_COLORS, LAPTOP_COLORS, LAPTOP_STYLES, drawn, LINES_LAYOUTS, stateFreeSource }))
       .catch((err) => {
         editorLoading = null;
         throw err;
