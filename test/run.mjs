@@ -10758,6 +10758,14 @@ check('borne : ni un statut reconnu', evMode(evR('SuspendedEVSE', { power_entity
   check('231 : hivernage actif, les spots se voient sur le volet', /pb-cglow/.test(B({ winter: true, winter_active: true, light_entity: 'switch.l' }, { 'switch.l': s('on') })), true);
   check('226 : flocons du bassin dans leur classe', /class="pb-fl"/.test(B({ winter: true }, {})), true);
   check('226 : hivernage actif, pas de bache', /fill="#2f5d50"/.test(B({ winter: true, winter_active: true }, {})), false);
+  {
+    const svg = B({ winter: true }, {});
+    const vb = svg.match(/class="pl-pp pl-basin" viewBox="([^"]+)"/)[1].split(" ").map(Number);
+    const fl = [...svg.matchAll(/class="pb-fl" cx="([\d.]+)" cy="([\d.-]+)"[^>]*><animateTransform[^>]*to="([\d.-]+) ([\d.]+)"/g)];
+    check('neige : des flocons sur le bassin', fl.length > 0, true);
+    check('neige : les flocons naissent et finissent dans le dessin', fl.every(([, x, y, dx, dy]) => +y >= vb[1] && +y + +dy <= vb[1] + vb[3] && +x + +dx >= vb[0] && +x + +dx <= vb[0] + vb[2] && +x >= vb[0] && +x <= vb[0] + vb[2]), true);
+    check('neige : les flocons apparaissent et disparaissent en fondu', fl.length === (svg.match(/class="pb-fl"[^>]*opacity="0"/g) || []).length, true);
+  }
   check('226 : hivernage actif, pas de flocons', /class="pb-fl"/.test(B({ winter: true, winter_active: true }, {})), false);
   check('226 : hivernage actif, volet ferme', /fill="#e6ebee"/.test(B({ winter: true, winter_active: true }, {})), true);
   check('226 : hivernage actif, la ligne du volet dit la vraie position', infoLine(B({ cover_entity: 'cover.v', winter: true, winter_active: true }, { 'cover.v': s('closed', { current_position: 0 }) }), 'Cover'), 'Closed');

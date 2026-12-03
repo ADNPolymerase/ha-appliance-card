@@ -1281,9 +1281,12 @@ function poolBasinSvg(b) {
     const a = at(1, 0.04), c = at(1, 1.03);
     if (!b.submerged) h += `<path d="M${a[0].toFixed(2)} ${(a[1] - up - 2.2).toFixed(2)} L${c[0].toFixed(2)} ${(c[1] - up - 2.2).toFixed(2)}" stroke="#fff" stroke-width="1.4" stroke-linecap="round" opacity=".9"/>`;
     if (hasShower) { const [bx, by] = at(-0.17, 1.05); h += `<ellipse cx="${(bx + 8.5).toFixed(2)}" cy="${(by - 44).toFixed(2)}" rx="3.4" ry="1.3" fill="#fff"/><ellipse cx="${bx.toFixed(2)}" cy="${(by - 30.6).toFixed(2)}" rx="3" ry="1" fill="#fff"/>`; }
+    // Flakes born at the drawing's top edge and gone at its bottom, faded in
+    // and out: the svg does not clip, so they must not leave its box.
+    const vw = hpRight ? 130 : 114;
     for (let k = 0; k < 8; k++) {
-      const x = (k * 37) % 118 + 1, d = 3 + (k % 5), y0 = -16 - (k * 13) % 30;
-      h += `<circle class="pb-fl" cx="${x}" cy="${y0}" r="${(0.6 + (k % 3) * 0.25).toFixed(2)}" fill="#fff" opacity=".9"><animateTransform attributeName="transform" type="translate" from="0 0" to="${k % 2 ? 4 : -4} 120" dur="${d}s" begin="${-((k * 0.7) % d)}s" repeatCount="indefinite"/></circle>`;
+      const x = 4 + (k * 37) % (vw - 8), d = 3 + (k % 5), b0 = -((k * 0.7) % d);
+      h += `<circle class="pb-fl" cx="${x}" cy="14" r="${(0.6 + (k % 3) * 0.25).toFixed(2)}" fill="#fff" opacity="0"><animateTransform attributeName="transform" type="translate" from="0 0" to="${k % 2 ? 3 : -3} 68" dur="${d}s" begin="${b0}s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;.9;.9;0" keyTimes="0;.12;.85;1" dur="${d}s" begin="${b0}s" repeatCount="indefinite"/></circle>`;
     }
   }
   return `<svg class="pl-pp pl-basin" viewBox="1 13 ${hpRight ? 130 : 114} 71.25">${h}</svg>`;
