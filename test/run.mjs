@@ -16693,6 +16693,30 @@ if (RECORD) writeFileSync(process.env.HAC_RECORD, JSON.stringify(RECORD));
   check('jukebox : aucun gabarit oublie', /\$\{/.test(svg(J(120))), false);
   const edJ = markup(newEditor({ state_entity: 'switch.jb', appliance_type: 'speaker' })._root);
   check('editeur jukebox : dans les modeles', /<option value="jukebox"/.test(edJ), true);
+  // Record player (HACF #263): in its cupboard under a LED strip, or alone.
+  const ago = (ms) => new Date(Date.now() - ms).toISOString();
+  const TT = (st, light, ms = 60000, lms = 60000) => build({ appliance_type: 'speaker', speaker_layout: 'turntable', state_entity: 'media_player.tt', ...(light ? { light_entity: 'light.led' } : {}) },
+    { 'media_player.tt': { ...S(st), last_changed: ago(ms) }, ...(light ? { 'light.led': { ...S(light, light === 'on' ? { rgb_color: [170, 80, 230] } : {}), last_changed: ago(lms) } } : {}) }).html;
+  check('platine : dessinee', kind(TT('playing')), 'spk_turntable');
+  check('platine : reconnue au nom', kind(build({ appliance_type: 'speaker', state_entity: 'media_player.platine_vinyle' }, { 'media_player.platine_vinyle': S('idle') }).html), 'spk_turntable');
+  check('platine : un Plattenspieler', kind(build({ appliance_type: 'speaker', state_entity: 'switch.plattenspieler' }, { 'switch.plattenspieler': S('on') }).html), 'spk_turntable');
+  check('platine : en lecture, le disque tourne', /type="rotate" from="0" to="360"/.test(svg(TT('playing'))), true);
+  check('platine : arretee, le disque est immobile', /type="rotate"/.test(svg(TT('off'))), false);
+  check('platine : seule, pas de meuble', /fill="#6b6f73"/.test(svg(TT('playing'))), false);
+  check('platine : avec un ruban, dans son meuble', /fill="#6b6f73"/.test(svg(TT('playing', 'off'))), true);
+  check('platine : le ruban dans sa couleur', /fill="#aa50e6"/.test(svg(TT('playing', 'on'))), true);
+  check('platine : ruban eteint, pas de couleur', /fill="#aa50e6"/.test(svg(TT('off', 'off'))), false);
+  check('platine : la ligne et le bouton du ruban', /data-entity="light\.led"/.test(TT('playing', 'on')), true);
+  check('platine : arretee, le capot ferme couvre le disque', (() => { const m = /<path d="M([\d.]+) ([\d.]+) L[\d.]+ [\d.]+ L([\d.]+) ([\d.]+)[^"]*" fill="url\(#nt\d+\)" stroke="#aebdc7"/.exec(svg(TT('off'))); return !!m && +m[4] > 80; })(), true);
+  check('platine : en lecture, le capot ouvert est leve', (() => { const m = /<path d="M([\d.]+) ([\d.]+) L[\d.]+ [\d.]+ L([\d.]+) ([\d.]+)[^"]*" fill="url\(#nt\d+\)" stroke="#aebdc7"/.exec(svg(TT('playing'))); return !!m && +m[4] < 40; })(), true);
+  check('platine : juste demarree, le bras et le capot bougent', (svg(TT('playing', null, 300)).match(/<animate[^>]*begin="/g) || []).length >= 8, true);
+  check('platine : longtemps apres, plus rien ne bouge', /begin="/.test(svg(TT('playing', null, 60000))), false);
+  check('platine : ruban juste allume, fondu', /<animate attributeName="opacity" values="0;1"/.test(svg(TT('off', 'on', 60000, 200))), true);
+  check('platine : aucun gabarit oublie', /\$\{|NaN|undefined/.test(svg(TT('playing', 'on', 300, 300))), false);
+  const edT = markup(newEditor({ state_entity: 'media_player.tt', appliance_type: 'speaker', speaker_layout: 'turntable' })._root);
+  check('editeur platine : dans les modeles', /<option value="turntable"/.test(edT), true);
+  check('editeur platine : le champ du ruban', /light_entity/.test(edT), true);
+  check('editeur jukebox : pas de champ ruban', /data-field="light_entity"|"light_entity"/.test(markup(newEditor({ state_entity: 'switch.jb', appliance_type: 'speaker', speaker_layout: 'jukebox' })._root)), false);
   // Barrel bar.
   const B = (state, extra = {}, attrs = {}) => build({ appliance_type: 'lamp', lamp_layout: 'barrel_bar', state_entity: 'light.bar', ...extra }, { 'light.bar': S(state, attrs) }).html;
   const lpCls = (h) => machineCls(h);
