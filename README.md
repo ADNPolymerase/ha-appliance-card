@@ -1704,14 +1704,17 @@ A filament dryer from the front, its spools standing side by side on their rolle
 <details>
 <summary><b>Options</b></summary>
 
-A workshop tool on a smart plug is a `workshop_tool`: *Off*, *Ready* while its plug is on, at work above 20 W. The blade, the chuck or the spindle turns and the chips fly only while it runs. A compressor says *Filling the tank*, a dust extractor *Extracting*, a CNC *Carving*, a sandblasting cabinet *Blasting*, the others *Running*.
+A workshop tool on a smart plug is a `workshop_tool`: *Off*, *Ready* while its plug is on, at work above 20 W. The blade, the chuck or the spindle turns and the chips fly only while it runs. A compressor says *Filling the tank*, a dust extractor *Extracting*, a CNC *Carving*, a sandblasting cabinet *Blasting*, a welder *Welding*, a plasma cutter *Cutting*, a bench or belt grinder *Grinding*, a shop press *Pressing*, the others *Running*.
+
+The tools of HACF #264 have their own threshold when `power_on_threshold` is left out: 50 W for a planer and a press, 30 W for a band saw and a bench grinder, 40 W for a belt grinder, 15 W for a scroll saw, 150 W for a welder and 300 W for a plasma cutter (both idle on their fan). A tool battery on its charger is *Charging* from 10 W, its light blinking and the pack's gauge filling, then *Charged* below, the light steady green.
 
 | Option | Tool | Description |
 |---|---|---|
-| `tool_layout` | all | `compressor` (an air compressor on its tank) \| `drill_press` \| `table_saw` \| `miter_saw` \| `cnc` (a desktop CNC router) \| `lathe` (a wood lathe) \| `router_table` \| `dust_extractor` (a cyclone on its drum) \| `sandblaster` (a sandblasting cabinet). Left out, the name picks it (*compressor*, *drill*, *saw*, *miter*, *cnc*, *lathe*, *dust*, *sandblast*, in the card's languages), else `compressor`. |
+| `tool_layout` | all | `compressor` (an air compressor on its tank) \| `drill_press` \| `table_saw` \| `miter_saw` \| `cnc` (a desktop CNC router) \| `lathe` (a wood lathe) \| `router_table` \| `dust_extractor` (a cyclone on its drum) \| `sandblaster` (a sandblasting cabinet) \| `planer` (a benchtop planer thicknesser, after the Scheppach HMS 850) \| `band_saw` \| `scroll_saw` \| `bench_grinder` (two wheels, sparks off the coarse one) \| `belt_grinder` (a 2x72 belt grinder) \| `press` (an electro-hydraulic shop press, its ram coming down) \| `welder` (an inverter MMA welder, its arc lit) \| `plasma_cutter` (the jet through the plate, the sparks below) \| `battery_charger` (a power tool's battery on its charger, after the Makita DC18RC). Left out, the name picks it (*compressor*, *drill*, *saw*, *miter*, *cnc*, *lathe*, *dust*, *sandblast*, *planer*, *band saw*, *scroll saw*, *bench grinder*, *belt grinder*, *press*, *welder*, *plasma*, *Makita charger*, in the card's languages), else `compressor`. |
 | `tool_pressure_entity` | compressor | The tank pressure: a line, and the needle of its gauge (bar up to 10, psi up to 150). Without it the needle sweeps while it fills. |
 | `tank_color` | compressor | The tank: `red` (default, Einhell, Mecafer) \| `blue` (Abac, Scheppach) \| `yellow` (Kaeser, Stanley) \| `fir_green` (Bosch, Parkside) \| `grey` (Hyundai, Prodiff) \| `black`. |
 | `tool_progress_entity` | CNC | The job's progress in %: a line, and the part carved that far. |
+| `battery_color` | battery charger | The pack: `teal` (default, Makita) \| `blue` (Bosch Professional) \| `green` (Bosch, Metabo) \| `lime` (Ryobi) \| `yellow` (DeWalt) \| `red` (Milwaukee, Einhell) \| `orange` (Worx, Fein). |
 
 ```yaml
 type: custom:ha-appliance-card

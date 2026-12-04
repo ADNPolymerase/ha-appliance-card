@@ -4053,8 +4053,8 @@ class ApplianceCard extends HTMLElement {
     // Christmas tree's colour is its lights').
     if (ntDraw && BODY_COLORS[cfg.illustration_color] && applianceType !== "christmas_tree" && !(applianceType === "speaker" && cfg.speaker_color)) ntDraw = { ...ntDraw, tint: cfg.illustration_color };
     // A body in the colour it is sold in (HACF #264): a compressor's tank, a
-    // canister vacuum, a Thermomix.
-    const ownColor = { workshop_tool: cfg.tank_color, canister_vacuum: cfg.vacuum_color, food_processor: cfg.thermomix_color }[applianceType];
+    // tool battery, a canister vacuum, a Thermomix.
+    const ownColor = { workshop_tool: ntDraw && ntDraw.kind === "tool_battery_charger" ? cfg.battery_color : cfg.tank_color, canister_vacuum: cfg.vacuum_color, food_processor: cfg.thermomix_color }[applianceType];
     if (ntDraw && ownColor) ntDraw = { ...ntDraw, bodyColor: ownColor };
     // Your own photo in place of the drawing (HACF #167), the movement over it.
     if (ntDraw && PHOTO_TYPES.includes(applianceType)) {

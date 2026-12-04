@@ -2069,6 +2069,11 @@ class ApplianceCardEditor extends HTMLElement {
           value: TANK_COLORS[this._config.tank_color] ? this._config.tank_color : "red",
           options: Object.keys(TANK_COLORS).map((v) => ({ value: v, label: t(hass, colorKey(v)) })),
         }) : ""}
+        ${this._type === "workshop_tool" && toolLayoutOf(this._config, stateObj(hass, this._config.state_entity)) === "battery_charger" ? this._row("battery_color", "battery_color", {
+          type: "select",
+          value: TOOL_PACK_COLORS[this._config.battery_color] ? this._config.battery_color : "teal",
+          options: Object.keys(TOOL_PACK_COLORS).map((v) => ({ value: v, label: t(hass, colorKey(v)) })),
+        }) : ""}
         ${this._type === "canister_vacuum" ? this._row("vacuum_color", "vacuum_color", {
           type: "select",
           value: VACUUM_COLORS[this._config.vacuum_color] ? this._config.vacuum_color : "red",

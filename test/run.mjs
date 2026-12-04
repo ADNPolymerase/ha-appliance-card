@@ -17223,4 +17223,57 @@ if (RECORD) writeFileSync(process.env.HAC_RECORD, JSON.stringify(RECORD));
   check('264 suspension : une lampe par sa couleur d abat-jour', /class="machine [^"]*\blp lp-l-/.test(render({ state_entity: 'switch.x', shade_color: 'black' }, { 'switch.x': S('on') })), true);
 }
 
+// HACF #264, the workshop: a planer, a band saw, a scroll saw, a bench and a
+// belt grinder, a shop press, a welder, a plasma cutter and a tool battery on
+// its charger, each on its plug.
+{
+  const S = (v, a = {}) => ({ state: String(v), attributes: a });
+  const W = (v) => S(v, { unit_of_measurement: 'W', device_class: 'power' });
+  const svg = (h) => (h.match(/<svg class="nt-svg"[\s\S]*?<\/svg>/) || [''])[0];
+  const kindOf = (h) => (/\bnt-k-(\w+)/.exec(machineCls(h)) || [, null])[1];
+  const ed = (cfg) => markup(newEditor(cfg));
+  const tool = (l, plug, w, extra = {}) => render({ appliance_type: 'workshop_tool', tool_layout: l, state_entity: 'switch.t', power_entity: 'sensor.t_w', ...extra }, { 'switch.t': S(plug), 'sensor.t_w': W(w) });
+  const NEW = ['planer', 'band_saw', 'scroll_saw', 'bench_grinder', 'belt_grinder', 'press', 'welder', 'plasma_cutter', 'battery_charger'];
+  check('264 atelier : neuf nouveaux dessins', NEW.map((l) => kindOf(tool(l, 'on', 2000))).join(' '), NEW.map((l) => `tool_${l}`).join(' '));
+  check('264 atelier : chacun sa forme', new Set(NEW.map((l) => svg(tool(l, 'on', 2000)))).size, 9);
+  check('264 atelier : au travail et pret different', NEW.every((l) => svg(tool(l, 'on', 2000)) !== svg(tool(l, 'on', 0))), true);
+  check('264 atelier : eteint et pret different', NEW.filter((l) => !['planer', 'band_saw', 'scroll_saw', 'bench_grinder', 'belt_grinder', 'press'].includes(l)).every((l) => svg(tool(l, 'on', 0)) !== svg(tool(l, 'off', 0))), true);
+  check('264 atelier : pas de trou', NEW.every((l) => [tool(l, 'on', 2000), tool(l, 'on', 0), tool(l, 'off', 0)].every((h) => !/\$\{|NaN|undefined/.test(svg(h)))), true);
+  check('264 atelier : la marche anime', NEW.every((l) => /nt-on/.test(machineCls(tool(l, 'on', 2000))) && !/nt-on/.test(machineCls(tool(l, 'on', 0)))), true);
+  check('264 atelier : les mots', ['welder', 'plasma_cutter', 'bench_grinder', 'belt_grinder', 'press', 'planer'].map((l) => stateLine(tool(l, 'on', 4000))).join('|'), 'Welding|Cutting|Grinding|Grinding|Pressing|Running');
+  check('264 atelier : en francais', ['welder', 'plasma_cutter', 'bench_grinder', 'press'].map((l) => stateLine(tool(l, 'on', 4000, { language: 'fr' }))).join('|'), 'Soudage|Découpe|Meulage|Pressage');
+  // Each its own threshold, unless the card sets one.
+  check('264 atelier : un poste a souder au ralenti est pret', [stateLine(tool('welder', 'on', 40)), stateLine(tool('welder', 'on', 400))].join('|'), 'Ready|Welding');
+  check('264 atelier : un plasma ventile sans couper', [stateLine(tool('plasma_cutter', 'on', 200)), stateLine(tool('plasma_cutter', 'on', 900))].join('|'), 'Ready|Cutting');
+  check('264 atelier : une scie a chantourner a 30 W tourne', stateLine(tool('scroll_saw', 'on', 30)), 'Running');
+  check('264 atelier : le seuil de la carte prime', stateLine(tool('welder', 'on', 40, { power_on_threshold: 25 })), 'Welding');
+  check('264 atelier : les anciens outils gardent 20 W', stateLine(tool('table_saw', 'on', 25)), 'Running');
+  // The battery charger.
+  check('264 chargeur : eteint, en charge, chargee', [stateLine(tool('battery_charger', 'off', 0)), stateLine(tool('battery_charger', 'on', 60)), stateLine(tool('battery_charger', 'on', 2))].join('|'), 'Off|Charging|Charged');
+  check('264 chargeur : la lumiere clignote en charge, fixe une fois chargee', [/class="nta-blink"/.test(svg(tool('battery_charger', 'on', 60))), /class="nta-blink"/.test(svg(tool('battery_charger', 'on', 2))), svg(tool('battery_charger', 'on', 2)).includes('#69f0ae')].join(' '), 'true false true');
+  check('264 chargeur : la jauge se remplit en charge', /nta-bar4/.test(svg(tool('battery_charger', 'on', 60))), true);
+  check('264 chargeur : bleu canard par defaut', svg(tool('battery_charger', 'on', 2)).includes('stop-color="#4fc3c7"'), true);
+  check('264 chargeur : jaune, rouge, vert pomme', [['yellow', '#ffd84d'], ['red', '#ef4b55'], ['lime', '#d4e86a']].every(([c, x]) => svg(tool('battery_charger', 'on', 2, { battery_color: c })).includes(`stop-color="${x}"`)), true);
+  check('264 chargeur : la couleur de la cuve ne le change pas', svg(tool('battery_charger', 'on', 2, { tank_color: 'yellow' })).includes('stop-color="#4fc3c7"'), true);
+  check('264 chargeur : la couleur de batterie ne change pas un compresseur', svg(tool('compressor', 'on', 2, { battery_color: 'yellow' })).includes('stop-color="#e53935"'), true);
+  check('264 chargeur : pas un chargeur de voiture', kindOf(render({ state_entity: 'switch.chargeur_batterie_voiture' }, { 'switch.chargeur_batterie_voiture': S('on') })), 'mob_charger');
+  // By their name.
+  const auto = (id, name) => kindOf(render({ state_entity: id, name }, { [id]: S('on') }));
+  check('264 atelier : reconnus par leur nom', [auto('switch.raboteuse'), auto('switch.prise', 'Scie à ruban'), auto('switch.dekupiersage'), auto('switch.touret'), auto('switch.prise', 'Meuleuse à bande'), auto('switch.presse_hydraulique'), auto('switch.prise', 'Schwei\u00dfger\u00e4t'), auto('switch.prise', 'Découpeur plasma'), auto('switch.chargeur_makita')].join(' '),
+    'tool_planer tool_band_saw tool_scroll_saw tool_bench_grinder tool_belt_grinder tool_press tool_welder tool_plasma_cutter tool_battery_charger');
+  check('264 atelier : en anglais, allemand, espagnol, italien, neerlandais', [auto('switch.jointer_planer'), auto('switch.bandsage'), auto('switch.prise', 'Soldadora'), auto('switch.prise', 'Sega a nastro'), auto('switch.prise', 'Lasapparaat')].join(' '),
+    'tool_planer tool_band_saw tool_welder tool_band_saw tool_welder');
+  const loose = (name) => kindOf(render({ appliance_type: 'workshop_tool', state_entity: 'switch.p', name }, { 'switch.p': S('on') }));
+  check('264 atelier : le dessin par le nom, le type choisi', ['Soldadora', 'Sega a nastro', 'Lasapparaat', 'Sierra de cinta', 'Schweissgerät', 'Tischschleifmaschine', 'Smerigliatrice a nastro', 'Werkplaatspers', 'Compresseur', 'Scie sur table'].map(loose).join(' '),
+    'tool_welder tool_band_saw tool_welder tool_band_saw tool_welder tool_bench_grinder tool_belt_grinder tool_press tool_compressor tool_table_saw');
+  check('264 atelier : une tele plasma reste une tele', auto('switch.tele_plasma') === 'tool_plasma_cutter', false);
+  check('264 atelier : un presse-agrumes reste en cuisine', auto('switch.presse_agrumes') === 'tool_press', false);
+  // The editor.
+  const ec = ed({ appliance_type: 'workshop_tool', tool_layout: 'battery_charger', state_entity: 'switch.c' });
+  check('264 atelier : editeur, les neuf outils', NEW.every((l) => ec.includes(`value="${l}"`)), true);
+  check('264 chargeur : editeur, la couleur', ['"battery_color"', 'value="teal"', 'value="yellow"', 'value="lime"'].every((f) => ec.includes(f)), true);
+  check('264 chargeur : pas de couleur de batterie pour un touret', /battery_color/.test(ed({ appliance_type: 'workshop_tool', tool_layout: 'bench_grinder', state_entity: 'switch.c' })), false);
+  check('264 chargeur : reconnu par sa couleur seule', /^tool_/.test(kindOf(render({ state_entity: 'switch.x', battery_color: 'red' }, { 'switch.x': S('on') })) || ''), true);
+}
+
 report();
