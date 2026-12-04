@@ -197,7 +197,7 @@ const T = {
     type_drying_rack: "Wall drying rack", layout_rack_box: "Fold-down box", layout_rack_accordion: "Accordion under a shelf", layout_rack_frame: "Tilting wooden frame", rack_open: "Unfolded", rack_closed: "Folded",
     type_power_strip: "Power strip", layout_strip_shelly: "Shelly Power Strip", layout_strip_classic: "Classic power strip", layout_strip_plug: "Smart plug", mower_color: "Mower colour", tank_color: "Tank colour", layout_tool_planer: "Planer thicknesser", layout_tool_band_saw: "Band saw", layout_tool_scroll_saw: "Scroll saw", layout_tool_bench_grinder: "Bench grinder", layout_tool_belt_grinder: "Belt grinder", layout_tool_press: "Workshop press", layout_tool_welder: "Welder", layout_tool_plasma_cutter: "Plasma cutter", layout_tool_battery_charger: "Tool battery charger", tool_welding: "Welding", tool_cutting: "Cutting", tool_grinding: "Grinding", tool_pressing: "Pressing", battery_color: "Battery colour", color_teal: "Teal", vacuum_color: "Vacuum cleaner colour", thermomix_color: "Thermomix colour", shade_color: "Shade colour", color_fir_green: "Fir green", color_lime: "Lime green", strip_on: "On", strip_off: "Off", strip_running: "In use", strip_usb: "USB ports", strip_orientation: "Orientation", strip_or_horizontal: "Horizontal", strip_or_vertical: "Vertical, names beside the sockets", section_outlets: "Sockets", outlets_count: "Number of sockets", outlet: "Socket", outlet_power: "Socket power", outlet_name: "Socket name",
     layout_hd_straightener: "Hair straightener", st_heating: "Heating", st_ready: "Ready", st_on_for: "On for", straightener_ready_temperature: "Ready from (\u00b0C)",
-    layout_spk_turntable: "Turntable", layout_spk_hifi: "Hi-fi system", layout_spk_dab_radio: "DAB+ radio", layout_spk_clock_radio: "Clock radio", layout_spk_cd_player: "CD player", layout_spk_cassette_deck: "Cassette deck", layout_str_bluray: "Blu-ray player", layout_str_dvd: "DVD player", layout_str_vhs: "VHS video recorder", layout_cov_projector_screen: "Motorised projector screen", layout_cov_tv_lift: "Motorised TV lift", layout_con_racing_sim: "Racing simulator", layout_spk_jukebox: "Jukebox", layout_lamp_barrel_bar: "Barrel bar", bar_open: "Open", bar_closed: "Closed", curtain_color: "Curtain colour", color_beige: "Beige",
+    layout_spk_turntable: "Turntable", layout_spk_hifi: "Hi-fi system", layout_spk_dab_radio: "DAB+ radio", layout_spk_clock_radio: "Clock radio", layout_spk_cd_player: "CD player", layout_spk_cassette_deck: "Cassette deck", layout_str_bluray: "Blu-ray player", layout_str_dvd: "DVD player", layout_str_vhs: "VHS video recorder", layout_cov_projector_screen: "Motorised projector screen", layout_cov_tv_lift: "Motorised TV lift", layout_cov_bed: "Adjustable bed", layout_cov_recliner: "Power recliner", layout_cov_desk: "Sit-stand desk", cov_raising: "Raising", cov_lowering: "Lowering", cov_raised: "Raised", cov_flat: "Flat", cov_raised_at: "Raised {pct} %", cov_reclining: "Reclining", cov_sitting_up: "Sitting up", cov_reclined: "Reclined", cov_upright: "Upright", cov_reclined_at: "Reclined {pct} %", cov_standing: "Standing", cov_sitting: "Sitting", cov_height: "Height", cov_foot: "Foot section", cov_massage: "Massage", layout_pump_pond: "Pond pump", layout_mirror: "Smart mirror", mirror_weather: "Weather", type_smart_toilet: "Shower toilet", wc_washing: "Washing", wc_drying: "Drying", wc_lid_open: "Lid open", wc_seat_heat: "Heated seat", wc_lid: "Lid", wc_presence: "Presence", wc_night_light: "Night light", layout_con_racing_sim: "Racing simulator", layout_spk_jukebox: "Jukebox", layout_lamp_barrel_bar: "Barrel bar", bar_open: "Open", bar_closed: "Closed", curtain_color: "Curtain colour", color_beige: "Beige",
     type_water_dispenser: "Water dispenser", layout_wd_under_sink: "Under the sink", layout_wd_column: "Standing column", wd_standby: "Standby", wd_cooling: "Cooling", wd_carbonating: "Carbonating", wd_dispensing_still: "Still water", wd_dispensing_cold: "Cold water", wd_dispensing_sparkling: "Sparkling water", wd_refilling: "Refilling", wd_dispensed: "Water dispensed", wd_co2: "CO\u2082", wd_maintenance: "Maintenance", wd_low: "Low", wd_due: "Due", wd_ok: "OK", wd_dispensing_entity: "Dispensing", wd_mode_entity: "Water selection", wd_refill_entity: "Tank refilling", cooling_threshold: "Cooling from (W)", carbonation_threshold: "Carbonating from (W)",
     layout_con_arcade_bartop: "Arcade bartop", layout_con_arcade_upright: "Arcade cabinet", layout_con_pincab: "Pinball cabinet (pincab)", arcade_color: "Frame colour", arcade_p1_color: "Player 1 colour", arcade_p2_color: "Player 2 colour", con_system: "System", con_game_image: "Game picture", color_purple: "Purple",
     strip_usb_on: "On", strip_usb_off: "Off",
@@ -2896,6 +2896,7 @@ const TYPE_AUTO_PATTERNS = {
     super_smoke_entity: /(^|[._])smoke$|super.?smoke|smoke.?(mode|plus)/i,
     keep_warm_entity: /keep.?warm/i,
   },
+  smart_toilet: { seat_heat_entity: /seat|siege|sitz|asiento|sedile|zitting/i, lid_entity: /lid|abattant|couvercle|deckel|tapa|coperchio|deksel/i, presence_entity: /presen|occup|motion|person|radar/i },
   heated_blanket: { heat_level_entity: /level|niveau|stufe|nivel|livello|setting|heat.?set/i, remaining_time_entity: /timer|remain|auto.?off|shut.?off|restant|minuterie/i, current_temperature_entity: /temp/i },
   gas_cylinder: { battery_entity: /batter/i, signal_entity: /rssi|signal/i, liquid_height_entity: /height|hauteur|hoehe|altezza|altura/i, remaining_entity: /^(?!.*batter).*(remain|restant|(^|[^a-z])kg|weight|poids|gewicht|gas.?left)/i, level_entity: /^(?!.*batter).*(level|niveau|fill|percent|pourcent)/i },
   bbq_thermometer: { battery_entity: /batter/i, signal_entity: /rssi|signal/i, ambient_entity: /ambient|(^|[^i])grill.?temp|pit.?temp/i, remaining_time_entity: /remain|time.?left|estimat|restant/i, probe_2_entity: /probe.?2|sonde.?2/i, probe_3_entity: /probe.?3|sonde.?3/i, probe_4_entity: /probe.?4|sonde.?4/i },
@@ -3782,6 +3783,8 @@ const TYPE_CAPS = {
   climate_sensor: { readOnly: true },
   // A heated blanket (#157), one side or two.
   heated_blanket: {},
+  // A shower toilet (HACF #264).
+  smart_toilet: {},
   // A propane cylinder and a BBQ thermometer (#154, #156), read only.
   gas_cylinder: { readOnly: true },
   bbq_thermometer: { readOnly: true },
@@ -3919,6 +3922,7 @@ const STATE_DOMAINS = {
   console: ["media_player", "sensor", "switch", "binary_sensor", "device_tracker", "input_boolean"],
   streamer: ["media_player", "remote", "switch", "binary_sensor", "input_boolean", "sensor"],
   climate_sensor: ["sensor", "number", "input_number"],
+  smart_toilet: ["switch", "select", "input_select", "sensor", "binary_sensor", "input_boolean", "climate"],
   heated_blanket: ["switch", "climate", "number", "input_number", "select", "input_select", "input_boolean", "light", "fan", "sensor", "binary_sensor"],
   gas_cylinder: ["sensor", "number", "input_number"],
   bbq_thermometer: ["sensor", "climate", "number", "input_number"],
@@ -3930,7 +3934,7 @@ const STATE_DOMAINS = {
 };
 // A model, a picture, the players it shows and a session lock belong to a
 // screen.
-const SCREEN_ONLY_FIELDS = ["screen_layout", "laptop_style", "laptop_color", "screen_image", "media_entity", "media2_entity", "media3_entity", "lock_entity", "source_entity",
+const SCREEN_ONLY_FIELDS = ["weather_entity", "screen_layout", "laptop_style", "laptop_color", "screen_image", "media_entity", "media2_entity", "media3_entity", "lock_entity", "source_entity",
   "screensaver_entity", "charging_entity", "url_entity", "brightness_entity", "last_interaction_entity", "reload_entity",
   "restart_entity", "screenshot_entity"];
 // Ports, bays, disks and traffic belong to a network device.
@@ -4048,7 +4052,7 @@ const TYPE_GROUPS = [
   ["air", ["air_conditioner", "dehumidifier", "humidifier", "air_purifier", "fan", "diffuser", "hrv", "climate_sensor"]],
   ["media", ["screen", "speaker", "console", "streamer"]],
   ["security", ["camera", "detector", "cover", "valve", "mailbox"]],
-  ["care", ["robot", "canister_vacuum", "hair_dryer", "scale"]],
+  ["care", ["robot", "canister_vacuum", "hair_dryer", "scale", "smart_toilet"]],
   ["outdoor", ["pool_pump", "spa", "sauna", "irrigation", "water_pump", "gas_cylinder"]],
   ["lighting", ["lamp", "christmas_tree"]],
   ["workshop", ["workshop_tool", "printer_3d", "filament_dryer", "power_strip", "fingerbot"]],
@@ -4181,6 +4185,9 @@ function detectApplianceType(cfg, st, nameHay) {
   if (RICE_COOKER_RE.test(hay)) return "rice_cooker";
   if (COOK_STATUS_RE.test(hay) || optionsInclude(st, ["preheat_end"])) return "air_fryer";
   if (/air.?fr[iy]er|airfryer|friteuse|fritteuse|hei(ss|\u00df)luft|freidora|fritadeira|friggitrice|frituurpan|frytkownic|frit[e\u00e9]z|cosori|\u7a7a\u6c14\u70b8|\u0430\u044d\u0440\u043e\u0433\u0440\u0438\u043b|\u0430\u044d\u0440\u043e\u0444\u0440\u0438\u0442/.test(hay)) return "air_fryer";
+  // A garden pond's pump and its fountain (HACF #264), before the pet
+  // fountain that "fontaine" would make of it.
+  if (POND_NAME_RE.test(hay) && !/pisc|pool|piscina|schwimm/.test(hay)) return "water_pump";
   // A pet fountain, by its name in any language. Before the feeder, since a
   // maker that sells both often puts the word pet in front of each.
   if (/fountain|eversweet|trinkbrunnen|wasserbrunnen|fontaine|abreuvoir|fuente|bebedero|fontanella|drinkfontein|font(a|\u00e4)n|vannfontene|font(a|\u00e6)ne|poide(l|\u0142)ko|font(a|\u00e1)nk|\u996e\u6c34\u673a|\u043f\u043e\u0438\u043b\u043a/.test(hay)) return "pet_fountain";
@@ -4359,12 +4366,15 @@ const CLOCK_TICK_MS = 30 * 1000;
 // the screen unplugged behind them.
 const SCREEN_OFF_W = 0.5;
 const SCREEN_STANDBY_W = 20;
-const SCREEN_LAYOUTS = ["tv_feet", "tv_stand", "tv_wall", "projector", "computer", "laptop", "tablet_wall", "tablet_frame", "tablet_portrait"];
+const SCREEN_LAYOUTS = ["tv_feet", "tv_stand", "tv_wall", "projector", "computer", "laptop", "tablet_wall", "tablet_frame", "tablet_portrait", "mirror"];
+// A smart mirror (MagicMirror\u00b2, a bathroom mirror with a screen in it): its
+// screen behind the glass, by its name (HACF #264).
+const SCREEN_MIRROR_RE = /magic.?mirror|smart.?mirror|mirror.?(display|screen)|miroir.?(connecte|magique|intelligent|tactile)|(smart|magic|intelligent).?spiegel|magischer.?spiegel|spiegel.?(display|smart)|espejo.?(inteligente|magico)|specchio.?(smart|magico|intelligente)|slimme.?spiegel|smart.?spegel|smart.?speil|inteligentne.?lustro|chytre.?zrcadlo/;
 // A wall tablet that shows a dashboard (#62): Fully Kiosk's, or any other
 // that reports its screen, its screensaver and its charger.
 const SCREEN_TABLETS = ["tablet_wall", "tablet_frame", "tablet_portrait"];
 const SCREEN_TABLET_RE = /tablet|kiosk|wall ?panel|(^|[^a-z])fully([^a-z]|$)|\u5e73\u677f|\u043f\u043b\u0430\u043d\u0448\u0435\u0442/;
-const SCREEN_NAME_RE = /bravia|android.?tv|webos|apple.?tv|chromecast|fire.?tv|(^|[^a-z])tv([^a-z]|$)|(^|[^a-z])t(e|\u00e9)l(e|\u00e9)([^a-z]|$)|t(e|\u00e9)l(e|\u00e9)vis|fernseher|televize|telewizor|\u0442\u0435\u043b\u0435\u0432\u0438\u0437\u043e\u0440|\u7535\u89c6|beamer|project(or|eur)|proyector|proiettore|projektor|\u6295\u5f71|\u043f\u0440\u043e\u0435\u043a\u0442\u043e\u0440|computer|ordinateur|desktop|imac|ordenador|computador|komputer|po(c|\u010d)(i|\u00ed)ta(c|\u010d)|\u7535\u8111|\u043a\u043e\u043c\u043f\u044c\u044e\u0442\u0435\u0440|tablet|kiosk|wall ?panel|\u5e73\u677f|\u043f\u043b\u0430\u043d\u0448\u0435\u0442|laptop|notebook|macbook|chromebook|thinkpad|\u7b14\u8bb0\u672c|\u043d\u043e\u0443\u0442\u0431\u0443\u043a/;
+const SCREEN_NAME_RE = /magic.?mirror|smart.?mirror|miroir.?(connecte|magique|intelligent)|(smart|magic).?spiegel|espejo.?inteligente|specchio.?(smart|magico)|bravia|android.?tv|webos|apple.?tv|chromecast|fire.?tv|(^|[^a-z])tv([^a-z]|$)|(^|[^a-z])t(e|\u00e9)l(e|\u00e9)([^a-z]|$)|t(e|\u00e9)l(e|\u00e9)vis|fernseher|televize|telewizor|\u0442\u0435\u043b\u0435\u0432\u0438\u0437\u043e\u0440|\u7535\u89c6|beamer|project(or|eur)|proyector|proiettore|projektor|\u6295\u5f71|\u043f\u0440\u043e\u0435\u043a\u0442\u043e\u0440|computer|ordinateur|desktop|imac|ordenador|computador|komputer|po(c|\u010d)(i|\u00ed)ta(c|\u010d)|\u7535\u8111|\u043a\u043e\u043c\u043f\u044c\u044e\u0442\u0435\u0440|tablet|kiosk|wall ?panel|\u5e73\u677f|\u043f\u043b\u0430\u043d\u0448\u0435\u0442|laptop|notebook|macbook|chromebook|thinkpad|\u7b14\u8bb0\u672c|\u043d\u043e\u0443\u0442\u0431\u0443\u043a/;
 // A laptop, by its name: the word for one, or a model everybody knows.
 const SCREEN_LAPTOP_RE = /laptop|notebook|macbook|chromebook|thinkpad|ultrabook|(ordinateur|pc|computer|ordenador|computador)[ _]portable|portatil|baerbar|b\u00e6rbar|barbar dator|\u7b14\u8bb0\u672c|\u043d\u043e\u0443\u0442\u0431\u0443\u043a/;
 const SCREEN_PROJECTOR_RE = /beamer|project(or|eur)|proyector|proiettore|projektor|\u6295\u5f71|\u043f\u0440\u043e\u0435\u043a\u0442\u043e\u0440/;
@@ -4394,9 +4404,17 @@ const MEDIA_RANK = { playing: 4, buffering: 4, paused: 3, idle: 2.5, on: 2 };
 function screenLayoutOf(cfg, st) {
   if (SCREEN_LAYOUTS.includes(cfg.screen_layout)) return cfg.screen_layout;
   const name = stripAccents(`${cfg.state_entity || ""} ${cfg.media_entity || ""} ${stHay(st)}`.toLowerCase());
+  if (SCREEN_MIRROR_RE.test(name) || cfg.weather_entity) return "mirror";
   if (cfg.screensaver_entity || cfg.charging_entity || cfg.url_entity || SCREEN_TABLET_RE.test(name)) return "tablet_wall";
   if (SCREEN_LAPTOP_RE.test(name)) return "laptop";
   return cfg.lock_entity || SCREEN_COMPUTER_RE.test(name) ? "computer" : SCREEN_PROJECTOR_RE.test(name) ? "projector" : "tv_feet";
+}
+// What a smart mirror shows of the weather: its condition and temperature.
+function mirrorWeatherOf(hass, id) {
+  const st = id ? stateObj(hass, id) : null;
+  if (!st || ["unavailable", "unknown"].includes(String(st.state).toLowerCase())) return null;
+  const v = numberOrNull(st.attributes && st.attributes.temperature);
+  return { cond: String(st.state).toLowerCase(), temp: v === null ? "" : `${Math.round(v)}\u00b0` };
 }
 function screenIsTablet(cfg, st = null) {
   return SCREEN_TABLETS.includes(screenLayoutOf(cfg, st));
@@ -4469,7 +4487,7 @@ const HD_HIGH_W = 1200;
 // their own way and are not here.
 const PLUG_THRESHOLDS = {
   washer: 10, dryer: 10, dishwasher: 10, oven: 50, microwave: 50, cooker: 20, coffee: 200, rice_cooker: 100,
-  air_fryer: 50, kettle: 50, toaster: 50, water_heater: 50, space_heater: 30, towel_warmer: 10, heated_blanket: 5, dehumidifier: 30, humidifier: 5,
+  air_fryer: 50, kettle: 50, toaster: 50, water_heater: 50, space_heater: 30, towel_warmer: 10, heated_blanket: 5, smart_toilet: 300, dehumidifier: 30, humidifier: 5,
   air_purifier: 3, fan: 3, hood: 5, pool_pump: 50, printer_3d: 30, filament_dryer: 15, cooktop: 50, pet_fountain: 1,
   pellet_grill: 15, spa: 50, sauna: 100, aquarium: 3, water_pump: 30, floor_heating: 30, christmas_tree: 2, iron: 10, mobility: 40, irrigation: 3, litter_box: 5, speaker: 3, console: 8, streamer: 4, food_processor: 5, frozen_treat: 20, water_dispenser: 3, workshop_tool: 20, steamer: 50, canister_vacuum: 50,
 };
@@ -5078,6 +5096,9 @@ function robotBatteryIcon(pct, charging) {
 const POOL_ONLY_FIELDS = ["water_temperature_entity", "air_temperature_entity", "ph_entity", "redox_entity", "pool_layout", "shower_entity", "spot_count", "spot_random", "cover_submerged", "pool_heat_pump_entity", "pool_heat_pump_side", "ph_target_entity", "redox_target_entity",
   "filtration_time_entity", "pressure_entity", "pressure_alert", "pool_mode_entity", "chlorine_pump_entity",
   "chlorine_level_entity", "backwash_entity", "frost_entity", "pool_alert_entity"];
+// A garden pond's pump, its fountain or its waterfall (HACF #264): a water
+// pump, not a pet fountain nor a pool.
+const POND_NAME_RE = /(^|[^a-z])pond|bassin.?(de.?)?jardin|(^|[^a-z])bassin(?!.*(pisc|pool))|teich|estanque|laghetto|vijver|(garden|jardin|garten|giardino|tuin).?(fountain|fontaine|brunnen|fuente|fontana|fontein)|(fountain|fontaine|brunnen|fuente|fontana|fontein).?(de.?|du.?|of.?the.?)?(garden|jardin|garten|giardino|tuin|bassin|pond)|springbrunnen|(^|[^a-z])cascade|waterfall|wasserfall|bachlauf|oase.?aquarius|heissner|pontec/;
 const POOL_NAME_RE = /pool.?pump|swimming.?pool|(^|[^a-z])pool([^a-z]|$)|piscine|pompe.?(de.?)?piscine|oklyn|neopool|iopool|flipr|hayward|pentair|filter.?pump|(^|[^a-z])(exo|intex)([^a-z]|$)|poolstation|(^|[^a-z])pisc|schwimmbad|poolpumpe|filterpumpe|bomba.?de.?(piscina|filtra)|piscina|pompa.?(piscina|filtraz)|zwembad|zwempomp|bassengpump|poolpump|pompa.?basen|basen|baz(e|\u00e9)n|\u6cf3\u6c60|\u0431\u0430\u0441\u0441\u0435\u0439\u043d/;
 const POOL_OFF_STATES = ["off", "false", "0", "stopped", "stop", "idle", "standby", "closed", "sleep", "sleeping", "paused", "disabled", "not_running", "inactive"];
 // What a pump's state or status says, first match wins.
@@ -6290,7 +6311,7 @@ const STAIR_MATERIAL_NAMES = Object.keys(STAIR_MATERIALS);
 // sauna, an aquarium, a Linky meter and a Christmas tree. Drawn in SVG on a 120 x 135 field; what
 // moves moves only on a machine carrying nt-on, staggered through --d0, and
 // the robot's cable and the sump's float follow their SMIL animations.
-const NT_TYPES = ["heated_blanket", "gas_cylinder", "bbq_thermometer", "workshop_tool", "steamer", "canister_vacuum", "water_dispenser", "power_strip", "food_processor", "frozen_treat", "drying_rack", "valve", "fingerbot", "cover", "pellet_grill", "water_pump", "floor_heating", "spa", "sauna", "aquarium", "meter", "christmas_tree", "mobility", "irrigation", "litter_box", "detector", "speaker", "console", "streamer", "climate_sensor", "storage_tank", "fresh_water_station", "solar_thermal", "wood_stove", "humidifier", "filament_dryer", "gas_fireplace"];
+const NT_TYPES = ["smart_toilet", "heated_blanket", "gas_cylinder", "bbq_thermometer", "workshop_tool", "steamer", "canister_vacuum", "water_dispenser", "power_strip", "food_processor", "frozen_treat", "drying_rack", "valve", "fingerbot", "cover", "pellet_grill", "water_pump", "floor_heating", "spa", "sauna", "aquarium", "meter", "christmas_tree", "mobility", "irrigation", "litter_box", "detector", "speaker", "console", "streamer", "climate_sensor", "storage_tank", "fresh_water_station", "solar_thermal", "wood_stove", "humidifier", "filament_dryer", "gas_fireplace"];
 // How many spools a filament dryer holds (#93).
 const FD_COUNTS = [1, 2, 4];
 const FD_COLORS = ["#43a047", "#fb8c00", "#8e24aa", "#eceff1"];
@@ -6575,12 +6596,13 @@ function thsLayoutOf(cfg, st) {
 // Its colour, read in Celsius: cold, comfortable, warm, hot.
 const thsColor = (c) => c === null || c === undefined ? "#9aa0a6" : c < 16 ? "#2f8fe0" : c < 26 ? "#43a047" : c < 30 ? "#fb8c00" : "#e53935";
 const MOBILITY_LAYOUTS = ["scooter", "offroad", "ebike", "gyropode", "motorcycle", "charger"];
-const PUMP_LAYOUTS = ["booster", "sump", "circulator"];
+const PUMP_LAYOUTS = ["booster", "sump", "circulator", "pond"];
 const CIRC_MODELS = ["grundfos", "wilo", "dab", "generic"];
 const FLOOR_LAYOUTS = ["water", "electric"];
 const SPK_RADIO_URI_RE = /^(x-rincon-mp3radio|x-sonosapi-stream|x-sonosapi-radio|x-sonosapi-hls)|^radio[:/]/i;
 const HUMIDIFIER_ONLY_FIELDS = ["mist_level_entity", "low_water_entity", "tank_lifted_entity", "night_light_entity"];
 const NT_ONLY_FIELDS = {
+  smart_toilet: ["seat_heat_entity", "lid_entity", "presence_entity"],
   heated_blanket: ["blanket_layout", "blanket_color", "heat_level_entity", "zone_2_entity", "heat_level_2_entity", "remaining_time_2_entity", "blanket_controls"],
   filament_dryer: ["spool_count", "spool_colors"],
   humidifier: HUMIDIFIER_ONLY_FIELDS,
@@ -6606,7 +6628,7 @@ const NT_ONLY_FIELDS = {
   console: ["console_layout", "game_entity", "playtime_entity", "playtime_left_entity", "system_entity", "image_entity", "arcade_color", "arcade_p1_color", "arcade_p2_color"],
   streamer: ["streamer_layout", "app_entity"],
   climate_sensor: ["climate_sensor_layout", "co2_entity", "co2_warning", "co2_alert", "netatmo_color"],
-  cover: ["cover_layout", "cover_color", "fabric_color", "fabric_stripes", "cover_wall", "light_entity"],
+  cover: ["cover_layout", "cover_color", "fabric_color", "fabric_stripes", "cover_wall", "light_entity", "foot_entity", "massage_entity", "desk_height_entity"],
   pellet_grill: ["grill_layout", "large_temperature", "grill_state_entity", "pellet_level_entity", "probe_entity", "probe_target_entity", "probe_2_entity", "probe_2_target_entity", "probe_state_entity", "probe_alarm_entity", "timer_end_entity", "timer_complete_entity", "super_smoke_entity", "keep_warm_entity"],
   storage_tank: ["temperature_entities", "charge_entity", "charge_min_temp", "charge_max_temp", "tank_volume", "sources", "consumers"],
   fresh_water_station: ["primary_temperature_entity", "cold_water_temperature_entity", "circulation_entity", "circulation_mode_entity", "supply_margin"],
@@ -6688,6 +6710,8 @@ function optLines(hass, cfg, type) {
 }
 // By name, in the languages the card speaks; "whirlpool" is left out, it is a
 // maker of washing machines too.
+// A shower toilet by its name or its maker's (HACF #264).
+const TOILET_NAME_RE = /washlet|neorest|aqua.?clean|sensowash|shower.?toilet|smart.?toilet|toilet.?seat|(^|[^a-z])bidet|japanese.?toilet|(^|[^a-z])wc.?(lavant|japonais|intelligent|japones)|toilettes?.?(intelligente|lavante|japonaise)|abattant.?(lavant|chauffant)|dusch.?(wc|toilette)|inodoro.?(inteligente|japones)|wc.?giapponese|bidet.?elettronico|douche.?wc|slimme.?wc|(^|[^a-z])toto([^a-z]|$)/;
 const NT_NAME_RES = [
   ["filament_dryer", /filament.?dry|dry.?box|filament.?(trockner|droger)|sech\w*.?(de.?)?(filament|bobine)|space.?pi|sunlu.?(s[124]|fd)|polydryer|filadryer/],
   // Not its domain alone, humidifier.basement may well dry the basement.
@@ -6696,6 +6720,7 @@ const NT_NAME_RES = [
   ["storage_tank", /pufferspeicher|(^|[^a-z])puffer|buffer.?tank|ballon.?tampon|thermal.?store|schichtspeicher|serbatoio.?(inerziale|di.?accumulo)|deposito.?de.?inercia|buffertank|zbiornik.?buforowy/],
   ["solar_thermal", /solar.?therm|solarthermie|solaire.?thermique|thermique.?solaire|kollektor|collector.?temp|capteur.?solaire|solar.?pump|solarpumpe|solar.?collector/],
   ["pellet_grill", /traeger|timberline|ironwood|woodridge|pit.?boss|prime.?polaris|recteq|rec.?tec.?grill|camp.?chef|woodwind|z.?grills|green.?mountain.?grill|(^|[^a-z])gmg([^a-z]|$)|grilla|pifire|smokefire|searwood|pellet.?(grill|smoker)|grill.?a.?pellet|(barbecue|fumoir).?(a.?)?granul/],
+  ["smart_toilet", TOILET_NAME_RE],
   ["heated_blanket", BLANKET_NAME_RE],
   ["bbq_thermometer", BBQ_NAME_RE],
   ["gas_cylinder", GAS_NAME_RE],
@@ -7028,6 +7053,7 @@ function pumpLayoutOf(cfg, st) {
   if (cfg.head_entity || cfg.control_mode_entity || CIRC_MODELS.includes(cfg.circulator_model)) return "circulator";
   const hay = stripAccents(`${cfg.state_entity || ""} ${cfg.name || ""} ${stHay(st)}`).toLowerCase();
   if (/relevage|sump|tauch|hebe|vide.?cave|drain|eaux.?usees|crue/.test(hay)) return "sump";
+  if (POND_NAME_RE.test(hay)) return "pond";
   return /circulat|umwalz|circolat|grundfos|alpha|magna|wilo|stratos|yonos|evosta|heizungspumpe/.test(hay) ? "circulator" : "booster";
 }
 // A circulator's maker, for the colour of its head: the one chosen, else its
@@ -7447,7 +7473,7 @@ const NETATMO_COLORS = {
 // Window coverings, a pergola and an awning (#109).
 // The cover's own colour (its apron, its slats, its frame) and its fabric's,
 // by name or as #rrggbb.
-const COVER_LAYOUTS = ["shutter", "blind", "venetian", "raffstore", "pergola", "awning", "curtain", "projector_screen", "tv_lift"];
+const COVER_LAYOUTS = ["shutter", "blind", "venetian", "raffstore", "pergola", "awning", "curtain", "projector_screen", "tv_lift", "bed", "recliner", "desk"];
 // Which way a curtain opens (#135): its fabric gathers to the left, to the
 // right, or to both sides from the middle.
 const CURTAIN_OPENINGS = ["center", "left", "right"];
@@ -7468,6 +7494,13 @@ function coverLayoutOf(cfg, st) {
   // A projector screen and a TV lift (HACF #264).
   if (/projection|projector|beamer|leinwand|(^|[^a-z])ecran([^a-z]|$)|proyeccion|proiezione|projectiescherm|projektionsduk|lerret|laerred|ekran.?projekc/.test(hay)) return "projector_screen";
   if (/tv.?(lift|cabinet|meuble|mount|halter|heber|kast)|lift.?tv|meuble.?(tv|tele)|fernsehlift|(ascenseur|elevateur|elevador|sollevatore).?(de.?)?(tv|tele)|(^|[^a-z])lift([^a-z]|$)/.test(hay)) return "tv_lift";
+  // An adjustable bed, a recliner and a sit-stand desk (HACF #264), unless
+  // the name also says a window: a shutter in the office is not a desk.
+  if (!/volet|shutter|blind|store|rideau|curtain|jalousie|roll(l)?aden|persiana|tapparella|rolluik|fenetre|window|fenster|gordijn|tenda|markise|pergola/.test(hay)) {
+    if (/(^|[^a-z])bed([^a-z]|$)|adjustable.?bed|lit.?(electrique|relevable|motorise|medical|medicalise|articule|ajustable)|sommier|(pflege|komfort|elektro).?bett|bett.?(motor|verstell)|cama.?(articulada|ajustable|electrica)|letto.?(elettrico|motorizzato|regolabile)|verstelbaar.?bed|stallbar.?sang|regulerbar.?seng|lozko.?(regulowane|elektryczne)|ergomotion|richmat|okin/.test(hay)) return "bed";
+    if (/recliner|lift.?chair|fauteuil|(^|[^a-z])relax|fernsehsessel|relaxsessel|sillon|poltrona|relaxstoel|ligstoel|vilstol|fatolj|hvilestol|lenestol|fotel/.test(hay)) return "recliner";
+    if (/desk|schreibtisch|stehpult|escritorio|scrivania|bureau.?(assis|debout|reglable|electrique)|table.?(assis.?debout|reglable)|bureau.?(sta|zit)|skrivbord|skrivebord|biurko|idasen|flexispot|uplift|sit.?stand|standing/.test(hay)) return "desk";
+  }
   const tilts = a.current_tilt_position !== undefined || (Number(a.supported_features) & 128) > 0;
   if (/pergola|bioclim|lamellendach|louvered.?roof|tetto.?bioclim/.test(hay)) return "pergola";
   if (a.device_class === "awning" || /awning|store.?banne|banne|markise|toldo|tenda.?da.?sole|zonnescherm|markis/.test(hay)) return "awning";
@@ -7483,7 +7516,7 @@ function coverLayoutOf(cfg, st) {
 // window, an awning how far down it reaches, a curtain how far across. Over
 // a photo, the areas drawn on it. A pergola's louvers turn and are not
 // dragged. Null when the finger is not over the window.
-const COVER_DRAG_SPANS = { cov_shutter: [25, 104], cov_blind: [18, 108], cov_venetian: [22, 104], cov_raffstore: [22, 104], cov_projector_screen: [14, 108], cov_tv_lift: [22, 80] };
+const COVER_DRAG_SPANS = { cov_shutter: [25, 104], cov_blind: [18, 108], cov_venetian: [22, 104], cov_raffstore: [22, 104], cov_projector_screen: [14, 108], cov_tv_lift: [22, 80], cov_bed: [40, 80], cov_recliner: [80, 40], cov_desk: [28, 68] };
 function coverDragValue(d, x, y) {
   if (!d || !/^cov_/.test(d.kind || "") || d.kind === "cov_pergola") return null;
   const clamp = (v) => Math.max(0, Math.min(100, Math.round(v)));
@@ -7976,11 +8009,44 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
   }
   if (unav) {
     const ml = meterLayoutOf(cfg, st);
-    const kinds = { gas_fireplace: "gas_fireplace", pellet_grill: "pellet_grill", filament_dryer: "dryer", humidifier: "humidifier", water_pump: pumpLayoutOf(cfg, st), floor_heating: "floor", spa: "spa", sauna: "sauna", aquarium: "aquarium", meter: ml === "linky" ? "linky" : `meter_${ml}`, christmas_tree: "tree", mobility: `mob_${mobilityLayoutOf(cfg, st)}`,
+    const kinds = { smart_toilet: "toilet", gas_fireplace: "gas_fireplace", pellet_grill: "pellet_grill", filament_dryer: "dryer", humidifier: "humidifier", water_pump: pumpLayoutOf(cfg, st), floor_heating: "floor", spa: "spa", sauna: "sauna", aquarium: "aquarium", meter: ml === "linky" ? "linky" : `meter_${ml}`, christmas_tree: "tree", mobility: `mob_${mobilityLayoutOf(cfg, st)}`,
       irrigation: `irr_${irrigationLayoutOf(cfg, st)}`, litter_box: `lit_${litterLayoutOf(cfg, st)}`, detector: `det_${detectorLayoutOf(cfg, st)}`, fingerbot: `fb_${fingerbotLayoutOf(cfg, st)}`, valve: `vlv_${valveLayoutOf(cfg, st)}`, drying_rack: `rack_${rackLayoutOf(cfg, st)}`, water_dispenser: `wd_${wdLayoutOf(cfg, st)}`, food_processor: `fp_${fpLayoutOf(cfg, st)}`, workshop_tool: `tool_${toolLayoutOf(cfg, st)}`, steamer: "steamer", canister_vacuum: "canister", frozen_treat: `ft_${ftLayoutOf(cfg, st)}`, speaker: `spk_${speakerLayoutOf(cfg, st)}`, console: `con_${consoleLayoutOf(cfg, st)}`, streamer: `str_${streamerLayoutOf(cfg, st)}`, climate_sensor: `ths_${thsLayoutOf(cfg, st)}`, cover: `cov_${coverLayoutOf(cfg, st)}` };
     return out("unav", "ev_offline", NT_COLORS.unav, { kind: kinds[type], on: false, electric: floorLayoutOf(cfg) === "electric", model: type === "water_pump" ? circModelOf(cfg, st) : "",
       palette: cfg.tree_palette, ...(type === "pellet_grill" ? { layout: grillLayoutOf(cfg, st) } : {}), ...(type === "filament_dryer" ? fdLook(cfg) : {}), presents: type === "christmas_tree" && treePresents(cfg), color: type === "speaker" ? speakerColorOf(cfg, st) : type === "cover" ? cvColor(cfg.cover_color, COVER_COLORS) : "",
       ...(type === "cover" ? { p: 100, tilt: 60, fabric: cvColor(cfg.fabric_color, FABRIC_COLORS), stripes: cfg.fabric_stripes !== false } : {}), ...(type === "climate_sensor" ? { co2: null, body: cfg.netatmo_color } : {}), ...(type === "fingerbot" ? { layout: fingerbotLayoutOf(cfg, st), body: cfg.fingerbot_color } : {}), ...(type === "valve" ? { handle: valveHandleOf(cfg, st), fluid: valveFluidOf(cfg, st) } : {}), ...(type === "drying_rack" ? { color: cfg.rack_color } : {}) });
+  }
+  if (type === "smart_toilet") {
+    // A shower toilet (HACF #264): washing and drying in its own words, its
+    // lid open when it says so or when someone stands in front of it, its
+    // seat warming, its night light. On a plug it washes while its water
+    // heater draws.
+    const word = raw.replace(/[\s-]+/g, "_");
+    const DRY = /dry|sech|trock|seca|asciug|droog|tork/;
+    const washing = /wash|spray|rinse|bidet|lavage|douche|nettoy|wasch|lavad|lavaggio|spoel|(^|_)(front|rear|posterior|feminine)(_|$)/.test(word) || (!!cfg.power_entity && !!running && !DRY.test(word));
+    const drying = !washing && DRY.test(word);
+    const live = (id) => { const s = id ? stateObj(hass, id) : null; return s && !HA_OFFLINE_STATES.includes(String(s.state).toLowerCase()) ? s : null; };
+    const lid = live(cfg.lid_entity);
+    const lidOpen = lid ? ["open", "opening", "on", "true"].includes(String(lid.state).toLowerCase()) : null;
+    const seat = live(cfg.seat_heat_entity);
+    const sw = seat ? String(seat.state).toLowerCase() : "";
+    const seatHeat = !!seat && (NT_ON.includes(sw) || ["heat", "heating", "low", "medium", "high"].includes(sw) || numberOrNull(seat.state) > 0);
+    if (seat) {
+      const num = numberOrNull(seat.state);
+      lines.push({ key: "wc_seat_heat", icon: "mdi:seat-recline-normal", label: t(hass, "wc_seat_heat"), value: num !== null ? keepTogether(ntValueText(hass, cfg, cfg.seat_heat_entity) || String(num)) : domainOf(cfg.seat_heat_entity) === "select" || domainOf(cfg.seat_heat_entity) === "input_select" ? String(seat.state) : t(hass, seatHeat ? "lamp_on" : "lamp_off"), entity: cfg.seat_heat_entity });
+    }
+    if (lid) lines.push({ key: "wc_lid", icon: lidOpen ? "mdi:toilet" : "mdi:toilet", label: t(hass, "wc_lid"), value: t(hass, lidOpen ? "bar_open" : "bar_closed"), entity: cfg.lid_entity });
+    const ls = live(cfg.light_entity);
+    const light = !!ls && NT_ON.includes(String(ls.state).toLowerCase());
+    if (ls) lines.push({ key: "wc_night_light", icon: light ? "mdi:lightbulb-night" : "mdi:lightbulb-night-outline", label: t(hass, "wc_night_light"), value: t(hass, light ? "lamp_on" : "lamp_off"), entity: cfg.light_entity });
+    const occupancy = domainOf(cfg.state_entity) === "binary_sensor" && ["occupancy", "presence", "motion"].includes(String((st && st.attributes && st.attributes.device_class) || ""));
+    const present = ntOnOff(hass, cfg.presence_entity) || (occupancy && NT_ON.includes(raw)) || /(^|_)(occupied|present|seated|in_use|sitting|lid_open|opened)(_|$)/.test(word);
+    const open = washing || drying || (lidOpen !== null ? lidOpen : present);
+    const off = !washing && !drying && !open && !seatHeat && (["off", "false"].includes(raw) || (!!cfg.power_entity && watts !== null && watts <= 0.5));
+    const draw = { kind: "toilet", on: washing || drying, open, washing, drying, seatHeat, light };
+    if (washing) return out("run", "wc_washing", NT_COLORS.run, draw);
+    if (drying) return out("heat", "wc_drying", NT_COLORS.heat, draw);
+    if (open) return out("on", "wc_lid_open", NT_COLORS.lit, draw);
+    return off ? out("off", "fp_off", NT_COLORS.off, draw) : out("idle", "fp_ready", NT_COLORS.idle, draw);
   }
   if (type === "pellet_grill") {
     const dead2 = (s) => !s || ["unavailable", "unknown", "none", ""].includes(String(s.state).trim().toLowerCase());
@@ -8450,6 +8516,42 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
       if (moving) return out("run", w, NT_COLORS.run, draw);
       if (w) return out(value <= 0 ? "on" : "off", w, value <= 0 ? NT_COLORS.lit : NT_COLORS.idle, draw);
       return { ...out("on", "cov_deployed_at", NT_COLORS.lit, draw), label: t(hass, "cov_deployed_at").replace("{pct}", String(Math.round(100 - value))) };
+    }
+    // An adjustable bed, a recliner and a sit-stand desk (HACF #264): the
+    // position is how far the bed's head is raised, the chair reclined, the
+    // desk up. A bed's knee from a second cover or number and its massage;
+    // a desk's height from its own sensor, in metres or centimetres.
+    if (["bed", "recliner", "desk"].includes(layout)) {
+      const live = (id) => { const s = id ? stateObj(hass, id) : null; return s && !HA_OFFLINE_STATES.includes(String(s.state).toLowerCase()) ? s : null; };
+      if (layout === "bed") {
+        const fs = live(cfg.foot_entity);
+        const fv = !fs ? null : domainOf(cfg.foot_entity) === "cover" ? (numberOrNull(fs.attributes.current_position) ?? (String(fs.state).toLowerCase() === "open" ? 100 : 0)) : numericState(hass, cfg.foot_entity);
+        if (fv !== null) {
+          draw.foot = fv;
+          lines.push({ key: "cov_foot", icon: "mdi:arrow-up-down", label: t(hass, "cov_foot"), value: `${Math.round(fv)} %`, entity: cfg.foot_entity });
+        }
+        const ms = live(cfg.massage_entity);
+        if (ms) {
+          draw.massage = NT_ON.includes(String(ms.state).toLowerCase()) || numberOrNull(ms.state) > 0;
+          lines.push({ key: "cov_massage", icon: "mdi:vibrate", label: t(hass, "cov_massage"), value: draw.massage && numberOrNull(ms.state) > 0 ? String(ms.state) : t(hass, draw.massage ? "lamp_on" : "lamp_off"), entity: cfg.massage_entity });
+        }
+      }
+      if (layout === "desk") {
+        const hv = live(cfg.desk_height_entity) ? numericState(hass, cfg.desk_height_entity) : null;
+        if (hv !== null) {
+          const u = String(unitOf(hass, cfg.desk_height_entity) || "").toLowerCase();
+          const metres = u === "m" || (!u && hv < 3);
+          draw.heightText = u === "in" || u === "\"" ? `${hv.toFixed(1)}"` : String(Math.round(metres ? hv * 100 : hv));
+          lines.push({ key: "cov_height", icon: "mdi:human-male-height-variant", label: t(hass, "cov_height"), value: u === "in" ? `${hv.toFixed(1)} in` : `${Math.round(metres ? hv * 100 : hv)} cm`, entity: cfg.desk_height_entity });
+        } else draw.heightText = `${Math.round(value)}%`;
+        if (moving) return out("run", moving === "opening" ? "cov_raising" : "cov_lowering", NT_COLORS.run, draw);
+        return value >= 50 ? out("on", "cov_standing", NT_COLORS.lit, draw) : out("off", "cov_sitting", NT_COLORS.idle, draw);
+      }
+      const fw = layout === "bed" ? ["cov_raising", "cov_lowering", "cov_raised", "cov_flat", "cov_raised_at"] : ["cov_reclining", "cov_sitting_up", "cov_reclined", "cov_upright", "cov_reclined_at"];
+      if (moving) return out("run", fw[moving === "opening" ? 0 : 1], NT_COLORS.run, draw);
+      if (value <= 0) return out("off", fw[3], NT_COLORS.idle, draw);
+      if (value >= 100 || pos === null) return out("on", fw[2], NT_COLORS.lit, draw);
+      return { ...out("on", fw[4], NT_COLORS.lit, draw), label: t(hass, fw[4]).replace("{pct}", String(Math.round(value))) };
     }
     const words = layout === "pergola" ? ["cov_louvers_opening", "cov_louvers_closing", "cov_louvers_open", "cov_louvers_closed", "cov_louvers_at"]
       : layout === "awning" || layout === "tv_lift" ? ["cov_deploying", "cov_retracting", "cov_deployed", "cov_retracted", "cov_deployed_at"]
@@ -13540,7 +13642,7 @@ class ApplianceCard extends HTMLElement {
       }
       // The screensaver's clock moves on with the time.
       this._clearClockTimer();
-      if (mode === "saver" && !this._inert) this._clockTimer = setInterval(() => this._render(), CLOCK_TICK_MS);
+      if ((mode === "saver" || (layout === "mirror" && lit)) && !this._inert) this._clockTimer = setInterval(() => this._render(), CLOCK_TICK_MS);
       // A computer whose tower and screens hang on two plugs (HACF): the tower
       // has its own entity, a switch, a ping or a meter, and its own light.
       let tower = null;
@@ -13567,8 +13669,10 @@ class ApplianceCard extends HTMLElement {
         // A classic laptop is black unless a colour is chosen, its own or the card's.
         color: cfg.laptop_color || (laptop && !cfg.illustration_color && laptopStyleOf(cfg, stateObj(hass, cfg.state_entity)) === "classic" ? "black" : ""),
         seen: tablet && camOn(hass, cfg.motion_entity),
-        clock: mode === "saver" ? feederClock(hass) : "",
-        date: mode === "saver" ? new Date(Date.now()).toLocaleDateString(lang(hass), { weekday: "short", day: "numeric", month: "short" }).toUpperCase() : "",
+        clock: mode === "saver" || (layout === "mirror" && lit) ? feederClock(hass) : "",
+        date: mode === "saver" || (layout === "mirror" && lit) ? new Date(Date.now()).toLocaleDateString(lang(hass), { weekday: layout === "mirror" ? "long" : "short", day: "numeric", month: layout === "mirror" ? "long" : "short" })[layout === "mirror" ? "toString" : "toUpperCase"]() : "",
+        // A smart mirror's weather (HACF #264), from a weather entity.
+        weather: layout === "mirror" ? mirrorWeatherOf(hass, cfg.weather_entity) : null,
       };
     }
 

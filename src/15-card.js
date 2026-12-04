@@ -3415,7 +3415,7 @@ class ApplianceCard extends HTMLElement {
       }
       // The screensaver's clock moves on with the time.
       this._clearClockTimer();
-      if (mode === "saver" && !this._inert) this._clockTimer = setInterval(() => this._render(), CLOCK_TICK_MS);
+      if ((mode === "saver" || (layout === "mirror" && lit)) && !this._inert) this._clockTimer = setInterval(() => this._render(), CLOCK_TICK_MS);
       // A computer whose tower and screens hang on two plugs (HACF): the tower
       // has its own entity, a switch, a ping or a meter, and its own light.
       let tower = null;
@@ -3442,8 +3442,10 @@ class ApplianceCard extends HTMLElement {
         // A classic laptop is black unless a colour is chosen, its own or the card's.
         color: cfg.laptop_color || (laptop && !cfg.illustration_color && laptopStyleOf(cfg, stateObj(hass, cfg.state_entity)) === "classic" ? "black" : ""),
         seen: tablet && camOn(hass, cfg.motion_entity),
-        clock: mode === "saver" ? feederClock(hass) : "",
-        date: mode === "saver" ? new Date(Date.now()).toLocaleDateString(lang(hass), { weekday: "short", day: "numeric", month: "short" }).toUpperCase() : "",
+        clock: mode === "saver" || (layout === "mirror" && lit) ? feederClock(hass) : "",
+        date: mode === "saver" || (layout === "mirror" && lit) ? new Date(Date.now()).toLocaleDateString(lang(hass), { weekday: layout === "mirror" ? "long" : "short", day: "numeric", month: layout === "mirror" ? "long" : "short" })[layout === "mirror" ? "toString" : "toUpperCase"]() : "",
+        // A smart mirror's weather (HACF #264), from a weather entity.
+        weather: layout === "mirror" ? mirrorWeatherOf(hass, cfg.weather_entity) : null,
       };
     }
 

@@ -324,7 +324,19 @@ const SECTIONS = [
   { field: "temperature_entity", types: ["hair_dryer"], labelKey: "temperature", includeDomains: ["sensor", "number", "input_number"], when: (c) => c.hair_dryer_layout === "straightener" },
   // The light under a pergola (#109), its LED strip drawn under the beams.
   { field: "light_entity", types: ["speaker"], labelKey: "section_light", includeDomains: ["light", "switch", "input_boolean"], when: (c) => speakerLayoutOf(c, null) === "turntable" },
-  { field: "light_entity", types: ["cover"], labelKey: "cov_light", includeDomains: ["light", "switch", "input_boolean"], when: (c) => coverLayoutOf(c, null) === "pergola" },
+  { field: "light_entity", types: ["cover"], labelKey: "cov_light", includeDomains: ["light", "switch", "input_boolean"], when: (c) => ["pergola", "bed"].includes(coverLayoutOf(c, null)) },
+  // An adjustable bed's knee and its massage, a desk's height (HACF #264).
+  { field: "foot_entity", types: ["cover"], labelKey: "cov_foot", includeDomains: ["cover", "number", "input_number", "sensor"], when: (c) => coverLayoutOf(c, null) === "bed" },
+  { field: "massage_entity", types: ["cover"], labelKey: "cov_massage", includeDomains: ["switch", "select", "input_select", "number", "input_number", "input_boolean", "fan", "sensor", "binary_sensor"], when: (c) => coverLayoutOf(c, null) === "bed" },
+  { field: "desk_height_entity", types: ["cover"], labelKey: "cov_height", includeDomains: ["sensor", "number", "input_number"], when: (c) => coverLayoutOf(c, null) === "desk" },
+  // A shower toilet (HACF #264): its heated seat, its lid, someone in front
+  // of it, its night light.
+  { field: "seat_heat_entity", types: ["smart_toilet"], labelKey: "wc_seat_heat", includeDomains: ["switch", "climate", "number", "input_number", "select", "input_select", "sensor", "binary_sensor", "input_boolean"] },
+  { field: "lid_entity", types: ["smart_toilet"], labelKey: "wc_lid", includeDomains: ["cover", "binary_sensor", "switch", "input_boolean", "sensor"] },
+  { field: "presence_entity", types: ["smart_toilet"], labelKey: "wc_presence", includeDomains: ["binary_sensor", "input_boolean", "sensor"] },
+  { field: "light_entity", types: ["smart_toilet"], labelKey: "wc_night_light", includeDomains: ["light", "switch", "input_boolean"] },
+  // A smart mirror's weather (HACF #264).
+  { field: "weather_entity", types: ["screen"], labelKey: "mirror_weather", includeDomains: ["weather"], when: (c) => screenLayoutOf(c, null) === "mirror" },
   { field: "grill_state_entity", types: ["pellet_grill"], labelKey: "section_grill_state", includeDomains: ["sensor"] },
   { field: "pellet_level_entity", types: ["pellet_grill"], labelKey: "section_pellet_level", includeDomains: ["sensor", "number", "input_number", "binary_sensor"] },
   { field: "probe_entity", types: ["pellet_grill"], labelKey: "pg_probe", includeDomains: ["climate", "sensor"] },
@@ -2057,7 +2069,7 @@ class ApplianceCardEditor extends HTMLElement {
           type: "select",
           value: curtainOpeningOf(this._config),
           options: CURTAIN_OPENINGS.map((v) => ({ value: v, label: t(hass, `curtain_${v}`) })),
-        }) : "") + (["blind", "awning", "curtain"].includes(coverLayoutOf(this._config, stateObj(this._hass, this._config.state_entity))) ? this._row("fabric_color", "fabric_color", {
+        }) : "") + (["blind", "awning", "curtain", "bed", "recliner"].includes(coverLayoutOf(this._config, stateObj(this._hass, this._config.state_entity))) ? this._row("fabric_color", "fabric_color", {
           type: "select",
           options: [{ value: "auto", label: t(hass, "unit_auto") }].concat(Object.keys(FABRIC_COLORS).map((v) => ({ value: v, label: t(hass, `cov_f_${v}`) }))),
         }) : "") + (coverLayoutOf(this._config, stateObj(this._hass, this._config.state_entity)) === "awning" ? this._row("fabric_stripes", "fabric_stripes", { type: "checkbox", defaultOn: true }) : "") + this._row("cover_wall", "cover_wall", { type: "checkbox", defaultOn: true }) + (coverLayoutOf(this._config, stateObj(this._hass, this._config.state_entity)) !== "pergola" ? this._row("cover_drag", "cover_drag", { type: "checkbox", defaultOn: true }) : "") : ""}

@@ -2488,6 +2488,49 @@ function laptopKeys(classic) {
   });
   return `<svg class="lap-keys" viewBox="0 0 96 106" aria-hidden="true">${cells.map((c) => `<polygon points="${c}"/>`).join("")}</svg>`;
 }
+// A smart mirror (HACF #264; MagicMirror\u00b2 and its like): a black frame
+// round two-way glass. Lit, the screen behind it writes in white on the
+// dark glass, MagicMirror's way: the clock and the date, the weather, the
+// next appointments and a greeting, the rest of it a mirror; off, a mirror.
+let mirN = 0;
+function mirrorSvg(sc, lit) {
+  const id = (k) => `mir${++mirN}${k}`;
+  const fr = id("f"), gl = id("g"), rf = id("r"), sh = id("s");
+  const x0 = 20, y0 = 6, w = 56, h = 88, gx = x0 + 3, gy = y0 + 3, gw = w - 6, gh = h - 6;
+  const F = "font-family=\"system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif\"";
+  const wx = sc.weather ? weatherGlyph(sc.weather.cond, gx + gw - 10, gy + 7) : "";
+  const ui = !lit ? "" : `<text x="${gx + 3}" y="${gy + 11}" font-size="9.4" font-weight="300" fill="#fff" ${F}>${esc(sc.clock || "")}</text>
+<text x="${gx + 3}" y="${gy + 15.6}" font-size="2.6" fill="#b0b6bb" ${F}>${esc(sc.date || "")}</text>
+${wx}${sc.weather && sc.weather.temp ? `<text x="${gx + gw - 3}" y="${gy + 17}" font-size="4.4" font-weight="300" fill="#fff" text-anchor="end" ${F}>${esc(sc.weather.temp)}</text>` : ""}
+${[0, 1, 2, 3].map((i) => `<rect x="${gx + 3}" y="${gy + 21.6 + i * 3.6}" width="2" height="2" rx=".4" fill="none" stroke="#9aa0a6" stroke-width=".35"/><rect x="${gx + 6.4}" y="${gy + 22.1 + i * 3.6}" width="${[16, 12, 18, 10][i]}" height="1" rx=".5" fill="#fff" opacity="${(.85 - i * .17).toFixed(2)}"/><rect x="${gx + gw - 9}" y="${gy + 22.1 + i * 3.6}" width="6" height="1" rx=".5" fill="#9aa0a6" opacity="${(.8 - i * .15).toFixed(2)}"/>`).join("")}
+<rect x="${gx + gw / 2 - 14}" y="${gy + gh * .62}" width="28" height="1.8" rx=".9" fill="#fff" opacity=".92"/><rect x="${gx + gw / 2 - 9}" y="${gy + gh * .62 + 3.4}" width="18" height="1.4" rx=".7" fill="#fff" opacity=".6"/>
+<rect x="${gx + 6}" y="${gy + gh - 7}" width="${gw - 12}" height=".9" rx=".45" fill="#9aa0a6" opacity=".7"/><rect x="${gx + 10}" y="${gy + gh - 4.8}" width="${gw - 20}" height=".9" rx=".45" fill="#9aa0a6" opacity=".45"/>`;
+  return `<svg class="mir-svg" viewBox="0 0 96 100" style="position: absolute; left: 0; top: 0; width: 96px; height: 100px; overflow: visible" aria-hidden="true"><defs>
+<linearGradient id="${fr}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b4046"/><stop offset=".5" stop-color="#16181b"/><stop offset="1" stop-color="#2c3035"/></linearGradient>
+<linearGradient id="${gl}" x1="0" y1="0" x2="1" y2="1">${lit ? `<stop offset="0" stop-color="#20262c"/><stop offset=".55" stop-color="#0d1013"/><stop offset="1" stop-color="#1a1f24"/>` : `<stop offset="0" stop-color="#dde4ea"/><stop offset=".45" stop-color="#b3c0ca"/><stop offset="1" stop-color="#8d9ba6"/>`}</linearGradient>
+<linearGradient id="${rf}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity="${lit ? ".07" : ".45"}"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<filter id="${sh}" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="1.6"/></filter></defs>
+<rect x="${x0 + 2}" y="${y0 + 3}" width="${w}" height="${h}" rx="2" fill="#000" opacity=".25" filter="url(#${sh})"/>
+<rect x="${x0}" y="${y0}" width="${w}" height="${h}" rx="2" fill="url(#${fr})"/>
+<rect x="${gx}" y="${gy}" width="${gw}" height="${gh}" fill="url(#${gl})"/>
+${lit ? "" : `<rect x="${gx + 8}" y="${gy + 14}" width="18" height="26" fill="#fff" opacity=".22"/><path d="M${gx + 17} ${gy + 14} V${gy + 40} M${gx + 8} ${gy + 27} H${gx + 26}" stroke="#8d9ba6" stroke-width=".7" opacity=".6"/><path d="M${gx} ${gy + gh - 18} H${gx + gw}" stroke="#7b8892" stroke-width=".5" opacity=".5"/>`}
+${ui}
+<polygon points="${gx + 6},${gy} ${gx + 20},${gy} ${gx + 4},${gy + gh} ${gx},${gy + gh}" fill="url(#${rf})" opacity="${lit ? 1 : .9}"/>
+<polygon points="${gx + 26},${gy} ${gx + 31},${gy} ${gx + 15},${gy + gh} ${gx + 10},${gy + gh}" fill="#fff" opacity="${lit ? ".03" : ".18"}"/>
+<path d="M${x0 + .6} ${y0 + .6} H${x0 + w - .6}" stroke="#fff" stroke-opacity=".25" stroke-width=".6"/></svg>`;
+}
+// A weather condition's small white glyph, MagicMirror's way.
+function weatherGlyph(cond, cx, cy) {
+  const sun = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#fff" stroke-width=".6"/>${[0, 45, 90, 135, 180, 225, 270, 315].map((a) => { const t = a * Math.PI / 180; return `<path d="M${(x + Math.cos(t) * (r + 1)).toFixed(2)} ${(y + Math.sin(t) * (r + 1)).toFixed(2)} L${(x + Math.cos(t) * (r + 2.2)).toFixed(2)} ${(y + Math.sin(t) * (r + 2.2)).toFixed(2)}" stroke="#fff" stroke-width=".55" stroke-linecap="round"/>`; }).join("")}`;
+  const cloud = (x, y) => `<path d="M${x - 4} ${y + 2} h8 a2.2 2.2 0 0 0 0 -4.4 a3 3 0 0 0 -5.6 -.8 a2.4 2.4 0 0 0 -2.4 5.2 Z" fill="#0d1013" stroke="#fff" stroke-width=".6" stroke-linejoin="round"/>`;
+  if (/clear.?night|night/.test(cond)) return `<path d="M${cx + 1.5} ${cy - 3} a3.4 3.4 0 1 0 2.6 5.6 a3 3 0 0 1 -2.6 -5.6 Z" fill="none" stroke="#fff" stroke-width=".6"/>`;
+  if (/sunny|clear/.test(cond)) return sun(cx, cy, 2.2);
+  if (/partly/.test(cond)) return sun(cx - 1.4, cy - 1.4, 1.6) + cloud(cx + 1, cy + 1);
+  const drops = /rain|pour|hail/.test(cond) ? [-2, 0, 2].map((d) => `<path d="M${cx + d} ${cy + 3.4} l-.6 1.6" stroke="#fff" stroke-width=".55" stroke-linecap="round"/>`).join("")
+    : /snow/.test(cond) ? [-2, 0, 2].map((d) => `<circle cx="${cx + d}" cy="${cy + 4.2}" r=".45" fill="#fff"/>`).join("")
+      : /lightning/.test(cond) ? `<path d="M${cx} ${cy + 2.6} l-1 2 h1.4 l-.8 1.8" stroke="#fff" stroke-width=".55" fill="none"/>` : "";
+  return cloud(cx, cy) + drops;
+}
 function screenHtml(cls, sc) {
   const layout = SCREEN_LAYOUTS.includes(sc.layout) ? sc.layout : "tv_feet";
   const mode = sc.mode || "off";
@@ -2546,7 +2589,8 @@ function screenHtml(cls, sc) {
       body = box("tab-wallbg", 4, 26, 88, 59) + box("tab-shadow", 17, 37, 66, 42) + box("tab-body", 15, 33, 66, 43)
         + glass(18.5, 36.5, 59, 36) + box("tab-cam", 47.5, 34.25, 1.5, 1.5) + (sc.charging ? box("tab-cable", 47.5, 76, 1.25, 9) : "") + bolt(50, 77);
     }
-  } else body = tv(30) + box("scr-foot l", 12, 84, 3, 8) + box("scr-foot r", 81, 84, 3, 8);
+  } else if (layout === "mirror") body = mirrorSvg(sc, SCREEN_LIT.includes(mode));
+  else body = tv(30) + box("scr-foot l", 12, 84, 3, 8) + box("scr-foot r", 81, 84, 3, 8);
   const lit = SCREEN_LIT.includes(mode) ? " scr-lit" : "";
   // A television is wider than it is tall, and a computer too with its
   // tower, so in the box every other appliance fits in they came out small.

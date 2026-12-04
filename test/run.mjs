@@ -16780,6 +16780,85 @@ if (RECORD) writeFileSync(process.env.HAC_RECORD, JSON.stringify(RECORD));
   for (const id of ['switch.playseat', 'switch.simracing', 'switch.simulateur_de_course']) check(`264 nom : ${id}`, kind(build({ state_entity: id }, { [id]: S('on') }).html), 'con_racing_sim');
   check('264 nom : une PS5 reste une PS5', kind(build({ state_entity: 'media_player.ps5' }, { 'media_player.ps5': S('on') }).html), 'con_ps5');
   check('264 editeur : simulateur dans les modeles', /<option value="racing_sim"/.test(markup(newEditor({ state_entity: 'switch.sim', appliance_type: 'console' })._root)), true);
+  // Adjustable bed, recliner and sit-stand desk, pond pump, shower toilet
+  // and smart mirror (HACF #264).
+  for (const lay of ['bed', 'recliner', 'desk']) {
+    check(`264 ${lay} : dessine`, kind(CV(lay, 'open', 100)), `cov_${lay}`);
+    check(`264 ${lay} : haut et bas different`, svg(CV(lay, 'open', 100)) !== svg(CV(lay, 'closed', 0)), true);
+    check(`264 ${lay} : en mouvement, la fleche`, /cv-arrow/.test(svg(CV(lay, 'opening', 50))), true);
+    check(`264 ${lay} : aucun gabarit oublie`, bad(CV(lay, 'opening', 40)) || bad(CV(lay, 'closed', 0)) || bad(CV(lay, 'open', 100)), false);
+  }
+  check('264 lit : a plat', stateLine(CV('bed', 'closed', 0)), 'Flat');
+  check('264 lit : releve a 40 %', stateLine(CV('bed', 'open', 40)), 'Raised 40 %');
+  check('264 lit : se releve', stateLine(CV('bed', 'opening', 40)), 'Raising');
+  check('264 fauteuil : droit', stateLine(CV('recliner', 'closed', 0)), 'Upright');
+  check('264 fauteuil : incline', stateLine(CV('recliner', 'open', 100)), 'Reclined');
+  check('264 bureau : assis', stateLine(CV('desk', 'closed', 10)), 'Sitting');
+  check('264 bureau : debout', stateLine(CV('desk', 'open', 90)), 'Standing');
+  check('264 bureau : monte', stateLine(CV('desk', 'opening', 40)), 'Raising');
+  check('264 bureau : plus haut debout qu assis', (() => { const y = (h) => +(/<rect x="8" y="([\d.]+)" width="104" height="5"/.exec(svg(h)) || [, 0])[1]; return y(CV('desk', 'open', 100)) < y(CV('desk', 'closed', 0)); })(), true);
+  const DK = build({ appliance_type: 'cover', cover_layout: 'desk', state_entity: 'cover.d', desk_height_entity: 'sensor.h' }, { 'cover.d': S('open', { current_position: 80 }), 'sensor.h': S('1.12', { unit_of_measurement: 'm' }) }).html;
+  check('264 bureau : hauteur en cm depuis des metres', infoLine(DK, 'Height'), '112 cm');
+  check('264 bureau : la hauteur sur le boitier', />112</.test(svg(DK)), true);
+  const BD = build({ appliance_type: 'cover', cover_layout: 'bed', state_entity: 'cover.b', foot_entity: 'number.f', massage_entity: 'switch.ms', light_entity: 'light.ub' }, { 'cover.b': S('open', { current_position: 70 }), 'number.f': S('50'), 'switch.ms': S('on'), 'light.ub': S('on') }).html;
+  check('264 lit : partie jambes', infoLine(BD, 'Foot section'), '50 %');
+  check('264 lit : massage', infoLine(BD, 'Massage'), 'On');
+  check('264 lit : massage, le matelas vibre', /type="translate" values="0 0;/.test(svg(BD)), true);
+  check('264 lit : sans massage, immobile', /type="translate" values="0 0;/.test(svg(CV('bed', 'open', 70))), false);
+  check('264 lit : la lumiere sous le lit', svg(BD).includes('ry="9" fill="url(#'), true);
+  for (const [id, k] of [['cover.lit_electrique', 'cov_bed'], ['cover.bed_head', 'cov_bed'], ['cover.fauteuil_relax', 'cov_recliner'], ['cover.recliner', 'cov_recliner'], ['cover.idasen_desk', 'cov_desk'], ['cover.schreibtisch', 'cov_desk'], ['cover.volet_bureau', 'cov_shutter'], ['cover.volet_chambre', 'cov_shutter'], ['cover.bedroom_blind', 'cov_blind']])
+    check(`264 nom : ${id}`, kind(build({ state_entity: id }, { [id]: S('open', { current_position: 100 }) }).html), k);
+  check('264 editeur : lit, fauteuil et bureau dans les modeles', ['bed', 'recliner', 'desk'].every((v) => new RegExp(`<option value="${v}"`).test(edC)), true);
+  const edBed = markup(newEditor({ state_entity: 'cover.m', appliance_type: 'cover', cover_layout: 'bed' })._root);
+  check('264 editeur : lit, jambes, massage et lumiere', ['foot_entity', 'massage_entity', 'light_entity'].every((f) => edBed.includes(f)), true);
+  check('264 editeur : bureau, champ hauteur', markup(newEditor({ state_entity: 'cover.m', appliance_type: 'cover', cover_layout: 'desk' })._root).includes('desk_height_entity'), true);
+  check('264 editeur : un volet n a pas de champ hauteur', markup(newEditor({ state_entity: 'cover.m', appliance_type: 'cover', cover_layout: 'shutter' })._root).includes('desk_height_entity'), false);
+  // Pond pump.
+  const PD = (st) => build({ appliance_type: 'water_pump', pump_layout: 'pond', state_entity: 'switch.p' }, { 'switch.p': S(st) }).html;
+  check('264 bassin : dessine', kind(PD('on')), 'pond');
+  check('264 bassin : le jet en marche', /stroke-dashoffset/.test(svg(PD('on'))), true);
+  check('264 bassin : arrete, eau calme', /stroke-dashoffset/.test(svg(PD('off'))), false);
+  check('264 bassin : aucun gabarit oublie', bad(PD('on')) || bad(PD('off')), false);
+  for (const id of ['switch.pompe_bassin', 'switch.pond_pump', 'switch.teichpumpe', 'switch.fontaine_jardin', 'switch.cascade_jardin'])
+    check(`264 nom : ${id}`, kind(build({ state_entity: id }, { [id]: S('on') }).html), 'pond');
+  check('264 nom : la pompe de la piscine reste une pompe de piscine', kind(build({ state_entity: 'switch.pompe_bassin_piscine' }, { 'switch.pompe_bassin_piscine': S('on') }).html) === 'pond', false);
+  check('264 nom : une fontaine a chat n est pas un bassin', kind(build({ state_entity: 'switch.fontaine_chat' }, { 'switch.fontaine_chat': S('on') }).html) === 'pond', false);
+  check('264 editeur : bassin dans les modeles', /<option value="pond"/.test(markup(newEditor({ state_entity: 'switch.p', appliance_type: 'water_pump' })._root)), true);
+  // Shower toilet.
+  const WC = (st, extra = {}) => build({ appliance_type: 'smart_toilet', state_entity: 'select.wc', ...extra }, { 'select.wc': S(st), 'switch.seat': S('on'), 'binary_sensor.pr': S('on'), 'light.nl': S('on') }).html;
+  check('264 wc : dessine', kind(WC('off')), 'toilet');
+  check('264 wc : eteint', stateLine(WC('off')), 'Off');
+  check('264 wc : pret', stateLine(WC('standby')), 'Ready');
+  check('264 wc : quelqu un devant, abattant ouvert', stateLine(WC('standby', { presence_entity: 'binary_sensor.pr' })), 'Lid open');
+  check('264 wc : lavage', stateLine(WC('rear_wash')), 'Washing');
+  check('264 wc : sechage', stateLine(WC('drying')), 'Drying');
+  check('264 wc : sur une prise, le chauffe-eau dit le lavage', stateLine(build({ appliance_type: 'smart_toilet', state_entity: 'switch.wc', power_entity: 'sensor.w' }, { 'switch.wc': S('on'), 'sensor.w': S('900', { unit_of_measurement: 'W' }) }).html), 'Washing');
+  check('264 wc : sur une prise, au repos pret', stateLine(build({ appliance_type: 'smart_toilet', state_entity: 'switch.wc', power_entity: 'sensor.w' }, { 'switch.wc': S('on'), 'sensor.w': S('4', { unit_of_measurement: 'W' }) }).html), 'Ready');
+  check('264 wc : siege chauffant', infoLine(WC('standby', { seat_heat_entity: 'switch.seat' }), 'Heated seat'), 'On');
+  check('264 wc : veilleuse', infoLine(WC('standby', { light_entity: 'light.nl' }), 'Night light'), 'On');
+  check('264 wc : lavage, le jet', /stroke-dashoffset/.test(svg(WC('rear_wash'))), true);
+  check('264 wc : ferme et ouvert different', svg(WC('standby')) !== svg(WC('standby', { presence_entity: 'binary_sensor.pr' })), true);
+  check('264 wc : aucun gabarit oublie', bad(WC('rear_wash', { seat_heat_entity: 'switch.seat', light_entity: 'light.nl' })) || bad(WC('drying')) || bad(WC('off')) || bad(WC('standby', { seat_heat_entity: 'switch.seat' })), false);
+  check('264 wc : en francais', stateLine(build({ appliance_type: 'smart_toilet', state_entity: 'select.wc', language: 'fr' }, { 'select.wc': S('rear_wash') }).html), 'Lavage');
+  for (const id of ['switch.washlet', 'switch.wc_japonais', 'select.toto_neorest', 'switch.dusch_wc', 'switch.geberit_aquaclean'])
+    check(`264 nom : ${id}`, kind(build({ state_entity: id }, { [id]: S('on') }).html), 'toilet');
+  check('264 nom : la lumiere des toilettes reste une lampe', kind(build({ state_entity: 'light.toilettes' }, { 'light.toilettes': S('on') }).html) === 'toilet', false);
+  const edW = markup(newEditor({ state_entity: 'select.wc', appliance_type: 'smart_toilet' })._root);
+  check('264 editeur : wc, ses champs', ['seat_heat_entity', 'lid_entity', 'presence_entity', 'light_entity'].every((f) => edW.includes(f)), true);
+  check('264 editeur : wc dans les types', /<option value="smart_toilet"/.test(edW), true);
+  // Smart mirror.
+  const MRc = [];
+  const MR = (st, extra = {}) => { const b = build({ appliance_type: 'screen', screen_layout: 'mirror', state_entity: 'switch.mm', ...extra }, { 'switch.mm': S(st), 'weather.h': S('rainy', { temperature: 12.4 }) }); MRc.push(b.card); return b.html; };
+  check('264 miroir : dessine', /scr-mirror/.test(machineCls(MR('on'))) && /class="mir-svg"/.test(MR('on')), true);
+  check('264 miroir : allume, l heure', /font-size="9.4"[^>]*>\d{1,2}:\d{2}/.test(MR('on')), true);
+  check('264 miroir : eteint, un miroir', /font-size="9.4"/.test(MR('off')), false);
+  check('264 miroir : la meteo', />12°</.test(MR('on', { weather_entity: 'weather.h' })), true);
+  check('264 miroir : aucun gabarit oublie', /\$\{|NaN|undefined/.test(MR('on', { weather_entity: 'weather.h' }) + MR('off')), false);
+  for (const id of ['switch.magic_mirror', 'switch.miroir_connecte', 'switch.smart_spiegel']) check(`264 nom : ${id}`, /scr-mirror/.test(machineCls(build({ state_entity: id }, { [id]: S('off') }).html)), true);
+  check('264 nom : la lumiere du miroir reste une lampe', /scr-mirror/.test(machineCls(build({ state_entity: 'light.miroir' }, { 'light.miroir': S('off') }).html)), false);
+  const edM = markup(newEditor({ state_entity: 'switch.mm', appliance_type: 'screen', screen_layout: 'mirror' })._root);
+  check('264 editeur : miroir dans les modeles et sa meteo', /<option value="mirror"/.test(edM) && edM.includes('weather_entity'), true);
+  MRc.forEach((c) => c.disconnectedCallback());
   check('editeur jukebox : pas de champ ruban', /data-field="light_entity"|"light_entity"/.test(markup(newEditor({ state_entity: 'switch.jb', appliance_type: 'speaker', speaker_layout: 'jukebox' })._root)), false);
   // Barrel bar.
   const B = (state, extra = {}, attrs = {}) => build({ appliance_type: 'lamp', lamp_layout: 'barrel_bar', state_entity: 'light.bar', ...extra }, { 'light.bar': S(state, attrs) }).html;

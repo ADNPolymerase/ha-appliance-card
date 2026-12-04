@@ -3,7 +3,7 @@
 // sauna, an aquarium, a Linky meter and a Christmas tree. Drawn in SVG on a 120 x 135 field; what
 // moves moves only on a machine carrying nt-on, staggered through --d0, and
 // the robot's cable and the sump's float follow their SMIL animations.
-const NT_TYPES = ["heated_blanket", "gas_cylinder", "bbq_thermometer", "workshop_tool", "steamer", "canister_vacuum", "water_dispenser", "power_strip", "food_processor", "frozen_treat", "drying_rack", "valve", "fingerbot", "cover", "pellet_grill", "water_pump", "floor_heating", "spa", "sauna", "aquarium", "meter", "christmas_tree", "mobility", "irrigation", "litter_box", "detector", "speaker", "console", "streamer", "climate_sensor", "storage_tank", "fresh_water_station", "solar_thermal", "wood_stove", "humidifier", "filament_dryer", "gas_fireplace"];
+const NT_TYPES = ["smart_toilet", "heated_blanket", "gas_cylinder", "bbq_thermometer", "workshop_tool", "steamer", "canister_vacuum", "water_dispenser", "power_strip", "food_processor", "frozen_treat", "drying_rack", "valve", "fingerbot", "cover", "pellet_grill", "water_pump", "floor_heating", "spa", "sauna", "aquarium", "meter", "christmas_tree", "mobility", "irrigation", "litter_box", "detector", "speaker", "console", "streamer", "climate_sensor", "storage_tank", "fresh_water_station", "solar_thermal", "wood_stove", "humidifier", "filament_dryer", "gas_fireplace"];
 // How many spools a filament dryer holds (#93).
 const FD_COUNTS = [1, 2, 4];
 const FD_COLORS = ["#43a047", "#fb8c00", "#8e24aa", "#eceff1"];
@@ -291,12 +291,13 @@ function thsLayoutOf(cfg, st) {
 // Its colour, read in Celsius: cold, comfortable, warm, hot.
 const thsColor = (c) => c === null || c === undefined ? "#9aa0a6" : c < 16 ? "#2f8fe0" : c < 26 ? "#43a047" : c < 30 ? "#fb8c00" : "#e53935";
 const MOBILITY_LAYOUTS = ["scooter", "offroad", "ebike", "gyropode", "motorcycle", "charger"];
-const PUMP_LAYOUTS = ["booster", "sump", "circulator"];
+const PUMP_LAYOUTS = ["booster", "sump", "circulator", "pond"];
 const CIRC_MODELS = ["grundfos", "wilo", "dab", "generic"];
 const FLOOR_LAYOUTS = ["water", "electric"];
 const SPK_RADIO_URI_RE = /^(x-rincon-mp3radio|x-sonosapi-stream|x-sonosapi-radio|x-sonosapi-hls)|^radio[:/]/i;
 const HUMIDIFIER_ONLY_FIELDS = ["mist_level_entity", "low_water_entity", "tank_lifted_entity", "night_light_entity"];
 const NT_ONLY_FIELDS = {
+  smart_toilet: ["seat_heat_entity", "lid_entity", "presence_entity"],
   heated_blanket: ["blanket_layout", "blanket_color", "heat_level_entity", "zone_2_entity", "heat_level_2_entity", "remaining_time_2_entity", "blanket_controls"],
   filament_dryer: ["spool_count", "spool_colors"],
   humidifier: HUMIDIFIER_ONLY_FIELDS,
@@ -322,7 +323,7 @@ const NT_ONLY_FIELDS = {
   console: ["console_layout", "game_entity", "playtime_entity", "playtime_left_entity", "system_entity", "image_entity", "arcade_color", "arcade_p1_color", "arcade_p2_color"],
   streamer: ["streamer_layout", "app_entity"],
   climate_sensor: ["climate_sensor_layout", "co2_entity", "co2_warning", "co2_alert", "netatmo_color"],
-  cover: ["cover_layout", "cover_color", "fabric_color", "fabric_stripes", "cover_wall", "light_entity"],
+  cover: ["cover_layout", "cover_color", "fabric_color", "fabric_stripes", "cover_wall", "light_entity", "foot_entity", "massage_entity", "desk_height_entity"],
   pellet_grill: ["grill_layout", "large_temperature", "grill_state_entity", "pellet_level_entity", "probe_entity", "probe_target_entity", "probe_2_entity", "probe_2_target_entity", "probe_state_entity", "probe_alarm_entity", "timer_end_entity", "timer_complete_entity", "super_smoke_entity", "keep_warm_entity"],
   storage_tank: ["temperature_entities", "charge_entity", "charge_min_temp", "charge_max_temp", "tank_volume", "sources", "consumers"],
   fresh_water_station: ["primary_temperature_entity", "cold_water_temperature_entity", "circulation_entity", "circulation_mode_entity", "supply_margin"],
@@ -404,6 +405,8 @@ function optLines(hass, cfg, type) {
 }
 // By name, in the languages the card speaks; "whirlpool" is left out, it is a
 // maker of washing machines too.
+// A shower toilet by its name or its maker's (HACF #264).
+const TOILET_NAME_RE = /washlet|neorest|aqua.?clean|sensowash|shower.?toilet|smart.?toilet|toilet.?seat|(^|[^a-z])bidet|japanese.?toilet|(^|[^a-z])wc.?(lavant|japonais|intelligent|japones)|toilettes?.?(intelligente|lavante|japonaise)|abattant.?(lavant|chauffant)|dusch.?(wc|toilette)|inodoro.?(inteligente|japones)|wc.?giapponese|bidet.?elettronico|douche.?wc|slimme.?wc|(^|[^a-z])toto([^a-z]|$)/;
 const NT_NAME_RES = [
   ["filament_dryer", /filament.?dry|dry.?box|filament.?(trockner|droger)|sech\w*.?(de.?)?(filament|bobine)|space.?pi|sunlu.?(s[124]|fd)|polydryer|filadryer/],
   // Not its domain alone, humidifier.basement may well dry the basement.
@@ -412,6 +415,7 @@ const NT_NAME_RES = [
   ["storage_tank", /pufferspeicher|(^|[^a-z])puffer|buffer.?tank|ballon.?tampon|thermal.?store|schichtspeicher|serbatoio.?(inerziale|di.?accumulo)|deposito.?de.?inercia|buffertank|zbiornik.?buforowy/],
   ["solar_thermal", /solar.?therm|solarthermie|solaire.?thermique|thermique.?solaire|kollektor|collector.?temp|capteur.?solaire|solar.?pump|solarpumpe|solar.?collector/],
   ["pellet_grill", /traeger|timberline|ironwood|woodridge|pit.?boss|prime.?polaris|recteq|rec.?tec.?grill|camp.?chef|woodwind|z.?grills|green.?mountain.?grill|(^|[^a-z])gmg([^a-z]|$)|grilla|pifire|smokefire|searwood|pellet.?(grill|smoker)|grill.?a.?pellet|(barbecue|fumoir).?(a.?)?granul/],
+  ["smart_toilet", TOILET_NAME_RE],
   ["heated_blanket", BLANKET_NAME_RE],
   ["bbq_thermometer", BBQ_NAME_RE],
   ["gas_cylinder", GAS_NAME_RE],
@@ -744,6 +748,7 @@ function pumpLayoutOf(cfg, st) {
   if (cfg.head_entity || cfg.control_mode_entity || CIRC_MODELS.includes(cfg.circulator_model)) return "circulator";
   const hay = stripAccents(`${cfg.state_entity || ""} ${cfg.name || ""} ${stHay(st)}`).toLowerCase();
   if (/relevage|sump|tauch|hebe|vide.?cave|drain|eaux.?usees|crue/.test(hay)) return "sump";
+  if (POND_NAME_RE.test(hay)) return "pond";
   return /circulat|umwalz|circolat|grundfos|alpha|magna|wilo|stratos|yonos|evosta|heizungspumpe/.test(hay) ? "circulator" : "booster";
 }
 // A circulator's maker, for the colour of its head: the one chosen, else its
@@ -5145,7 +5150,7 @@ ${col ? `<rect${pulse} x="${cvF(sx - sw / 2 - 3.5)}" y="${cvF(sy1 - 3.5)}" width
 // Window coverings, a pergola and an awning (#109).
 // The cover's own colour (its apron, its slats, its frame) and its fabric's,
 // by name or as #rrggbb.
-const COVER_LAYOUTS = ["shutter", "blind", "venetian", "raffstore", "pergola", "awning", "curtain", "projector_screen", "tv_lift"];
+const COVER_LAYOUTS = ["shutter", "blind", "venetian", "raffstore", "pergola", "awning", "curtain", "projector_screen", "tv_lift", "bed", "recliner", "desk"];
 // Which way a curtain opens (#135): its fabric gathers to the left, to the
 // right, or to both sides from the middle.
 const CURTAIN_OPENINGS = ["center", "left", "right"];
@@ -5166,6 +5171,13 @@ function coverLayoutOf(cfg, st) {
   // A projector screen and a TV lift (HACF #264).
   if (/projection|projector|beamer|leinwand|(^|[^a-z])ecran([^a-z]|$)|proyeccion|proiezione|projectiescherm|projektionsduk|lerret|laerred|ekran.?projekc/.test(hay)) return "projector_screen";
   if (/tv.?(lift|cabinet|meuble|mount|halter|heber|kast)|lift.?tv|meuble.?(tv|tele)|fernsehlift|(ascenseur|elevateur|elevador|sollevatore).?(de.?)?(tv|tele)|(^|[^a-z])lift([^a-z]|$)/.test(hay)) return "tv_lift";
+  // An adjustable bed, a recliner and a sit-stand desk (HACF #264), unless
+  // the name also says a window: a shutter in the office is not a desk.
+  if (!/volet|shutter|blind|store|rideau|curtain|jalousie|roll(l)?aden|persiana|tapparella|rolluik|fenetre|window|fenster|gordijn|tenda|markise|pergola/.test(hay)) {
+    if (/(^|[^a-z])bed([^a-z]|$)|adjustable.?bed|lit.?(electrique|relevable|motorise|medical|medicalise|articule|ajustable)|sommier|(pflege|komfort|elektro).?bett|bett.?(motor|verstell)|cama.?(articulada|ajustable|electrica)|letto.?(elettrico|motorizzato|regolabile)|verstelbaar.?bed|stallbar.?sang|regulerbar.?seng|lozko.?(regulowane|elektryczne)|ergomotion|richmat|okin/.test(hay)) return "bed";
+    if (/recliner|lift.?chair|fauteuil|(^|[^a-z])relax|fernsehsessel|relaxsessel|sillon|poltrona|relaxstoel|ligstoel|vilstol|fatolj|hvilestol|lenestol|fotel/.test(hay)) return "recliner";
+    if (/desk|schreibtisch|stehpult|escritorio|scrivania|bureau.?(assis|debout|reglable|electrique)|table.?(assis.?debout|reglable)|bureau.?(sta|zit)|skrivbord|skrivebord|biurko|idasen|flexispot|uplift|sit.?stand|standing/.test(hay)) return "desk";
+  }
   const tilts = a.current_tilt_position !== undefined || (Number(a.supported_features) & 128) > 0;
   if (/pergola|bioclim|lamellendach|louvered.?roof|tetto.?bioclim/.test(hay)) return "pergola";
   if (a.device_class === "awning" || /awning|store.?banne|banne|markise|toldo|tenda.?da.?sole|zonnescherm|markis/.test(hay)) return "awning";
@@ -5181,7 +5193,7 @@ function coverLayoutOf(cfg, st) {
 // window, an awning how far down it reaches, a curtain how far across. Over
 // a photo, the areas drawn on it. A pergola's louvers turn and are not
 // dragged. Null when the finger is not over the window.
-const COVER_DRAG_SPANS = { cov_shutter: [25, 104], cov_blind: [18, 108], cov_venetian: [22, 104], cov_raffstore: [22, 104], cov_projector_screen: [14, 108], cov_tv_lift: [22, 80] };
+const COVER_DRAG_SPANS = { cov_shutter: [25, 104], cov_blind: [18, 108], cov_venetian: [22, 104], cov_raffstore: [22, 104], cov_projector_screen: [14, 108], cov_tv_lift: [22, 80], cov_bed: [40, 80], cov_recliner: [80, 40], cov_desk: [28, 68] };
 function coverDragValue(d, x, y) {
   if (!d || !/^cov_/.test(d.kind || "") || d.kind === "cov_pergola") return null;
   const clamp = (v) => Math.max(0, Math.min(100, Math.round(v)));
@@ -8176,7 +8188,190 @@ ${lit && z.text ? `<text x="${x + 7}" y="${y + 9.1}" font-size="5.8" font-weight
   }).join("");
   return `<defs>${defs}</defs>${below}<g clip-path="url(#${cl})">${channels}${heat}</g>${cuff}${seam}${air}${remote}`;
 }
-const NT_DRAW = { spk_turntable: ntSpkTurntable, spk_hifi: ntSpkHifi, spk_dab_radio: ntSpkDab, spk_clock_radio: ntSpkClockRadio, spk_cd_player: ntSpkCd, spk_cassette_deck: ntSpkCassette, str_bluray: strBluray, str_dvd: strDvd, str_vhs: strVhs, cov_projector_screen: ntCovScreen, cov_tv_lift: ntCovTvLift, con_racing_sim: conRacingSim, blanket: ntBlanket, gas: ntGasCylinder, bbq: ntBbq, tool_compressor: ntToolCompressor, tool_drill_press: ntToolDrillPress, tool_table_saw: ntToolTableSaw, tool_miter_saw: ntToolMiterSaw, tool_cnc: ntToolCnc, tool_lathe: ntToolLathe, tool_router_table: ntToolRouterTable, tool_dust_extractor: ntToolDustExtractor, tool_sandblaster: ntToolSandblaster, tool_planer: ntToolPlaner, tool_band_saw: ntToolBandSaw, tool_scroll_saw: ntToolScrollSaw, tool_bench_grinder: ntToolBenchGrinder, tool_belt_grinder: ntToolBeltGrinder, tool_press: ntToolPress, tool_welder: ntToolWelder, tool_plasma_cutter: ntToolPlasma, tool_battery_charger: ntToolBatteryCharger, steamer: ntSteamer, canister: ntCanister, spk_jukebox: (c) => ntJukebox({ on: c.st !== "off" && c.st !== undefined, playing: c.st === "playing" }), wd_under_sink: ntWdUnderSink, wd_column: ntWdColumn, con_pincab: (c) => arcPincab({ ...c, playing: c.st === "playing" }), con_arcade_bartop: (c) => arcBartop({ ...c, playing: c.st === "playing" }), con_arcade_upright: (c) => arcUpright({ ...c, playing: c.st === "playing" }), strip_shelly: ntStripShelly, strip_classic: ntStripClassic, strip_plug: ntStripPlug, gas_fireplace: ntGasFireplace, fp_tm31: ntFoodTm31, fp_tm6: ntFoodTm6, ft_creami: (c) => ftDraw(c, () => ftCreamiClassic(false)), ft_creami_bar: (c) => ftDraw(c, () => ftCreamiClassic(true)), ft_creami_deluxe: (c) => ftDraw(c, ftCreamiDeluxe), ft_creami_xl: (c) => ftDraw(c, ftCreamiXL), ft_creami_swirl: (c) => ftDraw(c, () => ftCreamiSwirl(false)), ft_creami_scoop_swirl: (c) => ftDraw(c, () => ftCreamiSwirl(true)), ft_slushi: (c) => ftDraw(c, ftSlushi), ft_slushi_duo: (c) => ftDraw(c, ftSlushiDuo), rack_box: ntRackBox, rack_accordion: ntRackAccordion, rack_frame: ntRackFrame, vlv_aqara: ntValveAqara, vlv_tuya: ntValveTuya,  fb_plus: ntFingerbot, fb_switchbot: ntFingerbot, fb_classic: ntFingerbot, ths_co2_eink: ntCo2Eink, ths_switchbot_co2: (c) => ntSbPro(c, true), ths_switchbot_pro: (c) => ntSbPro(c, false), ths_switchbot_meter: (c) => ntSbMeter(c, false), ths_switchbot_plus: (c) => ntSbMeter(c, true), ths_switchbot_outdoor: ntSbOutdoor, ths_co2_box: ntCo2Box, ths_co2_netatmo: (c) => ntCo2Netatmo(c, false), ths_co2_netatmo_module: (c) => ntCo2Netatmo(c, true), cov_shutter: ntCovShutter, cov_blind: ntCovBlind, cov_venetian: (c) => ntCovVenetian(c, false), cov_raffstore: (c) => ntCovVenetian(c, true), cov_pergola: ntCovPergola, cov_awning: ntCovAwning, cov_curtain: ntCovCurtain, pellet_grill: ntPelletGrill, ths_disc: ntThsDisc, ths_square: ntThsSquare, ths_cushion: ntThsCushion, ths_stick: ntThsStick, ths_lcd_stand: ntThsLcdStand, ths_lcd_probe: ntThsLcdProbe, ths_lcd_round: ntThsLcdRound, dryer: ntFilamentDryer, humidifier: ntHumidifier, circulator: ntCirculator, irr_sprinkler: ntIrrSprinkler, irr_tap: ntIrrTap, irr_drip: ntIrrDrip, irr_flowers: ntIrrFlowers, lit_globe: ntLitterGlobe, lit_box: ntLitterBox, det_smoke: ntDetSmoke, det_co: ntDetCo, det_leak: ntDetLeak, det_door: ntDetDoor, det_vibration: ntDetVibration, det_glass: ntDetGlass, spk_smart: ntSpkSmart, spk_homepod_mini: ntSpkMini, spk_sonos_one: ntSpkOne, spk_bookshelf: ntSpkShelf, spk_sonos_move: ntSpkMove, spk_soundbar: ntSpkBar, spk_echo_dot: ntSpkDot, spk_echo_dot_max: ntSpkDotMax, spk_nest_mini: ntSpkNest, spk_sonos_era100: ntSpkEra100, spk_sonos_era300: ntSpkEra300, spk_bose_wave: ntSpkWave, spk_bose_500: ntSpkBose500, spk_bose_soundlink: ntSpkFlex, spk_bose_soundbar: ntSpkBoseBar, spk_sonos_five: ntSpkFive, spk_sonos_play: ntSpkPlay, spk_sonos_roam: ntSpkRoam, spk_sonos_ray: ntSpkRay, spk_sonos_amp: ntSpkAmp, spk_sonos_port: ntSpkPort, spk_bose_ultra: ntSpkBoseUltra, spk_bose_portable: ntSpkBosePortable, spk_bose_amp: ntSpkBoseAmp, spk_focal_bird: ntSpkFocalBird, spk_focal_od6: ntSpkFocalOd6, spk_denon_avr: ntSpkDenon, spk_avr: ntSpkAvr, spk_wiim_amp: ntSpkWiim, spk_smart_clock: ntSpkClock, str_apple_tv: (c) => strZoom(strAppleTv(c), 54, 1.45), str_fire_tv_cube: strFireCube, str_fire_tv_stick: (c) => strStick(c, true), str_google_tv_streamer: strGoogleStreamer, str_chromecast: strChromecast, str_shield: strShield, str_shield_pro: strShieldPro, str_roku: strRoku, str_mi_box: strMiBox, str_freebox: strFreebox, str_decoder: strDecoder, str_box: strBox, str_stick: (c) => strStick(c, false), con_ps1: conPs1, con_ps2: conPs2, con_ps3: conPs3, con_ps4: (c) => conPs4(c, false), con_ps4_pro: (c) => conPs4(c, true), con_ps5: conPs5, con_xbox: conXbox, con_xbox_360: conX360, con_xbox_one: conXone, con_xbox_series_x: conXsx, con_xbox_series_s: conXss, con_switch: (c) => conSwitch(c, false), con_switch_2: (c) => conSwitch(c, true), con_switch_lite: conSwitchLite, con_ps_vita: conVita, con_nes: conNes, con_snes: conSnes, con_n64: conN64, con_gamecube: conGamecube, con_wii: conWii, con_megadrive: conMegadrive, tank: ntTank, fws: ntFresh, solth: ntSolarThermal, wood: ntWoodStove, mob_scooter: mobScooter, mob_offroad: mobOffroad, mob_ebike: mobEbike, mob_gyropode: mobGyropode, mob_motorcycle: mobMotorcycle, mob_charger: mobBatCharger, meter_clamp: ntMeterClamp, meter_box: ntMeterBox, meter_dome: ntMeterDome, meter_gas: ntGas, meter_water: ntWater, booster: ntBooster, sump: ntSump, pool: ntPoolRobot, floor: ntFloor, spa: ntSpa, sauna: ntSauna, aquarium: ntAquarium, linky: ntLinky, tree: ntTree };
+// Furniture on a motor, read as a cover (HACF #264): an adjustable bed, a
+// power recliner and a sit-stand desk. The position is how far the bed's
+// head is raised, how far the chair reclines, how high the desk stands.
+const furnP = (v) => Math.max(0, Math.min(100, Number(v) || 0)) / 100;
+// The room behind it: a wall, its skirting and the floor.
+const furnRoom = (wl, fl, y) => `<rect x="-6" y="-10" width="132" height="${y + 10}" fill="url(#${wl})"/><rect x="-6" y="${y}" width="132" height="${125 - y}" fill="url(#${fl})"/>
+<rect x="-6" y="${y - 3}" width="132" height="3" fill="#f7f5f1"/><path d="M-6 ${y} H126" stroke="#000" stroke-opacity=".12" stroke-width=".5"/>`;
+// An adjustable bed base (Tempur Ergo, Ergomotion, Emma Motion), from the
+// side: its upholstered base on short legs, the mattress folding where the
+// deck does. The head section rises with the position, the knee with a
+// second cover or number when there is one; a massage motor hums through
+// the mattress and the light under it glows on the floor.
+function ntCovBed(c) {
+  const wl = ntId(), fl = ntId(), fr = ntId(), mt = ntId(), hb = ntId(), gl = ntId(), sh = ntId(), F = cvF, dir = cvDir(c);
+  const frame = c.color || "#4b5057", sheet = c.fabric || "#eef0f2", top = 80, T = 11;
+  const a = 60 * furnP(c.p), b = 22 * furnP(c.foot), rad = Math.PI / 180;
+  const kx = 72 + 19 * Math.cos(b * rad), ky = top - 19 * Math.sin(b * rad);
+  // One mattress section on its deck plate, x0 to x1 along the deck.
+  const sec = (x0, x1, extra = "") => `<rect x="${x0}" y="${top - T}" width="${x1 - x0}" height="${T}" rx="4" fill="url(#${mt})" stroke="${cvTone(sheet, -.22)}" stroke-width=".4"/>
+<path d="M${x0 + 3} ${top - T + 3.2} H${x1 - 3}" stroke="#fff" stroke-opacity=".7" stroke-width=".8"/>
+<rect x="${x0 + 1}" y="${top}" width="${x1 - x0 - 2}" height="2.4" fill="#2a2e33"/>${extra}`;
+  const head = sec(12, 53, `<rect x="15" y="${top - T - 7}" width="21" height="9" rx="4.5" fill="#fbfbfa" stroke="#cfd3d7" stroke-width=".4"/><path d="M18 ${top - T - 3.4} q7 -2 15 0" stroke="#d7dbdf" stroke-width=".6" fill="none"/>`);
+  const throw_ = `<path d="M3 ${top - T - .6} H21 V${top - 2} q-9 2 -18 0 Z" fill="#5f7d95"/><path d="M3 ${top - T + 3} H21" stroke="#fff" stroke-opacity=".35" stroke-width=".7"/>`;
+  const buzz = c.massage ? `<animateTransform attributeName="transform" type="translate" values="0 0;.25 -.35;-.2 .2;0 0" dur=".18s" repeatCount="indefinite"/>` : "";
+  const waves = c.massage ? [30, 62, 84].map((x, i) => `<g opacity="0"><path d="M${x - 5} ${top - T - 4} q2.5 -2.5 5 0 t5 0 M${x - 4} ${top - T - 8} q2 -2 4 0 t4 0" stroke="#7e57c2" stroke-width=".9" fill="none" stroke-linecap="round"/><animate attributeName="opacity" values="0;.9;0" dur="1.4s" begin="${i * .45}s" repeatCount="indefinite"/></g>`).join("") : "";
+  return `<defs>${ntV(wl, "#efe9e1", "#e1d9cd")}${ntV(fl, "#b99a78", "#9c7d5d")}${ntV(fr, cvTone(frame, .18), cvTone(frame, -.2))}${ntV(mt, cvTone(sheet, .08), cvTone(sheet, -.08))}${ntV(hb, cvTone(frame, .28), cvTone(frame, -.05))}
+<radialGradient id="${gl}"><stop offset="0" stop-color="${c.lightColor || "#ffd59a"}" stop-opacity=".85"/><stop offset="1" stop-color="${c.lightColor || "#ffd59a"}" stop-opacity="0"/></radialGradient>${cvBlur(sh, 1.6)}</defs>
+${c.wall === false ? "" : furnRoom(wl, fl, 104)}
+<ellipse cx="60" cy="105" rx="52" ry="3.4" fill="#000" opacity=".22" filter="url(#${sh})"/>
+${c.light ? `<ellipse cx="60" cy="104" rx="58" ry="9" fill="url(#${gl})"/>` : ""}
+<rect x="2" y="38" width="9" height="66" rx="3.5" fill="url(#${hb})" stroke="${cvTone(frame, -.35)}" stroke-width=".4"/>
+${[48, 60, 72, 84].map((y) => `<circle cx="6.5" cy="${y}" r=".9" fill="${cvTone(frame, -.35)}"/>`).join("")}
+<rect x="20" y="${top + 14}" width="4" height="10" rx="1" fill="#2a2e33"/><rect x="98" y="${top + 14}" width="4" height="10" rx="1" fill="#2a2e33"/>
+${c.light ? `<rect x="18" y="${top + 14.6}" width="86" height="1.4" rx=".7" fill="${c.lightColor || "#ffd59a"}"/>` : ""}
+<rect x="14" y="${top + 2}" width="94" height="13" rx="3" fill="url(#${fr})" stroke="${cvTone(frame, -.4)}" stroke-width=".4"/>
+<path d="M17 ${top + 5} H105" stroke="#fff" stroke-opacity=".18" stroke-width=".8"/>
+<g>${buzz}
+<g transform="rotate(${F(a)} 53 ${top})">${head}</g>
+${sec(51, 73)}
+<g transform="rotate(${F(-b)} 72 ${top})">${sec(72, 92)}</g>
+<g transform="translate(${F(kx)} ${F(ky)}) rotate(${F(b * .55)}) translate(-1 ${-top})">${sec(0, 19 + 1, throw_.replace(/M3 /g, "M2 ").replace(/H21/g, "H18"))}</g>
+</g>
+${waves}
+${cvArrow(dir === "up" ? "up" : dir === "down" ? "down" : "", 110, 6)}`;
+}
+// A power recliner (La-Z-Boy, Ekornes, a chair on its motor), from the side:
+// its back leans further and its footrest swings out on its scissors as it
+// reclines; the buttons on its arm.
+function ntCovRecliner(c) {
+  const wl = ntId(), fl = ntId(), up = ntId(), ar = ntId(), bk = ntId(), sh = ntId(), F = cvF, dir = cvDir(c);
+  const r = furnP(c.p), fab = c.fabric || "#7c6250", lean = 12 + 44 * r, foot = 86 * r;
+  const fx = 89, fy = 75;
+  const fr = foot * Math.PI / 180, ex = fx + 13 * Math.sin(fr), ey = fy + 13 * Math.cos(fr);
+  return `<defs>${ntV(wl, "#eef0f1", "#dfe3e6")}${ntV(fl, "#c4a988", "#a88b6a")}${ntV(up, cvTone(fab, .2), cvTone(fab, -.18))}${ntV(ar, cvTone(fab, .12), cvTone(fab, -.26))}${cvH(bk, [[0, cvTone(fab, -.25)], [.5, cvTone(fab, .1)], [1, cvTone(fab, -.15)]])}${cvBlur(sh, 1.6)}</defs>
+${c.wall === false ? "" : furnRoom(wl, fl, 104)}
+<ellipse cx="${F(60 + 8 * r)}" cy="105" rx="${F(38 + 10 * r)}" ry="3.2" fill="#000" opacity=".22" filter="url(#${sh})"/>
+<g transform="rotate(${F(-lean)} 42 76)">
+<rect x="26" y="20" width="18" height="58" rx="8" fill="url(#${bk})" stroke="${cvTone(fab, -.4)}" stroke-width=".4"/>
+<rect x="25" y="19" width="20" height="15" rx="7.5" fill="url(#${up})" stroke="${cvTone(fab, -.4)}" stroke-width=".4"/>
+<path d="M27 46 H43 M27 60 H43" stroke="${cvTone(fab, -.35)}" stroke-width=".6"/></g>
+<rect x="38" y="60" width="56" height="13" rx="6" fill="url(#${up})" stroke="${cvTone(fab, -.4)}" stroke-width=".4"/>
+${r > .08 ? `<path d="M64 96 L${F(fx + 2 + 10 * r)} ${F(fy + 6 - 2 * r)} M70 96 L${F(fx - 4 + 6 * r)} ${F(fy + 2)} M66 ${F(96 - 10 * r)} L${F(fx + 4 + 9 * r)} ${F(fy + 10 * (1 - r))}" stroke="#6b7077" stroke-width="1.2" stroke-linecap="round"/>` : ""}
+<g transform="rotate(${F(-foot)} ${fx} ${fy})"><rect x="${fx - 4}" y="${fy - 1}" width="9" height="27" rx="4" fill="url(#${up})" stroke="${cvTone(fab, -.4)}" stroke-width=".4"/><path d="M${fx - 2} ${fy + 12} H${fx + 3}" stroke="${cvTone(fab, -.35)}" stroke-width=".5"/></g>
+<rect x="36" y="97" width="46" height="5" rx="1.4" fill="#2c2f33"/>
+<rect x="32" y="52" width="56" height="47" rx="9" fill="url(#${ar})" stroke="${cvTone(fab, -.42)}" stroke-width=".5"/>
+<rect x="30" y="49" width="60" height="12" rx="6" fill="url(#${up})" stroke="${cvTone(fab, -.42)}" stroke-width=".5"/>
+<path d="M34 52 H86" stroke="#fff" stroke-opacity=".22" stroke-width="1"/>
+<path d="M38 66 Q60 63 84 66" stroke="${cvTone(fab, -.3)}" stroke-width=".6" fill="none"/>
+<rect x="78" y="68" width="6.5" height="13" rx="3" fill="#2b2e32"/><path d="M79.6 72.8 L81.25 70.8 L82.9 72.8 M79.6 76.6 L81.25 78.6 L82.9 76.6" stroke="${c.moving ? "#4fc3f7" : "#9aa0a6"}" stroke-width=".7" fill="none" stroke-linecap="round"/>
+${c.moving ? `<g><path d="M24 40 q-4 6 0 12 M20 42 q-3 4 0 8" stroke="#1e88e5" stroke-width=".9" fill="none" stroke-linecap="round"/><animate attributeName="opacity" values=".2;1;.2" dur="1s" repeatCount="indefinite"/></g>` : ""}
+${cvArrow(dir, 110, 6)}`;
+}
+// A sit-stand desk (IKEA Idasen, Flexispot, Linak): its top on two columns
+// that telescope out of their feet, the monitor riding with it, the handset
+// under the front edge reading the height.
+function ntCovDesk(c) {
+  const wl = ntId(), fl = ntId(), tp = ntId(), tf = ntId(), lg = ntId(), sc = ntId(), sh = ntId(), F = cvF, dir = cvDir(c);
+  const r = furnP(c.p), top = c.color || "#e8e2d6", yT = 68 - 40 * r, floor = 106, legTop = yT + 9, H = floor - 4 - legTop;
+  const col = (cx) => {
+    const outer = 26, mid = outer + (H - outer) / 2;
+    return `<rect x="${cx - 3}" y="${F(legTop)}" width="6" height="${F(H)}" fill="url(#${lg})"/>
+<rect x="${cx - 3.8}" y="${F(floor - 4 - mid)}" width="7.6" height="${F(mid)}" fill="url(#${lg})" stroke="#5d636a" stroke-width=".3"/>
+<rect x="${cx - 4.6}" y="${floor - 4 - outer}" width="9.2" height="${outer}" rx=".8" fill="url(#${lg})" stroke="#5d636a" stroke-width=".3"/>
+<rect x="${cx - 9}" y="${floor - 4.6}" width="18" height="4.6" rx="1.6" fill="#3d4247"/><rect x="${cx - 8}" y="${floor - 1}" width="3" height="1.4" rx=".5" fill="#1d2023"/><rect x="${cx + 5}" y="${floor - 1}" width="3" height="1.4" rx=".5" fill="#1d2023"/>`;
+  };
+  const txt = c.heightText || "";
+  return `<defs>${ntV(wl, "#eef0f2", "#dde1e5")}${ntV(fl, "#bfa587", "#a08667")}${ntV(tp, cvTone(top, .12), cvTone(top, -.04))}${ntV(tf, cvTone(top, -.1), cvTone(top, -.3))}${cvH(lg, [[0, "#6f757c"], [.45, "#c7ccd1"], [1, "#5f656c"]])}
+<linearGradient id="${sc}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2f6aa8"/><stop offset="1" stop-color="#173a63"/></linearGradient>${cvBlur(sh, 1.4)}</defs>
+${c.wall === false ? "" : furnRoom(wl, fl, floor)}
+<ellipse cx="60" cy="${floor + .6}" rx="50" ry="2.6" fill="#000" opacity=".2" filter="url(#${sh})"/>
+${col(24)}${col(96)}
+<rect x="18" y="${F(yT + 5)}" width="84" height="4" fill="#3d4247"/>
+<polygon points="8 ${F(yT)} 112 ${F(yT)} 116 ${F(yT - 6)} 12 ${F(yT - 6)}" fill="url(#${tp})" stroke="${cvTone(top, -.25)}" stroke-width=".4"/>
+<rect x="8" y="${F(yT)}" width="104" height="5" rx=".8" fill="url(#${tf})"/>
+<g transform="translate(0 ${F(yT - 68)})">
+<path d="M54 63 h12 l1.4 2.4 h-14.8 Z" fill="#30353a"/><rect x="58.6" y="54" width="2.8" height="10" fill="#3a3f45"/>
+<rect x="38" y="30" width="44" height="26" rx="1.2" fill="#15181b"/><rect x="39.4" y="31.4" width="41.2" height="22.4" rx=".5" fill="url(#${sc})"/>
+<path d="M41 33 H56 L48 52 H41 Z" fill="#fff" opacity=".07"/>
+<rect x="44" y="60.6" width="22" height="2.4" rx=".6" fill="#d9dde1" stroke="#9aa0a6" stroke-width=".3"/>
+<path d="M16 63 h7 l-1 3.4 h-5 Z" fill="#b5653f"/><path d="M19.5 63 q-4 -8 -6 -9 M19.5 63 q1 -9 5 -11 M19.5 63 q-1 -7 1 -12" stroke="#4f8a3a" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+<rect x="95" y="60" width="5" height="6" rx="1" fill="#e9eef2" stroke="#9aa0a6" stroke-width=".3"/><path d="M100 61.4 q2.4 0 2.4 1.6 q0 1.6 -2.4 1.6" stroke="#9aa0a6" stroke-width=".6" fill="none"/></g>
+<rect x="88" y="${F(yT + 4.4)}" width="20" height="6.4" rx="1.4" fill="#25292d"/>
+<rect x="89.4" y="${F(yT + 5.6)}" width="11" height="4" rx=".6" fill="#0d1013"/>
+${txt ? `<text x="94.9" y="${F(yT + 8.75)}" font-size="${F(Math.min(3.4, 9.6 / Math.max(1, txt.length * .62)))}" font-weight="700" text-anchor="middle" fill="${c.moving ? "#4fc3f7" : "#e8f5e9"}" ${NT_FONT}>${esc(txt)}</text>` : ""}
+<path d="M102.4 ${F(yT + 7.2)} l1.3 -1.4 l1.3 1.4 M102.4 ${F(yT + 8.4)} l1.3 1.4 l1.3 -1.4" stroke="#9aa0a6" stroke-width=".6" fill="none" stroke-linecap="round"/>
+${cvArrow(dir, 110, 6)}`;
+}
+// A pond pump (Oase Aquarius, Heissner, Pontec), the pond in section: the
+// pump on its stone at the bottom, its riser up to the fountain head. While
+// it runs the jet climbs and falls back in rings, a cascade of drops and
+// ripples; stopped, the water lies still.
+function ntPond(c) {
+  const sk = ntId(), wa = ntId(), so = ntId(), cl = ntId(), pb = ntId(), F = cvF, on = !!c.on;
+  const basin = "M9 47 C12 84 26 110 60 111 C94 110 108 84 111 47 Z";
+  const reeds = [[6, 36], [10, 30], [14, 34], [17, 40]].map(([x, y]) => `<path d="M${x} 47 Q${x + 1} ${(y + 47) / 2} ${x + 2} ${y}" stroke="#6b8e3a" stroke-width="1" fill="none"/><rect x="${x + 1.2}" y="${y - 1}" width="1.8" height="6" rx=".9" fill="#7a4e2b"/>`).join("");
+  const jet = on ? `<g stroke="#5aa9d6" stroke-width="3.6" fill="none" opacity=".35"><path d="M60 41 V6"/></g><g stroke="#f2faff" fill="none" stroke-linecap="round">
+<path d="M60 41 V6" stroke-width="2.6" stroke-dasharray="3 2.4"><animate attributeName="stroke-dashoffset" from="0" to="10.8" dur=".45s" repeatCount="indefinite"/></path>
+${[[-22, 1.4], [-13, 1.1], [13, 1.1], [22, 1.4]].map(([dx, w]) => `<path d="M60 7 Q${60 + dx * .55} ${2 - Math.abs(dx) * .1} ${60 + dx} 47" stroke="#8ccbec" stroke-width="${w + 1.2}" opacity=".45"/><path d="M60 7 Q${60 + dx * .55} ${2 - Math.abs(dx) * .1} ${60 + dx} 47" stroke-width="${w}" stroke-dasharray="2.4 2"><animate attributeName="stroke-dashoffset" from="0" to="-8.8" dur=".6s" repeatCount="indefinite"/></path>`).join("")}</g>
+<ellipse cx="60" cy="6" rx="4" ry="2.4" fill="#e3f4fd"/>
+${[[38, 47], [82, 47], [47, 47], [73, 47]].map(([x], i) => `<ellipse cx="${x}" cy="48" rx="1" ry=".4" fill="none" stroke="#e3f4fd" stroke-width=".6"><animate attributeName="rx" values="1;6" dur="1.2s" begin="${i * .3}s" repeatCount="indefinite"/><animate attributeName="opacity" values=".9;0" dur="1.2s" begin="${i * .3}s" repeatCount="indefinite"/></ellipse>`).join("")}
+${[[50, 18], [70, 22], [44, 30], [77, 32]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r=".9" fill="#d6f0fd"><animate attributeName="cy" values="${y};47" dur="1s" begin="${i * .25}s" repeatCount="indefinite"/></circle>`).join("")}` : "";
+  const bubbles = !on ? "" : `${[54, 63, 58].map((x, i) => `<circle cx="${x}" cy="90" r=".9" fill="#d6f0fd" opacity=".7"><animate attributeName="cy" values="88;50" dur="2.4s" begin="${i * .8}s" repeatCount="indefinite"/></circle>`).join("")}`;
+  return `<defs>${ntV(sk, "#a9d4f2", "#e4f2fb")}${ntV(wa, "#4f9a8f", "#1f4f55")}${ntV(so, "#8a6a4f", "#5e4532")}${ntV(pb, "#3c4045", "#15171a")}<clipPath id="${cl}"><path d="${basin}"/></clipPath></defs>
+<rect x="-6" y="-10" width="132" height="58" fill="url(#${sk})"/>
+<path d="M-6 44 q12 -14 26 -6 q10 -12 24 -4 M74 40 q14 -14 30 -4 q12 -6 28 2 V48 H-6 Z" fill="#5f8f45" opacity=".85"/>
+<rect x="-6" y="44" width="132" height="81" fill="url(#${so})"/>
+<rect x="-6" y="43" width="132" height="4" fill="#6ea04a"/>
+<path d="${basin}" fill="#2a2d30"/>
+<g clip-path="url(#${cl})"><rect x="0" y="48" width="120" height="70" fill="url(#${wa})"/>
+<path d="M0 48.4 H120" stroke="#cdeaf2" stroke-width=".8" opacity=".8"/>
+<path d="M16 52 Q40 49 58 53 M68 55 Q88 51 104 53" stroke="#cdeaf2" stroke-width=".5" opacity=".35" fill="none"/>
+<path d="M18 106 q4 -12 1 -22 M23 108 q2 -10 6 -18 M98 106 q-3 -10 1 -20" stroke="#3d6b3a" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+<g transform="translate(32 74)"><path d="M0 0 q6 -4 12 0 q-6 4 -12 0 Z" fill="#ff8a3d"/><path d="M12 0 l4 -3 v6 Z" fill="#ff7a2a"/><circle cx="2.4" cy="-.6" r=".6" fill="#1b1b1b"/><path d="M5 -1.6 q2 1.6 0 3.2" stroke="#fff" stroke-width=".6" fill="none" opacity=".7"/></g>
+<g transform="translate(96 78) scale(-.8 .8)"><path d="M0 0 q6 -4 12 0 q-6 4 -12 0 Z" fill="#f5f2ec"/><path d="M4 -1.6 q2 1.4 2 3" stroke="#e85d2a" stroke-width="1.4" fill="none"/><path d="M12 0 l4 -3 v6 Z" fill="#efe8dd"/><circle cx="2.4" cy="-.6" r=".6" fill="#1b1b1b"/></g>
+<ellipse cx="60" cy="107" rx="16" ry="3.6" fill="#6d7378"/>
+<rect x="47" y="89" width="26" height="15" rx="3.4" fill="url(#${pb})"/>
+${[51, 54, 57, 63, 66, 69].map((x) => `<path d="M${x} 91 V102" stroke="#000" stroke-opacity=".55" stroke-width=".9"/>`).join("")}
+<rect x="47.6" y="89.6" width="24.8" height="2.4" rx="1.2" fill="#fff" opacity=".1"/>
+<path d="M70.4 93 h4.4 q1.8 0 1.8 1.8 v2.4 q0 1.8 -1.8 1.8 h-4.4 Z" fill="#d3302a"/>
+<path d="M47 98 Q36 102 30 92 Q24 80 16 50" stroke="#151719" stroke-width="1" fill="none"/>
+${bubbles}</g>
+<rect x="58.4" y="41" width="3.2" height="48" fill="#4e555c"/><rect x="58.9" y="41" width=".9" height="48" fill="#fff" opacity=".25"/>
+<path d="M56.4 41.8 h7.2 l-1.2 -3 h-4.8 Z" fill="#7b838b"/>
+${jet}
+<g transform="translate(88 47)"><path d="M-8 0 a8 2.6 0 1 0 16 0 a8 2.6 0 1 0 -16 0 Z M0 0 L7 -1.6 L4 1.6 Z" fill="#4f8b3a"/><path d="M-3 -.6 l3 -3.4 l3 3.4 Z M-4.6 .2 l2 -3 l2.6 2.8 M4.6 .2 l-2 -3 l-2.6 2.8" fill="#f8bbd0" stroke="#ec7aa6" stroke-width=".3"/></g>
+${[[6, 46, 6], [15, 44.6, 4], [104, 45.4, 5.4], [114, 46.6, 4.4], [24, 46.4, 3.2]].map(([x, y, r]) => `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${F(r * .55)}" fill="#9a9a94" stroke="#6d6d67" stroke-width=".4"/>`).join("")}
+${reeds}
+<rect x="2" y="2" width="22" height="9" rx="2" fill="#eceff2" stroke="#aab2bc" stroke-width=".4"/><circle cx="7" cy="6.5" r="1.6" fill="${on ? "#43a047" : "#9aa0a6"}"/><path d="M11 5 h10 M11 8 h7" stroke="#9aa0a6" stroke-width=".8"/>`;
+}
+// A shower toilet (TOTO Neorest, Geberit AquaClean, a Washlet seat), in
+// three-quarter view: its lid opens when someone comes, the seat glows when
+// it warms, the wand comes out to wash and warm air dries; a night light
+// glows under it. The remote on the wall beside it.
+function ntToilet(c) {
+  const wl = ntId(), fl = ntId(), bd = ntId(), bw = ntId(), ld = ntId(), wa = ntId(), nl = ntId(), sh = ntId(), F = cvF;
+  const open = !!c.open || c.washing || c.drying, warm = !!c.seatHeat;
+  const seat = (fill, extra = "") => `<ellipse cx="60" cy="66" rx="30" ry="12.4" fill="${fill}" stroke="#c9ced3" stroke-width=".5" ${extra}/>`;
+  const tiles = [];
+  for (let y = 4; y < 100; y += 16) for (let x = -6; x < 126; x += 16) tiles.push(`<rect x="${x + .3}" y="${y + .3}" width="15.4" height="15.4" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width=".6"/>`);
+  return `<defs>${ntV(wl, "#e8edf1", "#d8dfe5")}${ntV(fl, "#c9ced3", "#aab1b8")}${cvH(bd, [[0, "#d9dee3"], [.35, "#ffffff"], [.8, "#f1f3f5"], [1, "#c7cdd3"]])}${ntV(bw, "#e9edf0", "#cdd3d8")}${ntV(ld, "#ffffff", "#e3e7ea")}${ntV(wa, "#d6ecf7", "#9fc9e2")}
+<radialGradient id="${nl}"><stop offset="0" stop-color="#4fc3f7" stop-opacity=".8"/><stop offset="1" stop-color="#4fc3f7" stop-opacity="0"/></radialGradient>${cvBlur(sh, 1.6)}</defs>
+${c.wall === false ? "" : `<rect x="-6" y="-10" width="132" height="110" fill="url(#${wl})"/>${tiles.join("")}<rect x="-6" y="100" width="132" height="25" fill="url(#${fl})"/><path d="M-6 100 H126" stroke="#000" stroke-opacity=".15" stroke-width=".5"/>`}
+<rect x="6" y="38" width="13" height="24" rx="2.4" fill="#f7f8f9" stroke="#b9c0c6" stroke-width=".5"/><circle cx="12.5" cy="44" r="2.4" fill="#e3e7ea" stroke="#9aa3ab" stroke-width=".4"/>${[50, 54, 58].map((y) => `<rect x="9" y="${y}" width="7" height="2" rx="1" fill="${c.washing && y === 50 ? "#4fc3f7" : "#dfe3e7"}"/>`).join("")}
+${c.light ? `<ellipse cx="60" cy="102" rx="40" ry="8" fill="url(#${nl})"/>` : ""}
+<ellipse cx="60" cy="101" rx="26" ry="5" fill="#000" opacity=".2" filter="url(#${sh})"/>
+<path d="M36 70 Q36 88 44 98 Q60 104 76 98 Q84 88 84 70 Z" fill="url(#${bd})" stroke="#c4cad0" stroke-width=".5"/>
+<path d="M30 66 Q30 76 36 80 L84 80 Q90 76 90 66 Z" fill="url(#${bd})"/>
+<rect x="34" y="46" width="52" height="20" rx="8" fill="url(#${bd})" stroke="#c4cad0" stroke-width=".5"/>
+<rect x="56" y="49" width="8" height="1.4" rx=".7" fill="${c.on ? "#4fc3f7" : "#c1c7cd"}"/>
+${open ? `<path d="M34 54 Q32 22 46 10 Q60 4 74 10 Q88 22 86 54 Q84 60 60 60 Q36 60 34 54 Z" fill="url(#${ld})" stroke="#c4cad0" stroke-width=".5"/>
+<path d="M40 50 Q38 26 49 15" stroke="#fff" stroke-width="1.6" fill="none" opacity=".9" stroke-linecap="round"/>
+<path d="M44 56 Q60 58.4 76 56" stroke="#c9ced3" stroke-width=".6" fill="none"/>
+${seat("url(#" + bw + ")")}<ellipse cx="60" cy="67" rx="21" ry="8.2" fill="#b8c2ca"/><ellipse cx="60" cy="68.4" rx="16" ry="5.8" fill="url(#${wa})"/>
+${c.light ? `<ellipse cx="60" cy="68" rx="16" ry="5.6" fill="#4fc3f7" opacity=".25"/>` : ""}
+${warm ? `<ellipse cx="60" cy="66" rx="25.6" ry="10.4" fill="none" stroke="#ff8a3d" stroke-width="3.2" opacity=".55"><animate attributeName="opacity" values=".35;.7;.35" dur="2.4s" repeatCount="indefinite"/></ellipse>` : ""}
+${c.washing ? `<path d="M60 59 L60 66.4" stroke="#8d969e" stroke-width="2.2" stroke-linecap="round"/><circle cx="60" cy="66.4" r="1.3" fill="#b9c1c8"/><g stroke="#29b6f6" stroke-width="1.2" fill="none" stroke-linecap="round" stroke-dasharray="2 1.4">${[-4, 0, 4].map((d) => `<path d="M60 66 Q${60 + d * .6} 52 ${60 + d * 1.8} 58"><animate attributeName="stroke-dashoffset" from="0" to="-6.8" dur=".4s" repeatCount="indefinite"/></path>`).join("")}</g><ellipse cx="60" cy="69.6" rx="9" ry="2.2" fill="#e1f5fe" opacity=".6"><animate attributeName="rx" values="6;11;6" dur="1.2s" repeatCount="indefinite"/></ellipse>` : ""}
+${c.drying ? `<g stroke="#ff8a3d" stroke-width=".9" fill="none" stroke-linecap="round">${[54, 60, 66].map((x, i) => `<path d="M${x} 66 q-2 -3 0 -6 q2 -3 0 -6" opacity="0"><animate attributeName="opacity" values="0;.9;0" dur="1.6s" begin="${i * .5}s" repeatCount="indefinite"/><animateTransform attributeName="transform" type="translate" values="0 2;0 -4" dur="1.6s" begin="${i * .5}s" repeatCount="indefinite"/></path>`).join("")}</g>` : ""}
+`
+    : `${seat("url(#" + bw + ")")}${warm ? `<ellipse cx="60" cy="66" rx="29" ry="11.8" fill="none" stroke="#ff8a3d" stroke-width="1.2" opacity=".6"><animate attributeName="opacity" values=".3;.75;.3" dur="2.4s" repeatCount="indefinite"/></ellipse>` : ""}
+<path d="M31 64 Q31 52 60 51 Q89 52 89 64 Q89 72 60 72.4 Q31 72 31 64 Z" fill="url(#${ld})" stroke="#c4cad0" stroke-width=".5"/>
+<path d="M38 60 Q50 54 66 54.6" stroke="#fff" stroke-width="1.4" fill="none" opacity=".9" stroke-linecap="round"/>`}
+<path d="M44 98 Q60 103 76 98" stroke="#c4cad0" stroke-width=".6" fill="none"/>`;
+}
+const NT_DRAW = { cov_bed: ntCovBed, cov_recliner: ntCovRecliner, cov_desk: ntCovDesk, pond: ntPond, toilet: ntToilet, spk_turntable: ntSpkTurntable, spk_hifi: ntSpkHifi, spk_dab_radio: ntSpkDab, spk_clock_radio: ntSpkClockRadio, spk_cd_player: ntSpkCd, spk_cassette_deck: ntSpkCassette, str_bluray: strBluray, str_dvd: strDvd, str_vhs: strVhs, cov_projector_screen: ntCovScreen, cov_tv_lift: ntCovTvLift, con_racing_sim: conRacingSim, blanket: ntBlanket, gas: ntGasCylinder, bbq: ntBbq, tool_compressor: ntToolCompressor, tool_drill_press: ntToolDrillPress, tool_table_saw: ntToolTableSaw, tool_miter_saw: ntToolMiterSaw, tool_cnc: ntToolCnc, tool_lathe: ntToolLathe, tool_router_table: ntToolRouterTable, tool_dust_extractor: ntToolDustExtractor, tool_sandblaster: ntToolSandblaster, tool_planer: ntToolPlaner, tool_band_saw: ntToolBandSaw, tool_scroll_saw: ntToolScrollSaw, tool_bench_grinder: ntToolBenchGrinder, tool_belt_grinder: ntToolBeltGrinder, tool_press: ntToolPress, tool_welder: ntToolWelder, tool_plasma_cutter: ntToolPlasma, tool_battery_charger: ntToolBatteryCharger, steamer: ntSteamer, canister: ntCanister, spk_jukebox: (c) => ntJukebox({ on: c.st !== "off" && c.st !== undefined, playing: c.st === "playing" }), wd_under_sink: ntWdUnderSink, wd_column: ntWdColumn, con_pincab: (c) => arcPincab({ ...c, playing: c.st === "playing" }), con_arcade_bartop: (c) => arcBartop({ ...c, playing: c.st === "playing" }), con_arcade_upright: (c) => arcUpright({ ...c, playing: c.st === "playing" }), strip_shelly: ntStripShelly, strip_classic: ntStripClassic, strip_plug: ntStripPlug, gas_fireplace: ntGasFireplace, fp_tm31: ntFoodTm31, fp_tm6: ntFoodTm6, ft_creami: (c) => ftDraw(c, () => ftCreamiClassic(false)), ft_creami_bar: (c) => ftDraw(c, () => ftCreamiClassic(true)), ft_creami_deluxe: (c) => ftDraw(c, ftCreamiDeluxe), ft_creami_xl: (c) => ftDraw(c, ftCreamiXL), ft_creami_swirl: (c) => ftDraw(c, () => ftCreamiSwirl(false)), ft_creami_scoop_swirl: (c) => ftDraw(c, () => ftCreamiSwirl(true)), ft_slushi: (c) => ftDraw(c, ftSlushi), ft_slushi_duo: (c) => ftDraw(c, ftSlushiDuo), rack_box: ntRackBox, rack_accordion: ntRackAccordion, rack_frame: ntRackFrame, vlv_aqara: ntValveAqara, vlv_tuya: ntValveTuya,  fb_plus: ntFingerbot, fb_switchbot: ntFingerbot, fb_classic: ntFingerbot, ths_co2_eink: ntCo2Eink, ths_switchbot_co2: (c) => ntSbPro(c, true), ths_switchbot_pro: (c) => ntSbPro(c, false), ths_switchbot_meter: (c) => ntSbMeter(c, false), ths_switchbot_plus: (c) => ntSbMeter(c, true), ths_switchbot_outdoor: ntSbOutdoor, ths_co2_box: ntCo2Box, ths_co2_netatmo: (c) => ntCo2Netatmo(c, false), ths_co2_netatmo_module: (c) => ntCo2Netatmo(c, true), cov_shutter: ntCovShutter, cov_blind: ntCovBlind, cov_venetian: (c) => ntCovVenetian(c, false), cov_raffstore: (c) => ntCovVenetian(c, true), cov_pergola: ntCovPergola, cov_awning: ntCovAwning, cov_curtain: ntCovCurtain, pellet_grill: ntPelletGrill, ths_disc: ntThsDisc, ths_square: ntThsSquare, ths_cushion: ntThsCushion, ths_stick: ntThsStick, ths_lcd_stand: ntThsLcdStand, ths_lcd_probe: ntThsLcdProbe, ths_lcd_round: ntThsLcdRound, dryer: ntFilamentDryer, humidifier: ntHumidifier, circulator: ntCirculator, irr_sprinkler: ntIrrSprinkler, irr_tap: ntIrrTap, irr_drip: ntIrrDrip, irr_flowers: ntIrrFlowers, lit_globe: ntLitterGlobe, lit_box: ntLitterBox, det_smoke: ntDetSmoke, det_co: ntDetCo, det_leak: ntDetLeak, det_door: ntDetDoor, det_vibration: ntDetVibration, det_glass: ntDetGlass, spk_smart: ntSpkSmart, spk_homepod_mini: ntSpkMini, spk_sonos_one: ntSpkOne, spk_bookshelf: ntSpkShelf, spk_sonos_move: ntSpkMove, spk_soundbar: ntSpkBar, spk_echo_dot: ntSpkDot, spk_echo_dot_max: ntSpkDotMax, spk_nest_mini: ntSpkNest, spk_sonos_era100: ntSpkEra100, spk_sonos_era300: ntSpkEra300, spk_bose_wave: ntSpkWave, spk_bose_500: ntSpkBose500, spk_bose_soundlink: ntSpkFlex, spk_bose_soundbar: ntSpkBoseBar, spk_sonos_five: ntSpkFive, spk_sonos_play: ntSpkPlay, spk_sonos_roam: ntSpkRoam, spk_sonos_ray: ntSpkRay, spk_sonos_amp: ntSpkAmp, spk_sonos_port: ntSpkPort, spk_bose_ultra: ntSpkBoseUltra, spk_bose_portable: ntSpkBosePortable, spk_bose_amp: ntSpkBoseAmp, spk_focal_bird: ntSpkFocalBird, spk_focal_od6: ntSpkFocalOd6, spk_denon_avr: ntSpkDenon, spk_avr: ntSpkAvr, spk_wiim_amp: ntSpkWiim, spk_smart_clock: ntSpkClock, str_apple_tv: (c) => strZoom(strAppleTv(c), 54, 1.45), str_fire_tv_cube: strFireCube, str_fire_tv_stick: (c) => strStick(c, true), str_google_tv_streamer: strGoogleStreamer, str_chromecast: strChromecast, str_shield: strShield, str_shield_pro: strShieldPro, str_roku: strRoku, str_mi_box: strMiBox, str_freebox: strFreebox, str_decoder: strDecoder, str_box: strBox, str_stick: (c) => strStick(c, false), con_ps1: conPs1, con_ps2: conPs2, con_ps3: conPs3, con_ps4: (c) => conPs4(c, false), con_ps4_pro: (c) => conPs4(c, true), con_ps5: conPs5, con_xbox: conXbox, con_xbox_360: conX360, con_xbox_one: conXone, con_xbox_series_x: conXsx, con_xbox_series_s: conXss, con_switch: (c) => conSwitch(c, false), con_switch_2: (c) => conSwitch(c, true), con_switch_lite: conSwitchLite, con_ps_vita: conVita, con_nes: conNes, con_snes: conSnes, con_n64: conN64, con_gamecube: conGamecube, con_wii: conWii, con_megadrive: conMegadrive, tank: ntTank, fws: ntFresh, solth: ntSolarThermal, wood: ntWoodStove, mob_scooter: mobScooter, mob_offroad: mobOffroad, mob_ebike: mobEbike, mob_gyropode: mobGyropode, mob_motorcycle: mobMotorcycle, mob_charger: mobBatCharger, meter_clamp: ntMeterClamp, meter_box: ntMeterBox, meter_dome: ntMeterDome, meter_gas: ntGas, meter_water: ntWater, booster: ntBooster, sump: ntSump, pool: ntPoolRobot, floor: ntFloor, spa: ntSpa, sauna: ntSauna, aquarium: ntAquarium, linky: ntLinky, tree: ntTree };
 // The card's colour on a drawing made after a real product: its shell, the
 // greys, blacks and whites it is drawn in, takes the colour, lightest to
 // darkest as before; what has a colour of its own (a screen's glow, a
@@ -8682,11 +8877,44 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
   }
   if (unav) {
     const ml = meterLayoutOf(cfg, st);
-    const kinds = { gas_fireplace: "gas_fireplace", pellet_grill: "pellet_grill", filament_dryer: "dryer", humidifier: "humidifier", water_pump: pumpLayoutOf(cfg, st), floor_heating: "floor", spa: "spa", sauna: "sauna", aquarium: "aquarium", meter: ml === "linky" ? "linky" : `meter_${ml}`, christmas_tree: "tree", mobility: `mob_${mobilityLayoutOf(cfg, st)}`,
+    const kinds = { smart_toilet: "toilet", gas_fireplace: "gas_fireplace", pellet_grill: "pellet_grill", filament_dryer: "dryer", humidifier: "humidifier", water_pump: pumpLayoutOf(cfg, st), floor_heating: "floor", spa: "spa", sauna: "sauna", aquarium: "aquarium", meter: ml === "linky" ? "linky" : `meter_${ml}`, christmas_tree: "tree", mobility: `mob_${mobilityLayoutOf(cfg, st)}`,
       irrigation: `irr_${irrigationLayoutOf(cfg, st)}`, litter_box: `lit_${litterLayoutOf(cfg, st)}`, detector: `det_${detectorLayoutOf(cfg, st)}`, fingerbot: `fb_${fingerbotLayoutOf(cfg, st)}`, valve: `vlv_${valveLayoutOf(cfg, st)}`, drying_rack: `rack_${rackLayoutOf(cfg, st)}`, water_dispenser: `wd_${wdLayoutOf(cfg, st)}`, food_processor: `fp_${fpLayoutOf(cfg, st)}`, workshop_tool: `tool_${toolLayoutOf(cfg, st)}`, steamer: "steamer", canister_vacuum: "canister", frozen_treat: `ft_${ftLayoutOf(cfg, st)}`, speaker: `spk_${speakerLayoutOf(cfg, st)}`, console: `con_${consoleLayoutOf(cfg, st)}`, streamer: `str_${streamerLayoutOf(cfg, st)}`, climate_sensor: `ths_${thsLayoutOf(cfg, st)}`, cover: `cov_${coverLayoutOf(cfg, st)}` };
     return out("unav", "ev_offline", NT_COLORS.unav, { kind: kinds[type], on: false, electric: floorLayoutOf(cfg) === "electric", model: type === "water_pump" ? circModelOf(cfg, st) : "",
       palette: cfg.tree_palette, ...(type === "pellet_grill" ? { layout: grillLayoutOf(cfg, st) } : {}), ...(type === "filament_dryer" ? fdLook(cfg) : {}), presents: type === "christmas_tree" && treePresents(cfg), color: type === "speaker" ? speakerColorOf(cfg, st) : type === "cover" ? cvColor(cfg.cover_color, COVER_COLORS) : "",
       ...(type === "cover" ? { p: 100, tilt: 60, fabric: cvColor(cfg.fabric_color, FABRIC_COLORS), stripes: cfg.fabric_stripes !== false } : {}), ...(type === "climate_sensor" ? { co2: null, body: cfg.netatmo_color } : {}), ...(type === "fingerbot" ? { layout: fingerbotLayoutOf(cfg, st), body: cfg.fingerbot_color } : {}), ...(type === "valve" ? { handle: valveHandleOf(cfg, st), fluid: valveFluidOf(cfg, st) } : {}), ...(type === "drying_rack" ? { color: cfg.rack_color } : {}) });
+  }
+  if (type === "smart_toilet") {
+    // A shower toilet (HACF #264): washing and drying in its own words, its
+    // lid open when it says so or when someone stands in front of it, its
+    // seat warming, its night light. On a plug it washes while its water
+    // heater draws.
+    const word = raw.replace(/[\s-]+/g, "_");
+    const DRY = /dry|sech|trock|seca|asciug|droog|tork/;
+    const washing = /wash|spray|rinse|bidet|lavage|douche|nettoy|wasch|lavad|lavaggio|spoel|(^|_)(front|rear|posterior|feminine)(_|$)/.test(word) || (!!cfg.power_entity && !!running && !DRY.test(word));
+    const drying = !washing && DRY.test(word);
+    const live = (id) => { const s = id ? stateObj(hass, id) : null; return s && !HA_OFFLINE_STATES.includes(String(s.state).toLowerCase()) ? s : null; };
+    const lid = live(cfg.lid_entity);
+    const lidOpen = lid ? ["open", "opening", "on", "true"].includes(String(lid.state).toLowerCase()) : null;
+    const seat = live(cfg.seat_heat_entity);
+    const sw = seat ? String(seat.state).toLowerCase() : "";
+    const seatHeat = !!seat && (NT_ON.includes(sw) || ["heat", "heating", "low", "medium", "high"].includes(sw) || numberOrNull(seat.state) > 0);
+    if (seat) {
+      const num = numberOrNull(seat.state);
+      lines.push({ key: "wc_seat_heat", icon: "mdi:seat-recline-normal", label: t(hass, "wc_seat_heat"), value: num !== null ? keepTogether(ntValueText(hass, cfg, cfg.seat_heat_entity) || String(num)) : domainOf(cfg.seat_heat_entity) === "select" || domainOf(cfg.seat_heat_entity) === "input_select" ? String(seat.state) : t(hass, seatHeat ? "lamp_on" : "lamp_off"), entity: cfg.seat_heat_entity });
+    }
+    if (lid) lines.push({ key: "wc_lid", icon: lidOpen ? "mdi:toilet" : "mdi:toilet", label: t(hass, "wc_lid"), value: t(hass, lidOpen ? "bar_open" : "bar_closed"), entity: cfg.lid_entity });
+    const ls = live(cfg.light_entity);
+    const light = !!ls && NT_ON.includes(String(ls.state).toLowerCase());
+    if (ls) lines.push({ key: "wc_night_light", icon: light ? "mdi:lightbulb-night" : "mdi:lightbulb-night-outline", label: t(hass, "wc_night_light"), value: t(hass, light ? "lamp_on" : "lamp_off"), entity: cfg.light_entity });
+    const occupancy = domainOf(cfg.state_entity) === "binary_sensor" && ["occupancy", "presence", "motion"].includes(String((st && st.attributes && st.attributes.device_class) || ""));
+    const present = ntOnOff(hass, cfg.presence_entity) || (occupancy && NT_ON.includes(raw)) || /(^|_)(occupied|present|seated|in_use|sitting|lid_open|opened)(_|$)/.test(word);
+    const open = washing || drying || (lidOpen !== null ? lidOpen : present);
+    const off = !washing && !drying && !open && !seatHeat && (["off", "false"].includes(raw) || (!!cfg.power_entity && watts !== null && watts <= 0.5));
+    const draw = { kind: "toilet", on: washing || drying, open, washing, drying, seatHeat, light };
+    if (washing) return out("run", "wc_washing", NT_COLORS.run, draw);
+    if (drying) return out("heat", "wc_drying", NT_COLORS.heat, draw);
+    if (open) return out("on", "wc_lid_open", NT_COLORS.lit, draw);
+    return off ? out("off", "fp_off", NT_COLORS.off, draw) : out("idle", "fp_ready", NT_COLORS.idle, draw);
   }
   if (type === "pellet_grill") {
     const dead2 = (s) => !s || ["unavailable", "unknown", "none", ""].includes(String(s.state).trim().toLowerCase());
@@ -9156,6 +9384,42 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
       if (moving) return out("run", w, NT_COLORS.run, draw);
       if (w) return out(value <= 0 ? "on" : "off", w, value <= 0 ? NT_COLORS.lit : NT_COLORS.idle, draw);
       return { ...out("on", "cov_deployed_at", NT_COLORS.lit, draw), label: t(hass, "cov_deployed_at").replace("{pct}", String(Math.round(100 - value))) };
+    }
+    // An adjustable bed, a recliner and a sit-stand desk (HACF #264): the
+    // position is how far the bed's head is raised, the chair reclined, the
+    // desk up. A bed's knee from a second cover or number and its massage;
+    // a desk's height from its own sensor, in metres or centimetres.
+    if (["bed", "recliner", "desk"].includes(layout)) {
+      const live = (id) => { const s = id ? stateObj(hass, id) : null; return s && !HA_OFFLINE_STATES.includes(String(s.state).toLowerCase()) ? s : null; };
+      if (layout === "bed") {
+        const fs = live(cfg.foot_entity);
+        const fv = !fs ? null : domainOf(cfg.foot_entity) === "cover" ? (numberOrNull(fs.attributes.current_position) ?? (String(fs.state).toLowerCase() === "open" ? 100 : 0)) : numericState(hass, cfg.foot_entity);
+        if (fv !== null) {
+          draw.foot = fv;
+          lines.push({ key: "cov_foot", icon: "mdi:arrow-up-down", label: t(hass, "cov_foot"), value: `${Math.round(fv)} %`, entity: cfg.foot_entity });
+        }
+        const ms = live(cfg.massage_entity);
+        if (ms) {
+          draw.massage = NT_ON.includes(String(ms.state).toLowerCase()) || numberOrNull(ms.state) > 0;
+          lines.push({ key: "cov_massage", icon: "mdi:vibrate", label: t(hass, "cov_massage"), value: draw.massage && numberOrNull(ms.state) > 0 ? String(ms.state) : t(hass, draw.massage ? "lamp_on" : "lamp_off"), entity: cfg.massage_entity });
+        }
+      }
+      if (layout === "desk") {
+        const hv = live(cfg.desk_height_entity) ? numericState(hass, cfg.desk_height_entity) : null;
+        if (hv !== null) {
+          const u = String(unitOf(hass, cfg.desk_height_entity) || "").toLowerCase();
+          const metres = u === "m" || (!u && hv < 3);
+          draw.heightText = u === "in" || u === "\"" ? `${hv.toFixed(1)}"` : String(Math.round(metres ? hv * 100 : hv));
+          lines.push({ key: "cov_height", icon: "mdi:human-male-height-variant", label: t(hass, "cov_height"), value: u === "in" ? `${hv.toFixed(1)} in` : `${Math.round(metres ? hv * 100 : hv)} cm`, entity: cfg.desk_height_entity });
+        } else draw.heightText = `${Math.round(value)}%`;
+        if (moving) return out("run", moving === "opening" ? "cov_raising" : "cov_lowering", NT_COLORS.run, draw);
+        return value >= 50 ? out("on", "cov_standing", NT_COLORS.lit, draw) : out("off", "cov_sitting", NT_COLORS.idle, draw);
+      }
+      const fw = layout === "bed" ? ["cov_raising", "cov_lowering", "cov_raised", "cov_flat", "cov_raised_at"] : ["cov_reclining", "cov_sitting_up", "cov_reclined", "cov_upright", "cov_reclined_at"];
+      if (moving) return out("run", fw[moving === "opening" ? 0 : 1], NT_COLORS.run, draw);
+      if (value <= 0) return out("off", fw[3], NT_COLORS.idle, draw);
+      if (value >= 100 || pos === null) return out("on", fw[2], NT_COLORS.lit, draw);
+      return { ...out("on", fw[4], NT_COLORS.lit, draw), label: t(hass, fw[4]).replace("{pct}", String(Math.round(value))) };
     }
     const words = layout === "pergola" ? ["cov_louvers_opening", "cov_louvers_closing", "cov_louvers_open", "cov_louvers_closed", "cov_louvers_at"]
       : layout === "awning" || layout === "tv_lift" ? ["cov_deploying", "cov_retracting", "cov_deployed", "cov_retracted", "cov_deployed_at"]
