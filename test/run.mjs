@@ -16827,6 +16827,7 @@ if (RECORD) writeFileSync(process.env.HAC_RECORD, JSON.stringify(RECORD));
   const RS = (st, extra = {}) => build({ appliance_type: 'console', console_layout: 'racing_sim', state_entity: 'switch.sim', ...extra }, { 'switch.sim': S(st), 'sensor.sim_w': S(st === 'on' ? 140 : 0, { unit_of_measurement: 'W' }) }).html;
   check('264 simulateur : dessine', kind(RS('on')), 'con_racing_sim');
   check('264 simulateur : sur une prise qui consomme, en course', kind(RS('on', { power_entity: 'sensor.sim_w' })) && /stroke-dashoffset/.test(svg(RS('on', { power_entity: 'sensor.sim_w' }))), true);
+  check('264 simulateur : un baquet noir, plus le siege rouge', /stop-color="#3d4248"/.test(svg(RS('on'))) && !/#6d1414/.test(svg(RS('on'))), true);
   check('264 simulateur : eteint, ecrans noirs', /stroke-dashoffset/.test(svg(RS('off'))), false);
   check('264 simulateur : allume et eteint different', svg(RS('on')) !== svg(RS('off')), true);
   check('264 simulateur : aucun gabarit oublie', bad(RS('on', { power_entity: 'sensor.sim_w' })) || bad(RS('off')), false);

@@ -6624,24 +6624,33 @@ function conRacingSim(c) {
     return `<circle cx="${F(52 + i * 2)}" cy="61.6" r=".75" fill="${playing ? col : "#2a2e33"}">${playing ? `<animate attributeName="opacity" values=".15;.15;1;.15" keyTimes="0;${F(.1 + i * .08)};${F(.12 + i * .08)};1" dur="1.4s" repeatCount="indefinite"/>` : ""}</circle>`;
   }).join("");
   return `<defs>${ntV(sky, "#64b5f6", "#d6ecfa")}${ntV(gr, "#7cb342", "#558b2f")}${ntV(menu, "#1a237e", "#0d47a1")}
-${ntV(seat, "#c62828", "#6d1414")}${ntV(seatS, "#2b2f34", "#0b0c0e")}${cvH(alu, [[0, "#6b737a"], [.5, "#c9cfd4"], [1, "#5d646b"]])}
+${ntV(seat, "#3d4248", "#1c1f23")}${ntV(seatS, "#2b2f34", "#0b0c0e")}${cvH(alu, [[0, "#6b737a"], [.5, "#c9cfd4"], [1, "#5d646b"]])}
 <clipPath id="${cl}">${glass}</clipPath></defs>
 ${ntShadow(60, 120, 56)}
-<rect x="56" y="50" width="8" height="40" fill="url(#${alu})"/><rect x="40" y="52" width="40" height="2.4" fill="url(#${alu})"/>
+<rect x="56" y="50" width="8" height="21" fill="url(#${alu})"/><rect x="40" y="52" width="40" height="2.4" fill="url(#${alu})"/>
 ${screens}
 ${ntKeep(`<g clip-path="url(#${cl})">${playing ? road : on ? menuArt : `<rect x="0" y="10" width="120" height="44" fill="#121417"/><path d="M8 18 L40 14 L30 50 L8 46 Z" fill="#fff" opacity=".04"/>`}</g>`)}
-<path d="M10 104 L40 74 M110 104 L80 74" stroke="url(#${alu})" stroke-width="3.4" stroke-linecap="round"/><path d="M40 74 H80" stroke="#7b838a" stroke-width="2.4"/>
+<path d="M22 121 L40 97 M98 121 L80 97" stroke="url(#${alu})" stroke-width="2.6" stroke-linecap="round"/><path d="M40 97 H80" stroke="#7b838a" stroke-width="2.2"/>
+<path d="M44 97 V72 M76 97 V72" stroke="url(#${alu})" stroke-width="2.4"/><rect x="42" y="70.6" width="36" height="2.4" rx=".6" fill="url(#${alu})"/>
+<path d="M48 96 L50 88 H56 L55 96 Z M65 96 L64 88 H70 L72 96 Z" fill="#2a2e33"/><rect x="46" y="95.4" width="28" height="2" rx=".5" fill="#4a5057"/>
 <rect x="50" y="62" width="20" height="10" rx="1.6" fill="#1b1d21"/><rect x="52" y="64" width="16" height="6" rx="1" fill="#2a2e33"/>
 <g>${playing ? `<animateTransform attributeName="transform" type="rotate" values="0 60 62;-14 60 62;6 60 62;0 60 62" dur="3.2s" repeatCount="indefinite"/>` : ""}
 <path d="M44 58 Q44 54 48 54 H72 Q76 54 76 58 V66 Q76 70 72 70 H67 L64 66 H56 L53 70 H48 Q44 70 44 66 Z" fill="#16181b" stroke="#3a3f45" stroke-width=".6"/>
 <rect x="49" y="59.8" width="22" height="3.6" rx="1.2" fill="#0b0c0e"/>${ntKeep(leds)}
 <circle cx="48.4" cy="65" r="1.2" fill="#e53935"/><circle cx="71.6" cy="65" r="1.2" fill="#ffc107"/><rect x="56" y="64.4" width="8" height="3.6" rx=".8" fill="#050607"/>
 ${ntKeep(`<text x="60" y="67.2" text-anchor="middle" font-size="2.8" font-weight="700" fill="${playing ? "#7fe3ff" : "#2a2e33"}" ${NT_FONT}>${playing ? "4" : "N"}</text>`)}</g>
-<path d="M36 124 L34 86 Q34 72 46 70 H74 Q86 72 86 86 L84 124 Z" fill="url(#${seatS})"/>
-<path d="M40 124 L38.6 88 Q38.6 76 48 75 H72 Q81.4 76 81.4 88 L80 124 Z" fill="url(#${seat})"/>
-<rect x="50.4" y="80" width="2.6" height="7" rx="1.3" fill="#0b0c0e"/><rect x="67" y="80" width="2.6" height="7" rx="1.3" fill="#0b0c0e"/>
-<path d="M38.8 92 Q60 89 81.2 92" stroke="#000" stroke-opacity=".25" stroke-width=".7" fill="none"/><path d="M46 124 V96 Q60 93 74 96 V124" stroke="#000" stroke-opacity=".18" stroke-width=".7" fill="none"/>
-<path d="M44 77 Q52 75 58 75.4" stroke="#fff" stroke-opacity=".3" stroke-width="1.2" fill="none"/>
+<rect x="17" y="120.2" width="86" height="2.8" rx="1.4" fill="url(#${alu})"/>
+<path d="M34 120 L35 110 H85 L86 120 Z" fill="#16181b"/><path d="M36 111.4 H84" stroke="#3a3f45" stroke-width=".8"/>
+<path d="M40 86.6 Q40 84 42.6 84 H77.4 Q80 84 80 86.6 L78.4 112 H41.6 Z" fill="url(#${seatS})"/>
+<path d="M40.4 87 L34.6 93 L36.4 112 H41.6 Z M79.6 87 L85.4 93 L83.6 112 H78.4 Z" fill="url(#${seat})"/>
+<path d="M40.4 87 L34.6 93 L36.4 112 M79.6 87 L85.4 93 L83.6 112" stroke="#c62828" stroke-width=".7" fill="none" stroke-linejoin="round"/>
+<path d="M42.6 84.6 H77.4" stroke="#c62828" stroke-width=".8" stroke-linecap="round"/>
+<path d="M44 94 Q60 92 76 94" stroke="#000" stroke-opacity=".35" stroke-width=".6" fill="none"/>
+<path d="M50.6 88.6 L49.6 97 M69.4 88.6 L70.4 97" stroke="#b71c1c" stroke-width="2.6"/>
+<rect x="48.6" y="87.6" width="4" height="1.6" rx=".5" fill="#050607"/><rect x="67.4" y="87.6" width="4" height="1.6" rx=".5" fill="#050607"/>
+<path d="M31 96.8 V121 M89 96.8 V121" stroke="#6b737a" stroke-width="1.6"/><rect x="29.6" y="95.6" width="60.8" height="2.4" rx="1.2" fill="url(#${alu})"/>
+<rect x="31.6" y="111" width="4" height="9.6" rx=".6" fill="url(#${alu})"/><rect x="84.4" y="111" width="4" height="9.6" rx=".6" fill="url(#${alu})"/>
+<circle cx="33.6" cy="113.4" r=".6" fill="#2a2e33"/><circle cx="33.6" cy="118" r=".6" fill="#2a2e33"/><circle cx="86.4" cy="113.4" r=".6" fill="#2a2e33"/><circle cx="86.4" cy="118" r=".6" fill="#2a2e33"/>
 ${conSparks(c, 104, 64)}`;
 }
 function ntBlanket(c) {
