@@ -10,6 +10,9 @@ function loadEditor() {
 // ---------------------------------------------------------------------------
 
 const ACTION_DOMAINS = ["button", "input_button", "switch", "script", "input_boolean"];
+// A body colour's name in the editor: the plain ones as the covers say them
+// (color_grey reads "aluminium grey", color_red "dark red").
+const colorKey = (v) => ({ white: "cov_c_white", grey: "cov_c_grey", black: "cov_c_black", red: "vlv_h_red" })[v] || `color_${v}`;
 // A control can also be a list to pick from or a number to write, which is how
 // pet feeders dispense. A power switch cannot, so this list is its own.
 const START_DOMAINS = ACTION_DOMAINS.concat(["automation", "select", "input_select", "number", "input_number"]);
@@ -2061,6 +2064,21 @@ class ApplianceCardEditor extends HTMLElement {
           type: "select",
           options: [{ value: "auto", label: t(hass, "unit_auto") }].concat(SPK_COLORS.map((v) => ({ value: v, label: t(hass, `color_${v}`) }))),
         }) : ""}
+        ${this._type === "workshop_tool" && toolLayoutOf(this._config, stateObj(hass, this._config.state_entity)) === "compressor" ? this._row("tank_color", "tank_color", {
+          type: "select",
+          value: TANK_COLORS[this._config.tank_color] ? this._config.tank_color : "red",
+          options: Object.keys(TANK_COLORS).map((v) => ({ value: v, label: t(hass, colorKey(v)) })),
+        }) : ""}
+        ${this._type === "canister_vacuum" ? this._row("vacuum_color", "vacuum_color", {
+          type: "select",
+          value: VACUUM_COLORS[this._config.vacuum_color] ? this._config.vacuum_color : "red",
+          options: Object.keys(VACUUM_COLORS).map((v) => ({ value: v, label: t(hass, colorKey(v)) })),
+        }) : ""}
+        ${this._type === "food_processor" && fpLayoutOf(this._config, stateObj(hass, this._config.state_entity)) === "tm6" ? this._row("thermomix_color", "thermomix_color", {
+          type: "select",
+          value: this._config.thermomix_color === "black" ? "black" : "white",
+          options: ["white", "black"].map((v) => ({ value: v, label: t(hass, colorKey(v)) })),
+        }) : ""}
         ${this._type === "mobility" ? this._row("section_screen_layout", "mobility_layout", {
           type: "select",
           options: [{ value: "auto", label: t(hass, "unit_auto") }].concat(MOBILITY_LAYOUTS.map((v) => ({ value: v, label: t(hass, `layout_mob_${v}`) }))),
@@ -2115,6 +2133,10 @@ class ApplianceCardEditor extends HTMLElement {
           type: "select",
           value: SOFA_COLOR_NAMES.includes(this._config.sofa_color) ? this._config.sofa_color : "grey",
           options: SOFA_COLOR_NAMES.map((v) => ({ value: v, label: t(hass, `cov_c_${v}`) })),
+        }) : "") + (lampLayoutOf(this._config, stateObj(hass, this._config.state_entity)) === "pendant" ? this._row("shade_color", "shade_color", {
+          type: "select",
+          value: SHADE_COLORS[this._config.shade_color] ? this._config.shade_color : "green",
+          options: Object.keys(SHADE_COLORS).map((v) => ({ value: v, label: t(hass, colorKey(v)) })),
         }) : "") + (lampLayoutOf(this._config, stateObj(hass, this._config.state_entity)) === "barrel_bar" ? this._row("curtain_color", "curtain_color", {
           type: "select",
           options: CURTAIN_COLORS.map((v) => ({ value: v, label: t(hass, `color_${v}`) })),
@@ -2127,7 +2149,10 @@ class ApplianceCardEditor extends HTMLElement {
           }) + (layout === "pool" ? this._row("robot_winter", "robot_winter", { type: "checkbox" }) : "") + (layout === "mower" ? this._row("mower_style", "mower_style", {
                 type: "select",
                 options: [{ value: "auto", label: t(hass, "unit_auto") }].concat(MOWER_STYLES.map((v) => ({ value: v, label: t(hass, `mower_${v}`) }))),
-              }) + this._row("robot_winter", "robot_winter", { type: "checkbox" }) + this._row("robot_shelter", "robot_shelter", { type: "checkbox" })
+              }) + (mowerStyleOf(this._config, stateObj(hass, this._config.state_entity)) === "classic" ? this._row("mower_color", "mower_color", {
+                type: "select",
+                options: [{ value: "auto", label: t(hass, "unit_auto") }].concat(Object.keys(MOWER_COLORS).map((v) => ({ value: v, label: t(hass, colorKey(v)) }))),
+              }) : "") + this._row("robot_winter", "robot_winter", { type: "checkbox" }) + this._row("robot_shelter", "robot_shelter", { type: "checkbox" })
               + (this._config.robot_shelter ? this._row("robot_shelter_style", "robot_shelter_style", {
                 type: "select",
                 options: SHELTER_STYLES.map((v) => ({ value: v, label: t(hass, `shelter_${v}`) })),
@@ -2578,7 +2603,7 @@ class ApplianceCardEditor extends HTMLElement {
         if (field === "door_style" && value === "wood") delete this._config.door_style;
         if (field === "gate_leaves") { if (value === "1") delete this._config.gate_leaves; else this._config.gate_leaves = 2; }
         if (field === "gate_side" && value === "left") delete this._config.gate_side;
-        if (["window_style", "frame_color", "arcade_color", "arcade_p1_color", "arcade_p2_color"].includes(field) && value === "auto") delete this._config[field];
+        if (["window_style", "frame_color", "arcade_color", "arcade_p1_color", "arcade_p2_color", "mower_color"].includes(field) && value === "auto") delete this._config[field];
         // No background is the default and is not written.
         if (field === "illustration_backdrop" && !illustrationBackdropOf(value)) delete this._config.illustration_backdrop;
         if (field === "lines_layout" && (value === "list" || !LINES_LAYOUTS.includes(value))) delete this._config.lines_layout;
@@ -2586,6 +2611,7 @@ class ApplianceCardEditor extends HTMLElement {
         if (field === "temperature_decimals" && value === "0") delete this._config.temperature_decimals;
         if (field === "strip_orientation" && value === "vertical") delete this._config.strip_orientation;
         if (field === "sofa_color" && value === "grey") delete this._config.sofa_color;
+        if ((field === "tank_color" && value === "red") || (field === "vacuum_color" && value === "red") || (field === "thermomix_color" && value === "white") || (field === "shade_color" && value === "green")) delete this._config[field];
         if (field === "pool_heat_pump_side" && value === "left") delete this._config.pool_heat_pump_side;
         if (field === "vehicle_color" && value === "auto") delete this._config.vehicle_color;
         if (field === "charger_target" && value === "battery") delete this._config.charger_target;

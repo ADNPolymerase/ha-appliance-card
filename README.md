@@ -588,6 +588,7 @@ phase_entity: sensor.washer_dryer_program_phase
 | `plug_entity` | fridge | The smart plug's switch. Off reads *Unplugged* at once. Unplugged or drawing nothing, the light inside goes out. |
 | `kettle_layout` | kettle | `classic` (default, a jug in the appliance's colour) \| `steel` (a stainless steel kettle with a black handle). |
 | `food_layout` | kitchen robot | `tm6` (a Thermomix TM6 or TM7, its touch screen) \| `tm31` (a Thermomix TM31, its dial and LCD). Left out, a name that says TM31, TM21 or TM3 picks `tm31`. |
+| `thermomix_color` | kitchen robot (`tm6`) | `white` (default) \| `black` (the TM6 Black Edition, matt black, its steel bowl). |
 | `frozen_layout` | ice cream and slush maker | `creami` (a Ninja CREAMi NC300) \| `creami_bar` (an NC302, its progress bar) \| `creami_deluxe` \| `creami_xl` \| `creami_swirl` \| `creami_scoop_swirl` \| `slushi` \| `slushi_duo`. Left out, the name picks it (Slushi, Duo, Swirl, Scoop, Deluxe, XL, NC302), else `creami`. |
 | `frozen_flavor` | ice cream and slush maker | The colour of the ice cream or the slush: `vanilla` (default) \| `strawberry` \| `chocolate` \| `pistachio` \| `mango` \| `blue_raspberry`. |
 | `water_dispenser_layout` | water dispenser | `under_sink` (default, a chiller and carbonator box under the sink with its CO2 cylinder and three-way tap) \| `column` (a standing water cooler). Left out, a name that says column, cooler or fontaine picks `column`. |
@@ -1168,7 +1169,7 @@ power_entity: sensor.charger_plug_power
 
 ### Robots and garden
 
-A canister vacuum on a smart plug is a `canister_vacuum`: *Off*, *Ready* while its plug is on, *Vacuuming* above 50 W, the dust drawn into its floor head.
+A canister vacuum on a smart plug is a `canister_vacuum`: *Off*, *Ready* while its plug is on, *Vacuuming* above 50 W, the dust drawn into its floor head. `vacuum_color` draws its body `red` (the default) \| `black` \| `white` \| `grey` \| `blue` \| `yellow`.
 
 ```yaml
 type: custom:ha-appliance-card
@@ -1196,6 +1197,7 @@ power_entity: sensor.vacuum_plug_power
 | `shortcut_entities` | robot | Your saved cleaning routines, one `button` per routine (Dreame's shortcuts), `input_button`s or `script`s, or a single `select`. One *Shortcut* line opens a menu with their names; picking one starts it. Up to 12. |
 | `robot_clean_tank_entity` / `robot_dirty_tank_entity` | robot (vacuum, mop, combo) | The station's clean and dirty water tanks: a level in %, or a binary sensor on when the clean one is empty or the dirty one full. Shown as lines, the clean one flagged at 15 % or less and the dirty one at 85 % or more, and drawn on the station's front. |
 | `mower_style` | robot (mower) | `classic` \| `navimow` (a Segway Navimow: grey shell, round chrome lid on a ring of light, big orange front wheels). Left out, a name that says Navimow or Segway draws one. |
+| `mower_color` | robot (mower, `classic` style) | The mower's shell: `fir_green` (Bosch, Parkside, Robomow) \| `lime` (Greenworks) \| `orange` (Stihl, Husqvarna, Worx) \| `blue` (Gardena) \| `white` \| `grey` \| `black` \| `red`. Left out, `illustration_color`, else charcoal. |
 | `robot_shelter` | robot | `true` draws a shelter over a mower's base. The rain stops on its roof. |
 | `robot_shelter_style` | robot | `lean_to` (default, a wooden lean-to with a corrugated roof) \| `shell` (a moulded shell on one leg) \| `garage` (a back wall curving into a long roof over the mower, on a dark mat, like the Navimow or Husqvarna garages). |
 | `robot_shelter_color` | robot | The colour of the shell or garage (black by default for the garage): `white` (default) \| `grey` \| `black` \| `green` \| `orange`. |
@@ -1708,6 +1710,7 @@ A workshop tool on a smart plug is a `workshop_tool`: *Off*, *Ready* while its p
 |---|---|---|
 | `tool_layout` | all | `compressor` (an air compressor on its tank) \| `drill_press` \| `table_saw` \| `miter_saw` \| `cnc` (a desktop CNC router) \| `lathe` (a wood lathe) \| `router_table` \| `dust_extractor` (a cyclone on its drum) \| `sandblaster` (a sandblasting cabinet). Left out, the name picks it (*compressor*, *drill*, *saw*, *miter*, *cnc*, *lathe*, *dust*, *sandblast*, in the card's languages), else `compressor`. |
 | `tool_pressure_entity` | compressor | The tank pressure: a line, and the needle of its gauge (bar up to 10, psi up to 150). Without it the needle sweeps while it fills. |
+| `tank_color` | compressor | The tank: `red` (default, Einhell, Mecafer) \| `blue` (Abac, Scheppach) \| `yellow` (Kaeser, Stanley) \| `fir_green` (Bosch, Parkside) \| `grey` (Hyundai, Prodiff) \| `black`. |
 | `tool_progress_entity` | CNC | The job's progress in %: a line, and the part carved that far. |
 
 ```yaml
@@ -1748,6 +1751,7 @@ power_entity: sensor.table_saw_plug_power
 | `stair_material` | lamp (stairs) | What the steps are made of: `oak` (light oak, default), `walnut`, `white` (painted white), `concrete`, `black`. |
 | `stair_wall` | lamp (stairs) | `false` draws the stairs without the wall behind them, straight on the card's background. Default `true`. |
 | `sofa_color` | lamp (`strip_sofa`) | The sofa: `grey` (default), `beige`, `brown` (leather), `anthracite`. |
+| `shade_color` | lamp (`pendant`) | The shade: `green` (default, enamel) \| `black` \| `white` \| `grey` \| `blue` \| `yellow` \| `red`. |
 | `curtain_color` | barrel bar | The curtain over the bar when it is closed: `grey` (default), `beige`, `red`, `blue`, `green`, `black`. |
 | `mailbox_layout` | mailbox | `through` (through the wall, seen from the side, a door on each face) \| `through_3d` (the same box in three-quarter view: the street door with its letter flap, lock and name plate, the letters lying inside when it opens, the house door at the back) \| `classic` (a box on its post, seen from the front). Left out, a `back_door_entity` makes it a through-the-wall box. |
 | `mailbox_color` | mailbox | In three-quarter view: `anthracite` (default) \| `white` \| `grey` \| `green` \| `brown`. |

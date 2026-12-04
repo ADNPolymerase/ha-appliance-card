@@ -17172,4 +17172,55 @@ if (RECORD) writeFileSync(process.env.HAC_RECORD, JSON.stringify(RECORD));
   check('263 prise : pas d orientation pour une prise seule', /strip_orientation/.test(ed), false);
 }
 
+// =============================================================================
+// HACF #264: the colours a mower, a compressor's tank, a canister vacuum, a
+// Thermomix and a pendant's shade are sold in.
+// =============================================================================
+{
+  const S = (v, a = {}) => ({ state: v, attributes: a });
+  const W = (v) => S(String(v), { unit_of_measurement: 'W', device_class: 'power' });
+  const svg = (h) => (h.match(/<svg class="nt-svg"[\s\S]*?<\/svg>/) || [''])[0];
+  const kindOf = (h) => (h.match(/class="machine [^"]*\bnt-k-([a-z0-9_]+)/) || [])[1];
+  const ed = (cfg) => markup(newEditor(cfg));
+  // The mower.
+  const M = (extra = {}, id = 'lawn_mower.t') => render({ appliance_type: 'robot', robot_layout: 'mower', state_entity: id, ...extra }, { [id]: S('mowing') });
+  check('264 tondeuse : vert sapin', /class="rbt-mw" style="--b: #1f6e43; --bh: #3f9866; --bl: #103c25"/.test(M({ mower_color: 'fir_green' })), true);
+  check('264 tondeuse : orange, bleu, vert pomme', ['orange', 'blue', 'lime'].every((c) => new RegExp(`class="rbt-mw" style="--b: ${({ orange: '#ee7a26', blue: '#1985c2', lime: '#7cb82f' })[c]}`).test(M({ mower_color: c }))), true);
+  check('264 tondeuse : sans reglage, sa couleur', /class="rbt-mw" style=/.test(M()), false);
+  check('264 tondeuse : une couleur inconnue ne change rien', /class="rbt-mw" style=/.test(M({ mower_color: 'purple' })), false);
+  check('264 tondeuse : la Navimow garde la sienne', /class="rbt-mw" style=/.test(M({ mower_color: 'orange', mower_style: 'navimow' })), false);
+  check('264 tondeuse : editeur', ['"mower_color"', 'value="fir_green"', 'value="lime"', 'value="orange"', 'value="blue"'].every((f) => ed({ appliance_type: 'robot', robot_layout: 'mower', state_entity: 'lawn_mower.t' }).includes(f)), true);
+  check('264 tondeuse : pas pour la Navimow', /mower_color/.test(ed({ appliance_type: 'robot', robot_layout: 'mower', mower_style: 'navimow', state_entity: 'lawn_mower.t' })), false);
+  check('264 tondeuse : pas pour un aspirateur', /mower_color/.test(ed({ appliance_type: 'robot', robot_layout: 'vacuum', state_entity: 'vacuum.r' })), false);
+  // The compressor's tank.
+  const C = (extra = {}, st = 'on') => render({ appliance_type: 'workshop_tool', tool_layout: 'compressor', state_entity: 'switch.c', power_entity: 'sensor.c', ...extra }, { 'switch.c': S(st), 'sensor.c': W(st === 'on' ? 1200 : 0) });
+  check('264 compresseur : rouge par defaut', svg(C()).includes('stop-color="#e53935"'), true);
+  check('264 compresseur : bleu, jaune, vert sapin, gris', [['blue', '#2f6fc4'], ['yellow', '#f9c80e'], ['fir_green', '#257a49'], ['grey', '#a3aab0']].every(([c, x]) => svg(C({ tank_color: c })).includes(`stop-color="${x}"`) && !svg(C({ tank_color: c })).includes('stop-color="#e53935"')), true);
+  check('264 compresseur : allume et eteint different', svg(C({ tank_color: 'blue' })) === svg(C({ tank_color: 'blue' }, 'off')), false);
+  check('264 compresseur : pas de trou', [C({ tank_color: 'yellow' }), C({ tank_color: 'yellow' }, 'off')].every((h) => !/\$\{|NaN|undefined/.test(svg(h))), true);
+  check('264 compresseur : reconnu par sa couleur seule', /^tool_/.test(kindOf(render({ state_entity: 'switch.x', tank_color: 'blue' }, { 'switch.x': S('on') })) || ''), true);
+  check('264 compresseur : editeur', ['"tank_color"', 'value="yellow"', 'value="fir_green"'].every((f) => ed({ appliance_type: 'workshop_tool', tool_layout: 'compressor', state_entity: 'switch.c' }).includes(f)), true);
+  check('264 compresseur : pas pour une scie', /tank_color/.test(ed({ appliance_type: 'workshop_tool', tool_layout: 'table_saw', state_entity: 'switch.c' })), false);
+  // The canister vacuum.
+  const V = (extra = {}) => render({ appliance_type: 'canister_vacuum', state_entity: 'switch.v', ...extra }, { 'switch.v': S('on') });
+  check('264 aspirateur : rouge par defaut', svg(V()).includes('stop-color="#d84343"'), true);
+  check('264 aspirateur : noir, blanc, gris', [['black', '#4a5057'], ['white', '#ffffff'], ['grey', '#bcc3c9']].every(([c, x]) => svg(V({ vacuum_color: c })).includes(`stop-color="${x}"`) && !svg(V({ vacuum_color: c })).includes('stop-color="#d84343"')), true);
+  check('264 aspirateur : reconnu par sa couleur seule', kindOf(render({ state_entity: 'switch.x', vacuum_color: 'black' }, { 'switch.x': S('on') })), 'canister');
+  check('264 aspirateur : editeur', ['"vacuum_color"', 'value="black"', 'value="white"', 'value="grey"'].every((f) => ed({ appliance_type: 'canister_vacuum', state_entity: 'switch.v' }).includes(f)), true);
+  // The Thermomix.
+  const T = (extra = {}) => render({ appliance_type: 'food_processor', food_layout: 'tm6', state_entity: 'switch.tm', ...extra }, { 'switch.tm': S('on') });
+  check('264 thermomix : noir', svg(T({ thermomix_color: 'black' })).includes('stop-color="#4b5157"'), true);
+  check('264 thermomix : blanc par defaut', svg(T()).includes('stop-color="#4b5157"'), false);
+  check('264 thermomix : editeur', ['"thermomix_color"', 'value="black"'].every((f) => ed({ appliance_type: 'food_processor', food_layout: 'tm6', state_entity: 'switch.tm' }).includes(f)), true);
+  check('264 thermomix : pas pour le TM31', /thermomix_color/.test(ed({ appliance_type: 'food_processor', food_layout: 'tm31', state_entity: 'switch.tm' })), false);
+  // The pendant's shade.
+  const L = (extra = {}, st = 'on') => render({ appliance_type: 'lamp', lamp_layout: 'pendant', state_entity: 'light.s', ...extra }, { 'light.s': S(st, st === 'on' ? { brightness: 200 } : {}) });
+  check('264 suspension : verte par defaut', L().includes('stop-color="#5fa98f"'), true);
+  check('264 suspension : noire, blanche, grise', [['black', '#4f565d'], ['white', '#b5bdc4'], ['grey', '#aeb5bb']].every(([c, x]) => L({ shade_color: c }).includes(`stop-color="${x}"`) && !L({ shade_color: c }).includes('stop-color="#5fa98f"')), true);
+  check('264 suspension : eteinte, garde sa couleur', L({ shade_color: 'black' }, 'off').includes('stop-color="#4f565d"'), true);
+  check('264 suspension : editeur', ['"shade_color"', 'value="black"', 'value="white"'].every((f) => ed({ appliance_type: 'lamp', lamp_layout: 'pendant', state_entity: 'light.s' }).includes(f)), true);
+  check('264 suspension : pas pour une ampoule', /shade_color/.test(ed({ appliance_type: 'lamp', lamp_layout: 'bulb', state_entity: 'light.s' })), false);
+  check('264 suspension : une lampe par sa couleur d abat-jour', /class="machine [^"]*\blp lp-l-/.test(render({ state_entity: 'switch.x', shade_color: 'black' }, { 'switch.x': S('on') })), true);
+}
+
 report();

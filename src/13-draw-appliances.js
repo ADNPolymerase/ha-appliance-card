@@ -1576,6 +1576,15 @@ const ROBOT_NAVIMOW_SVG = `<svg viewBox="0 0 62 35">
  <path d="M31.6 20.4 A12.9 12.9 0 0 1 56.4 20.4" stroke="#2b2f34" stroke-width=".7" fill="none"/>
 </svg>`;
 const MOWER_STYLES = ["classic", "navimow"];
+// The classic mower's shell in the colours they are sold in (HACF #264):
+// [body, highlight, shade]. Fir green for Bosch, Parkside and Robomow, lime
+// for Greenworks, orange for Stihl, Husqvarna and Worx, blue for Gardena.
+const MOWER_COLORS = {
+  fir_green: ["#1f6e43", "#3f9866", "#103c25"], lime: ["#7cb82f", "#a8d860", "#4b7417"], orange: ["#ee7a26", "#ffa258", "#a24c10"],
+  blue: ["#1985c2", "#4fb0e0", "#0e5582"], white: ["#e9edf0", "#ffffff", "#b9c1c8"], grey: ["#9aa1a8", "#c2c8cd", "#646b72"],
+  black: ["#3a3f45", "#5a6168", "#1d2024"], red: ["#c62828", "#e35050", "#7f1414"],
+};
+const mowerColorStyle = (k) => (MOWER_COLORS[k] ? ` style="--b: ${MOWER_COLORS[k][0]}; --bh: ${MOWER_COLORS[k][1]}; --bl: ${MOWER_COLORS[k][2]}"` : "");
 // The mower's style: the one chosen, else its name (Navimow, Segway).
 function mowerStyleOf(cfg, st) {
   if (MOWER_STYLES.includes(cfg.mower_style)) return cfg.mower_style;
@@ -2309,7 +2318,7 @@ function robotHtml(cls, r) {
     const sh = r.shelter ? shelterHtml(r.shelter, r.shelterColor) : { back: "", front: "" };
     inner = `<div class="rbt-lawn"></div><div class="rbt-stub"></div>${robotRain()}
           <div class="rbt-st-base"></div><div class="rbt-st-tower"></div><i class="rbt-st-led"></i>${sh.back}
-          <div class="rbt-mw">${r.mowerStyle === "navimow" ? ROBOT_NAVIMOW_SVG : ROBOT_MOWER_SVG}${err}<div class="rbt-clip">${"<b></b>".repeat(6)}</div></div>
+          <div class="rbt-mw"${r.mowerStyle === "navimow" ? "" : mowerColorStyle(r.mowerColor)}>${r.mowerStyle === "navimow" ? ROBOT_NAVIMOW_SVG : ROBOT_MOWER_SVG}${err}<div class="rbt-clip">${"<b></b>".repeat(6)}</div></div>
           <div class="rbt-tall"></div>${sh.front}<i class="rbt-cap rbt-cap-mw"></i><i class="rbt-cap rbt-cap-st"></i>${snow}`;
   } else if (layout === "mop") {
     const lvl = r.water !== null && r.water !== undefined ? ` style="--lvl: ${Math.round(r.water)}%"` : "";

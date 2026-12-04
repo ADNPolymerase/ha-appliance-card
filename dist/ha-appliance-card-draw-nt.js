@@ -3,7 +3,7 @@
 export default function defineDrawing(deps) {
 // A page still running the card of an earlier release: an arrow to reload.
 if (!deps || deps.__v !== "5.20.0") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
-let { ARC_BUTTONS, ARC_COLORS, BATTERY_LAYOUTS, BBQ_LAYOUTS, BLANKET_COLORS, CAMERA_LAYOUTS, CHARGER_MODES, CO2_ALERT, CO2_COLORS, CO2_WARN, CONVECTOR_LAYOUTS, DIFFUSER_LAYOUTS, DOOR_TRANS_S, EV_FLOW_DEFAULT, FT_FLAVORS, GAS_COLORS, HRV_LAYOUTS, LAMP_LAYOUTS, LAMP_SPOTS, LAMP_WARM, LAPTOP_COLORS, MAILBOX_LAYOUTS, MAILBOX_MAX_LETTERS, MB3_PAL, MW_DISHES, NETATMO_COLORS, NET_LAYOUTS, OVEN_DISHES, RACK_TRANS_S, ROBOT_FLOORS, ROBOT_LAYOUTS, SCREEN_LAYOUTS, SCREEN_LIT, SCREEN_TABLETS, SHELTER_COLORS, SOFA_COLORS, SOLAR_LAYOUTS, STAIR_MATERIALS, T, TOASTER_LAYOUTS, TREE_PALETTES, VEHICLE_COLORS, co2LevelOf, cvF, esc, ntPhotoArea, ntTint, numberOrNull, t, thsColor, zoneColumns } = deps;
+let { ARC_BUTTONS, ARC_COLORS, BATTERY_LAYOUTS, BBQ_LAYOUTS, BLANKET_COLORS, CAMERA_LAYOUTS, CHARGER_MODES, CO2_ALERT, CO2_COLORS, CO2_WARN, CONVECTOR_LAYOUTS, DIFFUSER_LAYOUTS, DOOR_TRANS_S, EV_FLOW_DEFAULT, FT_FLAVORS, GAS_COLORS, HRV_LAYOUTS, LAMP_LAYOUTS, LAMP_SPOTS, LAMP_WARM, LAPTOP_COLORS, MAILBOX_LAYOUTS, MAILBOX_MAX_LETTERS, MB3_PAL, MOWER_COLORS, MW_DISHES, NETATMO_COLORS, NET_LAYOUTS, OVEN_DISHES, RACK_TRANS_S, ROBOT_FLOORS, ROBOT_LAYOUTS, SCREEN_LAYOUTS, SCREEN_LIT, SCREEN_TABLETS, SHADE_COLORS, SHELTER_COLORS, SOFA_COLORS, SOLAR_LAYOUTS, STAIR_MATERIALS, T, TANK_COLORS, TOASTER_LAYOUTS, TREE_PALETTES, VACUUM_COLORS, VEHICLE_COLORS, co2LevelOf, cvF, esc, ntPhotoArea, ntTint, numberOrNull, t, thsColor, zoneColumns } = deps;
 // A soft shadow on the floor, blurred so it reads as the object standing on
 // the floor rather than a grey plate laid under it. footPath takes the outline
 // of the footprint itself, for an appliance drawn in three-quarter view.
@@ -4527,8 +4527,11 @@ ${c.heat ? fpSteam(60, 9) : ""}`;
 function ntFoodTm6(c) {
   const b = ntId(), st = ntId(), lid = ntId(), sc = ntId(), fr = ntId(), cv = ntId();
   const lit = c.on || c.ready;
+  // The black edition (HACF #264): a matt black body and screen frame, the
+  // steel bowl unchanged.
+  const dk = c.bodyColor === "black";
   const val = fpReadout(c, c.ready);
-  const led = (x, y) => [0, 1, 2].map((r) => [0, 1, 2].map((k) => `<circle cx="${x + k * 2.2}" cy="${y + r * 2.2}" r=".75" fill="${lit && !c.unav ? "#4cd964" : "#d6dbe0"}"/>`).join("")).join("");
+  const led = (x, y) => [0, 1, 2].map((r) => [0, 1, 2].map((k) => `<circle cx="${x + k * 2.2}" cy="${y + r * 2.2}" r=".75" fill="${lit && !c.unav ? "#4cd964" : (dk ? "#3f454b" : "#d6dbe0")}"/>`).join("")).join("");
   const on = lit && !c.unav;
   // Its screen: three round dials, the time, the temperature and the speed.
   // The one that matters is drawn large so its value reads; the others
@@ -4536,12 +4539,12 @@ function ntFoodTm6(c) {
   const big = c.heat ? 1 : c.on ? 2 : 0;
   const ring = (x, r, k) => `<circle cx="${x}" cy="93.5" r="${r}" fill="${on ? "#ffffff" : "#3a4449"}" stroke="${on ? (k === big && c.on ? (c.heat ? "#ef6c00" : "#43a047") : "#c3cad0") : "#4d585e"}" stroke-width="${k === big ? 1.2 : .7}"/>`;
   const smalls = [0, 1, 2].filter((k) => k !== big);
-  return `<defs>${ntV(b, "#ffffff", "#e3e6e9")}<linearGradient id="${st}" x1="0" x2="1"><stop offset="0" stop-color="#7f8891"/><stop offset=".32" stop-color="#f1f3f5"/><stop offset=".68" stop-color="#b3bbc2"/><stop offset="1" stop-color="#78818a"/></linearGradient>${ntV(lid, "#4b5259", "#2a2f34")}${ntV(sc, "#fbfcfc", "#e6ebee")}${ntV(fr, "#d9dde1", "#a9b0b6")}<clipPath id="${cv}"><path d="M31 14 V30 Q31 73 60 75 Q89 73 89 30 V14 Z"/></clipPath></defs>
+  return `<defs>${dk ? ntV(b, "#4b5157", "#24282c") : ntV(b, "#ffffff", "#e3e6e9")}<linearGradient id="${st}" x1="0" x2="1"><stop offset="0" stop-color="#7f8891"/><stop offset=".32" stop-color="#f1f3f5"/><stop offset=".68" stop-color="#b3bbc2"/><stop offset="1" stop-color="#78818a"/></linearGradient>${ntV(lid, "#4b5259", "#2a2f34")}${ntV(sc, "#fbfcfc", "#e6ebee")}${dk ? ntV(fr, "#4a5056", "#25292d") : ntV(fr, "#d9dde1", "#a9b0b6")}<clipPath id="${cv}"><path d="M31 14 V30 Q31 73 60 75 Q89 73 89 30 V14 Z"/></clipPath></defs>
 ${ntShadow(60, 118, 46)}
 <g class="${c.on && !c.heat ? "nta-vib" : ""}">
-<path d="M18 40 Q18 22 34 22 H86 Q102 22 102 40 V100 Q102 116 86 116 H34 Q18 116 18 100 Z" fill="url(#${b})" stroke="#c4c9ce" stroke-width=".7"/>
-<path d="M24 34 Q26 25 36 25 H60" stroke="#fff" stroke-width="2" fill="none" opacity=".9" stroke-linecap="round"/>
-<path d="M32 30 Q32 72 60 74 Q88 72 88 30 Z" fill="#c9ced3"/><path d="M34 31 Q35 69 60 71 Q85 69 86 31" fill="none" stroke="#b3b9bf" stroke-width=".6"/>
+<path d="M18 40 Q18 22 34 22 H86 Q102 22 102 40 V100 Q102 116 86 116 H34 Q18 116 18 100 Z" fill="url(#${b})" stroke="${dk ? "#15181b" : "#c4c9ce"}" stroke-width=".7"/>
+<path d="M24 34 Q26 25 36 25 H60" stroke="#fff" stroke-width="2" fill="none" opacity="${dk ? .25 : .9}" stroke-linecap="round"/>
+<path d="M32 30 Q32 72 60 74 Q88 72 88 30 Z" fill="${dk ? "#2a2f33" : "#c9ced3"}"/><path d="M34 31 Q35 69 60 71 Q85 69 86 31" fill="none" stroke="${dk ? "#41474d" : "#b3b9bf"}" stroke-width=".6"/>
 <g clip-path="url(#${cv})">${fpBowl(st, 37, 83, 26, 70, 5)}
 <path d="M55 30 Q51 49 56 70 H64 Q60 50 64 30 Z" fill="#3a4046" stroke="#22262a" stroke-width=".5"/><path d="M57 34 Q55 49 58 66" stroke="#fff" stroke-width=".7" opacity=".3" fill="none"/></g>
 <path d="M31 25.5 Q60 31.5 89 25.5 L87 22 Q60 17.5 33 22 Z" fill="url(#${lid})" stroke="#22262a" stroke-width=".6"/>
@@ -4552,7 +4555,7 @@ ${led(24, 64)}${led(91.6, 64)}
 ${ring(46.5, 10.4, big)}${ring(68.8, 5, smalls[0])}${ring(79.2, 5, smalls[1])}
 <text x="46.5" y="95.4" font-size="${val.length > 4 ? 6.6 : 7.6}" font-weight="700" text-anchor="middle" fill="#263238" ${NT_FONT}>${val.replace(/ W$/, "")}</text>${val ? `<text x="46.5" y="100.6" font-size="3.4" font-weight="700" text-anchor="middle" fill="#607d8b" ${NT_FONT}>W</text>` : ""}
 <circle cx="92.6" cy="93.8" r="6.2" fill="url(#${fr})" stroke="#8f979e" stroke-width=".6"/><circle cx="92.6" cy="93.8" r="4.3" fill="none" stroke="#fff" stroke-width=".9" opacity=".85"/>
-<text x="26.2" y="94.6" font-size="2" font-weight="700" text-anchor="middle" fill="#9aa1a8" ${NT_FONT}>VORWERK</text><text x="94.5" y="75" font-size="2.5" text-anchor="middle" fill="#7a8188" ${NT_FONT}>thermomix</text>
+<text x="26.2" y="94.6" font-size="2" font-weight="700" text-anchor="middle" fill="#9aa1a8" ${NT_FONT}>VORWERK</text><text x="94.5" y="75" font-size="2.5" text-anchor="middle" fill="${dk ? "#9aa1a8" : "#7a8188"}" ${NT_FONT}>thermomix</text>
 </g>
 ${c.heat ? fpSteam(60, 10) : ""}`;
 }
@@ -5658,13 +5661,14 @@ function toolPressureFrac(c) {
 function ntToolCompressor(c) {
   const tk = ntId(), hi = ntId(), mo = ntId(), al = ntId();
   const sweep = c.on && !c.unav && (c.pressure === null || c.pressure === undefined);
-  return `<defs><linearGradient id="${tk}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ef5350"/><stop offset=".35" stop-color="#e53935"/><stop offset=".8" stop-color="#b71c1c"/><stop offset="1" stop-color="#7f1414"/></linearGradient>${ntV(hi, "#ffffff", "#ffffff")}${ntV(mo, "#3d4349", "#1c2024")}<linearGradient id="${al}" x1="0" x2="1"><stop offset="0" stop-color="#8e979e"/><stop offset=".45" stop-color="#e7ebee"/><stop offset="1" stop-color="#7c858c"/></linearGradient></defs>
+  const T = TANK_COLORS[c.bodyColor] || TANK_COLORS.red;
+  return `<defs><linearGradient id="${tk}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${T[0]}"/><stop offset=".35" stop-color="${T[1]}"/><stop offset=".8" stop-color="${T[2]}"/><stop offset="1" stop-color="${T[3]}"/></linearGradient>${ntV(hi, "#ffffff", "#ffffff")}${ntV(mo, "#3d4349", "#1c2024")}<linearGradient id="${al}" x1="0" x2="1"><stop offset="0" stop-color="#8e979e"/><stop offset=".45" stop-color="#e7ebee"/><stop offset="1" stop-color="#7c858c"/></linearGradient></defs>
 ${ntShadow(60, 117, 50)}
 <g class="nta-vib">
 <path d="M20 77 V44 Q20 38 26 38 H34" stroke="#2f353a" stroke-width="3.4" fill="none" stroke-linecap="round"/><path d="M20 77 V44 Q20 38 26 38 H34" stroke="#5d656c" stroke-width="1" fill="none" stroke-linecap="round" opacity=".6"/><path d="M34 38 V48" stroke="#2f353a" stroke-width="3.4" stroke-linecap="round"/>
-<path d="M24 74 H96 Q106 74 106 90 Q106 106 96 106 H24 Q14 106 14 90 Q14 74 24 74 Z" fill="url(#${tk})" stroke="#6d1212" stroke-width=".6"/>
+<path d="M24 74 H96 Q106 74 106 90 Q106 106 96 106 H24 Q14 106 14 90 Q14 74 24 74 Z" fill="url(#${tk})" stroke="${T[4]}" stroke-width=".6"/>
 <path d="M26 78 H94" stroke="#fff" stroke-width="2.2" opacity=".35" stroke-linecap="round"/><path d="M20 90 Q20 80 24 78" stroke="#fff" stroke-width="1" opacity=".3" fill="none"/>
-<ellipse cx="24" cy="90" rx="3" ry="15" fill="none" stroke="#7f1414" stroke-width=".5" opacity=".6"/><ellipse cx="96" cy="90" rx="3" ry="15" fill="none" stroke="#7f1414" stroke-width=".5" opacity=".6"/>
+<ellipse cx="24" cy="90" rx="3" ry="15" fill="none" stroke="${T[3]}" stroke-width=".5" opacity=".6"/><ellipse cx="96" cy="90" rx="3" ry="15" fill="none" stroke="${T[3]}" stroke-width=".5" opacity=".6"/>
 <rect x="34" y="66" width="34" height="9" rx="1.5" fill="#2a2f34"/>
 <rect x="36" y="48" width="26" height="20" rx="4" fill="url(#${mo})" stroke="#111" stroke-width=".5"/>${[0, 1, 2, 3, 4].map((i) => `<path d="M${39 + i * 5} 51 V65" stroke="#4d555c" stroke-width="1.1"/>`).join("")}
 <rect x="44" y="38" width="12" height="12" rx="1" fill="url(#${al})" stroke="#5f686f" stroke-width=".4"/>${[0, 1, 2, 3].map((i) => `<path d="M43 ${40 + i * 2.6} H57" stroke="#6f787f" stroke-width=".7"/>`).join("")}
@@ -5845,11 +5849,12 @@ ${on ? fpSteam(60, 24) : ""}`;
 function ntCanister(c) {
   const bd = ntId(), cp = ntId();
   const on = c.on && !c.unav;
-  return `<defs>${ntV(bd, "#d84343", "#8e1f1f")}<linearGradient id="${cp}" x1="0" x2="1"><stop offset="0" stop-color="#8f989f"/><stop offset=".5" stop-color="#e9edf0"/><stop offset="1" stop-color="#7d868d"/></linearGradient></defs>
+  const V = VACUUM_COLORS[c.bodyColor] || VACUUM_COLORS.red;
+  return `<defs>${ntV(bd, V[0], V[1])}<linearGradient id="${cp}" x1="0" x2="1"><stop offset="0" stop-color="#8f989f"/><stop offset=".5" stop-color="#e9edf0"/><stop offset="1" stop-color="#7d868d"/></linearGradient></defs>
 ${ntShadow(46, 117, 30)}${ntShadow(98, 117, 12)}
 <path d="M2 104 Q8 108 16 104" stroke="#1d2125" stroke-width="1.2" fill="none"/>
 <g class="nta-vib">
-<path d="M18 104 Q16 82 40 80 Q64 80 68 98 Q70 110 58 112 H26 Q18 112 18 104 Z" fill="url(#${bd})" stroke="#5c1414" stroke-width=".6"/>
+<path d="M18 104 Q16 82 40 80 Q64 80 68 98 Q70 110 58 112 H26 Q18 112 18 104 Z" fill="url(#${bd})" stroke="${V[2]}" stroke-width=".6"/>
 <path d="M24 92 Q30 84 44 84" stroke="#fff" stroke-width="1.6" opacity=".35" fill="none" stroke-linecap="round"/>
 <path d="M32 82 Q40 72 50 82" stroke="#3a3f44" stroke-width="3" fill="none" stroke-linecap="round"/>
 <rect x="34" y="92" width="18" height="6" rx="3" fill="#2a2f34"/>${toolLed(38, 95, c)}<circle cx="46" cy="95" r="1.6" fill="#8f979e"/>

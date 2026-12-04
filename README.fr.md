@@ -588,6 +588,7 @@ phase_entity: sensor.lavante_sechante_phase
 | `plug_entity` | frigo | L'interrupteur de la prise connectée. Coupé, l'état passe tout de suite en *Débranché*. Débranché ou sans consommation, la lumière intérieure s'éteint. |
 | `kettle_layout` | bouilloire | `classic` (défaut, une bouilloire de la couleur de l'appareil) \| `steel` (une bouilloire en inox à poignée noire). |
 | `food_layout` | robot de cuisine | `tm6` (un Thermomix TM6 ou TM7, son écran tactile) \| `tm31` (un Thermomix TM31, son bouton et son écran LCD). Sans réglage, un nom qui dit TM31, TM21 ou TM3 donne `tm31`. |
+| `thermomix_color` | robot de cuisine (`tm6`) | `white` (blanc, défaut) \| `black` (le TM6 Black Edition, noir mat, son bol inox). |
 | `frozen_layout` | machine à glace et granité | `creami` (une Ninja CREAMi NC300) \| `creami_bar` (une NC302, sa barre de progression) \| `creami_deluxe` \| `creami_xl` \| `creami_swirl` \| `creami_scoop_swirl` \| `slushi` \| `slushi_duo`. Sans réglage, le nom le choisit (Slushi, Duo, Swirl, Scoop, Deluxe, XL, NC302), sinon `creami`. |
 | `frozen_flavor` | machine à glace et granité | La couleur de la glace ou du granité : `vanilla` (défaut) \| `strawberry` \| `chocolate` \| `pistachio` \| `mango` \| `blue_raspberry`. |
 | `water_dispenser_layout` | distributeur d'eau | `under_sink` (défaut, un frigogazéificateur sous l'évier avec sa bouteille de CO2 et son robinet trois voies) \| `column` (une fontaine à eau en colonne). Sans réglage, un nom qui dit colonne, cooler ou fontaine donne `column`. |
@@ -1168,7 +1169,7 @@ power_entity: sensor.prise_chargeur_puissance
 
 ### Robots et jardin
 
-Un aspirateur traîneau sur une prise connectée est un `canister_vacuum` : *Éteint*, *Prêt* tant que sa prise est allumée, *Aspiration* au-dessus de 50 W, la poussière aspirée par sa brosse.
+Un aspirateur traîneau sur une prise connectée est un `canister_vacuum` : *Éteint*, *Prêt* tant que sa prise est allumée, *Aspiration* au-dessus de 50 W, la poussière aspirée par sa brosse. `vacuum_color` dessine son corps `red` (rouge, défaut) \| `black` \| `white` \| `grey` \| `blue` \| `yellow`.
 
 ```yaml
 type: custom:ha-appliance-card
@@ -1196,6 +1197,7 @@ power_entity: sensor.prise_aspirateur_puissance
 | `shortcut_entities` | robot | Vos routines de nettoyage enregistrées, un `button` par routine (les raccourcis de Dreame), des `input_button` ou des `script`, ou un seul `select`. Une ligne *Raccourci* ouvre un menu avec leurs noms ; en choisir un le lance. Jusqu'à 12. |
 | `robot_clean_tank_entity` / `robot_dirty_tank_entity` | robot | Les réservoirs d'eau propre et d'eau sale de la station : un niveau en %, ou un capteur binaire allumé quand le propre est vide ou le sale plein. En lignes, le propre signalé à 15 % ou moins et le sale à 85 % ou plus, et dessinés sur la façade de la station. |
 | `mower_style` | robot (tondeuse) | `classic` \| `navimow` (une Segway Navimow : coque grise, couvercle chromé rond sur un anneau de lumière, grosses roues avant orange). Sans lui, un nom qui dit Navimow ou Segway en dessine une. |
+| `mower_color` | robot (tondeuse, style `classic`) | La coque de la tondeuse : `fir_green` (vert sapin : Bosch, Parkside, Robomow) \| `lime` (vert pomme : Greenworks) \| `orange` (Stihl, Husqvarna, Worx) \| `blue` (bleu : Gardena) \| `white` \| `grey` \| `black` \| `red`. Sans lui, `illustration_color`, sinon anthracite. |
 | `robot_shelter` | robot | `true` dessine un abri au-dessus de la base d'une tondeuse. La pluie s'arrête sur son toit. |
 | `robot_shelter_style` | robot | `lean_to` (défaut, un appentis en bois au toit de tôle) \| `shell` (une coque moulée sur un pied) \| `garage` (un mur arrière qui se prolonge en long toit au-dessus de la tondeuse, sur un tapis sombre, comme les garages Navimow ou Husqvarna). |
 | `robot_shelter_color` | robot | La couleur de la coque ou du garage (noir par défaut pour le garage) : `white` (défaut) \| `grey` \| `black` \| `green` \| `orange`. |
@@ -1710,6 +1712,7 @@ Un outil d'atelier sur une prise connectée est un `workshop_tool` : *Éteint*, 
 |---|---|---|
 | `tool_layout` | tous | `compressor` (un compresseur sur sa cuve) \| `drill_press` (perceuse à colonne) \| `table_saw` (scie sur table) \| `miter_saw` (scie à onglet) \| `cnc` (une fraiseuse CNC de bureau) \| `lathe` (un tour à bois) \| `router_table` (table de défonceuse) \| `dust_extractor` (un cyclone sur son fût) \| `sandblaster` (une cabine de sablage). Sans lui, le nom le choisit (*compresseur*, *perceuse*, *scie*, *onglet*, *cnc*, *tour*, *aspiration*, *sablage*, dans les langues de la carte), sinon `compressor`. |
 | `tool_pressure_entity` | compresseur | La pression de la cuve : une ligne, et l'aiguille de son manomètre (bar jusqu'à 10, psi jusqu'à 150). Sans elle, l'aiguille monte et redescend pendant le remplissage. |
+| `tank_color` | compresseur | La cuve : `red` (rouge, défaut : Einhell, Mecafer) \| `blue` (bleu : Abac, Scheppach) \| `yellow` (jaune : Kaeser, Stanley) \| `fir_green` (vert sapin : Bosch, Parkside) \| `grey` (gris : Hyundai, Prodiff) \| `black` (noir). |
 | `tool_progress_entity` | CNC | La progression du travail en % : une ligne, et la pièce creusée jusque-là. |
 
 ```yaml
@@ -1750,6 +1753,7 @@ power_entity: sensor.prise_scie_puissance
 | `stair_material` | lampe (escalier) | La matière des marches : `oak` (chêne clair, défaut), `walnut` (noyer), `white` (peint en blanc), `concrete` (béton), `black` (noir). |
 | `stair_wall` | lampe (escalier) | `false` dessine l'escalier sans le mur derrière, directement sur le fond de la carte. Défaut `true`. |
 | `sofa_color` | lampe (`strip_sofa`) | Le canapé : `grey` (gris, défaut), `beige`, `brown` (cuir marron), `anthracite`. |
+| `shade_color` | lampe (`pendant`) | L'abat-jour : `green` (vert émaillé, défaut) \| `black` \| `white` \| `grey` \| `blue` \| `yellow` \| `red`. |
 | `curtain_color` | bar tonneau | Le rideau devant le bar quand il est fermé : `grey` (défaut), `beige`, `red`, `blue`, `green`, `black`. |
 | `mailbox_layout` | boîte aux lettres | `through` (traversante, vue de côté, une porte sur chaque face) \| `through_3d` (la même boîte en vue 3/4 : la porte côté rue avec sa trappe, sa serrure et sa plaque, les lettres posées au fond quand elle s'ouvre, la porte côté maison à l'arrière) \| `classic` (boîte sur poteau, vue de face). Sans réglage, un `back_door_entity` en fait une traversante. |
 | `mailbox_color` | boîte aux lettres | En vue 3/4 : `anthracite` (défaut) \| `white` \| `grey` \| `green` \| `brown`. |
