@@ -17324,6 +17324,11 @@ if (RECORD) writeFileSync(process.env.HAC_RECORD, JSON.stringify(RECORD));
   check('263 prise : hors ligne', stateLine(dead), 'Offline');
   check('263 prise : hors ligne, pas cliquable', /data-outlet=/.test(dead), false);
   check('263 prise : pas de trou dans le dessin', [on, off, dead].every((h) => !/\$\{|NaN|undefined/.test(svg(h))), true);
+  // Its own power entity, named in the card: one line, and the ring follows it.
+  const pe = build({ appliance_type: 'power_strip', strip_layout: 'plug', state_entity: 'switch.p', power_entity: 'sensor.conso' }, { 'switch.p': S('on'), 'sensor.conso': W(1500) }).html;
+  check('263 prise : power_entity, une seule ligne de puissance', (pe.match(/>Power</g) || []).length, 1);
+  check('263 prise : power_entity, sa valeur', infoLine(pe, 'Power').replace(/\s/g, ' '), '1500 W');
+  check('263 prise : power_entity, anneau jaune', /stroke="#ffc107"/.test(svg(pe)), true);
   check('263 prise : noire avec illustration_color', /hsl\(/.test(svg(P({ illustration_color: 'black' }).html)), true);
   // By its name, when nothing else claims it.
   const auto = (id, name) => kindOf(render({ state_entity: id }, { [id]: S('on', name ? { friendly_name: name } : {}) }));

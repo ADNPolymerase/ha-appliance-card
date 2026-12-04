@@ -4361,7 +4361,9 @@ class ApplianceCard extends HTMLElement {
 
     // Power draw is worth showing on any type once the entity is there. A
     // charger prints its own, in kilowatts.
-    if (!cap.fridgeTemp && !cap.heatPump && !cap.evCharger && !cap.solar && !cap.homeBattery && cfg.power_entity && watts !== null) {
+    // A plug alone already prints its power on its own line.
+    const plugLine = ntDraw && ntDraw.kind === "strip_plug" && extraLines.some((l) => l.key === "strip_1");
+    if (!cap.fridgeTemp && !cap.heatPump && !cap.evCharger && !cap.solar && !cap.homeBattery && cfg.power_entity && watts !== null && !plugLine) {
       extraLines.push({
         key: "power",
         icon: cfg.power_icon || "mdi:power-plug",

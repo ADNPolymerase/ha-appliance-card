@@ -549,7 +549,8 @@ function stripLayoutOf(cfg, st) {
 // where they are on the strip.
 function stripOutlets(hass, cfg) {
   const given = (Array.isArray(cfg.outlets) ? cfg.outlets : []).slice(0, STRIP_MAX).map((o) => (typeof o === "string" ? { entity: o } : o || {}));
-  const list = given.some((o) => o.entity) ? given : cfg.state_entity ? [{ entity: cfg.state_entity }] : [];
+  // A single plug on its state entity reads the card's power_entity when given.
+  const list = given.some((o) => o.entity) ? given : cfg.state_entity ? [{ entity: cfg.state_entity, ...(cfg.power_entity ? { power_entity: cfg.power_entity } : {}) }] : [];
   return list.map((o) => {
     if (!o.entity) return { empty: true };
     const own = `sensor.${String(o.entity).split(".")[1] || ""}_power`;
