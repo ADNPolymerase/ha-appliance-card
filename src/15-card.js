@@ -58,8 +58,13 @@ class ApplianceCard extends HTMLElement {
     //
     // Full width by default, because the card pairs an illustration with a
     // column of labelled lines and half a section is where those labels start
-    // wrapping. min_columns still allows a narrower one on purpose.
-    return { columns: 12, min_columns: 4, rows: "auto" };
+    // wrapping. It can go down to two columns, as narrow as Home Assistant's
+    // own button card (#159): the drawing then shrinks to the width and the
+    // text wraps. A card set to show its drawing alone (no name, no state, no
+    // lines) asks for a quarter of a section to begin with.
+    const c = this._config || {};
+    const drawingOnly = !c.compact && c.show_name === false && c.show_state === false && c.show_lines === false;
+    return { columns: drawingOnly ? 3 : 12, min_columns: 2, rows: "auto" };
   }
 
   // The editor is a file of its own in a release, fetched the first time a
@@ -267,6 +272,7 @@ class ApplianceCard extends HTMLElement {
   // two columns. The space beside it is measured and the drawing scaled down
   // to it, never up.
   _fitDrawing() {
+    this._fitNarrow();
     const m = this._root && this._root.querySelector ? this._root.querySelector(".machine[data-fit-w]") : null;
     if (!m || typeof m.getAttribute !== "function" || !this.style || typeof this.style.setProperty !== "function") return;
     const need = parseFloat(m.getAttribute("data-fit-w"));
@@ -275,6 +281,33 @@ class ApplianceCard extends HTMLElement {
     const room = side ? 96 : m.parentElement ? m.parentElement.clientWidth / illustrationSizeOf(this._config && this._config.illustration_size) : 0;
     const fit = need > 0 && room > 0 ? Math.min(1, room / need) : 1;
     this.style.setProperty("--scr-fit", String(Math.round(fit * 1000) / 1000));
+  }
+
+  // A card given two or three columns of a section (#159) is narrower than
+  // its drawing: the card tightens its padding and its corner icons, and the
+  // drawing is scaled down to the width there is, never up. A screen fits
+  // itself above, and the drawing beside the text in compact mode is small
+  // already.
+  _fitNarrow() {
+    const card = this._card;
+    if (!card || !card.classList || typeof getComputedStyle !== "function" || !this.style || typeof this.style.setProperty !== "function") return;
+    const w = card.clientWidth;
+    if (!(w > 0)) return;
+    card.classList.toggle("narrow", w < NARROW_CARD_PX);
+    const m = this._root && this._root.querySelector ? this._root.querySelector(".machine") : null;
+    const size = illustrationSizeOf(this._config && this._config.illustration_size);
+    if (!m || typeof m.getBoundingClientRect !== "function" || m.hasAttribute("data-fit-w") || card.classList.contains("cmp-side")) {
+      this.style.removeProperty("--pic-zoom");
+      return;
+    }
+    const cs = getComputedStyle(card);
+    const room = w - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
+    const zoom = parseFloat(getComputedStyle(m).zoom) || 1;
+    const base = m.getBoundingClientRect().width / zoom;
+    if (!(base > 0) || !(room > 0)) return;
+    const fit = Math.min(size, room / base);
+    if (fit >= size) this.style.removeProperty("--pic-zoom");
+    else this.style.setProperty("--pic-zoom", String(Math.round(fit * 1000) / 1000));
   }
 
   disconnectedCallback() {
@@ -4698,6 +4731,24 @@ class ApplianceCard extends HTMLElement {
         .batt-badge ~ .top .machine.rbt-l-vacuum, .batt-badge ~ .top .machine.rbt-l-mop, .batt-badge ~ .top .machine.rbt-l-combo, .batt-badge ~ .top .machine.scr-laptop { margin-top: 18px; }
         .batt-badge.right { right: 10px; }
         .batt-badge.low { color: var(--warning-color, #ff9800); }
+        /* Two or three columns of a section (#159): less padding, smaller
+           corner icons, the name and the buttons wrapping onto more lines. */
+        ha-card.narrow { padding: 8px; }
+        ha-card.narrow .conn-badge, ha-card.narrow .light-badge, ha-card.narrow .door-badge, ha-card.narrow .cam-badge { --mdc-icon-size: 18px; }
+        ha-card.narrow .conn-badge, ha-card.narrow .light-badge { top: 4px; }
+        ha-card.narrow .conn-badge, ha-card.narrow .cam-badge, ha-card.narrow .door-badge.right { right: 4px; }
+        ha-card.narrow .light-badge, ha-card.narrow .door-badge.left { left: 4px; }
+        ha-card.narrow .name { font-size: .9em; }
+        ha-card.narrow .state-line { font-size: .9em; }
+        ha-card.narrow .actions-row { flex-wrap: wrap; gap: 4px; }
+        ha-card.narrow .name { hyphens: auto; }
+        ha-card.narrow .info-lines { gap: 4px; }
+        ha-card.narrow .info-line { font-size: .9em; gap: 4px; }
+        ha-card.narrow .info-line:not(.has-bar) { flex-wrap: wrap; row-gap: 0; }
+        ha-card.narrow .info-line > span { min-width: 0; overflow-wrap: break-word; }
+        ha-card.narrow .info-line > ha-icon:first-child { display: none !important; }
+        ha-card.narrow .info-line.fit { padding-left: 0; }
+        .name, .state-line { overflow-wrap: break-word; max-width: 100%; }
         /* Switches at hand, lined up under the light on the left and under
            the connection on the right, centred on the same axis. */
         .corner-btn {
@@ -4712,7 +4763,7 @@ class ApplianceCard extends HTMLElement {
         .corner-btn.pressed { color: var(--primary-color, #03a9f4); animation-name: corner-press; animation-duration: .6s; animation-timing-function: ease-out; }
         @keyframes corner-press { 0% { transform: scale(.82); } 60% { transform: scale(1.12); } 100% { transform: scale(1); } }
         .top { display: flex; flex-direction: column; align-items: center; text-align: center; cursor: pointer; }
-        .machine { position: relative; isolation: isolate; width: 96px; height: 108px; margin: 0 auto 8px; zoom: ${illustrationSizeOf(cfg.illustration_size)}; }
+        .machine { position: relative; isolation: isolate; width: 96px; height: 108px; margin: 0 auto 8px; zoom: var(--pic-zoom, ${illustrationSizeOf(cfg.illustration_size)}); }
         /* illustration_frame: every drawing sits at the bottom of a frame of
            the full height, so a robot without its station keeps its floor
            level with one that has it, side by side (#61). */
@@ -5105,7 +5156,9 @@ class ApplianceCard extends HTMLElement {
     const lineMenuHtml = lineMenu && lines.some((l) => l.menu === this._lineMenu)
       ? `<div class="line-menu" role="listbox">${lineMenu.options.map((o) => `<div class="mode-row${o === lineMenu.current ? " sel" : ""}" role="option" aria-selected="${o === lineMenu.current}" data-line-option="${esc(o)}"><span>${esc(lineMenuLabel(hass, cfg, lineMenu, o))}</span>${o === lineMenu.current ? `<ha-icon icon="mdi:check"></ha-icon>` : ""}</div>`).join("")}</div>`
       : "";
-    const linesHtml = lines.length
+    // show_lines: false leaves the lines out, for a card that shows its
+    // drawing alone in a narrow column (#159).
+    const linesHtml = lines.length && cfg.show_lines !== false
       ? `<div class="info-lines${infoEntities.length > INFO_COMPACT_ABOVE ? " compact" : ""}${cfg.values_right ? " right" : ""}${LINES_LAYOUTS.includes(cfg.lines_layout) && cfg.lines_layout !== "list" ? ` ${cfg.lines_layout}` : ""}">${lines
           .map((l) => ({ ...l, open: !l.menu && !l.slide && !l.del && !l.toggle && !!l.entity && entityUsable(hass, l.entity) }))
           .map((l) => {
@@ -5165,7 +5218,8 @@ class ApplianceCard extends HTMLElement {
 
     // hide_when_off also drops an empty bar between cycles (#79).
     if (cfg.hide_when_off && barPct === 0 && !isActiveState(norm) && norm !== "paused") barPct = null;
-    const barHtml = barPct !== null
+    // The drawing alone (#159): show_lines: false takes the bar away too.
+    const barHtml = barPct !== null && cfg.show_lines !== false
       ? `
         <div class="bar-row${barLabel ? " labelled" : ""}"${barLabel ? ` title="${esc(barLabel)}"` : ""}>${barLabel ? `<ha-icon icon="mdi:air-filter"></ha-icon><span class="bar-lbl">${esc(barLabel)}</span>` : ""}
           <div class="bar"><div class="bar-fill" style="width:${barPct.toFixed(0)}%;background:${barColor}"></div></div>${barLabel ? `<span class="bar-pct">${esc(barText ? barText.replace(" ", "\u00a0") : `${barPct.toFixed(0)}\u00a0%`)}</span>` : ""}

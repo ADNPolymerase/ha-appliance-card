@@ -1599,7 +1599,63 @@ const gRich = grid({ state_entity: 'sensor.w', program_entity: 'p', remaining_ti
 // Full width by default: the card carries an illustration and a column of
 // labelled lines, and half a section is where those labels start wrapping.
 check('grille : pleine largeur par defaut', gMin.columns, 12);
-check('grille : largeur minimale declaree', gMin.min_columns, 4);
+check('grille : largeur minimale declaree', gMin.min_columns, 2);
+// Down to two columns, like Home Assistant's own button card (#159).
+check('grille : descend a deux colonnes (#159)', gRich.min_columns, 2);
+{
+  const only = { state_entity: 'sensor.w', show_name: false, show_state: false, show_lines: false };
+  check('grille : dessin seul, un quart de section (#159)', grid(only).columns, 3);
+  check('grille : dessin seul, toujours deux colonnes au minimum', grid(only).min_columns, 2);
+  check('grille : sans le nom seulement, pleine largeur', grid({ state_entity: 'sensor.w', show_name: false }).columns, 12);
+  check('grille : dessin seul mais compact, pleine largeur', grid({ ...only, compact: 'side' }).columns, 12);
+  check('grille : dessin seul, hauteur toujours mesuree', grid(only).rows, 'auto');
+}
+// show_lines: false leaves the information lines out (#159).
+{
+  const W = { appliance_type: 'washer', state_entity: 'sensor.w', remaining_time_entity: 'sensor.r', info_entities: [{ entity: 'sensor.x', label: 'Extra' }] };
+  const ws = { 'sensor.w': { state: 'Running', attributes: {} }, 'sensor.r': { state: '25', attributes: { unit_of_measurement: 'min' } }, 'sensor.x': { state: '3', attributes: {} } };
+  const withLines = render(W, ws);
+  const noLines = render({ ...W, show_lines: false }, ws);
+  check('lignes : affichees par defaut', /class="info-lines/.test(withLines), true);
+  check('lignes : show_lines false les retire (#159)', /class="info-lines/.test(noLines), false);
+  check('lignes : le dessin reste', /class="machine/.test(noLines), true);
+  const only = render({ ...W, show_name: false, show_state: false, show_lines: false, show_controls: false }, ws);
+  check('dessin seul : ni nom ni etat ni lignes ni boutons', [/class="name"/, /class="state-line"/, /class="info-lines/, /class="action-btn/].map((r) => r.test(only)).join(' '), 'false false false false');
+  check('dessin seul : le dessin reste', /class="machine/.test(only), true);
+  check('dessin seul : la barre de progression part avec les lignes', /class="bar-row/.test(only), false);
+  check('lignes : la barre est la par defaut', /class="bar-row/.test(withLines), true);
+  // A narrow card: padding, icons, wrapping, and the drawing scaled through a variable.
+  contains('etroite : marge resserree', withLines, 'ha-card.narrow { padding: 8px; }');
+  contains('etroite : les boutons passent a la ligne', withLines, 'ha-card.narrow .actions-row { flex-wrap: wrap; gap: 4px; }');
+  contains('etroite : le nom coupe ses mots trop longs', withLines, '.name, .state-line { overflow-wrap: break-word; max-width: 100%; }');
+  contains('etroite : le dessin suit --pic-zoom', withLines, 'zoom: var(--pic-zoom, 1); }');
+  for (const k of ['${', 'NaN', 'undefined']) check(`dessin seul : pas de ${k}`, only.includes(k), false);
+}
+// The fit itself, measured on stand-ins for the card and its drawing.
+{
+  const fitCase = (cardW, drawW, cfg = {}, extra = {}) => {
+    const c = new Card();
+    c.setConfig({ type: 'custom:ha-appliance-card', state_entity: 'sensor.w', ...cfg });
+    const props = {};
+    c.style = { setProperty: (k, v) => { props[k] = v; }, removeProperty: (k) => { delete props[k]; } };
+    const cls = new Set(extra.classes || []);
+    c._card = { clientWidth: cardW, classList: { toggle: (n, on) => (on ? cls.add(n) : cls.delete(n)), contains: (n) => cls.has(n) }, _pad: extra.pad ?? 8 };
+    const m = { _zoom: extra.zoom ?? 1, getBoundingClientRect: () => ({ width: drawW }), hasAttribute: (a) => a === 'data-fit-w' && !!extra.fitW };
+    c._root = { querySelector: (q) => (q === '.machine' ? m : null) };
+    const prevCS = globalThis.getComputedStyle;
+    globalThis.getComputedStyle = (el) => (el === m ? { zoom: String(m._zoom) } : { paddingLeft: `${el._pad}px`, paddingRight: `${el._pad}px` });
+    try { c._fitNarrow(); } finally { globalThis.getComputedStyle = prevCS; }
+    return { zoom: props['--pic-zoom'], narrow: cls.has('narrow') };
+  };
+  check('ajustement : carte large, rien ne change', JSON.stringify(fitCase(400, 96, {}, { pad: 16 })), '{"narrow":false}');
+  check('ajustement : deux colonnes, le dessin reduit a la place', fitCase(80, 96).zoom, String(Math.round(64 / 96 * 1000) / 1000));
+  check('ajustement : deux colonnes, la carte se resserre', fitCase(80, 96).narrow, true);
+  check('ajustement : trois colonnes, le dessin tient a peu pres', fitCase(120, 96).zoom, undefined);
+  check('ajustement : mesure stable une fois reduit', fitCase(80, 64, {}, { zoom: 0.667 }).zoom, '0.667');
+  check('ajustement : taille 1.4 bornee a la place', fitCase(140, 134.4, { illustration_size: 1.4 }, { zoom: 1.4 }).zoom, String(Math.round(124 / 96 * 1000) / 1000));
+  check('ajustement : un ecran se cale seul', fitCase(80, 96, {}, { fitW: true }).zoom, undefined);
+  check('ajustement : pas en mode compact de cote', fitCase(80, 96, {}, { classes: ['cmp-side'] }).zoom, undefined);
+}
 check('grille : pleine largeur aussi sur un frigo',
   grid({ appliance_type: 'fridge', power_entity: 'p' }).columns, 12);
 // The whole point: never a number, whatever the config.
@@ -9662,12 +9718,12 @@ check('borne : ni un statut reconnu', evMode(evR('SuspendedEVSE', { power_entity
 {
   const W = { appliance_type: 'washer', state_entity: 'sensor.w' };
   const ws = { 'sensor.w': { state: 'Running', attributes: {} } };
-  contains('taille : 1 par defaut', render(W, ws), 'margin: 0 auto 8px; zoom: 1; }');
-  contains('taille : 0.5', render({ ...W, illustration_size: 0.5 }, ws), 'margin: 0 auto 8px; zoom: 0.5; }');
-  contains('taille : texte accepte', render({ ...W, illustration_size: '0.8' }, ws), 'margin: 0 auto 8px; zoom: 0.8; }');
-  contains('taille : bornee en haut', render({ ...W, illustration_size: 3 }, ws), 'zoom: 1.6; }');
-  contains('taille : bornee en bas', render({ ...W, illustration_size: 0.1 }, ws), 'zoom: 0.3; }');
-  contains('taille : invalide, 1', render({ ...W, illustration_size: 'x' }, ws), 'margin: 0 auto 8px; zoom: 1; }');
+  contains('taille : 1 par defaut', render(W, ws), 'margin: 0 auto 8px; zoom: var(--pic-zoom, 1); }');
+  contains('taille : 0.5', render({ ...W, illustration_size: 0.5 }, ws), 'margin: 0 auto 8px; zoom: var(--pic-zoom, 0.5); }');
+  contains('taille : texte accepte', render({ ...W, illustration_size: '0.8' }, ws), 'margin: 0 auto 8px; zoom: var(--pic-zoom, 0.8); }');
+  contains('taille : bornee en haut', render({ ...W, illustration_size: 3 }, ws), 'zoom: var(--pic-zoom, 1.6); }');
+  contains('taille : bornee en bas', render({ ...W, illustration_size: 0.1 }, ws), 'zoom: var(--pic-zoom, 0.3); }');
+  contains('taille : invalide, 1', render({ ...W, illustration_size: 'x' }, ws), 'margin: 0 auto 8px; zoom: var(--pic-zoom, 1); }');
   contains('taille : de cote aussi', render({ ...W, compact: 'side', illustration_size: 0.8 }, ws), '.cmp-side .machine { zoom: 0.6; margin: 0; }');
   check('taille : le texte ne bouge pas', /\.name \{ font-size: 1\.2em;/.test(render({ ...W, illustration_size: 0.5 }, ws)), true);
   {
@@ -9831,6 +9887,15 @@ check('borne : ni un statut reconnu', evMode(evR('SuspendedEVSE', { power_entity
     btn.checked = true;
     fire(btn, 'change', { target: btn });
     check('editeur : recocher les boutons retire la cle', 'show_controls' in ed._config, false);
+    const lns = field(ed, 'show_lines');
+    check('editeur : case des lignes presente (#159)', !!lns, true);
+    lns.setAttribute('data-type', 'checkbox');
+    lns.checked = false;
+    fire(lns, 'change', { target: lns });
+    check('editeur : decocher les lignes ecrit false (#159)', ed._config.show_lines, false);
+    lns.checked = true;
+    fire(lns, 'change', { target: lns });
+    check('editeur : recocher les lignes retire la cle', 'show_lines' in ed._config, false);
     const fsz = field(ed, 'font_scale');
     fsz.value = '1.2';
     fire(fsz, 'change', { target: fsz });

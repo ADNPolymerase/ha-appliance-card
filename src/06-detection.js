@@ -504,6 +504,8 @@ const TYPE_AUTO_PATTERNS = {
 // five, the lines tighten up so that eight still read as a card.
 const INFO_MAX = 8;
 const INFO_COMPACT_ABOVE = 5;
+// Under this width a card tightens its padding and its corner icons (#159).
+const NARROW_CARD_PX = 150;
 
 const INFO_PATTERNS = [
   { re: /temperature/i, icon: "mdi:thermometer" },
