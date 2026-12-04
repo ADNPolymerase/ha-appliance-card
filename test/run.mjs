@@ -17656,6 +17656,8 @@ if (RECORD) writeFileSync(process.env.HAC_RECORD, JSON.stringify(RECORD));
   check('158 : type deduit de ses champs', kindOf(render({ state_entity: 'input_boolean.x', intensity_entity: 'input_select.knead' }, { ...base, 'input_boolean.x': s('on') })), 'foot');
   const menu = (markup(newEditor({ state_entity: 'sensor.w', appliance_type: 'washer' })).match(/<select data-field="appliance_type">([^]*?)<\/select>/) || [, ''])[1];
   check('158 : dans le menu', menu.includes('value="foot_massager"'), true);
+  // Five buttons on a card of 225 px: they wrap instead of running past its edges.
+  check('158 : la rangee de boutons passe a la ligne', /\.actions-row \{ display: flex; flex-wrap: wrap;/.test(readFileSync(join(HERE, '..', 'dist', 'ha-appliance-card.js'), 'utf8')), true);
 }
 
 report();

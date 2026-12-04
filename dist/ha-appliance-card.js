@@ -15263,7 +15263,7 @@ class ApplianceCard extends HTMLElement {
         }
         .alert-row .alert-label { flex: 1; min-width: 0; }
         .alert-row .go { color: var(--secondary-text-color, #727272); }
-        .actions-row { display: flex; gap: 8px; margin-top: 12px; justify-content: center; }
+        .actions-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; justify-content: center; }
         /* The menu floats over the page next to its button, like Home
            Assistant's own lists, and opens upwards when there is no room
            below; placed by _placeModeMenu. */
