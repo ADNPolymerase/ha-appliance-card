@@ -13,6 +13,7 @@ console.info(
 
 const T = {
   en: {
+    type_foot_massager: "Foot massager", fm_massaging: "Massaging", fm_done: "Massage finished", fm_kneading: "Kneading", fm_air: "Air compression", fm_heat: "Heat", fm_time_left: "Time left", fm_duration: "Massage duration", fm_duration_fixed: "Duration without an entity (min)", fm_low: "Low", fm_medium: "Medium", fm_high: "High", fm_on: "On", fm_off: "Off",
     heated_blanket: "Heated blanket", layout_hb_bed: "On a bed", layout_hb_throw: "Throw", hb_color: "Blanket colour", hb_c_cream: "Cream", hb_c_grey: "Grey", hb_c_navy: "Navy", hb_c_red: "Burgundy", hb_c_sage: "Sage", hb_c_white: "White", hb_level: "Heat level", hb_level_2: "Heat level, second side", hb_zone_2: "Second side", hb_zone_left: "Left side", hb_zone_right: "Right side", hb_auto_off: "Auto-off in", hb_auto_off_2: "Auto-off in, second side", hb_controls: "Heat level buttons on the card", hb_off: "Off", hb_on: "On", hb_heating: "Heating", hb_warm: "Keeping warm",
     pg_large_temperature: "Large temperature on the drawing",
     pg_pellets_low: "Low", section_probe_target: "Probe target", section_probe_2: "Probe 2", section_probe_2_target: "Probe 2 target", layout_pg_timberline: "Cabinet, no chimney (Timberline)", layout_pg_drum: "Drum with chimney (Pit Boss, Z Grills)", layout_pg_cart: "Drum on a cart (recteq)", layout_pg_vertical: "Vertical smoker",
@@ -2896,6 +2897,7 @@ const TYPE_AUTO_PATTERNS = {
     super_smoke_entity: /(^|[._])smoke$|super.?smoke|smoke.?(mode|plus)/i,
     keep_warm_entity: /keep.?warm/i,
   },
+  foot_massager: { heat_entity: /heat|warm|chauff|heiz|warme|calor|calore|warmte|varme|ciepl/i, intensity_entity: /knead|intens|shiatsu|petriss|knet|amas|impast|kneed|level|niveau|stufe/i, air_entity: /(^|[._])air|compress|pressure|luft|aria|lucht/i, remaining_time_entity: /remain|restant|left|verbleib|restante|rimanente|resterend/i, duration_entity: /duration|dur[e\u00e9]e|dauer|duracion|durata|duur|(^|[._])time(r)?($|[._])|minut/i },
   smart_toilet: { seat_heat_entity: /seat|siege|sitz|asiento|sedile|zitting/i, lid_entity: /lid|abattant|couvercle|deckel|tapa|coperchio|deksel/i, presence_entity: /presen|occup|motion|person|radar/i },
   heated_blanket: { heat_level_entity: /level|niveau|stufe|nivel|livello|setting|heat.?set/i, remaining_time_entity: /timer|remain|auto.?off|shut.?off|restant|minuterie/i, current_temperature_entity: /temp/i },
   gas_cylinder: { battery_entity: /batter/i, signal_entity: /rssi|signal/i, liquid_height_entity: /height|hauteur|hoehe|altezza|altura/i, remaining_entity: /^(?!.*batter).*(remain|restant|(^|[^a-z])kg|weight|poids|gewicht|gas.?left)/i, level_entity: /^(?!.*batter).*(level|niveau|fill|percent|pourcent)/i },
@@ -3787,6 +3789,8 @@ const TYPE_CAPS = {
   heated_blanket: {},
   // A shower toilet (HACF #264).
   smart_toilet: {},
+  // A shiatsu foot massager (#158), often on an IR remote with no feedback.
+  foot_massager: {},
   // A propane cylinder and a BBQ thermometer (#154, #156), read only.
   gas_cylinder: { readOnly: true },
   bbq_thermometer: { readOnly: true },
@@ -3924,6 +3928,7 @@ const STATE_DOMAINS = {
   console: ["media_player", "sensor", "switch", "binary_sensor", "device_tracker", "input_boolean"],
   streamer: ["media_player", "remote", "switch", "binary_sensor", "input_boolean", "sensor"],
   climate_sensor: ["sensor", "number", "input_number"],
+  foot_massager: ["switch", "input_boolean", "binary_sensor", "sensor", "select", "input_select", "fan", "script"],
   smart_toilet: ["switch", "select", "input_select", "sensor", "binary_sensor", "input_boolean", "climate"],
   heated_blanket: ["switch", "climate", "number", "input_number", "select", "input_select", "input_boolean", "light", "fan", "sensor", "binary_sensor"],
   gas_cylinder: ["sensor", "number", "input_number"],
@@ -4054,7 +4059,7 @@ const TYPE_GROUPS = [
   ["air", ["air_conditioner", "dehumidifier", "humidifier", "air_purifier", "fan", "diffuser", "hrv", "climate_sensor"]],
   ["media", ["screen", "speaker", "console", "streamer"]],
   ["security", ["camera", "detector", "cover", "valve", "mailbox"]],
-  ["care", ["robot", "canister_vacuum", "hair_dryer", "scale", "smart_toilet"]],
+  ["care", ["robot", "canister_vacuum", "hair_dryer", "scale", "smart_toilet", "foot_massager"]],
   ["outdoor", ["pool_pump", "spa", "sauna", "irrigation", "water_pump", "gas_cylinder"]],
   ["lighting", ["lamp", "christmas_tree"]],
   ["workshop", ["workshop_tool", "printer_3d", "filament_dryer", "power_strip", "fingerbot"]],
@@ -4496,7 +4501,7 @@ const HD_HIGH_W = 1200;
 // their own way and are not here.
 const PLUG_THRESHOLDS = {
   washer: 10, dryer: 10, dishwasher: 10, oven: 50, microwave: 50, cooker: 20, coffee: 200, rice_cooker: 100,
-  air_fryer: 50, kettle: 50, toaster: 50, water_heater: 50, space_heater: 30, towel_warmer: 10, heated_blanket: 5, smart_toilet: 300, dehumidifier: 30, humidifier: 5,
+  air_fryer: 50, kettle: 50, toaster: 50, water_heater: 50, space_heater: 30, towel_warmer: 10, heated_blanket: 5, foot_massager: 5, smart_toilet: 300, dehumidifier: 30, humidifier: 5,
   air_purifier: 3, fan: 3, hood: 5, pool_pump: 50, printer_3d: 30, filament_dryer: 15, cooktop: 50, pet_fountain: 1,
   pellet_grill: 15, spa: 50, sauna: 100, aquarium: 3, water_pump: 30, floor_heating: 30, christmas_tree: 2, iron: 10, mobility: 40, irrigation: 3, litter_box: 5, speaker: 3, console: 8, streamer: 4, food_processor: 5, frozen_treat: 20, water_dispenser: 3, workshop_tool: 20, steamer: 50, canister_vacuum: 50,
 };
@@ -6320,7 +6325,7 @@ const STAIR_MATERIAL_NAMES = Object.keys(STAIR_MATERIALS);
 // sauna, an aquarium, a Linky meter and a Christmas tree. Drawn in SVG on a 120 x 135 field; what
 // moves moves only on a machine carrying nt-on, staggered through --d0, and
 // the robot's cable and the sump's float follow their SMIL animations.
-const NT_TYPES = ["smart_toilet", "heated_blanket", "gas_cylinder", "bbq_thermometer", "workshop_tool", "steamer", "canister_vacuum", "water_dispenser", "power_strip", "food_processor", "frozen_treat", "drying_rack", "valve", "fingerbot", "cover", "pellet_grill", "water_pump", "floor_heating", "spa", "sauna", "aquarium", "meter", "christmas_tree", "mobility", "irrigation", "litter_box", "detector", "speaker", "console", "streamer", "climate_sensor", "storage_tank", "fresh_water_station", "solar_thermal", "wood_stove", "humidifier", "filament_dryer", "gas_fireplace"];
+const NT_TYPES = ["foot_massager", "smart_toilet", "heated_blanket", "gas_cylinder", "bbq_thermometer", "workshop_tool", "steamer", "canister_vacuum", "water_dispenser", "power_strip", "food_processor", "frozen_treat", "drying_rack", "valve", "fingerbot", "cover", "pellet_grill", "water_pump", "floor_heating", "spa", "sauna", "aquarium", "meter", "christmas_tree", "mobility", "irrigation", "litter_box", "detector", "speaker", "console", "streamer", "climate_sensor", "storage_tank", "fresh_water_station", "solar_thermal", "wood_stove", "humidifier", "filament_dryer", "gas_fireplace"];
 // How many spools a filament dryer holds (#93).
 const FD_COUNTS = [1, 2, 4];
 const FD_COLORS = ["#43a047", "#fb8c00", "#8e24aa", "#eceff1"];
@@ -6415,6 +6420,65 @@ function blanketLayoutOf(cfg, st) {
 }
 // Two sides heated apart: a second state or a second level.
 const blanketDual = (cfg) => !!(cfg.zone_2_entity || cfg.heat_level_2_entity);
+// A shiatsu foot massager (#158): a box with two foot wells, rollers that
+// knead the soles, air bags that squeeze the sides, heat under the feet.
+// Often driven from an IR remote with no feedback at all: its state then
+// comes from a helper, its settings from selects, numbers or helpers, and
+// its buttons from scripts, each one optional.
+const FM_NAME_RE = /foot.?massag|shiatsu.?foot|massage.?(des.?)?pieds|masseur.?(de.?|des.?)?pieds|masse.?pieds|fu(ss|\u00df).?massag|masajeador.?(de.?)?pies|masaje.?(de.?)?pies|massaggiatore.?(per.?)?(i.?)?piedi|massaggia.?piedi|voet.?massage|fot.?massag|fod.?massage|masazer.?do.?stop|masazni.?pristroj.?na.?nohy|lab.?masszir|talp.?masszir|ayak.?masaj|\u8db3\u90e8\u6309\u6469|\u8db3\u7597\u673a|\u8db3\u7642\u6a5f|\u043c\u0430\u0441\u0441\u0430\u0436\u0435\u0440.?\u0434\u043b\u044f.?\u043d\u043e\u0433/;
+const FM_OFF_RE = /^(off|none|0|aus|arret|apagad[oa]|spent[oa]|uit|av|fra|wylaczon[ya]|vypnut[oa]?|ki|kapali)$/;
+// Low, medium and high in the words of the remote and of the card's languages.
+const FM_STEPS = [
+  [/^(l|lo|low|level_?1|faible|bas(se)?|doux|niedrig|baj[oa]|suave|bass[oa]|laag|lav|lag|niski|nizka|alacsony|dusuk|gentle|soft)$/, "fm_low"],
+  [/^(m|med|mid|medium|middle|level_?2|moyen(ne)?|mittel|medi[oa]|middel|middels|medel|sredni[a]?|stredni|kozepes|orta|normal)$/, "fm_medium"],
+  [/^(h|hi|high|level_?3|fort(e)?|haut|hoch|alt[oa]|fuerte|hoog|hoy|hog|hoj|wysoki|vysoka|magas|yuksek|strong|intense)$/, "fm_high"],
+];
+// One of its settings: heat on or off, a kneading or an air level, from a
+// switch, a select, a number or a sensor. A button or a script has no state.
+function fmSettingOf(hass, id) {
+  const s = id ? stateObj(hass, id) : null;
+  const dom = id ? domainOf(id) : "";
+  if (!s || ["button", "input_button", "script", "scene"].includes(dom)) return null;
+  const raw = String(s.state).trim();
+  if (raw === "" || HA_OFFLINE_STATES.includes(raw.toLowerCase())) return null;
+  const word = stripAccents(raw).toLowerCase().replace(/[\s-]+/g, "_");
+  const a = s.attributes || {};
+  if (["switch", "input_boolean", "binary_sensor", "light", "fan"].includes(dom)) {
+    const on = NT_ON.includes(word);
+    return { id, dom, on, frac: on ? .6 : 0, step: -1, key: on ? "fm_on" : "fm_off" };
+  }
+  if (FM_OFF_RE.test(word)) return { id, dom, on: false, frac: 0, step: -1, key: "fm_off" };
+  const v = numberOrNull(raw);
+  if (v !== null) {
+    const max = numberOrNull(a.max), top = max !== null && max > 0 ? max : 3;
+    const frac = Math.max(0, Math.min(1, v / top));
+    if (top === 3 && [1, 2, 3].includes(v)) return { id, dom, on: true, frac, step: v - 1, key: FM_STEPS[v - 1][1] };
+    const text = new Intl.NumberFormat(lang(hass), { maximumFractionDigits: 1 }).format(v);
+    return { id, dom, on: v > 0, frac, step: Math.min(2, Math.max(0, Math.ceil(frac * 3) - 1)), text: max !== null && max <= 10 ? `${text} / ${max}` : text };
+  }
+  const opts = Array.isArray(a.options) ? a.options.map(String) : [];
+  const steps = opts.filter((o) => !FM_OFF_RE.test(stripAccents(o).trim().toLowerCase().replace(/[\s-]+/g, "_")));
+  const i = steps.indexOf(raw);
+  const named = FM_STEPS.findIndex(([re]) => re.test(word));
+  // Three steps by their place when the maker has words of its own.
+  const step = named >= 0 ? named : i >= 0 && steps.length === 3 ? i : -1;
+  const frac = i >= 0 && steps.length ? (i + 1) / steps.length : step >= 0 ? (step + 1) / 3 : .6;
+  const label = raw.replace(/[_-]+/g, " ");
+  return { id, dom, on: true, frac, step, ...(step >= 0 ? { key: FM_STEPS[step][1] } : { text: label.charAt(0).toUpperCase() + label.slice(1) }) };
+}
+// How long a session lasts, in minutes: its select or number (15 min, 30),
+// else the card's own massage_duration.
+function fmMinutesOf(hass, cfg) {
+  const s = cfg.duration_entity ? stateObj(hass, cfg.duration_entity) : null;
+  if (s && !["button", "input_button", "script"].includes(domainOf(cfg.duration_entity)) && !HA_OFFLINE_STATES.includes(String(s.state).toLowerCase())) {
+    const raw = String(s.state).trim();
+    if (/^\d+:\d{1,2}:\d{1,2}$/.test(raw)) return spkSeconds(raw) / 60;
+    const n = (raw.match(/\d+(?:[.,]\d+)?/) || [])[0];
+    if (n && Number(n.replace(",", ".")) > 0) return Number(n.replace(",", "."));
+  }
+  const f = numberOrNull(cfg.massage_duration);
+  return f !== null && f > 0 ? f : null;
+}
 // Workshop tools, a food steamer and a canister vacuum (HACF #260), read
 // from their plug: dark when off, a lit switch when ready, at work above the
 // power threshold. What turns turns, the dust flies, only while it runs.
@@ -6614,6 +6678,7 @@ const FLOOR_LAYOUTS = ["water", "electric"];
 const SPK_RADIO_URI_RE = /^(x-rincon-mp3radio|x-sonosapi-stream|x-sonosapi-radio|x-sonosapi-hls)|^radio[:/]/i;
 const HUMIDIFIER_ONLY_FIELDS = ["mist_level_entity", "low_water_entity", "tank_lifted_entity", "night_light_entity"];
 const NT_ONLY_FIELDS = {
+  foot_massager: ["heat_entity", "intensity_entity", "air_entity", "duration_entity", "massage_duration"],
   smart_toilet: ["seat_heat_entity", "lid_entity", "presence_entity"],
   heated_blanket: ["blanket_layout", "blanket_color", "heat_level_entity", "zone_2_entity", "heat_level_2_entity", "remaining_time_2_entity", "blanket_controls"],
   filament_dryer: ["spool_count", "spool_colors"],
@@ -6732,6 +6797,7 @@ const NT_NAME_RES = [
   ["storage_tank", /pufferspeicher|(^|[^a-z])puffer|buffer.?tank|ballon.?tampon|thermal.?store|schichtspeicher|serbatoio.?(inerziale|di.?accumulo)|deposito.?de.?inercia|buffertank|zbiornik.?buforowy/],
   ["solar_thermal", /solar.?therm|solarthermie|solaire.?thermique|thermique.?solaire|kollektor|collector.?temp|capteur.?solaire|solar.?pump|solarpumpe|solar.?collector/],
   ["pellet_grill", /traeger|timberline|ironwood|woodridge|pit.?boss|prime.?polaris|recteq|rec.?tec.?grill|camp.?chef|woodwind|z.?grills|green.?mountain.?grill|(^|[^a-z])gmg([^a-z]|$)|grilla|pifire|smokefire|searwood|pellet.?(grill|smoker)|grill.?a.?pellet|(barbecue|fumoir).?(a.?)?granul/],
+  ["foot_massager", FM_NAME_RE],
   ["smart_toilet", TOILET_NAME_RE],
   ["heated_blanket", BLANKET_NAME_RE],
   ["bbq_thermometer", BBQ_NAME_RE],
@@ -7928,6 +7994,50 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
     if (mode === "warm") return withSlider(own("warm", "hb_warm", "#fb8c00", draw));
     return withSlider(own("off", "hb_off", NT_COLORS.off, draw));
   }
+  if (type === "foot_massager") {
+    // A shiatsu foot massager (#158): on or off from its own switch, a helper
+    // or a plug; its kneading, its air and its heat each from an optional
+    // entity; its time left from a timer or a sensor, or, with a helper
+    // that cannot know, worked out from its duration since it was switched on.
+    if (running === null) return own("unav", "ev_offline", NT_COLORS.unav, { kind: "foot", unav: true });
+    const on = !!running;
+    const knead = fmSettingOf(hass, cfg.intensity_entity), air = fmSettingOf(hass, cfg.air_entity), heat = fmSettingOf(hass, cfg.heat_entity);
+    const word = (z) => (z.key ? t(hass, z.key) : z.text);
+    if (knead) lines.push({ key: "fm_kneading", icon: "mdi:foot-print", label: t(hass, "fm_kneading"), value: keepTogether(word(knead)), entity: knead.id, dim: !on });
+    if (air) lines.push({ key: "fm_air", icon: "mdi:arrow-collapse-horizontal", label: t(hass, "fm_air"), value: keepTogether(word(air)), entity: air.id, dim: !on });
+    if (heat) lines.push({ key: "fm_heat", icon: "mdi:heat-wave", label: t(hass, "fm_heat"), value: t(hass, heat.on ? "fm_on" : "fm_off"), entity: heat.id, dim: !on || !heat.on });
+    const minutes = fmMinutesOf(hass, cfg);
+    const rid = cfg.remaining_time_entity, rs = rid ? stateObj(hass, rid) : null;
+    let left = null, dur = minutes ? minutes * 60 : null, fire = null;
+    if (on && rs) {
+      left = grillTimerLeft(hass, rid);
+      if (domainOf(rid) === "timer") {
+        const d = spkSeconds((rs.attributes || {}).duration), end = Date.parse((rs.attributes || {}).finishes_at);
+        if (d > 0) dur = d;
+        if (left !== null && isFinite(end)) fire = end;
+      }
+    } else if (on && minutes && st) {
+      // A helper switched on with the remote's power key: the session ends
+      // on the massager's own timer, so the card counts it down from then.
+      const at = Date.parse(st.last_changed);
+      if (isFinite(at)) { left = dur - (Date.now() - at) / 1000; fire = at + dur * 1000; }
+    }
+    const done = on && !rs && left !== null && left <= 0;
+    if (on && left !== null && left > 0) {
+      lines.push({ key: "fm_time_left", icon: "mdi:timer-sand", label: t(hass, "fm_time_left"), entity: rid || cfg.duration_entity || cfg.state_entity,
+        value: fire ? spkCountdown(left) : keepTogether(formatDuration(left, hass)),
+        ...(dur ? { bar: Math.max(0, Math.min(100, left / dur * 100)) } : {}), ...(fire ? { tick: { fire, dur: dur || left } } : {}) });
+    } else if (minutes && cfg.duration_entity) {
+      lines.push({ key: "fm_duration", icon: "mdi:timer-outline", label: t(hass, "fm_duration"), entity: cfg.duration_entity, value: keepTogether(`${new Intl.NumberFormat(lang(hass), { maximumFractionDigits: 1 }).format(minutes)} min`), dim: !on });
+    }
+    const running2 = on && !done;
+    const draw = { kind: "foot", on: running2, heat: running2 && !!heat && heat.on, knead: knead ? (knead.on ? knead.frac : .15) : .6,
+      air: air ? (air.on ? Math.max(.2, air.frac) : 0) : .5, kLed: running2 && knead && knead.on ? knead.step : running2 && !knead ? 1 : -1,
+      aLed: running2 && air && air.on ? air.step : running2 && !air ? 1 : -1, tLed: running2 && minutes ? (minutes > 20 ? 1 : 0) : -1 };
+    if (done) return own("done", "fm_done", NT_COLORS.lit, draw);
+    if (on) return own("run", "fm_massaging", draw.heat ? NT_COLORS.heat : NT_COLORS.run, draw);
+    return own("off", "fp_off", NT_COLORS.off, draw);
+  }
   if (type === "gas_cylinder") {
     // A propane cylinder on its level sensor (#154): its level in %, the gas
     // left in kg, either one read and the other worked out from the
@@ -9059,6 +9169,42 @@ function bbqTargetControls(hass, cfg) {
   return [{ key: "th_down", entity: id, icon: "mdi:minus", label: t(hass, "th_down"), value: at(cur - step) },
     { key: "th_up", entity: id, icon: "mdi:plus", label: t(hass, "th_up"), value: at(cur + step) }];
 }
+// A foot massager's buttons (#158): its power, and a key for each setting
+// it was given. A select steps to its next option and a number to its next
+// value, round again after the top, as the remote's keys do; a switch
+// toggles; a script or a button (an IR command) is simply run.
+function fmControls(hass, cfg) {
+  const out = [];
+  const st = stateObj(hass, cfg.state_entity), sdom = domainOf(cfg.state_entity);
+  if (!cfg.toggle_entity && st && ["switch", "input_boolean", "fan", "light"].includes(sdom)) out.push({ key: "toggle", entity: cfg.state_entity, icon: "mdi:power", label: t(hass, "toggle"), on: NT_ON.includes(String(st.state).toLowerCase()) });
+  if (!cfg.toggle_entity && st && ["script", "button", "input_button"].includes(sdom)) out.push({ key: "toggle", entity: cfg.state_entity, icon: "mdi:power", label: t(hass, "toggle") });
+  const key = (id, k, icon) => {
+    const s = id ? stateObj(hass, id) : null;
+    if (!s) return;
+    const dom = domainOf(id), a = s.attributes || {}, z = fmSettingOf(hass, id);
+    const b = { key: k, entity: id, icon, label: t(hass, k) };
+    if (["select", "input_select"].includes(dom)) {
+      const opts = Array.isArray(a.options) ? a.options.map(String) : [];
+      if (!opts.length) return;
+      b.option = opts[(opts.indexOf(String(s.state)) + 1) % opts.length];
+      b.on = !!z && z.on;
+    } else if (["number", "input_number"].includes(dom)) {
+      const v = numberOrNull(s.state);
+      if (v === null) return;
+      const step = numberOrNull(a.step) || 1, lo = numberOrNull(a.min) ?? 0, hi = numberOrNull(a.max) ?? 3;
+      const dec = String(step).includes(".") ? String(step).split(".")[1].length : 0;
+      b.value = String(v + step > hi + 1e-9 ? lo : Number((v + step).toFixed(dec)));
+      b.on = v > 0;
+    } else if (["switch", "input_boolean", "fan", "light"].includes(dom)) b.on = NT_ON.includes(String(s.state).toLowerCase());
+    else if (!["script", "button", "input_button"].includes(dom)) return;
+    out.push(b);
+  };
+  key(cfg.heat_entity, "fm_heat", "mdi:heat-wave");
+  key(cfg.intensity_entity, "fm_kneading", "mdi:foot-print");
+  key(cfg.air_entity, "fm_air", "mdi:arrow-collapse-horizontal");
+  key(cfg.duration_entity, "fm_duration", "mdi:timer-outline");
+  return out;
+}
 // A heated blanket's buttons (#157): each side on and off, and its level a
 // step down and a step up, the side whose slider is open, else the first;
 // a climate without a level steps its target.
@@ -9101,6 +9247,7 @@ function blanketControls(hass, cfg) {
 }
 function ntControls(hass, cfg, type) {
   const out = [];
+  if (type === "foot_massager") return fmControls(hass, cfg);
   if (type === "heated_blanket") return blanketControls(hass, cfg);
   if (type === "bbq_thermometer") return bbqTargetControls(hass, cfg);
   const st = stateObj(hass, cfg.state_entity);

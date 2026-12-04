@@ -17588,4 +17588,74 @@ if (RECORD) writeFileSync(process.env.HAC_RECORD, JSON.stringify(RECORD));
   check('264 chargeur d outil : editeur, pas de couleur de batterie pour une voiture', /"battery_color"/.test(ed({ ...TC, charger_target: 'car' })), false);
 }
 
+// =============================================================================
+// A shiatsu foot massager (#158)
+// =============================================================================
+{
+  const s = (state, a = {}, ago = 0) => ({ state: String(state), attributes: a, last_changed: new Date(Date.now() - ago * 1000).toISOString() });
+  const kindOf = (h) => (h.match(/class="machine [^"]*\bnt-k-([a-z0-9_]+)/) || [])[1];
+  const svgOf = (h) => (/<svg class="nt-svg"[\s\S]*?<\/svg>/.exec(h) || [''])[0];
+  const base = {
+    'input_boolean.fm': s('on', {}, 300), 'input_boolean.fm_off': s('off'), 'input_boolean.heat': s('on'), 'input_boolean.heat_off': s('off'),
+    'input_select.knead': s('High', { options: ['Low', 'Medium', 'High'] }), 'input_select.knead_low': s('Low', { options: ['Low', 'Medium', 'High'] }),
+    'input_select.air': s('Medium', { options: ['Off', 'Low', 'Medium', 'High'] }), 'input_select.air_off': s('Off', { options: ['Off', 'Low', 'Medium', 'High'] }),
+    'input_select.time': s('30 min', { options: ['15 min', '30 min'] }), 'number.knead': s(2, { min: 1, max: 3, step: 1 }),
+    'script.fm_heat': s('off'), 'script.fm_power': s('off'), 'switch.fm': s('on', {}, 60), 'sensor.fm_w': s(18, { unit_of_measurement: 'W' }),
+    'timer.fm': s('active', { duration: '0:15:00', finishes_at: new Date(Date.now() + 10 * 60000).toISOString() }),
+  };
+  const fm = (cfg, extra = {}) => render({ appliance_type: 'foot_massager', ...cfg }, { ...base, ...extra });
+  const on = fm({ state_entity: 'input_boolean.fm' }), off = fm({ state_entity: 'input_boolean.fm_off' });
+  check('158 : masseur de pieds dessine', kindOf(on), 'foot');
+  check('158 : allume, massage', stateLine(on), 'Massaging');
+  check('158 : eteint', stateLine(off), 'Off');
+  check('158 : hors ligne', [stateLine(fm({ state_entity: 'input_boolean.dead' }, { 'input_boolean.dead': s('unavailable') })), /nt-unav/.test(fm({ state_entity: 'input_boolean.dead' }, { 'input_boolean.dead': s('unavailable') }))].join(' '), 'Offline true');
+  check('158 : allume et eteint different', svgOf(on) !== svgOf(off), true);
+  check('158 : les rouleaux petrissent allume', /animateTransform attributeName="transform" type="translate" values="0 0;/.test(svgOf(on)), true);
+  check('158 : rien ne bouge eteint', /<animate/.test(svgOf(off)), false);
+  const hot = fm({ state_entity: 'input_boolean.fm', heat_entity: 'input_boolean.heat' });
+  check('158 : chaleur, lueur orange', [/stop-color="#ff7a3c"/.test(svgOf(hot)), /fill="url\(#nt\d+\)"><animate attributeName="opacity" values=".7;1;.7"/.test(svgOf(hot)), /#ff8a65/.test(svgOf(hot))].join(' '), 'true true true');
+  check('158 : sans chaleur, pas de lueur', /#ff8a65|values=".7;1;.7"/.test(svgOf(fm({ state_entity: 'input_boolean.fm', heat_entity: 'input_boolean.heat_off' }))), false);
+  check('158 : chaleur, etat en orange', /\.state-line \{ font-size: 1\.05em; color: #f4511e;/.test(hot), true);
+  check('158 : eteint, la chaleur ne brille pas', /#ff8a65/.test(svgOf(fm({ state_entity: 'input_boolean.fm_off', heat_entity: 'input_boolean.heat' }))), false);
+  const air = (id) => svgOf(fm({ state_entity: 'input_boolean.fm', air_entity: id }));
+  check('158 : compression d air, les poches respirent', /attributeName="rx"/.test(air('input_select.air')), true);
+  check('158 : air coupe, les poches au repos', /attributeName="rx"/.test(air('input_select.air_off')), false);
+  check('158 : plus d air, plus ample', air('input_select.air') !== air('input_select.knead'), true);
+  const fast = svgOf(fm({ state_entity: 'input_boolean.fm', intensity_entity: 'input_select.knead' })), slow = svgOf(fm({ state_entity: 'input_boolean.fm', intensity_entity: 'input_select.knead_low' }));
+  check('158 : fort, plus vite que faible', [/dur="0.9s"/.test(fast), /dur="1.9s"/.test(slow)].join(' '), 'true true');
+  const full = fm({ state_entity: 'input_boolean.fm', heat_entity: 'input_boolean.heat', intensity_entity: 'input_select.knead', air_entity: 'input_select.air', duration_entity: 'input_select.time' });
+  check('158 : lignes petrissage, air, chaleur', [/Kneading<\/span><span>High/.test(full), /Air compression<\/span><span>Medium/.test(full), /Heat<\/span><span>On/.test(full)].join(' '), 'true true true');
+  check('158 : temps restant estime depuis l allumage', /Time left[\s\S]*?class="cd" data-fire="\d+" data-dur="1800">2[45]:\d\d/.test(full), true);
+  check('158 : barre du temps restant', /class="lbar"><i data-fire/.test(full), true);
+  check('158 : les voyants L-M-H et 30 min', [(svgOf(full).match(/r=".8" fill="#e8f1ff"/g) || []).length, /r=".8" fill="#2f8bff"/.test(svgOf(full))].join(' '), '2 true');
+  check('158 : duree eteint, pas de compte a rebours', [/Time left/.test(fm({ state_entity: 'input_boolean.fm_off', duration_entity: 'input_select.time' })), /Massage duration[\s\S]*?30\smin/.test(fm({ state_entity: 'input_boolean.fm_off', duration_entity: 'input_select.time' }))].join(' '), 'false true');
+  check('158 : duree fixe sans entite', /Time left[\s\S]*?class="cd"[^>]*>1[01]:\d\d/.test(fm({ state_entity: 'input_boolean.fm', massage_duration: 15 })), true);
+  check('158 : seance finie (minuteur du masseur)', stateLine(fm({ state_entity: 'input_boolean.fm', massage_duration: 15 }, { 'input_boolean.fm': s('on', {}, 20 * 60) })), 'Massage finished');
+  check('158 : un vrai minuteur', /Time left[\s\S]*?data-dur="900">(9|10):\d\d/.test(fm({ state_entity: 'switch.fm', remaining_time_entity: 'timer.fm' })), true);
+  check('158 : une prise sous le seuil, eteint', stateLine(fm({ state_entity: 'switch.fm', power_entity: 'sensor.fm_w' }, { 'sensor.fm_w': s(1, { unit_of_measurement: 'W' }) })), 'Off');
+  check('158 : un nombre 1-3, moyen', /Kneading<\/span><span>Medium/.test(fm({ state_entity: 'input_boolean.fm', intensity_entity: 'number.knead' })), true);
+  for (const k of ['${', 'NaN', 'undefined']) check(`158 : pas de ${k}`, [on, off, full, hot].some((h) => svgOf(h).includes(k) || h.includes(k)), false);
+  check('158 : en francais', [stateLine(fm({ state_entity: 'input_boolean.fm', language: 'fr' })), /Pétrissage<\/span><span>Fort/.test(fm({ state_entity: 'input_boolean.fm', intensity_entity: 'input_select.knead', language: 'fr' }))].join(' '), 'Massage en cours true');
+
+  const btn = (h, ent, attr) => new RegExp(`data-entity="${ent.replace('.', '\\.')}"${attr ? ` ${attr}` : ''}`).test(h);
+  check('158 : bouton marche', btn(full, 'input_boolean.fm', ''), true);
+  check('158 : petrissage, l option suivante en boucle', btn(full, 'input_select.knead', 'data-option="Low"'), true);
+  check('158 : air, l option suivante', btn(full, 'input_select.air', 'data-option="High"'), true);
+  check('158 : duree, l autre', btn(full, 'input_select.time', 'data-option="15 min"'), true);
+  check('158 : chaleur, interrupteur', btn(full, 'input_boolean.heat', ''), true);
+  check('158 : un nombre, la valeur suivante', btn(fm({ state_entity: 'input_boolean.fm', intensity_entity: 'number.knead' }), 'number.knead', 'data-value="3"'), true);
+  const ir = fm({ state_entity: 'input_boolean.fm', toggle_entity: 'script.fm_power', heat_entity: 'script.fm_heat' });
+  check('158 : infrarouge, les scripts sont des boutons', [btn(ir, 'script.fm_heat', ''), btn(ir, 'script.fm_power', ''), /Heat<\/span>/.test(ir)].join(' '), 'true true false');
+
+  const auto = (id) => kindOf(render({ state_entity: id }, { [id]: s('on') }));
+  check('158 : reconnu par son nom', ['input_boolean.foot_massager', 'switch.massage_pieds', 'switch.fussmassagegerat', 'switch.masajeador_de_pies', 'switch.massaggiatore_piedi', 'switch.voetmassage', 'switch.mountrax_shiatsu_foot_massager'].map(auto).join(' '), 'foot foot foot foot foot foot foot');
+  check('158 : un lit de massage reste un lit', auto('cover.lit_massage') === 'foot', false);
+  const ed = markup(newEditor({ appliance_type: 'foot_massager', state_entity: 'input_boolean.fm' }));
+  for (const f of ['heat_entity', 'intensity_entity', 'air_entity', 'duration_entity', 'massage_duration', 'remaining_time_entity']) check(`158 : editeur ${f}`, ed.includes(f), true);
+  check('158 : editeur', ['heat_entity', 'intensity_entity', 'air_entity', 'duration_entity', 'massage_duration', 'remaining_time_entity'].every((f) => ed.includes(f)), true);
+  check('158 : type deduit de ses champs', kindOf(render({ state_entity: 'input_boolean.x', intensity_entity: 'input_select.knead' }, { ...base, 'input_boolean.x': s('on') })), 'foot');
+  const menu = (markup(newEditor({ state_entity: 'sensor.w', appliance_type: 'washer' })).match(/<select data-field="appliance_type">([^]*?)<\/select>/) || [, ''])[1];
+  check('158 : dans le menu', menu.includes('value="foot_massager"'), true);
+}
+
 report();

@@ -3,7 +3,7 @@
 // sauna, an aquarium, a Linky meter and a Christmas tree. Drawn in SVG on a 120 x 135 field; what
 // moves moves only on a machine carrying nt-on, staggered through --d0, and
 // the robot's cable and the sump's float follow their SMIL animations.
-const NT_TYPES = ["smart_toilet", "heated_blanket", "gas_cylinder", "bbq_thermometer", "workshop_tool", "steamer", "canister_vacuum", "water_dispenser", "power_strip", "food_processor", "frozen_treat", "drying_rack", "valve", "fingerbot", "cover", "pellet_grill", "water_pump", "floor_heating", "spa", "sauna", "aquarium", "meter", "christmas_tree", "mobility", "irrigation", "litter_box", "detector", "speaker", "console", "streamer", "climate_sensor", "storage_tank", "fresh_water_station", "solar_thermal", "wood_stove", "humidifier", "filament_dryer", "gas_fireplace"];
+const NT_TYPES = ["foot_massager", "smart_toilet", "heated_blanket", "gas_cylinder", "bbq_thermometer", "workshop_tool", "steamer", "canister_vacuum", "water_dispenser", "power_strip", "food_processor", "frozen_treat", "drying_rack", "valve", "fingerbot", "cover", "pellet_grill", "water_pump", "floor_heating", "spa", "sauna", "aquarium", "meter", "christmas_tree", "mobility", "irrigation", "litter_box", "detector", "speaker", "console", "streamer", "climate_sensor", "storage_tank", "fresh_water_station", "solar_thermal", "wood_stove", "humidifier", "filament_dryer", "gas_fireplace"];
 // How many spools a filament dryer holds (#93).
 const FD_COUNTS = [1, 2, 4];
 const FD_COLORS = ["#43a047", "#fb8c00", "#8e24aa", "#eceff1"];
@@ -101,6 +101,65 @@ function blanketLayoutOf(cfg, st) {
 }
 // Two sides heated apart: a second state or a second level.
 const blanketDual = (cfg) => !!(cfg.zone_2_entity || cfg.heat_level_2_entity);
+// A shiatsu foot massager (#158): a box with two foot wells, rollers that
+// knead the soles, air bags that squeeze the sides, heat under the feet.
+// Often driven from an IR remote with no feedback at all: its state then
+// comes from a helper, its settings from selects, numbers or helpers, and
+// its buttons from scripts, each one optional.
+const FM_NAME_RE = /foot.?massag|shiatsu.?foot|massage.?(des.?)?pieds|masseur.?(de.?|des.?)?pieds|masse.?pieds|fu(ss|\u00df).?massag|masajeador.?(de.?)?pies|masaje.?(de.?)?pies|massaggiatore.?(per.?)?(i.?)?piedi|massaggia.?piedi|voet.?massage|fot.?massag|fod.?massage|masazer.?do.?stop|masazni.?pristroj.?na.?nohy|lab.?masszir|talp.?masszir|ayak.?masaj|\u8db3\u90e8\u6309\u6469|\u8db3\u7597\u673a|\u8db3\u7642\u6a5f|\u043c\u0430\u0441\u0441\u0430\u0436\u0435\u0440.?\u0434\u043b\u044f.?\u043d\u043e\u0433/;
+const FM_OFF_RE = /^(off|none|0|aus|arret|apagad[oa]|spent[oa]|uit|av|fra|wylaczon[ya]|vypnut[oa]?|ki|kapali)$/;
+// Low, medium and high in the words of the remote and of the card's languages.
+const FM_STEPS = [
+  [/^(l|lo|low|level_?1|faible|bas(se)?|doux|niedrig|baj[oa]|suave|bass[oa]|laag|lav|lag|niski|nizka|alacsony|dusuk|gentle|soft)$/, "fm_low"],
+  [/^(m|med|mid|medium|middle|level_?2|moyen(ne)?|mittel|medi[oa]|middel|middels|medel|sredni[a]?|stredni|kozepes|orta|normal)$/, "fm_medium"],
+  [/^(h|hi|high|level_?3|fort(e)?|haut|hoch|alt[oa]|fuerte|hoog|hoy|hog|hoj|wysoki|vysoka|magas|yuksek|strong|intense)$/, "fm_high"],
+];
+// One of its settings: heat on or off, a kneading or an air level, from a
+// switch, a select, a number or a sensor. A button or a script has no state.
+function fmSettingOf(hass, id) {
+  const s = id ? stateObj(hass, id) : null;
+  const dom = id ? domainOf(id) : "";
+  if (!s || ["button", "input_button", "script", "scene"].includes(dom)) return null;
+  const raw = String(s.state).trim();
+  if (raw === "" || HA_OFFLINE_STATES.includes(raw.toLowerCase())) return null;
+  const word = stripAccents(raw).toLowerCase().replace(/[\s-]+/g, "_");
+  const a = s.attributes || {};
+  if (["switch", "input_boolean", "binary_sensor", "light", "fan"].includes(dom)) {
+    const on = NT_ON.includes(word);
+    return { id, dom, on, frac: on ? .6 : 0, step: -1, key: on ? "fm_on" : "fm_off" };
+  }
+  if (FM_OFF_RE.test(word)) return { id, dom, on: false, frac: 0, step: -1, key: "fm_off" };
+  const v = numberOrNull(raw);
+  if (v !== null) {
+    const max = numberOrNull(a.max), top = max !== null && max > 0 ? max : 3;
+    const frac = Math.max(0, Math.min(1, v / top));
+    if (top === 3 && [1, 2, 3].includes(v)) return { id, dom, on: true, frac, step: v - 1, key: FM_STEPS[v - 1][1] };
+    const text = new Intl.NumberFormat(lang(hass), { maximumFractionDigits: 1 }).format(v);
+    return { id, dom, on: v > 0, frac, step: Math.min(2, Math.max(0, Math.ceil(frac * 3) - 1)), text: max !== null && max <= 10 ? `${text} / ${max}` : text };
+  }
+  const opts = Array.isArray(a.options) ? a.options.map(String) : [];
+  const steps = opts.filter((o) => !FM_OFF_RE.test(stripAccents(o).trim().toLowerCase().replace(/[\s-]+/g, "_")));
+  const i = steps.indexOf(raw);
+  const named = FM_STEPS.findIndex(([re]) => re.test(word));
+  // Three steps by their place when the maker has words of its own.
+  const step = named >= 0 ? named : i >= 0 && steps.length === 3 ? i : -1;
+  const frac = i >= 0 && steps.length ? (i + 1) / steps.length : step >= 0 ? (step + 1) / 3 : .6;
+  const label = raw.replace(/[_-]+/g, " ");
+  return { id, dom, on: true, frac, step, ...(step >= 0 ? { key: FM_STEPS[step][1] } : { text: label.charAt(0).toUpperCase() + label.slice(1) }) };
+}
+// How long a session lasts, in minutes: its select or number (15 min, 30),
+// else the card's own massage_duration.
+function fmMinutesOf(hass, cfg) {
+  const s = cfg.duration_entity ? stateObj(hass, cfg.duration_entity) : null;
+  if (s && !["button", "input_button", "script"].includes(domainOf(cfg.duration_entity)) && !HA_OFFLINE_STATES.includes(String(s.state).toLowerCase())) {
+    const raw = String(s.state).trim();
+    if (/^\d+:\d{1,2}:\d{1,2}$/.test(raw)) return spkSeconds(raw) / 60;
+    const n = (raw.match(/\d+(?:[.,]\d+)?/) || [])[0];
+    if (n && Number(n.replace(",", ".")) > 0) return Number(n.replace(",", "."));
+  }
+  const f = numberOrNull(cfg.massage_duration);
+  return f !== null && f > 0 ? f : null;
+}
 // Workshop tools, a food steamer and a canister vacuum (HACF #260), read
 // from their plug: dark when off, a lit switch when ready, at work above the
 // power threshold. What turns turns, the dust flies, only while it runs.
@@ -300,6 +359,7 @@ const FLOOR_LAYOUTS = ["water", "electric"];
 const SPK_RADIO_URI_RE = /^(x-rincon-mp3radio|x-sonosapi-stream|x-sonosapi-radio|x-sonosapi-hls)|^radio[:/]/i;
 const HUMIDIFIER_ONLY_FIELDS = ["mist_level_entity", "low_water_entity", "tank_lifted_entity", "night_light_entity"];
 const NT_ONLY_FIELDS = {
+  foot_massager: ["heat_entity", "intensity_entity", "air_entity", "duration_entity", "massage_duration"],
   smart_toilet: ["seat_heat_entity", "lid_entity", "presence_entity"],
   heated_blanket: ["blanket_layout", "blanket_color", "heat_level_entity", "zone_2_entity", "heat_level_2_entity", "remaining_time_2_entity", "blanket_controls"],
   filament_dryer: ["spool_count", "spool_colors"],
@@ -418,6 +478,7 @@ const NT_NAME_RES = [
   ["storage_tank", /pufferspeicher|(^|[^a-z])puffer|buffer.?tank|ballon.?tampon|thermal.?store|schichtspeicher|serbatoio.?(inerziale|di.?accumulo)|deposito.?de.?inercia|buffertank|zbiornik.?buforowy/],
   ["solar_thermal", /solar.?therm|solarthermie|solaire.?thermique|thermique.?solaire|kollektor|collector.?temp|capteur.?solaire|solar.?pump|solarpumpe|solar.?collector/],
   ["pellet_grill", /traeger|timberline|ironwood|woodridge|pit.?boss|prime.?polaris|recteq|rec.?tec.?grill|camp.?chef|woodwind|z.?grills|green.?mountain.?grill|(^|[^a-z])gmg([^a-z]|$)|grilla|pifire|smokefire|searwood|pellet.?(grill|smoker)|grill.?a.?pellet|(barbecue|fumoir).?(a.?)?granul/],
+  ["foot_massager", FM_NAME_RE],
   ["smart_toilet", TOILET_NAME_RE],
   ["heated_blanket", BLANKET_NAME_RE],
   ["bbq_thermometer", BBQ_NAME_RE],
@@ -8345,7 +8406,85 @@ ${c.drying ? `<g stroke="#ff8a3d" stroke-width=".9" fill="none" stroke-linecap="
 <path d="M38 60 Q50 54 66 54.6" stroke="#fff" stroke-width="1.4" fill="none" opacity=".9" stroke-linecap="round"/>`}
 <path d="M44 98 Q60 103 76 98" stroke="#c4cad0" stroke-width=".6" fill="none"/>`;
 }
-const NT_DRAW = { cov_bed: ntCovBed, cov_recliner: ntCovRecliner, cov_desk: ntCovDesk, pond: ntPond, toilet: ntToilet, spk_turntable: ntSpkTurntable, spk_hifi: ntSpkHifi, spk_dab_radio: ntSpkDab, spk_clock_radio: ntSpkClockRadio, spk_cd_player: ntSpkCd, spk_cassette_deck: ntSpkCassette, str_bluray: strBluray, str_dvd: strDvd, str_vhs: strVhs, con_racing_sim: conRacingSim, blanket: ntBlanket, gas: ntGasCylinder, bbq: ntBbq, tool_compressor: ntToolCompressor, tool_drill_press: ntToolDrillPress, tool_table_saw: ntToolTableSaw, tool_miter_saw: ntToolMiterSaw, tool_cnc: ntToolCnc, tool_lathe: ntToolLathe, tool_router_table: ntToolRouterTable, tool_dust_extractor: ntToolDustExtractor, tool_sandblaster: ntToolSandblaster, tool_planer: ntToolPlaner, tool_band_saw: ntToolBandSaw, tool_scroll_saw: ntToolScrollSaw, tool_bench_grinder: ntToolBenchGrinder, tool_belt_grinder: ntToolBeltGrinder, tool_press: ntToolPress, tool_welder: ntToolWelder, tool_plasma_cutter: ntToolPlasma, steamer: ntSteamer, canister: ntCanister, spk_jukebox: (c) => ntJukebox({ on: c.st !== "off" && c.st !== undefined, playing: c.st === "playing" }), wd_under_sink: ntWdUnderSink, wd_column: ntWdColumn, con_pincab: (c) => arcPincab({ ...c, playing: c.st === "playing" }), con_arcade_bartop: (c) => arcBartop({ ...c, playing: c.st === "playing" }), con_arcade_upright: (c) => arcUpright({ ...c, playing: c.st === "playing" }), strip_shelly: ntStripShelly, strip_classic: ntStripClassic, strip_plug: ntStripPlug, gas_fireplace: ntGasFireplace, fp_tm31: ntFoodTm31, fp_tm6: ntFoodTm6, ft_creami: (c) => ftDraw(c, () => ftCreamiClassic(false)), ft_creami_bar: (c) => ftDraw(c, () => ftCreamiClassic(true)), ft_creami_deluxe: (c) => ftDraw(c, ftCreamiDeluxe), ft_creami_xl: (c) => ftDraw(c, ftCreamiXL), ft_creami_swirl: (c) => ftDraw(c, () => ftCreamiSwirl(false)), ft_creami_scoop_swirl: (c) => ftDraw(c, () => ftCreamiSwirl(true)), ft_slushi: (c) => ftDraw(c, ftSlushi), ft_slushi_duo: (c) => ftDraw(c, ftSlushiDuo), rack_box: ntRackBox, rack_accordion: ntRackAccordion, rack_frame: ntRackFrame, vlv_aqara: ntValveAqara, vlv_tuya: ntValveTuya,  fb_plus: ntFingerbot, fb_switchbot: ntFingerbot, fb_classic: ntFingerbot, ths_co2_eink: ntCo2Eink, ths_switchbot_co2: (c) => ntSbPro(c, true), ths_switchbot_pro: (c) => ntSbPro(c, false), ths_switchbot_meter: (c) => ntSbMeter(c, false), ths_switchbot_plus: (c) => ntSbMeter(c, true), ths_switchbot_outdoor: ntSbOutdoor, ths_co2_box: ntCo2Box, ths_co2_netatmo: (c) => ntCo2Netatmo(c, false), ths_co2_netatmo_module: (c) => ntCo2Netatmo(c, true), cov_shutter: ntCovShutter, cov_blind: ntCovBlind, cov_venetian: (c) => ntCovVenetian(c, false), cov_raffstore: (c) => ntCovVenetian(c, true), cov_pergola: ntCovPergola, cov_awning: ntCovAwning, cov_curtain: ntCovCurtain, pellet_grill: ntPelletGrill, ths_disc: ntThsDisc, ths_square: ntThsSquare, ths_cushion: ntThsCushion, ths_stick: ntThsStick, ths_lcd_stand: ntThsLcdStand, ths_lcd_probe: ntThsLcdProbe, ths_lcd_round: ntThsLcdRound, dryer: ntFilamentDryer, humidifier: ntHumidifier, circulator: ntCirculator, irr_sprinkler: ntIrrSprinkler, irr_tap: ntIrrTap, irr_drip: ntIrrDrip, irr_flowers: ntIrrFlowers, lit_globe: ntLitterGlobe, lit_box: ntLitterBox, det_smoke: ntDetSmoke, det_co: ntDetCo, det_leak: ntDetLeak, det_door: ntDetDoor, det_vibration: ntDetVibration, det_glass: ntDetGlass, spk_smart: ntSpkSmart, spk_homepod_mini: ntSpkMini, spk_sonos_one: ntSpkOne, spk_bookshelf: ntSpkShelf, spk_sonos_move: ntSpkMove, spk_soundbar: ntSpkBar, spk_echo_dot: ntSpkDot, spk_echo_dot_max: ntSpkDotMax, spk_nest_mini: ntSpkNest, spk_sonos_era100: ntSpkEra100, spk_sonos_era300: ntSpkEra300, spk_bose_wave: ntSpkWave, spk_bose_500: ntSpkBose500, spk_bose_soundlink: ntSpkFlex, spk_bose_soundbar: ntSpkBoseBar, spk_sonos_five: ntSpkFive, spk_sonos_play: ntSpkPlay, spk_sonos_roam: ntSpkRoam, spk_sonos_ray: ntSpkRay, spk_sonos_amp: ntSpkAmp, spk_sonos_port: ntSpkPort, spk_bose_ultra: ntSpkBoseUltra, spk_bose_portable: ntSpkBosePortable, spk_bose_amp: ntSpkBoseAmp, spk_focal_bird: ntSpkFocalBird, spk_focal_od6: ntSpkFocalOd6, spk_denon_avr: ntSpkDenon, spk_avr: ntSpkAvr, spk_wiim_amp: ntSpkWiim, spk_smart_clock: ntSpkClock, str_apple_tv: (c) => strZoom(strAppleTv(c), 54, 1.45), str_fire_tv_cube: strFireCube, str_fire_tv_stick: (c) => strStick(c, true), str_google_tv_streamer: strGoogleStreamer, str_chromecast: strChromecast, str_shield: strShield, str_shield_pro: strShieldPro, str_roku: strRoku, str_mi_box: strMiBox, str_freebox: strFreebox, str_decoder: strDecoder, str_box: strBox, str_stick: (c) => strStick(c, false), con_ps1: conPs1, con_ps2: conPs2, con_ps3: conPs3, con_ps4: (c) => conPs4(c, false), con_ps4_pro: (c) => conPs4(c, true), con_ps5: conPs5, con_xbox: conXbox, con_xbox_360: conX360, con_xbox_one: conXone, con_xbox_series_x: conXsx, con_xbox_series_s: conXss, con_switch: (c) => conSwitch(c, false), con_switch_2: (c) => conSwitch(c, true), con_switch_lite: conSwitchLite, con_ps_vita: conVita, con_nes: conNes, con_snes: conSnes, con_n64: conN64, con_gamecube: conGamecube, con_wii: conWii, con_megadrive: conMegadrive, tank: ntTank, fws: ntFresh, solth: ntSolarThermal, wood: ntWoodStove, mob_scooter: mobScooter, mob_offroad: mobOffroad, mob_ebike: mobEbike, mob_gyropode: mobGyropode, mob_motorcycle: mobMotorcycle, mob_charger: mobBatCharger, meter_clamp: ntMeterClamp, meter_box: ntMeterBox, meter_dome: ntMeterDome, meter_gas: ntGas, meter_water: ntWater, booster: ntBooster, sump: ntSump, pool: ntPoolRobot, floor: ntFloor, spa: ntSpa, sauna: ntSauna, aquarium: ntAquarium, linky: ntLinky, tree: ntTree };
+// A shiatsu foot massager (#158), after the MOUNTRAX FM-001 and its kind
+// (Naipo, Renpho, Cloud Massage, HoMedics): a matte box seen from the front
+// and above, its control strip across the top, the two padded foot wells in
+// front of it. While it runs the rollers inside knead to and fro, faster
+// with the kneading level, the air bags along the sides of each well swell
+// and ease with the air level, and with the heat on the wells glow orange
+// and warm air rises. Its strip lights the time, the heat and the L-M-H of
+// each setting.
+function ntFootMassager(c) {
+  const live = !c.unav, on = live && !!c.on;
+  const F = (v) => cvF(v);
+  const top = ntId(), front = ntId(), rim = ntId(), hole = ntId(), glow = ntId();
+  const knead = Math.max(.15, Math.min(1, c.knead === undefined ? .6 : c.knead));
+  const air = on ? Math.max(0, Math.min(1, c.air === undefined ? .5 : c.air)) : 0;
+  const heat = on && !!c.heat;
+  const shell = `${ntV(top, "#464a51", "#2b2e33")}${ntV(front, "#26292d", "#131416")}`;
+  // What the card's colour leaves alone: the fabric, the glass, the glow.
+  let defs = `${ntV(rim, "#3e4147", "#1d1f22")}${ntV(hole, "#1d1f23", "#050506")}`
+    + `<radialGradient id="${glow}" cx=".5" cy=".62" r=".62"><stop offset="0" stop-color="#ff7a3c" stop-opacity=".85"/><stop offset=".6" stop-color="#f4511e" stop-opacity=".35"/><stop offset="1" stop-color="#f4511e" stop-opacity="0"/></radialGradient>`;
+  // The box: its top face narrowing to the back, its front face, its feet.
+  const body = `${ntShadow(60, 100, 58)}
+<rect x="14" y="95" width="10" height="4.2" rx="1.6" fill="#101113"/><rect x="96" y="95" width="10" height="4.2" rx="1.6" fill="#101113"/>
+<path d="M5.4 66 Q5.8 71.4 12 71.4 H108 Q114.2 71.4 114.6 66 V89 Q114.4 96.6 106 97 H14 Q5.6 96.6 5.4 89 Z" fill="url(#${front})"/>
+<path d="M21 4 H99 Q106 4 107.2 10 L113.6 63.6 Q115 70.6 108 70.6 H12 Q5 70.6 6.4 63.6 L12.8 10 Q14 4 21 4 Z" fill="url(#${top})" stroke="#5e6269" stroke-width=".6"/>
+<path d="M12 70.6 H108" stroke="#70757c" stroke-width=".8" opacity=".75"/><path d="M6 72.8 Q60 75 114 72.8" fill="none" stroke="#000" stroke-width=".5" opacity=".35"/>
+<path d="M21 4 H99" stroke="#62666d" stroke-width=".7" opacity=".85"/>`;
+  // The control strip: dark glass, five round keys, the LEDs above them.
+  const ly = 20.2, ky = 25.6;
+  const led = (x, lit, col) => lit && on ? `<circle cx="${x}" cy="${ly}" r="1.7" fill="${col}" opacity=".35"/><circle cx="${x}" cy="${ly}" r=".8" fill="${col}"/>` : `<circle cx="${x}" cy="${ly}" r=".6" fill="#30343a"/>`;
+  const key = (x, glyph, ring = "#d7dade") => `<circle cx="${x}" cy="${ky}" r="2.9" fill="#121316" stroke="${ring}" stroke-width=".5"/>${glyph}`;
+  const g = (d, col = "#e4e6e9") => `<path d="${d}" fill="none" stroke="${col}" stroke-width=".45" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const steps = (x0, n) => [0, 1, 2].map((i) => led(F(x0 + i * 2.8), n === i, "#e8f1ff")).join("");
+  const pw = on ? "#ff5a4f" : "#e53935";
+  const panel = ntKeep(`<g transform="translate(0 -3.4)"><rect x="31" y="16.6" width="58" height="13.4" rx="6.7" fill="#0b0c0e" stroke="#555a62" stroke-width=".6"/>
+<path d="M35 17.8 H85" stroke="#fff" stroke-width=".5" opacity=".08"/>
+${led(38.6, c.tLed === 0, "#ff3b30")}${led(41.8, c.tLed === 1, "#2f8bff")}${led(49.5, heat, "#ff8a3c")}${steps(65.2, c.kLed)}${steps(74.6, c.aLed)}
+${key(40.2, g(`M40.2 24.1 V25.6 L41.3 26.4 M40.2 ${ky} m-1.9 0 a1.9 1.9 0 1 0 3.8 0 a1.9 1.9 0 1 0 -3.8 0`))}
+${key(49.5, g("M48.5 24 q.6 .8 0 1.6 t0 1.6 M49.5 24 q.6 .8 0 1.6 t0 1.6 M50.5 24 q.6 .8 0 1.6 t0 1.6"))}
+${key(60, g("M58.9 24.3 A1.5 1.5 0 1 0 61.1 24.3 M60 23.5 V25.5", pw), on ? "#ff5a4f" : "#c62828")}
+${key(68, g("M66.8 24.1 V25.9 H69.2 M66.9 27 h.1 M68 27 h.1 M69.1 27 h.1"))}${key(77.4, g("M76.3 24.2 V27 M77.4 24.2 V27 M78.5 24.2 V27"))}
+${on ? `<circle cx="60" cy="${ky}" r="4" fill="#ff5a4f" opacity=".18"/>` : ""}</g>`);
+  // Each foot well: a padded collar, the dark cavity, the back wall lit,
+  // two rollers studded with knots on its floor and an air bag each side.
+  const well = (mx) => {
+    const X = (x) => F(mx < 0 ? x : 120 - x);
+    const outer = `M${X(24)} 31.4 H${X(50)} Q${X(57.2)} 31.4 ${X(57.8)} 39 L${X(59.2)} 61 Q${X(59.6)} 69 ${X(51.6)} 69 H${X(17.6)} Q${X(9.6)} 69 ${X(10.4)} 61 L${X(15.4)} 39 Q${X(16.4)} 31.4 ${X(24)} 31.4 Z`;
+    const inner = `M${X(25.6)} 35.8 H${X(48.6)} Q${X(53.4)} 35.8 ${X(53.8)} 41 L${X(54.9)} 59.2 Q${X(55.2)} 64.8 ${X(49.8)} 64.8 H${X(19.6)} Q${X(14.2)} 64.8 ${X(14.8)} 59.2 L${X(17.4)} 41 Q${X(18.2)} 35.8 ${X(25.6)} 35.8 Z`;
+    const cl = ntId();
+    defs += `<clipPath id="${cl}"><path d="${inner}"/></clipPath>`;
+    const cx = mx < 0 ? 35.5 : 84.5;
+    // The knots of a roller, sliding to and fro as it turns.
+    const roller = (y, w, n, k, phase) => {
+      const dur = F(2.4 - 1.5 * knead);
+      const shift = F(1.3 + 1.1 * knead);
+      const move = on ? `<animateTransform attributeName="transform" type="translate" values="0 0;${shift} 0;0 0;${-shift} 0;0 0" dur="${dur}s" begin="${F(phase * Number(dur))}s" repeatCount="indefinite"/>` : "";
+      const knots = Array.from({ length: n }, (_, i) => cx - w / 2 + (i + .5) * w / n)
+        .map((x) => `<ellipse cx="${F(x)}" cy="${y}" rx="${F(1.9 * k)}" ry="${F(1.5 * k)}" fill="#4d525a"/><ellipse cx="${F(x - .5 * k)}" cy="${F(y - .55 * k)}" rx="${F(.75 * k)}" ry="${F(.5 * k)}" fill="#9aa0a8" opacity=".7"/>`).join("");
+      return `<rect x="${F(cx - w / 2 - 1)}" y="${F(y - 1.4 * k)}" width="${F(w + 2)}" height="${F(2.8 * k)}" rx="${F(1.4 * k)}" fill="#25282c"/><g>${move}${knots}</g>`;
+    };
+    // The air bags along the sides: blue and breathing while the air runs.
+    const bag = (x) => {
+      const rx0 = 1.8, rx1 = F(2.1 + 3 * air), dur = F(3.4 - 1.4 * air);
+      const blow = air > 0;
+      return `<ellipse cx="${F(x)}" cy="51.4" rx="${rx0}" ry="9.6" fill="${blow ? "#5aa7e8" : "#2a2d31"}" opacity="${blow ? .55 : 1}">${blow ? `<animate attributeName="rx" values="${rx0};${rx1};${rx0}" dur="${dur}s" repeatCount="indefinite"/><animate attributeName="opacity" values=".35;.75;.35" dur="${dur}s" repeatCount="indefinite"/>` : ""}</ellipse>`;
+    };
+    const warm = heat ? `<path d="${inner}" fill="url(#${glow})"><animate attributeName="opacity" values=".7;1;.7" dur="2.6s" repeatCount="indefinite"/></path>` : "";
+    return `<path d="${outer}" fill="url(#${rim})"/><path d="${outer}" fill="none" stroke="#5c6067" stroke-width=".5" opacity=".7"/>
+<path d="M${X(19.6)} 33.4 Q${X(36.5)} 32.2 ${X(54)} 33.4" fill="none" stroke="#6a6e75" stroke-width=".7" opacity=".55"/>
+<path d="${inner}" fill="url(#${hole})"/>
+<g clip-path="url(#${cl})"><path d="M${X(12)} 35.8 H${X(58)} V42.6 H${X(12)} Z" fill="#2d3035"/><path d="M${X(25)} 39 H${X(48)}" stroke="#5e636a" stroke-width=".4" stroke-dasharray=".9 .7"/>
+${warm}${roller(50.6, 25, 4, 1, 0)}${roller(57.6, 30, 5, 1.15, .5)}${bag(mx < 0 ? 18.4 : 101.6)}${bag(mx < 0 ? 52.6 : 67.4)}</g>
+<path d="${inner}" fill="none" stroke="#08090a" stroke-width=".9"/>`;
+  };
+  // Warm air rising from the wells.
+  const rise = heat ? [[29, 49], [43, 49], [77, 49], [91, 49]].map(([x, y], i) => `<path d="M${x} ${y} q-2.4 -3.4 0 -6.8 t0 -6.8" fill="none" stroke="#ff8a65" stroke-width="1.4" stroke-linecap="round" opacity="0"><animate attributeName="opacity" values="0;.7;0" dur="2.8s" begin="${F(i * .7)}s" repeatCount="indefinite"/><animateTransform attributeName="transform" type="translate" values="0 4;0 -3" dur="2.8s" begin="${F(i * .7)}s" repeatCount="indefinite"/></path>`).join("") : "";
+  const wells = well(-1) + well(1);
+  return `<defs>${shell}</defs>${ntKeep(`<defs>${defs}</defs>`)}${body}${panel}${ntKeep(wells)}${rise}`;
+}
+const NT_DRAW = { foot: ntFootMassager, cov_bed: ntCovBed, cov_recliner: ntCovRecliner, cov_desk: ntCovDesk, pond: ntPond, toilet: ntToilet, spk_turntable: ntSpkTurntable, spk_hifi: ntSpkHifi, spk_dab_radio: ntSpkDab, spk_clock_radio: ntSpkClockRadio, spk_cd_player: ntSpkCd, spk_cassette_deck: ntSpkCassette, str_bluray: strBluray, str_dvd: strDvd, str_vhs: strVhs, con_racing_sim: conRacingSim, blanket: ntBlanket, gas: ntGasCylinder, bbq: ntBbq, tool_compressor: ntToolCompressor, tool_drill_press: ntToolDrillPress, tool_table_saw: ntToolTableSaw, tool_miter_saw: ntToolMiterSaw, tool_cnc: ntToolCnc, tool_lathe: ntToolLathe, tool_router_table: ntToolRouterTable, tool_dust_extractor: ntToolDustExtractor, tool_sandblaster: ntToolSandblaster, tool_planer: ntToolPlaner, tool_band_saw: ntToolBandSaw, tool_scroll_saw: ntToolScrollSaw, tool_bench_grinder: ntToolBenchGrinder, tool_belt_grinder: ntToolBeltGrinder, tool_press: ntToolPress, tool_welder: ntToolWelder, tool_plasma_cutter: ntToolPlasma, steamer: ntSteamer, canister: ntCanister, spk_jukebox: (c) => ntJukebox({ on: c.st !== "off" && c.st !== undefined, playing: c.st === "playing" }), wd_under_sink: ntWdUnderSink, wd_column: ntWdColumn, con_pincab: (c) => arcPincab({ ...c, playing: c.st === "playing" }), con_arcade_bartop: (c) => arcBartop({ ...c, playing: c.st === "playing" }), con_arcade_upright: (c) => arcUpright({ ...c, playing: c.st === "playing" }), strip_shelly: ntStripShelly, strip_classic: ntStripClassic, strip_plug: ntStripPlug, gas_fireplace: ntGasFireplace, fp_tm31: ntFoodTm31, fp_tm6: ntFoodTm6, ft_creami: (c) => ftDraw(c, () => ftCreamiClassic(false)), ft_creami_bar: (c) => ftDraw(c, () => ftCreamiClassic(true)), ft_creami_deluxe: (c) => ftDraw(c, ftCreamiDeluxe), ft_creami_xl: (c) => ftDraw(c, ftCreamiXL), ft_creami_swirl: (c) => ftDraw(c, () => ftCreamiSwirl(false)), ft_creami_scoop_swirl: (c) => ftDraw(c, () => ftCreamiSwirl(true)), ft_slushi: (c) => ftDraw(c, ftSlushi), ft_slushi_duo: (c) => ftDraw(c, ftSlushiDuo), rack_box: ntRackBox, rack_accordion: ntRackAccordion, rack_frame: ntRackFrame, vlv_aqara: ntValveAqara, vlv_tuya: ntValveTuya,  fb_plus: ntFingerbot, fb_switchbot: ntFingerbot, fb_classic: ntFingerbot, ths_co2_eink: ntCo2Eink, ths_switchbot_co2: (c) => ntSbPro(c, true), ths_switchbot_pro: (c) => ntSbPro(c, false), ths_switchbot_meter: (c) => ntSbMeter(c, false), ths_switchbot_plus: (c) => ntSbMeter(c, true), ths_switchbot_outdoor: ntSbOutdoor, ths_co2_box: ntCo2Box, ths_co2_netatmo: (c) => ntCo2Netatmo(c, false), ths_co2_netatmo_module: (c) => ntCo2Netatmo(c, true), cov_shutter: ntCovShutter, cov_blind: ntCovBlind, cov_venetian: (c) => ntCovVenetian(c, false), cov_raffstore: (c) => ntCovVenetian(c, true), cov_pergola: ntCovPergola, cov_awning: ntCovAwning, cov_curtain: ntCovCurtain, pellet_grill: ntPelletGrill, ths_disc: ntThsDisc, ths_square: ntThsSquare, ths_cushion: ntThsCushion, ths_stick: ntThsStick, ths_lcd_stand: ntThsLcdStand, ths_lcd_probe: ntThsLcdProbe, ths_lcd_round: ntThsLcdRound, dryer: ntFilamentDryer, humidifier: ntHumidifier, circulator: ntCirculator, irr_sprinkler: ntIrrSprinkler, irr_tap: ntIrrTap, irr_drip: ntIrrDrip, irr_flowers: ntIrrFlowers, lit_globe: ntLitterGlobe, lit_box: ntLitterBox, det_smoke: ntDetSmoke, det_co: ntDetCo, det_leak: ntDetLeak, det_door: ntDetDoor, det_vibration: ntDetVibration, det_glass: ntDetGlass, spk_smart: ntSpkSmart, spk_homepod_mini: ntSpkMini, spk_sonos_one: ntSpkOne, spk_bookshelf: ntSpkShelf, spk_sonos_move: ntSpkMove, spk_soundbar: ntSpkBar, spk_echo_dot: ntSpkDot, spk_echo_dot_max: ntSpkDotMax, spk_nest_mini: ntSpkNest, spk_sonos_era100: ntSpkEra100, spk_sonos_era300: ntSpkEra300, spk_bose_wave: ntSpkWave, spk_bose_500: ntSpkBose500, spk_bose_soundlink: ntSpkFlex, spk_bose_soundbar: ntSpkBoseBar, spk_sonos_five: ntSpkFive, spk_sonos_play: ntSpkPlay, spk_sonos_roam: ntSpkRoam, spk_sonos_ray: ntSpkRay, spk_sonos_amp: ntSpkAmp, spk_sonos_port: ntSpkPort, spk_bose_ultra: ntSpkBoseUltra, spk_bose_portable: ntSpkBosePortable, spk_bose_amp: ntSpkBoseAmp, spk_focal_bird: ntSpkFocalBird, spk_focal_od6: ntSpkFocalOd6, spk_denon_avr: ntSpkDenon, spk_avr: ntSpkAvr, spk_wiim_amp: ntSpkWiim, spk_smart_clock: ntSpkClock, str_apple_tv: (c) => strZoom(strAppleTv(c), 54, 1.45), str_fire_tv_cube: strFireCube, str_fire_tv_stick: (c) => strStick(c, true), str_google_tv_streamer: strGoogleStreamer, str_chromecast: strChromecast, str_shield: strShield, str_shield_pro: strShieldPro, str_roku: strRoku, str_mi_box: strMiBox, str_freebox: strFreebox, str_decoder: strDecoder, str_box: strBox, str_stick: (c) => strStick(c, false), con_ps1: conPs1, con_ps2: conPs2, con_ps3: conPs3, con_ps4: (c) => conPs4(c, false), con_ps4_pro: (c) => conPs4(c, true), con_ps5: conPs5, con_xbox: conXbox, con_xbox_360: conX360, con_xbox_one: conXone, con_xbox_series_x: conXsx, con_xbox_series_s: conXss, con_switch: (c) => conSwitch(c, false), con_switch_2: (c) => conSwitch(c, true), con_switch_lite: conSwitchLite, con_ps_vita: conVita, con_nes: conNes, con_snes: conSnes, con_n64: conN64, con_gamecube: conGamecube, con_wii: conWii, con_megadrive: conMegadrive, tank: ntTank, fws: ntFresh, solth: ntSolarThermal, wood: ntWoodStove, mob_scooter: mobScooter, mob_offroad: mobOffroad, mob_ebike: mobEbike, mob_gyropode: mobGyropode, mob_motorcycle: mobMotorcycle, mob_charger: mobBatCharger, meter_clamp: ntMeterClamp, meter_box: ntMeterBox, meter_dome: ntMeterDome, meter_gas: ntGas, meter_water: ntWater, booster: ntBooster, sump: ntSump, pool: ntPoolRobot, floor: ntFloor, spa: ntSpa, sauna: ntSauna, aquarium: ntAquarium, linky: ntLinky, tree: ntTree };
 // The card's colour on a drawing made after a real product: its shell, the
 // greys, blacks and whites it is drawn in, takes the colour, lightest to
 // darkest as before; what has a colour of its own (a screen's glow, a
@@ -8364,7 +8503,7 @@ function ntHsl(hex) {
 const ntKeep = (s) => `<!--k-->${s}<!--/k-->`;
 // The drawings a tint applies to: appliances, not the scenes around them
 // (a sump's pit, a floor, a garden, a pool, a roof).
-const NT_TINTED = /^(strip_|con_(?!arcade|pincab|racing)|str_|spk_(?!jukebox)|lit_|det_|mob_|irr_tap$|dryer$|humidifier$|fws$|wood$|booster$|circulator$|pellet_grill$|wd_column$)/;
+const NT_TINTED = /^(strip_|con_(?!arcade|pincab|racing)|str_|spk_(?!jukebox)|lit_|det_|mob_|irr_tap$|dryer$|humidifier$|fws$|wood$|booster$|circulator$|pellet_grill$|wd_column$|foot$)/;
 function ntTint(svg, tint) {
   const T = NT_TINTS[tint];
   if (!T) return svg;
@@ -8751,6 +8890,50 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
     if (mode === "heating") return withSlider(own("heating", "hb_heating", NT_COLORS.heat, draw));
     if (mode === "warm") return withSlider(own("warm", "hb_warm", "#fb8c00", draw));
     return withSlider(own("off", "hb_off", NT_COLORS.off, draw));
+  }
+  if (type === "foot_massager") {
+    // A shiatsu foot massager (#158): on or off from its own switch, a helper
+    // or a plug; its kneading, its air and its heat each from an optional
+    // entity; its time left from a timer or a sensor, or, with a helper
+    // that cannot know, worked out from its duration since it was switched on.
+    if (running === null) return own("unav", "ev_offline", NT_COLORS.unav, { kind: "foot", unav: true });
+    const on = !!running;
+    const knead = fmSettingOf(hass, cfg.intensity_entity), air = fmSettingOf(hass, cfg.air_entity), heat = fmSettingOf(hass, cfg.heat_entity);
+    const word = (z) => (z.key ? t(hass, z.key) : z.text);
+    if (knead) lines.push({ key: "fm_kneading", icon: "mdi:foot-print", label: t(hass, "fm_kneading"), value: keepTogether(word(knead)), entity: knead.id, dim: !on });
+    if (air) lines.push({ key: "fm_air", icon: "mdi:arrow-collapse-horizontal", label: t(hass, "fm_air"), value: keepTogether(word(air)), entity: air.id, dim: !on });
+    if (heat) lines.push({ key: "fm_heat", icon: "mdi:heat-wave", label: t(hass, "fm_heat"), value: t(hass, heat.on ? "fm_on" : "fm_off"), entity: heat.id, dim: !on || !heat.on });
+    const minutes = fmMinutesOf(hass, cfg);
+    const rid = cfg.remaining_time_entity, rs = rid ? stateObj(hass, rid) : null;
+    let left = null, dur = minutes ? minutes * 60 : null, fire = null;
+    if (on && rs) {
+      left = grillTimerLeft(hass, rid);
+      if (domainOf(rid) === "timer") {
+        const d = spkSeconds((rs.attributes || {}).duration), end = Date.parse((rs.attributes || {}).finishes_at);
+        if (d > 0) dur = d;
+        if (left !== null && isFinite(end)) fire = end;
+      }
+    } else if (on && minutes && st) {
+      // A helper switched on with the remote's power key: the session ends
+      // on the massager's own timer, so the card counts it down from then.
+      const at = Date.parse(st.last_changed);
+      if (isFinite(at)) { left = dur - (Date.now() - at) / 1000; fire = at + dur * 1000; }
+    }
+    const done = on && !rs && left !== null && left <= 0;
+    if (on && left !== null && left > 0) {
+      lines.push({ key: "fm_time_left", icon: "mdi:timer-sand", label: t(hass, "fm_time_left"), entity: rid || cfg.duration_entity || cfg.state_entity,
+        value: fire ? spkCountdown(left) : keepTogether(formatDuration(left, hass)),
+        ...(dur ? { bar: Math.max(0, Math.min(100, left / dur * 100)) } : {}), ...(fire ? { tick: { fire, dur: dur || left } } : {}) });
+    } else if (minutes && cfg.duration_entity) {
+      lines.push({ key: "fm_duration", icon: "mdi:timer-outline", label: t(hass, "fm_duration"), entity: cfg.duration_entity, value: keepTogether(`${new Intl.NumberFormat(lang(hass), { maximumFractionDigits: 1 }).format(minutes)} min`), dim: !on });
+    }
+    const running2 = on && !done;
+    const draw = { kind: "foot", on: running2, heat: running2 && !!heat && heat.on, knead: knead ? (knead.on ? knead.frac : .15) : .6,
+      air: air ? (air.on ? Math.max(.2, air.frac) : 0) : .5, kLed: running2 && knead && knead.on ? knead.step : running2 && !knead ? 1 : -1,
+      aLed: running2 && air && air.on ? air.step : running2 && !air ? 1 : -1, tLed: running2 && minutes ? (minutes > 20 ? 1 : 0) : -1 };
+    if (done) return own("done", "fm_done", NT_COLORS.lit, draw);
+    if (on) return own("run", "fm_massaging", draw.heat ? NT_COLORS.heat : NT_COLORS.run, draw);
+    return own("off", "fp_off", NT_COLORS.off, draw);
   }
   if (type === "gas_cylinder") {
     // A propane cylinder on its level sensor (#154): its level in %, the gas
@@ -9883,6 +10066,42 @@ function bbqTargetControls(hass, cfg) {
   return [{ key: "th_down", entity: id, icon: "mdi:minus", label: t(hass, "th_down"), value: at(cur - step) },
     { key: "th_up", entity: id, icon: "mdi:plus", label: t(hass, "th_up"), value: at(cur + step) }];
 }
+// A foot massager's buttons (#158): its power, and a key for each setting
+// it was given. A select steps to its next option and a number to its next
+// value, round again after the top, as the remote's keys do; a switch
+// toggles; a script or a button (an IR command) is simply run.
+function fmControls(hass, cfg) {
+  const out = [];
+  const st = stateObj(hass, cfg.state_entity), sdom = domainOf(cfg.state_entity);
+  if (!cfg.toggle_entity && st && ["switch", "input_boolean", "fan", "light"].includes(sdom)) out.push({ key: "toggle", entity: cfg.state_entity, icon: "mdi:power", label: t(hass, "toggle"), on: NT_ON.includes(String(st.state).toLowerCase()) });
+  if (!cfg.toggle_entity && st && ["script", "button", "input_button"].includes(sdom)) out.push({ key: "toggle", entity: cfg.state_entity, icon: "mdi:power", label: t(hass, "toggle") });
+  const key = (id, k, icon) => {
+    const s = id ? stateObj(hass, id) : null;
+    if (!s) return;
+    const dom = domainOf(id), a = s.attributes || {}, z = fmSettingOf(hass, id);
+    const b = { key: k, entity: id, icon, label: t(hass, k) };
+    if (["select", "input_select"].includes(dom)) {
+      const opts = Array.isArray(a.options) ? a.options.map(String) : [];
+      if (!opts.length) return;
+      b.option = opts[(opts.indexOf(String(s.state)) + 1) % opts.length];
+      b.on = !!z && z.on;
+    } else if (["number", "input_number"].includes(dom)) {
+      const v = numberOrNull(s.state);
+      if (v === null) return;
+      const step = numberOrNull(a.step) || 1, lo = numberOrNull(a.min) ?? 0, hi = numberOrNull(a.max) ?? 3;
+      const dec = String(step).includes(".") ? String(step).split(".")[1].length : 0;
+      b.value = String(v + step > hi + 1e-9 ? lo : Number((v + step).toFixed(dec)));
+      b.on = v > 0;
+    } else if (["switch", "input_boolean", "fan", "light"].includes(dom)) b.on = NT_ON.includes(String(s.state).toLowerCase());
+    else if (!["script", "button", "input_button"].includes(dom)) return;
+    out.push(b);
+  };
+  key(cfg.heat_entity, "fm_heat", "mdi:heat-wave");
+  key(cfg.intensity_entity, "fm_kneading", "mdi:foot-print");
+  key(cfg.air_entity, "fm_air", "mdi:arrow-collapse-horizontal");
+  key(cfg.duration_entity, "fm_duration", "mdi:timer-outline");
+  return out;
+}
 // A heated blanket's buttons (#157): each side on and off, and its level a
 // step down and a step up, the side whose slider is open, else the first;
 // a climate without a level steps its target.
@@ -9925,6 +10144,7 @@ function blanketControls(hass, cfg) {
 }
 function ntControls(hass, cfg, type) {
   const out = [];
+  if (type === "foot_massager") return fmControls(hass, cfg);
   if (type === "heated_blanket") return blanketControls(hass, cfg);
   if (type === "bbq_thermometer") return bbqTargetControls(hass, cfg);
   const st = stateObj(hass, cfg.state_entity);

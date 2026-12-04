@@ -320,6 +320,13 @@ const SECTIONS = [
   { field: "foot_entity", types: ["cover"], labelKey: "cov_foot", includeDomains: ["cover", "number", "input_number", "sensor"], when: (c) => coverLayoutOf(c, null) === "bed" },
   { field: "massage_entity", types: ["cover"], labelKey: "cov_massage", includeDomains: ["switch", "select", "input_select", "number", "input_number", "input_boolean", "fan", "sensor", "binary_sensor"], when: (c) => coverLayoutOf(c, null) === "bed" },
   { field: "desk_height_entity", types: ["cover"], labelKey: "cov_height", includeDomains: ["sensor", "number", "input_number"], when: (c) => coverLayoutOf(c, null) === "desk" },
+  // A shiatsu foot massager (#158): each setting optional, from a helper, a
+  // select, a number, or a script or a button sending its IR command.
+  { field: "heat_entity", types: ["foot_massager"], labelKey: "fm_heat", includeDomains: ["switch", "input_boolean", "binary_sensor", "select", "input_select", "number", "input_number", "sensor", "script", "button", "input_button"] },
+  { field: "intensity_entity", types: ["foot_massager"], labelKey: "fm_kneading", includeDomains: ["select", "input_select", "number", "input_number", "sensor", "script", "button", "input_button"] },
+  { field: "air_entity", types: ["foot_massager"], labelKey: "fm_air", includeDomains: ["select", "input_select", "number", "input_number", "switch", "input_boolean", "sensor", "script", "button", "input_button"] },
+  { field: "duration_entity", types: ["foot_massager"], labelKey: "fm_duration", includeDomains: ["select", "input_select", "number", "input_number", "sensor", "script", "button", "input_button"] },
+  { field: "remaining_time_entity", types: ["foot_massager"], labelKey: "fm_time_left", includeDomains: ["timer", "sensor", "number", "input_number"] },
   // A shower toilet (HACF #264): its heated seat, its lid, someone in front
   // of it, its night light.
   { field: "seat_heat_entity", types: ["smart_toilet"], labelKey: "wc_seat_heat", includeDomains: ["switch", "climate", "number", "input_number", "select", "input_select", "sensor", "binary_sensor", "input_boolean"] },
@@ -1990,6 +1997,7 @@ class ApplianceCardEditor extends HTMLElement {
           .filter(([ty]) => this._type === ty).map(([, f, list, p]) => this._row("section_screen_layout", f, { type: "select",
             options: [{ value: "auto", label: t(hass, "unit_auto") }].concat(list.map((v) => ({ value: v, label: p === "ft" ? FT_LAYOUT_NAMES[v] : t(hass, `layout_${p}_${v}`) }))) })).join("")}
         ${this._type === "bbq_thermometer" ? this._row("bbq_controls", "bbq_controls", { type: "checkbox", defaultOn: true }) : ""}
+        ${this._type === "foot_massager" ? this._row("fm_duration_fixed", "massage_duration", { placeholder: "15" }) : ""}
         ${this._type === "heated_blanket" ? this._row("hb_color", "blanket_color", {
           type: "select",
           options: [{ value: "auto", label: t(hass, "unit_auto") }].concat(Object.keys(BLANKET_COLORS).map((v) => ({ value: v, label: t(hass, `hb_c_${v}`) }))),
