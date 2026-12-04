@@ -3449,9 +3449,25 @@ class ApplianceCard extends HTMLElement {
         extraLines.push({ key: "proj_screen", icon: pp >= 100 && !pmove ? "mdi:projector-screen-off-outline" : "mdi:projector-screen-outline", label: t(hass, "proj_screen"),
           value: keepTogether(t(hass, pkey).replace("{pct}", String(Math.round(100 - pp)))), entity: cfg.screen_entity });
       }
+      // A television in its motorised lift cabinet (HACF #264), a cover: the
+      // TV rises out of the cabinet as far as the cover is open, hidden in it
+      // when closed, and shows what it plays on what of it is out.
+      let lift = null;
+      const ls = TV_LIFT_LAYOUTS.includes(layout) && cfg.lift_entity ? stateObj(hass, cfg.lift_entity) : null;
+      if (ls && !HA_OFFLINE_STATES.includes(String(ls.state).toLowerCase())) {
+        const lraw = String(ls.state).toLowerCase();
+        const lmove = lraw === "opening" || lraw === "closing" ? lraw : "";
+        const lpos = numberOrNull(ls.attributes && ls.attributes.current_position);
+        const lp = Math.max(0, Math.min(100, lpos !== null ? lpos : lraw === "closed" ? 0 : lmove ? 50 : 100));
+        lift = { up: lp / 100, moving: lmove };
+        const lkey = lmove ? (lmove === "opening" ? "cov_deploying" : "cov_retracting") : lp >= 100 ? "cov_deployed" : lp <= 0 ? "cov_retracted" : "cov_deployed_at";
+        extraLines.push({ key: "tv_lift", icon: lmove ? "mdi:arrow-up-down-bold" : lp <= 0 ? "mdi:archive-outline" : "mdi:television", label: t(hass, "tv_lift"),
+          value: keepTogether(t(hass, lkey).replace("{pct}", String(Math.round(lp)))), entity: cfg.lift_entity });
+      }
       const battery = (tablet || laptop) && cfg.battery_entity ? numericState(hass, cfg.battery_entity) : null;
       screen = {
         pscreen,
+        lift,
         tower,
         mode, layout, image: this._screenImage || pool[0], cover, muted, tablet, laptop, charging, battery,
         laptopStyle: laptop ? laptopStyleOf(cfg, stateObj(hass, cfg.state_entity)) : "",

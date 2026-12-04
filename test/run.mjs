@@ -16783,14 +16783,45 @@ if (RECORD) writeFileSync(process.env.HAC_RECORD, JSON.stringify(RECORD));
   check('264 editeur : pas d ecran motorise pour une tele', markup(newEditor({ state_entity: 'switch.pj', appliance_type: 'screen', screen_layout: 'tv_feet' })._root).includes('screen_entity'), false);
   // A cover named a projector screen is drawn as it was before (a shutter).
   const CV = (lay, st, pos) => M('cover', 'cover_layout', lay, st, { current_position: pos }, 'cover');
-  check('264 lift : dessine', kind(CV('tv_lift', 'open', 100)), 'cov_tv_lift');
-  check('264 lift : ouvert, la tele est sortie', stateLine(CV('tv_lift', 'open', 100)), 'Extended');
-  check('264 lift : sortie et rentree different', svg(CV('tv_lift', 'open', 100)) !== svg(CV('tv_lift', 'closed', 0)), true);
-  check('264 lift : aucun gabarit oublie', bad(CV('tv_lift', 'opening', 40)), false);
-  for (const [id, k] of [['cover.ecran_projection', 'cov_shutter'], ['cover.beamer_leinwand', 'cov_shutter'], ['cover.projector_screen', 'cov_shutter'], ['cover.tv_lift', 'cov_tv_lift'], ['cover.meuble_tele', 'cov_tv_lift'], ['cover.volet_salon', 'cov_shutter'], ['cover.volet_salle_tv', 'cov_shutter']])
+  // A TV lift cabinet is no cover model any more (HACF #264): a television
+  // takes it as lift_entity and rises out of it. A cover named a TV lift is
+  // drawn as a generic cover.
+  for (const [id, k] of [['cover.ecran_projection', 'cov_shutter'], ['cover.beamer_leinwand', 'cov_shutter'], ['cover.projector_screen', 'cov_shutter'], ['cover.tv_lift', 'cov_shutter'], ['cover.meuble_tele', 'cov_shutter'], ['cover.volet_salon', 'cov_shutter'], ['cover.volet_salle_tv', 'cov_shutter']])
     check(`264 nom : ${id}`, kind(build({ state_entity: id }, { [id]: S('open', { current_position: 100 }) }).html), k);
   const edC = markup(newEditor({ state_entity: 'cover.m', appliance_type: 'cover' })._root);
-  check('264 editeur : le lift dans les modeles, plus l ecran', !/<option value="projector_screen"/.test(edC) && /<option value="tv_lift"/.test(edC), true);
+  check('264 editeur : ni l ecran ni le lift dans les modeles de volet', !/<option value="projector_screen"/.test(edC) && !/<option value="tv_lift"/.test(edC), true);
+  check('264 lift : plus un modele de volet', kind(M('cover', 'cover_layout', 'tv_lift', 'open', { current_position: 100 }, 'cover')), 'cov_shutter');
+  // A television in its lift cabinet (HACF #264): the lift is a cover, the TV
+  // rises out of the cabinet as far as it is open and shows what it plays.
+  const TL = (tvSt, cov, extra = {}) => build({ appliance_type: 'screen', screen_layout: 'tv_feet', state_entity: 'media_player.tv', ...extra }, { 'media_player.tv': tvSt, 'cover.lift': cov }).html;
+  const TLp = (st, pos, tvSt = S('off'), extra = {}) => TL(tvSt, S(st, pos === undefined ? {} : { current_position: pos }), { lift_entity: 'cover.lift', ...extra });
+  const tvTop = (h) => +((/class="tvl-tv"[^>]*top: ([\d.-]+)px/.exec(h) || [, -1])[1]);
+  const clipH = (h) => +((/class="tvl-clip"[^>]*height: ([\d.]+)px/.exec(h) || [, -1])[1]);
+  const PLAY = S('playing', { media_title: 'Film', app_name: 'Netflix', entity_picture: '/api/media_player_proxy/media_player.tv?token=x' });
+  check('264 lift tele : sans lift, la tele comme avant', !/class="tvl/.test(TL(S('on'), S('open', { current_position: 100 }))) && /class="scr-foot l"/.test(TL(S('on'), S('open', { current_position: 100 }))), true);
+  check('264 lift tele : sans lift, pas de ligne', infoLine(TL(S('on'), S('open')), 'Motorised TV lift'), null);
+  check('264 lift tele : avec le lift, le meuble et plus de pieds', /class="tvl"/.test(TLp('open', 100)) && /class="tvl-cab"/.test(TLp('open', 100)) && !/class="scr-foot/.test(TLp('open', 100)), true);
+  check('264 lift tele : ferme, la tele cachee dans le meuble', tvTop(TLp('closed', 0)) >= clipH(TLp('closed', 0)), true);
+  check('264 lift tele : ouvert, la tele sortie', tvTop(TLp('open', 100)) + 43 < clipH(TLp('open', 100)), true);
+  check('264 lift tele : la tele monte avec le lift', tvTop(TLp('open', 100)) < tvTop(TLp('open', 50)) && tvTop(TLp('open', 50)) < tvTop(TLp('closed', 0)), true);
+  check('264 lift tele : sortie, allumee, l image sur la tele', /class="tvl-tv"[\s\S]*class="scr-pic"><(img|div|svg)/.test(TLp('open', 100, PLAY)) && /scr-lit/.test(machineCls(TLp('open', 100, PLAY))), true);
+  check('264 lift tele : eteinte, pas d image', /class="scr-pic"><\/div>/.test(TLp('open', 100)), true);
+  check('264 lift tele : la ligne, sortie', infoLine(TLp('open', 100), 'Motorised TV lift'), 'Extended');
+  check('264 lift tele : la ligne, rentree', infoLine(TLp('closed', 0), 'Motorised TV lift'), 'Retracted');
+  check('264 lift tele : la ligne, a 40 %', infoLine(TLp('open', 40), 'Motorised TV lift').replace(/\s+/g, ' '), 'Extended 40 %');
+  check('264 lift tele : la ligne en francais', infoLine(TLp('closed', 0, S('off'), { language: 'fr' }), 'Meuble TV \u00e9l\u00e9vateur motoris\u00e9'), 'Repli\u00e9');
+  check('264 lift tele : en montee, la fleche et le mouvement', /class="tvl tvl-up"/.test(TLp('opening', 40)) && /class="tvl-arrow"/.test(TLp('opening', 40)) && infoLine(TLp('opening', 40), 'Motorised TV lift') === 'Extending', true);
+  check('264 lift tele : en descente, vers le bas', /class="tvl tvl-dn"/.test(TLp('closing', 50)) && infoLine(TLp('closing', 50), 'Motorised TV lift') === 'Retracting', true);
+  check('264 lift tele : immobile, pas de fleche', /class="tvl-arrow"|class="tvl tvl-/.test(TLp('open', 60)), false);
+  check('264 lift tele : sans position, ferme est rentre', tvTop(TLp('closed')) >= clipH(TLp('closed')), true);
+  check('264 lift tele : sur un pied aussi', /class="tvl"/.test(TLp('open', 100, S('on'), { screen_layout: 'tv_stand' })) && !/class="scr-neck"/.test(TLp('open', 100, S('on'), { screen_layout: 'tv_stand' })), true);
+  check('264 lift tele : pas pour une tele murale', /class="tvl/.test(TLp('open', 100, S('on'), { screen_layout: 'tv_wall' })) || infoLine(TLp('open', 100, S('on'), { screen_layout: 'tv_wall' }), 'Motorised TV lift') !== null, false);
+  check('264 lift tele : un lift hors ligne, comme avant', /class="tvl/.test(TL(S('on'), S('unavailable'), { lift_entity: 'cover.lift' })), false);
+  check('264 lift tele : aucun gabarit oublie', /\$\{|NaN|undefined/.test(TLp('opening', 40, PLAY) + TLp('closed', 0) + TLp('open', 100) + TLp('closing', 50)), false);
+  check('264 lift tele : le lift seul dit une tele', /scr-tv_feet/.test(machineCls(build({ appliance_type: 'screen', state_entity: 'switch.pc', lift_entity: 'cover.lift' }, { 'switch.pc': S('on'), 'cover.lift': S('open') }).html)), true);
+  const edTL = (lay) => markup(newEditor({ state_entity: 'media_player.tv', appliance_type: 'screen', screen_layout: lay })._root).includes('lift_entity');
+  check('264 editeur : le lift pour une tele sur pieds ou sur pied', edTL("tv_feet") && edTL("tv_stand"), true);
+  check('264 editeur : pas de lift pour une tele murale ni un projecteur', edTL("tv_wall") || edTL("projector") || edTL("computer"), false);
   check('264 ecran : plus un modele de volet', kind(CV('projector_screen', 'closed', 0)), 'cov_shutter');
   // Racing simulator.
   const RS = (st, extra = {}) => build({ appliance_type: 'console', console_layout: 'racing_sim', state_entity: 'switch.sim', ...extra }, { 'switch.sim': S(st), 'sensor.sim_w': S(st === 'on' ? 140 : 0, { unit_of_measurement: 'W' }) }).html;

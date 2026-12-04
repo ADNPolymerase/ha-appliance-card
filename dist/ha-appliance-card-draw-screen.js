@@ -3,10 +3,26 @@
 export default function defineDrawing(deps) {
 // A page still running the card of an earlier release: an arrow to reload.
 if (!deps || deps.__v !== "5.20.0") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
-let { ARC_BUTTONS, ARC_COLORS, BATTERY_LAYOUTS, BBQ_LAYOUTS, BLANKET_COLORS, CAMERA_LAYOUTS, CHARGER_MODES, CO2_ALERT, CO2_COLORS, CO2_WARN, CONVECTOR_LAYOUTS, DIFFUSER_LAYOUTS, DOOR_TRANS_S, EV_FLOW_DEFAULT, FT_FLAVORS, GAS_COLORS, HRV_LAYOUTS, LAMP_LAYOUTS, LAMP_SPOTS, LAMP_WARM, LAPTOP_COLORS, MAILBOX_LAYOUTS, MAILBOX_MAX_LETTERS, MB3_PAL, MOWER_COLORS, MW_DISHES, NETATMO_COLORS, NET_LAYOUTS, OVEN_DISHES, RACK_TRANS_S, ROBOT_FLOORS, ROBOT_LAYOUTS, SCREEN_LAYOUTS, SCREEN_LIT, SCREEN_TABLETS, SHADE_COLORS, SHELTER_COLORS, SOFA_COLORS, SOLAR_LAYOUTS, STAIR_MATERIALS, T, TANK_COLORS, TOASTER_LAYOUTS, TOOL_PACK_COLORS, TREE_PALETTES, VACUUM_COLORS, VEHICLE_COLORS, co2LevelOf, cvF, esc, ntPhotoArea, ntTint, numberOrNull, t, thsColor, zoneColumns } = deps;
+let { ARC_BUTTONS, ARC_COLORS, BATTERY_LAYOUTS, BBQ_LAYOUTS, BLANKET_COLORS, CAMERA_LAYOUTS, CHARGER_MODES, CO2_ALERT, CO2_COLORS, CO2_WARN, CONVECTOR_LAYOUTS, DIFFUSER_LAYOUTS, DOOR_TRANS_S, EV_FLOW_DEFAULT, FT_FLAVORS, GAS_COLORS, HRV_LAYOUTS, LAMP_LAYOUTS, LAMP_SPOTS, LAMP_WARM, LAPTOP_COLORS, MAILBOX_LAYOUTS, MAILBOX_MAX_LETTERS, MB3_PAL, MOWER_COLORS, MW_DISHES, NETATMO_COLORS, NET_LAYOUTS, OVEN_DISHES, RACK_TRANS_S, ROBOT_FLOORS, ROBOT_LAYOUTS, SCREEN_LAYOUTS, SCREEN_LIT, SCREEN_TABLETS, SHADE_COLORS, SHELTER_COLORS, SOFA_COLORS, SOLAR_LAYOUTS, STAIR_MATERIALS, T, TANK_COLORS, TOASTER_LAYOUTS, TOOL_PACK_COLORS, TREE_PALETTES, TV_LIFT_LAYOUTS, VACUUM_COLORS, VEHICLE_COLORS, co2LevelOf, cvF, esc, ntPhotoArea, ntTint, numberOrNull, t, thsColor, zoneColumns } = deps;
 // [top of the drawing, its height, how much larger it is drawn].
 const SCREEN_BANDS = { tv_feet: [28, 66, 2], tv_stand: [26, 68, 2], tv_wall: [25, 62, 2], projector: [0, 87, 1.8], computer: [24, 62, 1.6], laptop: [24, 64, 1.6],
   tablet_wall: [26, 59, 2], tablet_frame: [26, 59, 2], tablet_portrait: [24, 64, 2], mirror: [0, 100, 1.4] };
+// A box with rounded corners in three-quarter view, its depth going up and
+// to the right at 45 degrees: the top and the side are the rounded outline
+// swept back, so a rounded corner stays rounded on every face. They meet at
+// the corner's 45 degree point, where the curve turns from one to the other.
+function ntRoundBox(x0, y0, w, h, d, r, front, side, top, stroke = "") {
+  const x1 = x0 + w, y1 = y0 + h, k = r * Math.SQRT1_2;
+  const n = (v) => +v.toFixed(2);
+  const B = (x, y) => `${n(x + d)} ${n(y - d)}`, F = (x, y) => `${n(x)} ${n(y)}`;
+  const A = (sw, pt) => r ? `A${r} ${r} 0 0 ${sw} ${pt}` : `L${pt}`;
+  const tl = [x0 + r - k, y0 + r - k], tr = [x1 - r + k, y0 + r - k], br = [x1 - r + k, y1 - r + k];
+  const topFace = `M${F(...tl)} ${A(1, F(x0 + r, y0))} L${F(x1 - r, y0)} ${A(1, F(...tr))} L${B(...tr)} ${A(0, B(x1 - r, y0))} L${B(x0 + r, y0)} ${A(0, B(...tl))} Z`;
+  const sideFace = `M${F(...tr)} ${A(1, F(x1, y0 + r))} L${F(x1, y1 - r)} ${A(1, F(...br))} L${B(...br)} ${A(0, B(x1, y1 - r))} L${B(x1, y0 + r)} ${A(0, B(...tr))} Z`;
+  const frontFace = `M${F(x0 + r, y0)} H${n(x1 - r)} ${A(1, F(x1, y0 + r))} V${n(y1 - r)} ${A(1, F(x1 - r, y1))} H${n(x0 + r)} ${A(1, F(x0, y1 - r))} V${n(y0 + r)} ${A(1, F(x0 + r, y0))} Z`;
+  return `<path d="${topFace}" fill="${top}"/><path d="${sideFace}" fill="${side}"/>
+<path d="${frontFace}" fill="${front}"${stroke ? ` stroke="${stroke}" stroke-width=".7"` : ""}/>`;
+}
 // The pictures a lit screen can show. The logo's three animations share one
 // delay, so it reaches a corner exactly when the flash and the confetti go
 // off: the two bounces take 4.1 s and 2.9 s, and they meet at an end together
@@ -146,6 +162,35 @@ function projScreenHtml(ps, glassInner) {
     + `<div class="pscr-bar" style="left: 1px; top: ${r(yb - 1.4)}px; width: 94px; height: 2.6px"></div><div class="pscr-tab" style="left: 44px; top: ${r(yb + 1)}px; width: 8px; height: 1.8px"></div>`
     + `<div class="pscr-case" style="left: 0; top: 0; width: 96px; height: ${top + .2}px"></div>${arrow}</div>`;
 }
+// A television in its motorised lift cabinet (HACF #264; Touchstone, Nexus
+// 21, a motorised column in a sideboard): the wooden cabinet in three
+// quarters, its lid's slot, and the TV on its column, out of the slot as far
+// as the cover is open and hidden in the cabinet when closed. What the TV
+// plays shows on what of it is out. Moving, it bobs the way it goes and an
+// arrow says which.
+function tvLiftHtml(lift, tvInner) {
+  const up = Math.max(0, Math.min(1, Number(lift.up) || 0));
+  const r = (v) => Math.round(v * 100) / 100;
+  const x0 = 4, w = 82, y0 = 84, h = 24, d = 8, slot = y0 - d / 2, sx = d / 2;
+  const k = 0.8, cx = (x0 + sx) + w / 2;
+  const tvX = cx - 48 * k, tvTop = 31.8 + 48.7 * (1 - up), tvBot = tvTop + 54 * k;
+  const mv = lift.moving === "opening" ? " tvl-up" : lift.moving === "closing" ? " tvl-dn" : "";
+  const arrow = !mv ? "" : `<svg class="tvl-arrow" viewBox="-7 -7 14 14" style="left: 84px; top: 30px"><circle r="7" fill="#1e88e5"/><path d="${lift.moving === "opening" ? "M-3.4 1.6 L0 -2 L3.4 1.6" : "M-3.4 -1.6 L0 2 L3.4 -1.6"}" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  const cab = `<svg class="tvl-cab" viewBox="0 70 96 42" style="left: 0; top: 70px; width: 96px; height: 42px"><defs>`
+    + `<linearGradient id="tvlwf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a87d5a"/><stop offset="1" stop-color="#805837"/></linearGradient>`
+    + `<linearGradient id="tvlws" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#755032"/><stop offset="1" stop-color="#5e4028"/></linearGradient>`
+    + `<linearGradient id="tvlwt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b59072"/><stop offset="1" stop-color="#9e6e47"/></linearGradient></defs>`
+    + ntRoundBox(x0, y0, w, h, d, 1.2, "url(#tvlwf)", "url(#tvlws)", "url(#tvlwt)")
+    + `<path d="M${x0 + 5 + sx} ${slot} H${x0 + w - 5 + sx}" stroke="${up > 0 ? "#050607" : "#65462c"}" stroke-width="${up > 0 ? 2.2 : .6}" stroke-linecap="round"/>`
+    + `<path d="M${r(x0 + w / 3)} ${y0 + 2} V${y0 + h - 2} M${r(x0 + 2 * w / 3)} ${y0 + 2} V${y0 + h - 2}" stroke="#5e4028" stroke-width=".6"/>`
+    + `<path d="M${x0 + 2} ${y0 + h / 2} H${r(x0 + w / 3 - 2)} M${r(x0 + w / 3 + 2)} ${y0 + h / 2} H${r(x0 + 2 * w / 3 - 2)} M${r(x0 + 2 * w / 3 + 2)} ${y0 + h / 2} H${x0 + w - 2}" stroke="#6d4b2f" stroke-width=".5"/>`
+    + [1, 3, 5].map((i) => `<rect x="${r(x0 + i * w / 6 - 3.5)}" y="${y0 + 5}" width="7" height="1.3" rx=".65" fill="#4e3622"/>`).join("")
+    + `<rect x="${x0 + 3}" y="${y0 + h}" width="4" height="2.6" fill="#563b25"/><rect x="${x0 + w - 7}" y="${y0 + h}" width="4" height="2.6" fill="#563b25"/></svg>`;
+  return `<div class="tvl${mv}">${cab}`
+    + `<div class="tvl-clip" style="left: 0; top: 0; width: 96px; height: ${slot}px"><div class="tvl-move">`
+    + `<div class="tvl-pole" style="left: ${r(cx - 2.5)}px; top: ${r(tvBot - 1)}px; width: 5px; height: ${r(Math.max(0, slot - tvBot + 2))}px"></div>`
+    + `<div class="tvl-tv" style="left: ${r(tvX)}px; top: ${r(tvTop)}px; transform: scale(${k})">${tvInner}</div></div></div>${arrow}</div>`;
+}
 function screenHtml(cls, sc) {
   const layout = SCREEN_LAYOUTS.includes(sc.layout) ? sc.layout : "tv_feet";
   const mode = sc.mode || "off";
@@ -159,7 +204,8 @@ function screenHtml(cls, sc) {
   const tv = (y) => `${box("scr-bezel", 1, y, 94, 54)}<div class="scr-glass" style="left: 3px; top: ${y + 2}px; width: 90px; height: 49px">${glassInner}</div>`
     + box("scr-led", 46.8, y + 51.8, 2.4, 2.4);
   let body;
-  if (layout === "tv_stand") body = tv(28) + box("scr-neck", 44, 82, 8, 7) + box("scr-base", 28, 88, 40, 5);
+  if (sc.lift && TV_LIFT_LAYOUTS.includes(layout)) body = box("tvl-shadow", 2, 106, 94, 5) + tvLiftHtml(sc.lift, tv(0));
+  else if (layout === "tv_stand") body = tv(28) + box("scr-neck", 44, 82, 8, 7) + box("scr-base", 28, 88, 40, 5);
   else if (layout === "tv_wall") body = box("scr-shade", 3, 31, 92, 54) + tv(27);
   else if (layout === "projector") {
     body = (sc.pscreen ? projScreenHtml(sc.pscreen, glassInner) : box("scr-rod", 10, 0, 1, 3) + box("scr-rod", 85, 0, 1, 3)
@@ -211,7 +257,7 @@ function screenHtml(cls, sc) {
   // tower, so in the box every other appliance fits in they came out small.
   // They are drawn larger, in a box cut to their own height, and so is the
   // projector's screen, as large as a television's.
-  const band = SCREEN_BANDS[layout];
+  const band = sc.lift && TV_LIFT_LAYOUTS.includes(layout) ? [28, 85, 2] : SCREEN_BANDS[layout];
   const px = (v) => Math.round(v * 10) / 10;
   // On a narrow card, a phone's two columns, the drawing shrinks to the
   // width there is: --scr-fit, set by the card from that width, never above 1.
@@ -341,6 +387,20 @@ css: () => `
         .pscr.pscr-up .pscr-fab, .pscr.pscr-up .pscr-bar, .pscr.pscr-up .pscr-tab { animation: pscr-up 1.6s ease-in-out infinite; animation-delay: var(--anim-offset, 0s); }
         @keyframes pscr-dn { 0%, 100% { transform: none; } 50% { transform: translateY(2.2px); } }
         @keyframes pscr-up { 0%, 100% { transform: none; } 50% { transform: translateY(-2.2px); } }
+        /* A television in its motorised lift cabinet (HACF #264). */
+        .tvl { position: absolute; left: 0; top: 0; width: 96px; height: 112px; }
+        .tvl-cab, .tvl-clip, .tvl-move, .tvl-pole, .tvl-tv, .tvl-arrow, .tvl-shadow { position: absolute; }
+        .tvl-cab, .tvl-arrow { overflow: visible; }
+        .tvl-clip { overflow: hidden; }
+        .tvl-move { left: 0; top: 0; width: 96px; height: 100%; }
+        .tvl-tv { width: 96px; height: 56px; transform-origin: 0 0; }
+        .tvl-pole { background: linear-gradient(90deg, #1b1e22, #3a3f46 45%, #15171a); }
+        .tvl-shadow { border-radius: 50%; background: rgba(0, 0, 0, 0.16); filter: blur(2px); }
+        .tvl-arrow { width: 8px; height: 8px; }
+        .tvl.tvl-up .tvl-move { animation: tvl-up 1.6s ease-in-out infinite; animation-delay: var(--anim-offset, 0s); }
+        .tvl.tvl-dn .tvl-move { animation: tvl-dn 1.6s ease-in-out infinite; animation-delay: var(--anim-offset, 0s); }
+        @keyframes tvl-up { 0%, 100% { transform: none; } 50% { transform: translateY(-1.6px); } }
+        @keyframes tvl-dn { 0%, 100% { transform: none; } 50% { transform: translateY(1.6px); } }
         .scr-beam { opacity: 0; transition: opacity 0.4s; clip-path: polygon(0 0, 100% 0, 57% 100%, 51% 100%); background: linear-gradient(0deg, rgba(255, 250, 230, 0.85), rgba(255, 250, 230, 0.12)); }
         .machine.scr-lit .scr-beam { opacity: 0.9; }
         .scr-body {

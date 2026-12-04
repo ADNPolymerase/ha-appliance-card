@@ -4,6 +4,9 @@
 const SCREEN_OFF_W = 0.5;
 const SCREEN_STANDBY_W = 20;
 const SCREEN_LAYOUTS = ["tv_feet", "tv_stand", "tv_wall", "projector", "computer", "laptop", "tablet_wall", "tablet_frame", "tablet_portrait", "mirror"];
+// The televisions that can stand in a motorised lift cabinet (HACF #264): one
+// on its feet or on its stand, not one hung on the wall.
+const TV_LIFT_LAYOUTS = ["tv_feet", "tv_stand"];
 // A smart mirror (MagicMirror\u00b2, a bathroom mirror with a screen in it): its
 // screen behind the glass, by its name (HACF #264).
 const SCREEN_MIRROR_RE = /magic.?mirror|smart.?mirror|mirror.?(display|screen)|miroir.?(connecte|magique|intelligent|tactile)|(smart|magic|intelligent).?spiegel|magischer.?spiegel|spiegel.?(display|smart)|espejo.?(inteligente|magico)|specchio.?(smart|magico|intelligente)|slimme.?spiegel|smart.?spegel|smart.?speil|inteligentne.?lustro|chytre.?zrcadlo/;
@@ -48,6 +51,8 @@ function screenLayoutOf(cfg, st) {
   if (cfg.screensaver_entity || cfg.charging_entity || cfg.url_entity || SCREEN_TABLET_RE.test(name)) return "tablet_wall";
   // A motorised screen under the projector (HACF #264).
   if (cfg.screen_entity) return "projector";
+  // A television in its lift cabinet (HACF #264).
+  if (cfg.lift_entity) return "tv_feet";
   if (SCREEN_LAPTOP_RE.test(name)) return "laptop";
   return cfg.lock_entity || SCREEN_COMPUTER_RE.test(name) ? "computer" : SCREEN_PROJECTOR_RE.test(name) ? "projector" : "tv_feet";
 }

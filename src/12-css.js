@@ -2821,6 +2821,20 @@ const ILLUSTRATION_CSS = {
         .pscr.pscr-up .pscr-fab, .pscr.pscr-up .pscr-bar, .pscr.pscr-up .pscr-tab { animation: pscr-up 1.6s ease-in-out infinite; animation-delay: var(--anim-offset, 0s); }
         @keyframes pscr-dn { 0%, 100% { transform: none; } 50% { transform: translateY(2.2px); } }
         @keyframes pscr-up { 0%, 100% { transform: none; } 50% { transform: translateY(-2.2px); } }
+        /* A television in its motorised lift cabinet (HACF #264). */
+        .tvl { position: absolute; left: 0; top: 0; width: 96px; height: 112px; }
+        .tvl-cab, .tvl-clip, .tvl-move, .tvl-pole, .tvl-tv, .tvl-arrow, .tvl-shadow { position: absolute; }
+        .tvl-cab, .tvl-arrow { overflow: visible; }
+        .tvl-clip { overflow: hidden; }
+        .tvl-move { left: 0; top: 0; width: 96px; height: 100%; }
+        .tvl-tv { width: 96px; height: 56px; transform-origin: 0 0; }
+        .tvl-pole { background: linear-gradient(90deg, #1b1e22, #3a3f46 45%, #15171a); }
+        .tvl-shadow { border-radius: 50%; background: rgba(0, 0, 0, 0.16); filter: blur(2px); }
+        .tvl-arrow { width: 8px; height: 8px; }
+        .tvl.tvl-up .tvl-move { animation: tvl-up 1.6s ease-in-out infinite; animation-delay: var(--anim-offset, 0s); }
+        .tvl.tvl-dn .tvl-move { animation: tvl-dn 1.6s ease-in-out infinite; animation-delay: var(--anim-offset, 0s); }
+        @keyframes tvl-up { 0%, 100% { transform: none; } 50% { transform: translateY(-1.6px); } }
+        @keyframes tvl-dn { 0%, 100% { transform: none; } 50% { transform: translateY(1.6px); } }
         .scr-beam { opacity: 0; transition: opacity 0.4s; clip-path: polygon(0 0, 100% 0, 57% 100%, 51% 100%); background: linear-gradient(0deg, rgba(255, 250, 230, 0.85), rgba(255, 250, 230, 0.12)); }
         .machine.scr-lit .scr-beam { opacity: 0.9; }
         .scr-body {

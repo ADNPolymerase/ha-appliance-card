@@ -2550,6 +2550,35 @@ function projScreenHtml(ps, glassInner) {
     + `<div class="pscr-bar" style="left: 1px; top: ${r(yb - 1.4)}px; width: 94px; height: 2.6px"></div><div class="pscr-tab" style="left: 44px; top: ${r(yb + 1)}px; width: 8px; height: 1.8px"></div>`
     + `<div class="pscr-case" style="left: 0; top: 0; width: 96px; height: ${top + .2}px"></div>${arrow}</div>`;
 }
+// A television in its motorised lift cabinet (HACF #264; Touchstone, Nexus
+// 21, a motorised column in a sideboard): the wooden cabinet in three
+// quarters, its lid's slot, and the TV on its column, out of the slot as far
+// as the cover is open and hidden in the cabinet when closed. What the TV
+// plays shows on what of it is out. Moving, it bobs the way it goes and an
+// arrow says which.
+function tvLiftHtml(lift, tvInner) {
+  const up = Math.max(0, Math.min(1, Number(lift.up) || 0));
+  const r = (v) => Math.round(v * 100) / 100;
+  const x0 = 4, w = 82, y0 = 84, h = 24, d = 8, slot = y0 - d / 2, sx = d / 2;
+  const k = 0.8, cx = (x0 + sx) + w / 2;
+  const tvX = cx - 48 * k, tvTop = 31.8 + 48.7 * (1 - up), tvBot = tvTop + 54 * k;
+  const mv = lift.moving === "opening" ? " tvl-up" : lift.moving === "closing" ? " tvl-dn" : "";
+  const arrow = !mv ? "" : `<svg class="tvl-arrow" viewBox="-7 -7 14 14" style="left: 84px; top: 30px"><circle r="7" fill="#1e88e5"/><path d="${lift.moving === "opening" ? "M-3.4 1.6 L0 -2 L3.4 1.6" : "M-3.4 -1.6 L0 2 L3.4 -1.6"}" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  const cab = `<svg class="tvl-cab" viewBox="0 70 96 42" style="left: 0; top: 70px; width: 96px; height: 42px"><defs>`
+    + `<linearGradient id="tvlwf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a87d5a"/><stop offset="1" stop-color="#805837"/></linearGradient>`
+    + `<linearGradient id="tvlws" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#755032"/><stop offset="1" stop-color="#5e4028"/></linearGradient>`
+    + `<linearGradient id="tvlwt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b59072"/><stop offset="1" stop-color="#9e6e47"/></linearGradient></defs>`
+    + ntRoundBox(x0, y0, w, h, d, 1.2, "url(#tvlwf)", "url(#tvlws)", "url(#tvlwt)")
+    + `<path d="M${x0 + 5 + sx} ${slot} H${x0 + w - 5 + sx}" stroke="${up > 0 ? "#050607" : "#65462c"}" stroke-width="${up > 0 ? 2.2 : .6}" stroke-linecap="round"/>`
+    + `<path d="M${r(x0 + w / 3)} ${y0 + 2} V${y0 + h - 2} M${r(x0 + 2 * w / 3)} ${y0 + 2} V${y0 + h - 2}" stroke="#5e4028" stroke-width=".6"/>`
+    + `<path d="M${x0 + 2} ${y0 + h / 2} H${r(x0 + w / 3 - 2)} M${r(x0 + w / 3 + 2)} ${y0 + h / 2} H${r(x0 + 2 * w / 3 - 2)} M${r(x0 + 2 * w / 3 + 2)} ${y0 + h / 2} H${x0 + w - 2}" stroke="#6d4b2f" stroke-width=".5"/>`
+    + [1, 3, 5].map((i) => `<rect x="${r(x0 + i * w / 6 - 3.5)}" y="${y0 + 5}" width="7" height="1.3" rx=".65" fill="#4e3622"/>`).join("")
+    + `<rect x="${x0 + 3}" y="${y0 + h}" width="4" height="2.6" fill="#563b25"/><rect x="${x0 + w - 7}" y="${y0 + h}" width="4" height="2.6" fill="#563b25"/></svg>`;
+  return `<div class="tvl${mv}">${cab}`
+    + `<div class="tvl-clip" style="left: 0; top: 0; width: 96px; height: ${slot}px"><div class="tvl-move">`
+    + `<div class="tvl-pole" style="left: ${r(cx - 2.5)}px; top: ${r(tvBot - 1)}px; width: 5px; height: ${r(Math.max(0, slot - tvBot + 2))}px"></div>`
+    + `<div class="tvl-tv" style="left: ${r(tvX)}px; top: ${r(tvTop)}px; transform: scale(${k})">${tvInner}</div></div></div>${arrow}</div>`;
+}
 function screenHtml(cls, sc) {
   const layout = SCREEN_LAYOUTS.includes(sc.layout) ? sc.layout : "tv_feet";
   const mode = sc.mode || "off";
@@ -2563,7 +2592,8 @@ function screenHtml(cls, sc) {
   const tv = (y) => `${box("scr-bezel", 1, y, 94, 54)}<div class="scr-glass" style="left: 3px; top: ${y + 2}px; width: 90px; height: 49px">${glassInner}</div>`
     + box("scr-led", 46.8, y + 51.8, 2.4, 2.4);
   let body;
-  if (layout === "tv_stand") body = tv(28) + box("scr-neck", 44, 82, 8, 7) + box("scr-base", 28, 88, 40, 5);
+  if (sc.lift && TV_LIFT_LAYOUTS.includes(layout)) body = box("tvl-shadow", 2, 106, 94, 5) + tvLiftHtml(sc.lift, tv(0));
+  else if (layout === "tv_stand") body = tv(28) + box("scr-neck", 44, 82, 8, 7) + box("scr-base", 28, 88, 40, 5);
   else if (layout === "tv_wall") body = box("scr-shade", 3, 31, 92, 54) + tv(27);
   else if (layout === "projector") {
     body = (sc.pscreen ? projScreenHtml(sc.pscreen, glassInner) : box("scr-rod", 10, 0, 1, 3) + box("scr-rod", 85, 0, 1, 3)
@@ -2615,7 +2645,7 @@ function screenHtml(cls, sc) {
   // tower, so in the box every other appliance fits in they came out small.
   // They are drawn larger, in a box cut to their own height, and so is the
   // projector's screen, as large as a television's.
-  const band = SCREEN_BANDS[layout];
+  const band = sc.lift && TV_LIFT_LAYOUTS.includes(layout) ? [28, 85, 2] : SCREEN_BANDS[layout];
   const px = (v) => Math.round(v * 10) / 10;
   // On a narrow card, a phone's two columns, the drawing shrinks to the
   // width there is: --scr-fit, set by the card from that width, never above 1.
