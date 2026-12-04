@@ -41,13 +41,17 @@ const RACK_LAYOUTS = ["box", "accordion", "frame"];
 // A power strip with a switch per socket: Shelly's Power Strip 4 (white or
 // black), or a plain one, its USB ports switched on their own when it has
 // them. Up to six sockets, one entity each.
-const STRIP_LAYOUTS = ["shelly", "classic"];
+const STRIP_LAYOUTS = ["shelly", "classic", "plug"];
 // The strip lying, or standing with each socket's name and state beside it.
 const STRIP_ORIENTATIONS = ["horizontal", "vertical"];
 const STRIP_MAX = 6;
 // A socket drawing a few watts is at work; below, it is only switched on.
 const STRIP_RUN_W = 2;
 const STRIP_NAME_RE = /multiprise|power.?strip|(^|[^a-z])pstrip|shellypstrip|s4pl|steckdosenleiste|mehrfachsteckdose|regleta|multipresa|ciabatta|stekkerdoos|grenuttag|grenuttak|stikdase|listwa.?zasil|prodluzovaci|elosztosor|socket.?strip|outlet.?strip/;
+// A plug on its own, in the card's languages and by the usual models: a
+// Shelly Plug, a Tapo P100/P110, a Nous A1, a Meross, a Sonoff S26/S40, an
+// Eve Energy, an AVM FRITZ!DECT 200.
+const PLUG_NAME_RE = /smart.?plug|(^|[^a-z])plug([^a-z]|$)|(^|[^a-z])prise(s)?([^a-z]|$)|prise.?connect|(^|[^a-z])steckdose([^a-z]|$)|zwischenstecker|smart.?steckdose|(^|[^a-z])enchufe|(^|[^a-z])presa(.?smart|.?intelligente)?([^a-z]|$)|(^|[^a-z])stekker|slimme.?stekker|(^|[^a-z])stopcontact|smartplug|shelly.?plug|tapo.?p1\d\d|(^|[^a-z])p1[01]0([^a-z]|$)|nous.?a1|meross.?mss|sonoff.?s(26|40|60)|eve.?energy|fritz.?dect.?2\d\d/;
 // A kitchen robot on its plug (HACF #170): Thermomix TM31 or TM6.
 const FP_LAYOUTS = ["tm31", "tm6"];
 const FP_COOK_W = 600;
@@ -505,7 +509,12 @@ function fpLayoutOf(cfg, st) {
 function stripLayoutOf(cfg, st) {
   if (STRIP_LAYOUTS.includes(cfg.strip_layout)) return cfg.strip_layout;
   const hay = stripAccents(`${cfg.state_entity || ""} ${cfg.name || ""} ${stHay(st)}`).toLowerCase();
-  return /shelly|pstrip|s4pl/.test(hay) ? "shelly" : "classic";
+  if (/pstrip|s4pl/.test(hay)) return "shelly";
+  // A single smart plug (HACF #263): one socket at most, a plug's name and no
+  // strip's.
+  const one = !(Array.isArray(cfg.outlets) && cfg.outlets.length > 1);
+  if (one && !STRIP_NAME_RE.test(hay) && PLUG_NAME_RE.test(hay)) return "plug";
+  return /shelly/.test(hay) ? "shelly" : "classic";
 }
 // The sockets: the list given, else the state entity alone. A socket without
 // a power entity of its own takes the sensor named after its switch, as
@@ -5957,16 +5966,21 @@ function stripReadOf(hass, cfg, st, lines) {
   const usbValue = usb ? (usb.dead ? t(hass, "ev_offline") : t(hass, usb.on ? "strip_usb_on" : "strip_usb_off")) : "";
   // Standing, each socket's name and state are drawn beside it: no line of
   // its own under the drawing.
-  const vertical = cfg.strip_orientation !== "horizontal";
-  if (!vertical) {
+  const layout = stripLayoutOf(cfg, st);
+  const plug = layout === "plug";
+  const vertical = !plug && cfg.strip_orientation !== "horizontal";
+  // A plug alone: what it draws, a line under the drawing.
+  if (plug) {
+    const k = sockets.find((x) => !x.empty);
+    if (k) lines.push({ key: "strip_1", icon: k.on ? "mdi:power-plug" : "mdi:power-plug-off-outline", label: t(hass, "power"), value: k.w !== null && k.on && !k.dead ? keepTogether(valueOf(k)) : valueOf(k), entity: k.entity, open: true, dim: !k.on });
+  } else if (!vertical) {
     sockets.forEach((k, i) => { if (!k.empty) lines.push({ key: `strip_${i + 1}`, icon: k.on ? "mdi:power-plug" : "mdi:power-plug-off-outline", label: k.name, value: k.w !== null && k.on && !k.dead ? keepTogether(valueOf(k)) : valueOf(k), entity: k.entity, open: true, dim: !k.on }); });
     if (usb) lines.push({ key: "strip_usb", icon: "mdi:usb-port", label: t(hass, "strip_usb"), value: usbValue, entity: usb.entity, open: true, dim: !usb.on });
   }
-  const layout = stripLayoutOf(cfg, st);
   const unav = !live.length || live.every((k) => k.dead);
   const run = live.some((k) => k.run);
   const draw = { kind: `strip_${layout}`, on: run, unav, usb,
-    sockets: sockets.map((k) => (k.empty ? { empty: true, name: k.name } : { entity: k.entity, dead: k.dead, on: k.on, run: k.run, ...(vertical ? { name: k.name, value: valueOf(k) } : {}) })) };
+    sockets: sockets.map((k) => (k.empty ? { empty: true, name: k.name } : { entity: k.entity, dead: k.dead, on: k.on, run: k.run, ...(plug ? { w: k.w } : {}), ...(vertical ? { name: k.name, value: valueOf(k) } : {}) })) };
   if (vertical) {
     draw.vertical = true;
     if (usb) Object.assign(usb, { name: t(hass, "strip_usb"), value: usbValue });
@@ -6030,6 +6044,41 @@ function ntStripClassic(c) {
 <rect x="4.5" y="54" width="8" height="13" rx="1.6" fill="${on ? "#e53935" : "#b9c1c8"}" stroke="${on ? "#b71c1c" : "#9aa3aa"}" stroke-width=".5"/><path d="M5.6 ${on ? 56 : 62} h5.8" stroke="#fff" stroke-width="1" opacity=".7"/>
 ${ks.map((k, i) => stripSocket(k, 24 + i * gap, 60.5, 8, 45)).join("")}
 ${c.usb ? stripUsb(c.usb, w - 13, 52) : ""}</g>`;
+}
+// A smart plug on its own (HACF #263), drawn after the Shelly Plug S and
+// the Nous A1, Tapo P110 and Meross plugs: a rounded white body in a wall
+// socket, the appliance's plug in its face and its cord going down. Its ring
+// lights as the Shelly's does, green, yellow from 1000 W, red from 2000 W,
+// and glows while the plug draws something. A tap on it switches it.
+function ntStripPlug(c) {
+  const k = (c.sockets || []).find((x) => !x.empty) || {};
+  const pl = ntId(), bd = ntId(), sd = ntId(), cap = ntId();
+  const on = !!k.on && !k.dead;
+  const w = typeof k.w === "number" ? k.w : null;
+  const ring = !on ? "#d3d9de" : w !== null && w >= 2000 ? "#f44336" : w !== null && w >= 1000 ? "#ffc107" : "#43d65a";
+  const id = String(k.entity || "").replace(/[^\w.]/g, "");
+  const act = !k.dead && id;
+  const cord = "M60 66 V80 C60 96 70 100 78 106 C84 110 86 116 86 125";
+  return `<defs>${ntV(bd, "#ffffff", "#e4e7e9")}${ntV(sd, "#dde2e6", "#b9c1c8")}<radialGradient id="${cap}" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="#5b636b"/><stop offset=".6" stop-color="#2f353b"/><stop offset="1" stop-color="#1b1f23"/></radialGradient></defs>
+${ntKeep(`<defs>${ntV(pl, "#ffffff", "#e3e7ea")}</defs><rect x="16" y="4" width="88" height="88" rx="9" fill="url(#${pl})" stroke="#c4cbd1" stroke-width=".7"/><rect x="21" y="9" width="78" height="78" rx="6" fill="none" stroke="#d9dee2" stroke-width=".6"/><path d="M22 7.6 H98" stroke="#fff" stroke-width="1.4" stroke-linecap="round" opacity=".9"/>`)}
+<g${act ? ` data-outlet="${id}" style="cursor:pointer"` : ""}${k.dead ? ' opacity=".6"' : ""}>
+<rect x="34" y="23" width="56" height="56" rx="17" fill="#000" opacity=".12"/>
+<rect x="31" y="20" width="58" height="58" rx="17" fill="url(#${sd})" stroke="#aab3ba" stroke-width=".6"/>
+<rect x="31" y="16" width="58" height="58" rx="17" fill="url(#${bd})" stroke="#c4cbd1" stroke-width=".7"${k.dead ? ' stroke-dasharray="1.8 1.4"' : ""}/>
+<path d="M44 18.4 H76" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".95"/>
+<rect x="85.6" y="26" width="3" height="9" rx="1.4" fill="#d5dade" stroke="#aab3ba" stroke-width=".4"/>
+${on && k.run ? `<circle cx="60" cy="45" r="23.6" fill="none" stroke="${ring}" stroke-width="3.4" opacity=".3"><animate attributeName="opacity" values=".1;.5;.1" dur="2s" repeatCount="indefinite"/></circle>` : ""}
+<circle cx="60" cy="45" r="20.6" fill="none" stroke="${ring}" stroke-width="2"${on ? "" : ' opacity=".9"'}/>
+<circle cx="60" cy="45" r="18.4" fill="#eef1f3" stroke="#c9d0d6" stroke-width=".6"/>
+<circle cx="60" cy="45" r="15.6" fill="#e2e6e9" stroke="#c4cbd1" stroke-width=".5"/>
+<rect x="58.4" y="29.8" width="3.2" height="2.6" rx=".5" fill="#aab3ba"/><rect x="58.4" y="57.6" width="3.2" height="2.6" rx=".5" fill="#aab3ba"/>
+<path d="M60 58 V66" stroke="#2b3036" stroke-width="5.4" stroke-linecap="round"/>
+<circle cx="60" cy="45" r="12.2" fill="url(#${cap})" stroke="#15181b" stroke-width=".5"/>
+${[-6, -3, 0, 3, 6].map((d) => `<path d="M${60 + d} ${(45 - Math.sqrt(144 - d * d) * .82).toFixed(2)} V${(45 - Math.sqrt(144 - d * d) * .55).toFixed(2)}" stroke="#4a5158" stroke-width=".7" stroke-linecap="round"/>`).join("")}
+<path d="M52.6 40 A9 9 0 0 1 60 36" stroke="#fff" stroke-width="1.1" fill="none" opacity=".35" stroke-linecap="round"/>
+</g>
+<path d="${cord}" fill="none" stroke="#2b3036" stroke-width="3.6" stroke-linecap="round"/><path d="${cord}" fill="none" stroke="#5b636b" stroke-width=".8" opacity=".6"/>
+`;
 }
 // A strip standing (HACF #207): its sockets one under the other, each with
 // a tag beside it giving its name and state, lit while it is on. A tap on the
@@ -7508,7 +7557,7 @@ ${lit && z.text ? `<text x="${x + 7}" y="${y + 9.1}" font-size="5.8" font-weight
   }).join("");
   return `<defs>${defs}</defs>${below}<g clip-path="url(#${cl})">${channels}${heat}</g>${cuff}${seam}${air}${remote}`;
 }
-const NT_DRAW = { spk_turntable: ntSpkTurntable, blanket: ntBlanket, gas: ntGasCylinder, bbq: ntBbq, tool_compressor: ntToolCompressor, tool_drill_press: ntToolDrillPress, tool_table_saw: ntToolTableSaw, tool_miter_saw: ntToolMiterSaw, tool_cnc: ntToolCnc, tool_lathe: ntToolLathe, tool_router_table: ntToolRouterTable, tool_dust_extractor: ntToolDustExtractor, tool_sandblaster: ntToolSandblaster, steamer: ntSteamer, canister: ntCanister, spk_jukebox: (c) => ntJukebox({ on: c.st !== "off" && c.st !== undefined, playing: c.st === "playing" }), wd_under_sink: ntWdUnderSink, wd_column: ntWdColumn, con_pincab: (c) => arcPincab({ ...c, playing: c.st === "playing" }), con_arcade_bartop: (c) => arcBartop({ ...c, playing: c.st === "playing" }), con_arcade_upright: (c) => arcUpright({ ...c, playing: c.st === "playing" }), strip_shelly: ntStripShelly, strip_classic: ntStripClassic, gas_fireplace: ntGasFireplace, fp_tm31: ntFoodTm31, fp_tm6: ntFoodTm6, ft_creami: (c) => ftDraw(c, () => ftCreamiClassic(false)), ft_creami_bar: (c) => ftDraw(c, () => ftCreamiClassic(true)), ft_creami_deluxe: (c) => ftDraw(c, ftCreamiDeluxe), ft_creami_xl: (c) => ftDraw(c, ftCreamiXL), ft_creami_swirl: (c) => ftDraw(c, () => ftCreamiSwirl(false)), ft_creami_scoop_swirl: (c) => ftDraw(c, () => ftCreamiSwirl(true)), ft_slushi: (c) => ftDraw(c, ftSlushi), ft_slushi_duo: (c) => ftDraw(c, ftSlushiDuo), rack_box: ntRackBox, rack_accordion: ntRackAccordion, rack_frame: ntRackFrame, vlv_aqara: ntValveAqara, vlv_tuya: ntValveTuya,  fb_plus: ntFingerbot, fb_switchbot: ntFingerbot, fb_classic: ntFingerbot, ths_co2_eink: ntCo2Eink, ths_switchbot_co2: (c) => ntSbPro(c, true), ths_switchbot_pro: (c) => ntSbPro(c, false), ths_switchbot_meter: (c) => ntSbMeter(c, false), ths_switchbot_plus: (c) => ntSbMeter(c, true), ths_switchbot_outdoor: ntSbOutdoor, ths_co2_box: ntCo2Box, ths_co2_netatmo: (c) => ntCo2Netatmo(c, false), ths_co2_netatmo_module: (c) => ntCo2Netatmo(c, true), cov_shutter: ntCovShutter, cov_blind: ntCovBlind, cov_venetian: (c) => ntCovVenetian(c, false), cov_raffstore: (c) => ntCovVenetian(c, true), cov_pergola: ntCovPergola, cov_awning: ntCovAwning, cov_curtain: ntCovCurtain, pellet_grill: ntPelletGrill, ths_disc: ntThsDisc, ths_square: ntThsSquare, ths_cushion: ntThsCushion, ths_stick: ntThsStick, ths_lcd_stand: ntThsLcdStand, ths_lcd_probe: ntThsLcdProbe, ths_lcd_round: ntThsLcdRound, dryer: ntFilamentDryer, humidifier: ntHumidifier, circulator: ntCirculator, irr_sprinkler: ntIrrSprinkler, irr_tap: ntIrrTap, irr_drip: ntIrrDrip, irr_flowers: ntIrrFlowers, lit_globe: ntLitterGlobe, lit_box: ntLitterBox, det_smoke: ntDetSmoke, det_co: ntDetCo, det_leak: ntDetLeak, det_door: ntDetDoor, det_vibration: ntDetVibration, det_glass: ntDetGlass, spk_smart: ntSpkSmart, spk_homepod_mini: ntSpkMini, spk_sonos_one: ntSpkOne, spk_bookshelf: ntSpkShelf, spk_sonos_move: ntSpkMove, spk_soundbar: ntSpkBar, spk_echo_dot: ntSpkDot, spk_echo_dot_max: ntSpkDotMax, spk_nest_mini: ntSpkNest, spk_sonos_era100: ntSpkEra100, spk_sonos_era300: ntSpkEra300, spk_bose_wave: ntSpkWave, spk_bose_500: ntSpkBose500, spk_bose_soundlink: ntSpkFlex, spk_bose_soundbar: ntSpkBoseBar, spk_sonos_five: ntSpkFive, spk_sonos_play: ntSpkPlay, spk_sonos_roam: ntSpkRoam, spk_sonos_ray: ntSpkRay, spk_sonos_amp: ntSpkAmp, spk_sonos_port: ntSpkPort, spk_bose_ultra: ntSpkBoseUltra, spk_bose_portable: ntSpkBosePortable, spk_bose_amp: ntSpkBoseAmp, spk_focal_bird: ntSpkFocalBird, spk_focal_od6: ntSpkFocalOd6, spk_denon_avr: ntSpkDenon, spk_avr: ntSpkAvr, spk_wiim_amp: ntSpkWiim, spk_smart_clock: ntSpkClock, str_apple_tv: (c) => strZoom(strAppleTv(c), 54, 1.45), str_fire_tv_cube: strFireCube, str_fire_tv_stick: (c) => strStick(c, true), str_google_tv_streamer: strGoogleStreamer, str_chromecast: strChromecast, str_shield: strShield, str_shield_pro: strShieldPro, str_roku: strRoku, str_mi_box: strMiBox, str_freebox: strFreebox, str_decoder: strDecoder, str_box: strBox, str_stick: (c) => strStick(c, false), con_ps1: conPs1, con_ps2: conPs2, con_ps3: conPs3, con_ps4: (c) => conPs4(c, false), con_ps4_pro: (c) => conPs4(c, true), con_ps5: conPs5, con_xbox: conXbox, con_xbox_360: conX360, con_xbox_one: conXone, con_xbox_series_x: conXsx, con_xbox_series_s: conXss, con_switch: (c) => conSwitch(c, false), con_switch_2: (c) => conSwitch(c, true), con_switch_lite: conSwitchLite, con_ps_vita: conVita, con_nes: conNes, con_snes: conSnes, con_n64: conN64, con_gamecube: conGamecube, con_wii: conWii, con_megadrive: conMegadrive, tank: ntTank, fws: ntFresh, solth: ntSolarThermal, wood: ntWoodStove, mob_scooter: mobScooter, mob_offroad: mobOffroad, mob_ebike: mobEbike, mob_gyropode: mobGyropode, mob_motorcycle: mobMotorcycle, mob_charger: mobBatCharger, meter_clamp: ntMeterClamp, meter_box: ntMeterBox, meter_dome: ntMeterDome, meter_gas: ntGas, meter_water: ntWater, booster: ntBooster, sump: ntSump, pool: ntPoolRobot, floor: ntFloor, spa: ntSpa, sauna: ntSauna, aquarium: ntAquarium, linky: ntLinky, tree: ntTree };
+const NT_DRAW = { spk_turntable: ntSpkTurntable, blanket: ntBlanket, gas: ntGasCylinder, bbq: ntBbq, tool_compressor: ntToolCompressor, tool_drill_press: ntToolDrillPress, tool_table_saw: ntToolTableSaw, tool_miter_saw: ntToolMiterSaw, tool_cnc: ntToolCnc, tool_lathe: ntToolLathe, tool_router_table: ntToolRouterTable, tool_dust_extractor: ntToolDustExtractor, tool_sandblaster: ntToolSandblaster, steamer: ntSteamer, canister: ntCanister, spk_jukebox: (c) => ntJukebox({ on: c.st !== "off" && c.st !== undefined, playing: c.st === "playing" }), wd_under_sink: ntWdUnderSink, wd_column: ntWdColumn, con_pincab: (c) => arcPincab({ ...c, playing: c.st === "playing" }), con_arcade_bartop: (c) => arcBartop({ ...c, playing: c.st === "playing" }), con_arcade_upright: (c) => arcUpright({ ...c, playing: c.st === "playing" }), strip_shelly: ntStripShelly, strip_classic: ntStripClassic, strip_plug: ntStripPlug, gas_fireplace: ntGasFireplace, fp_tm31: ntFoodTm31, fp_tm6: ntFoodTm6, ft_creami: (c) => ftDraw(c, () => ftCreamiClassic(false)), ft_creami_bar: (c) => ftDraw(c, () => ftCreamiClassic(true)), ft_creami_deluxe: (c) => ftDraw(c, ftCreamiDeluxe), ft_creami_xl: (c) => ftDraw(c, ftCreamiXL), ft_creami_swirl: (c) => ftDraw(c, () => ftCreamiSwirl(false)), ft_creami_scoop_swirl: (c) => ftDraw(c, () => ftCreamiSwirl(true)), ft_slushi: (c) => ftDraw(c, ftSlushi), ft_slushi_duo: (c) => ftDraw(c, ftSlushiDuo), rack_box: ntRackBox, rack_accordion: ntRackAccordion, rack_frame: ntRackFrame, vlv_aqara: ntValveAqara, vlv_tuya: ntValveTuya,  fb_plus: ntFingerbot, fb_switchbot: ntFingerbot, fb_classic: ntFingerbot, ths_co2_eink: ntCo2Eink, ths_switchbot_co2: (c) => ntSbPro(c, true), ths_switchbot_pro: (c) => ntSbPro(c, false), ths_switchbot_meter: (c) => ntSbMeter(c, false), ths_switchbot_plus: (c) => ntSbMeter(c, true), ths_switchbot_outdoor: ntSbOutdoor, ths_co2_box: ntCo2Box, ths_co2_netatmo: (c) => ntCo2Netatmo(c, false), ths_co2_netatmo_module: (c) => ntCo2Netatmo(c, true), cov_shutter: ntCovShutter, cov_blind: ntCovBlind, cov_venetian: (c) => ntCovVenetian(c, false), cov_raffstore: (c) => ntCovVenetian(c, true), cov_pergola: ntCovPergola, cov_awning: ntCovAwning, cov_curtain: ntCovCurtain, pellet_grill: ntPelletGrill, ths_disc: ntThsDisc, ths_square: ntThsSquare, ths_cushion: ntThsCushion, ths_stick: ntThsStick, ths_lcd_stand: ntThsLcdStand, ths_lcd_probe: ntThsLcdProbe, ths_lcd_round: ntThsLcdRound, dryer: ntFilamentDryer, humidifier: ntHumidifier, circulator: ntCirculator, irr_sprinkler: ntIrrSprinkler, irr_tap: ntIrrTap, irr_drip: ntIrrDrip, irr_flowers: ntIrrFlowers, lit_globe: ntLitterGlobe, lit_box: ntLitterBox, det_smoke: ntDetSmoke, det_co: ntDetCo, det_leak: ntDetLeak, det_door: ntDetDoor, det_vibration: ntDetVibration, det_glass: ntDetGlass, spk_smart: ntSpkSmart, spk_homepod_mini: ntSpkMini, spk_sonos_one: ntSpkOne, spk_bookshelf: ntSpkShelf, spk_sonos_move: ntSpkMove, spk_soundbar: ntSpkBar, spk_echo_dot: ntSpkDot, spk_echo_dot_max: ntSpkDotMax, spk_nest_mini: ntSpkNest, spk_sonos_era100: ntSpkEra100, spk_sonos_era300: ntSpkEra300, spk_bose_wave: ntSpkWave, spk_bose_500: ntSpkBose500, spk_bose_soundlink: ntSpkFlex, spk_bose_soundbar: ntSpkBoseBar, spk_sonos_five: ntSpkFive, spk_sonos_play: ntSpkPlay, spk_sonos_roam: ntSpkRoam, spk_sonos_ray: ntSpkRay, spk_sonos_amp: ntSpkAmp, spk_sonos_port: ntSpkPort, spk_bose_ultra: ntSpkBoseUltra, spk_bose_portable: ntSpkBosePortable, spk_bose_amp: ntSpkBoseAmp, spk_focal_bird: ntSpkFocalBird, spk_focal_od6: ntSpkFocalOd6, spk_denon_avr: ntSpkDenon, spk_avr: ntSpkAvr, spk_wiim_amp: ntSpkWiim, spk_smart_clock: ntSpkClock, str_apple_tv: (c) => strZoom(strAppleTv(c), 54, 1.45), str_fire_tv_cube: strFireCube, str_fire_tv_stick: (c) => strStick(c, true), str_google_tv_streamer: strGoogleStreamer, str_chromecast: strChromecast, str_shield: strShield, str_shield_pro: strShieldPro, str_roku: strRoku, str_mi_box: strMiBox, str_freebox: strFreebox, str_decoder: strDecoder, str_box: strBox, str_stick: (c) => strStick(c, false), con_ps1: conPs1, con_ps2: conPs2, con_ps3: conPs3, con_ps4: (c) => conPs4(c, false), con_ps4_pro: (c) => conPs4(c, true), con_ps5: conPs5, con_xbox: conXbox, con_xbox_360: conX360, con_xbox_one: conXone, con_xbox_series_x: conXsx, con_xbox_series_s: conXss, con_switch: (c) => conSwitch(c, false), con_switch_2: (c) => conSwitch(c, true), con_switch_lite: conSwitchLite, con_ps_vita: conVita, con_nes: conNes, con_snes: conSnes, con_n64: conN64, con_gamecube: conGamecube, con_wii: conWii, con_megadrive: conMegadrive, tank: ntTank, fws: ntFresh, solth: ntSolarThermal, wood: ntWoodStove, mob_scooter: mobScooter, mob_offroad: mobOffroad, mob_ebike: mobEbike, mob_gyropode: mobGyropode, mob_motorcycle: mobMotorcycle, mob_charger: mobBatCharger, meter_clamp: ntMeterClamp, meter_box: ntMeterBox, meter_dome: ntMeterDome, meter_gas: ntGas, meter_water: ntWater, booster: ntBooster, sump: ntSump, pool: ntPoolRobot, floor: ntFloor, spa: ntSpa, sauna: ntSauna, aquarium: ntAquarium, linky: ntLinky, tree: ntTree };
 // The card's colour on a drawing made after a real product: its shell, the
 // greys, blacks and whites it is drawn in, takes the colour, lightest to
 // darkest as before; what has a colour of its own (a screen's glow, a

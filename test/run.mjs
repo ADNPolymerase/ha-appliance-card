@@ -17124,4 +17124,52 @@ if (RECORD) writeFileSync(process.env.HAC_RECORD, JSON.stringify(RECORD));
   check('157 : dans le menu', menu.includes('value="heated_blanket"'), true);
 }
 
+// =============================================================================
+// HACF #263: a smart plug on its own, not one appliance's.
+// =============================================================================
+{
+  const S = (v, a = {}) => ({ state: v, attributes: a });
+  const W = (v) => S(String(v), { unit_of_measurement: 'W', device_class: 'power' });
+  const kindOf = (h) => (h.match(/class="machine [^"]*\bnt-k-([a-z0-9_]+)/) || [])[1];
+  const svg = (h) => (h.match(/<svg class="nt-svg"[\s\S]*?<\/svg>/) || [''])[0];
+  const ST = { 'switch.prise_bureau': S('on', { friendly_name: 'Prise bureau' }), 'sensor.prise_bureau_power': W(85) };
+  const P = (extra = {}, states = ST) => build({ appliance_type: 'power_strip', state_entity: 'switch.prise_bureau', ...extra }, states);
+  const on = P().html;
+  check('263 prise : dessin de la prise seule', kindOf(on), 'strip_plug');
+  check('263 prise : par le reglage', kindOf(build({ appliance_type: 'power_strip', state_entity: 'switch.x', strip_layout: 'plug' }, { 'switch.x': S('on') }).html), 'strip_plug');
+  check('263 prise : une multiprise reste une multiprise', kindOf(build({ appliance_type: 'power_strip', state_entity: 'switch.multiprise_l1' }, { 'switch.multiprise_l1': S('on') }).html), 'strip_classic');
+  check('263 prise : plusieurs prises, pas une prise seule', kindOf(P({ outlets: ['switch.prise_bureau', 'switch.prise_bureau'] }).html), 'strip_classic');
+  check('263 prise : la Shelly Plug', kindOf(build({ appliance_type: 'power_strip', state_entity: 'switch.shelly_plug_s_gen3' }, { 'switch.shelly_plug_s_gen3': S('on') }).html), 'strip_plug');
+  check('263 prise : la Power Strip de Shelly reste la sienne', kindOf(build({ appliance_type: 'power_strip', state_entity: 'switch.shellypstripg4_l1' }, { 'switch.shellypstripg4_l1': S('on') }).html), 'strip_shelly');
+  check('263 prise : en marche', stateLine(on), 'In use');
+  check('263 prise : sa puissance en ligne', infoLine(on, 'Power').replace(/ /g, ' '), '85 W');
+  check('263 prise : pas de pastille debout', /<!--k--><g/.test(svg(on)), false);
+  check('263 prise : se commande sur le dessin', (on.match(/data-outlet="switch\.prise_bureau"/g) || []).length, 1);
+  check('263 prise : anneau vert', /stroke="#43d65a"/.test(svg(on)), true);
+  check('263 prise : anneau jaune des 1000 W', /stroke="#ffc107"/.test(svg(P({}, { ...ST, 'sensor.prise_bureau_power': W(1500) }).html)), true);
+  check('263 prise : anneau rouge des 2000 W', /stroke="#f44336"/.test(svg(P({}, { ...ST, 'sensor.prise_bureau_power': W(2300) }).html)), true);
+  check('263 prise : le halo quand elle consomme', /values="\.1;\.5;\.1"/.test(svg(on)), true);
+  const off = P({}, { ...ST, 'switch.prise_bureau': S('off', { friendly_name: 'Prise bureau' }) }).html;
+  check('263 prise : eteinte', stateLine(off), 'Off');
+  check('263 prise : eteinte, anneau gris', /stroke="#d3d9de"/.test(svg(off)) && !/stroke="#43d65a"/.test(svg(off)), true);
+  check('263 prise : allumee et eteinte different', svg(on) === svg(off), false);
+  check('263 prise : eteinte, pas de halo', /values="\.1;\.5;\.1"/.test(svg(off)), false);
+  const dead = P({}, { ...ST, 'switch.prise_bureau': S('unavailable') }).html;
+  check('263 prise : hors ligne', stateLine(dead), 'Offline');
+  check('263 prise : hors ligne, pas cliquable', /data-outlet=/.test(dead), false);
+  check('263 prise : pas de trou dans le dessin', [on, off, dead].every((h) => !/\$\{|NaN|undefined/.test(svg(h))), true);
+  check('263 prise : noire avec illustration_color', /hsl\(/.test(svg(P({ illustration_color: 'black' }).html)), true);
+  // By its name, when nothing else claims it.
+  const auto = (id, name) => kindOf(render({ state_entity: id }, { [id]: S('on', name ? { friendly_name: name } : {}) }));
+  check('263 prise : une tele sur sa prise reste une tele', /nt-k-strip/.test(render({ state_entity: 'switch.x' }, { 'switch.x': S('on', { friendly_name: 'Prise TV' }) })), false);
+  check('263 prise : reconnue par son nom', [auto('switch.prise_bureau'), auto('switch.smart_plug_salon'), auto('switch.steckdose_buero'), auto('switch.enchufe_salon'), auto('switch.presa_studio'), auto('switch.slimme_stekker'), auto('switch.x', 'Prise connectée bureau')].join(' '), 'strip_plug strip_plug strip_plug strip_plug strip_plug strip_plug strip_plug');
+  check('263 prise : celle du lave-linge reste un lave-linge', /nt-k-/.test(render({ state_entity: 'switch.prise_lave_linge' }, { 'switch.prise_lave_linge': S('on') })), false);
+  check('263 prise : celle du frigo reste un frigo', /nt-k-strip/.test(render({ state_entity: 'switch.prise_frigo' }, { 'switch.prise_frigo': S('on') })), false);
+  check('263 prise : celle de la cafetiere reste une cafetiere', /nt-k-strip/.test(render({ state_entity: 'switch.prise_cafetiere' }, { 'switch.prise_cafetiere': S('on') })), false);
+  check('263 prise : un nom inconnu reste un lave-linge', /nt-k-strip/.test(render({ state_entity: 'switch.garage' }, { 'switch.garage': S('on') })), false);
+  const ed = markup(newEditor({ appliance_type: 'power_strip', state_entity: 'switch.prise_bureau', strip_layout: 'plug' }));
+  check('263 prise : dans l editeur', /value="plug"/.test(ed), true);
+  check('263 prise : pas d orientation pour une prise seule', /strip_orientation/.test(ed), false);
+}
+
 report();

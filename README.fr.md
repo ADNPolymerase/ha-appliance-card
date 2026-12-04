@@ -1828,7 +1828,7 @@ power_entity: sensor.prise_scie_puissance
 | `rack_color` | séchoir | `white` \| `wood` \| `black`. Par défaut blanc pour le caisson et l'accordéon, bois pour le cadre. |
 | `outlets` | multiprise | Jusqu'à 6 prises, en `{ entity, power_entity?, name? }` : l'interrupteur de la prise, sa puissance et son nom. Une prise laissée vide (`{}` ou `''`) garde sa place, les suivantes restent où elles sont sur la multiprise. Une prise sans `power_entity` prend `sensor.<interrupteur>_power` s'il existe. Sans liste, l'entité d'état est la seule prise. Avec une liste, pas besoin de `state_entity` : quatre prises séparées peuvent former une multiprise. |
 | `usb_entity` | multiprise | L'interrupteur de ses ports USB, dessinés à son bout. |
-| `strip_layout` | multiprise | `shelly` (Power Strip 4 de Shelly, blanche, ou noire avec `illustration_color: black`) \| `classic` (multiprise simple avec interrupteur lumineux, par défaut). Sans réglage, un nom contenant Shelly choisit `shelly`. |
+| `strip_layout` | multiprise | `shelly` (Power Strip 4 de Shelly, blanche, ou noire avec `illustration_color: black`) \| `classic` (multiprise simple avec interrupteur lumineux, par défaut) \| `plug` (une prise connectée seule dans sa prise murale, son anneau vert, jaune dès 1000 W, rouge dès 2000 W, comme sur une Shelly Plug S). Sans réglage, un nom contenant Shelly choisit `shelly`, et une prise seule nommée comme une prise (*prise*, *plug*, *Steckdose*, *enchufe*, *presa*, *stekker*, Shelly Plug, Tapo P110...) choisit `plug`. |
 | `strip_orientation` | multiprise | `vertical` (par défaut) \| `horizontal`. Debout, chaque prise a son nom et son état en face, dans une pastille allumée quand la prise l'est ; un appui sur la prise ou sur sa pastille l'allume ou l'éteint, et les prises n'ont pas de ligne sous le dessin (le total reste). Couchée, la multiprise affiche une ligne par prise sous le dessin. |
 | `bot_mode_entity` | pousse-bouton | Son mode : le select de Zigbee2MQTT et de Tuya BLE (`click`, `switch`, `program`), en ligne. L'attribut `switch_mode` de SwitchBot est lu sans lui. |
 | `lower_entity` / `upper_entity` / `sustain_entity` | pousse-bouton | Ses courses basse et haute et sa durée d'appui, en lignes. |
@@ -2162,6 +2162,8 @@ battery_entity: sensor.sechoir_contact_battery
 ```
 
 Une multiprise avec un interrupteur par prise est un `power_strip` : l'anneau de chaque prise s'allume quand elle est allumée et brille quand elle consomme, et un appui sur une prise la bascule (avec `controls_activation: confirm`, un second appui dans les trois secondes). Debout, par défaut, le nom de chaque prise et sa puissance, *Éteinte* ou *Hors ligne* sont dans une pastille en face d'elle ; couchée (`strip_orientation: horizontal`), une ligne par prise les donne sous le dessin. Le total est une ligne au-dessus. L'éditeur remplit les prises depuis l'appareil de la multiprise, chacune avec le capteur de puissance qui partage un mot avec elle.
+
+Une prise connectée qui ne sert pas à un seul appareil (une lampe un jour, un radiateur le lendemain) est aussi un `power_strip`, dessinée seule avec `strip_layout: plug` : son anneau s'allume en vert, en jaune dès 1000 W et en rouge dès 2000 W, brille quand elle consomme, et un appui dessus la bascule ; ce qu'elle consomme est une ligne sous le dessin. Un interrupteur nommé comme une prise que rien d'autre ne réclame (*Prise bureau*, *Smart plug salon*) est reconnu tout seul.
 
 ```yaml
 type: custom:ha-appliance-card

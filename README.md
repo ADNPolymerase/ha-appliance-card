@@ -1826,7 +1826,7 @@ power_entity: sensor.table_saw_plug_power
 | `rack_color` | drying rack | `white` \| `wood` \| `black`. White by default for the box and the accordion, wood for the frame. |
 | `outlets` | power strip | Up to 6 sockets, as `{ entity, power_entity?, name? }`: the socket's switch, its power and its name. A socket left empty (`{}` or `''`) keeps its place, so the next ones stay where they are on the strip. A socket without `power_entity` takes `sensor.<switch>_power` when it exists. Left out, the state entity is the only socket. Given, no `state_entity` is needed: four plugs can make one strip. |
 | `usb_entity` | power strip | The switch of its USB ports, drawn at its end. |
-| `strip_layout` | power strip | `shelly` (Shelly's Power Strip 4, white, or black with `illustration_color: black`) \| `classic` (a plain strip with a lit switch, the default). Left out, a name with Shelly picks `shelly`. |
+| `strip_layout` | power strip | `shelly` (Shelly's Power Strip 4, white, or black with `illustration_color: black`) \| `classic` (a plain strip with a lit switch, the default) \| `plug` (a single smart plug in its wall socket, its ring green, yellow from 1000 W, red from 2000 W, as a Shelly Plug S shows it). Left out, a name with Shelly picks `shelly`, and a single socket named as a plug (*prise*, *plug*, *Steckdose*, *enchufe*, *presa*, *stekker*, Shelly Plug, Tapo P110...) picks `plug`. |
 | `strip_orientation` | power strip | `vertical` (the default) \| `horizontal`. Standing, each socket's name and state sit beside it on a tag lit while it is on, a tap on the socket or its tag switches it, and the sockets get no line of their own under the drawing (the total stays). Lying flat, the strip lists one line per socket under the drawing. |
 | `bot_mode_entity` | finger bot | Its mode: Zigbee2MQTT's and Tuya BLE's select (`click`, `switch`, `program`), as a line. SwitchBot's `switch_mode` attribute is read without it. |
 | `lower_entity` / `upper_entity` / `sustain_entity` | finger bot | Its down and up positions and its hold time, as lines. |
@@ -2159,6 +2159,8 @@ battery_entity: sensor.drying_rack_contact_battery
 ```
 
 A power strip with a switch per socket is a `power_strip`: each socket's ring lights while it is on and glows while it draws power, and a tap on a socket switches it (with `controls_activation: confirm`, a second tap within three seconds). Standing, the default, each socket's name and its power, *Off* or *Offline* sit on a tag beside it; lying flat (`strip_orientation: horizontal`), a line per socket gives them under the drawing. The total is a line above. The editor fills the sockets in from the strip's device, each with the power sensor that shares a word with it.
+
+A smart plug that is not given to one appliance (a lamp one day, a heater the next) is a `power_strip` too, drawn as the plug alone with `strip_layout: plug`: its ring lights green, yellow from 1000 W and red from 2000 W, glows while it draws power, and a tap on it switches it; what it draws is a line under the drawing. A switch named as a plug that nothing else claims (*Prise bureau*, *Smart plug salon*) is found as one by itself.
 
 ```yaml
 type: custom:ha-appliance-card

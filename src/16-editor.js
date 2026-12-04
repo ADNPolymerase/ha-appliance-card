@@ -2033,7 +2033,7 @@ class ApplianceCardEditor extends HTMLElement {
           type: "select",
           options: [{ value: "auto", label: t(hass, "unit_auto") }].concat(VALVE_HANDLE_COLORS.map((v) => ({ value: v, label: t(hass, `vlv_h_${v}`) }))),
         }) : ""}
-        ${this._type === "power_strip" ? this._row("strip_orientation", "strip_orientation", {
+        ${this._type === "power_strip" && stripLayoutOf(this._config, stateObj(hass, this._config.state_entity)) !== "plug" ? this._row("strip_orientation", "strip_orientation", {
           type: "select",
           value: STRIP_ORIENTATIONS.includes(this._config.strip_orientation) ? this._config.strip_orientation : "vertical",
           options: STRIP_ORIENTATIONS.map((v) => ({ value: v, label: t(hass, `strip_or_${v}`) })),

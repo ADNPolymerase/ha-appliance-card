@@ -1456,14 +1456,22 @@ function detectApplianceType(cfg, st, nameHay) {
   if (/(?<!laun)dry|seche|s\u00e8che|tumble|trockner|secadora|asciugatrice|droger|torktumlare|suszark|susick|torketromm|kuivausrump/.test(hay)) return "dryer";
   // A temperature sensor nothing above has claimed.
   if (st && domainOf(cfg.state_entity) === "sensor" && ["temperature", "carbon_dioxide"].includes(st.attributes.device_class)) return "climate_sensor";
+  // A smart plug that says nothing of what it powers (HACF #263): nothing
+  // above has claimed it, and nothing in its name speaks of laundry.
+  const plugOnly = (h) => ["switch", "input_boolean"].includes(domainOf(cfg.state_entity)) && PLUG_NAME_RE.test(stripAccents(h))
+    && !/wash|lave|laver|linge|lessive|laundry|wasch|lavadora|lavatrice|wasmachine|tvatt|vaske|pralka|pesukone/.test(stripAccents(h));
   // Nothing in the id (sensor.status, sensor.kitchen_operation_state): the
   // name the user sees may say it ("Dishwasher state", "S\u00e8che-linge
   // Status"). The name only, not the maker's, which would make a boiler of a
   // Bosch washer; and not when the id already says washer.
   if (nameHay === undefined && st && !/wash|lave.?linge|waschmasch|lavadora|lavatrice|wasmachine|tvattmaskin|vaskemaskin|pralka|pesukone/.test(hay)) {
     const named = stripAccents(String(st.attributes.friendly_name || "")).toLowerCase().trim();
-    if (named) return detectApplianceType(cfg, st, `${cfg.icon || ""} ${named} ${(st.attributes.icon) || ""}`);
+    if (named) {
+      const byName = detectApplianceType(cfg, st, `${cfg.icon || ""} ${named} ${(st.attributes.icon) || ""}`);
+      return byName === "washer" && plugOnly(`${hay} ${named}`) ? "power_strip" : byName;
+    }
   }
+  if (plugOnly(hay)) return "power_strip";
   return "washer";
 }
 
