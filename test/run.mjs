@@ -16716,6 +16716,70 @@ if (RECORD) writeFileSync(process.env.HAC_RECORD, JSON.stringify(RECORD));
   const edT = markup(newEditor({ state_entity: 'media_player.tt', appliance_type: 'speaker', speaker_layout: 'turntable' })._root);
   check('editeur platine : dans les modeles', /<option value="turntable"/.test(edT), true);
   check('editeur platine : le champ du ruban', /light_entity/.test(edT), true);
+  // Hi-fi, disc and tape players, screen, TV lift and racing simulator (HACF #264).
+  const M = (type, layoutKey, layout, st, a = {}, dom = 'media_player') => build({ appliance_type: type, [layoutKey]: layout, state_entity: `${dom}.m` }, { [`${dom}.m`]: S(st, a) }).html;
+  const bad = (h) => /\$\{|NaN|undefined/.test(svg(h));
+  for (const [lay, on, off] of [['hifi', 'playing', 'off'], ['dab_radio', 'playing', 'off'], ['clock_radio', 'playing', 'off'], ['cd_player', 'playing', 'off'], ['cassette_deck', 'playing', 'off']]) {
+    const hOn = M('speaker', 'speaker_layout', lay, on, { media_title: 'Song', media_channel: 'FIP', volume_level: .4 }), hOff = M('speaker', 'speaker_layout', lay, off);
+    check(`264 ${lay} : dessine`, kind(hOn), `spk_${lay}`);
+    check(`264 ${lay} : en lecture et eteint different`, svg(hOn) !== svg(hOff), true);
+    check(`264 ${lay} : aucun gabarit oublie`, bad(hOn) || bad(hOff) || bad(M('speaker', 'speaker_layout', lay, 'idle')) || bad(M('speaker', 'speaker_layout', lay, 'paused')), false);
+    check(`264 ${lay} : en lecture, ca bouge`, /<animate|nt-run/.test(svg(hOn)), true);
+    check(`264 ${lay} : dans l editeur`, new RegExp(`<option value="${lay}"`).test(markup(newEditor({ state_entity: 'media_player.m', appliance_type: 'speaker' })._root)), true);
+  }
+  check('264 cassette : les bobines tournent en lecture', /type="rotate" from="0 27\.4 76"/.test(svg(M('speaker', 'speaker_layout', 'cassette_deck', 'playing'))), true);
+  check('264 cassette : arretee, immobiles', /type="rotate"/.test(svg(M('speaker', 'speaker_layout', 'cassette_deck', 'idle'))), false);
+  check('264 cd : a l arret, le tiroir est sorti', /OPEN/.test(svg(M('speaker', 'speaker_layout', 'cd_player', 'idle'))), true);
+  check('264 dab : la station a l ecran', />FIP</.test(svg(M('speaker', 'speaker_layout', 'dab_radio', 'playing', { media_channel: 'FIP' }))), true);
+  check('264 radio-reveil : les chiffres de l heure', (svg(M('speaker', 'speaker_layout', 'clock_radio', 'off')).match(/fill="#ff3b30"/g) || []).length >= 8, true);
+  const spkOf = (id, st = 'idle') => kind(build({ appliance_type: 'speaker', state_entity: id }, { [id]: S(st) }).html);
+  for (const [id, k] of [['media_player.chaine_hifi_salon', 'spk_hifi'], ['media_player.stereoanlage', 'spk_hifi'], ['media_player.denon_ceol', 'spk_hifi'], ['media_player.radio_dab_cuisine', 'spk_dab_radio'], ['media_player.pure_evoke', 'spk_dab_radio'],
+    ['media_player.radio_reveil', 'spk_clock_radio'], ['media_player.radiowecker', 'spk_clock_radio'], ['media_player.radiosveglia', 'spk_clock_radio'], ['media_player.lecteur_cd', 'spk_cd_player'], ['media_player.cd_player', 'spk_cd_player'], ['media_player.lettore_cd', 'spk_cd_player'],
+    ['media_player.platine_cassette', 'spk_cassette_deck'], ['media_player.tape_deck', 'spk_cassette_deck'], ['media_player.kassettendeck', 'spk_cassette_deck']]) check(`264 nom : ${id}`, spkOf(id), k);
+  // By the name alone, without appliance_type: a plug or a player.
+  for (const [id, k] of [['switch.chaine_hifi', 'spk_hifi'], ['switch.radio_reveil', 'spk_clock_radio'], ['switch.platine_vinyle', 'spk_turntable'], ['media_player.lecteur_cd', 'spk_cd_player']])
+    check(`264 type par le nom : ${id}`, kind(build({ state_entity: id }, { [id]: S('on') }).html), k);
+  check('264 nom : un Sonos reste un Sonos', spkOf('media_player.sonos_one'), 'spk_sonos_one');
+  check('264 nom : un radiateur n est pas une radio', kind(build({ state_entity: 'climate.radiateur' }, { 'climate.radiateur': S('heat') }).html) === 'spk_dab_radio', false);
+  // Disc and tape players.
+  for (const lay of ['bluray', 'dvd', 'vhs']) {
+    const hOn = M('streamer', 'streamer_layout', lay, 'playing', { app_name: 'Netflix' }), hOff = M('streamer', 'streamer_layout', lay, 'off');
+    check(`264 ${lay} : dessine`, kind(hOn), `str_${lay}`);
+    check(`264 ${lay} : lecture et arret different`, svg(hOn) !== svg(hOff), true);
+    check(`264 ${lay} : aucun gabarit oublie`, bad(hOn) || bad(hOff) || bad(M('streamer', 'streamer_layout', lay, 'standby')) || bad(M('streamer', 'streamer_layout', lay, 'paused')), false);
+    check(`264 ${lay} : dans l editeur`, new RegExp(`<option value="${lay}"`).test(markup(newEditor({ state_entity: 'media_player.m', appliance_type: 'streamer' })._root)), true);
+  }
+  check('264 vhs : en veille, 12:00 clignote', /class="nta-blinkfast"/.test(svg(M('streamer', 'streamer_layout', 'vhs', 'standby'))), true);
+  for (const [id, k] of [['media_player.lecteur_bluray', 'str_bluray'], ['media_player.magnetoscope', 'str_vhs'], ['media_player.dvd_salon', 'str_dvd'], ['remote.videorecorder', 'str_vhs']])
+    check(`264 nom : ${id}`, kind(build({ state_entity: id }, { [id]: S('on') }).html), k);
+  // Projector screen and TV lift.
+  const CV = (lay, st, pos) => M('cover', 'cover_layout', lay, st, { current_position: pos }, 'cover');
+  check('264 ecran : dessine', kind(CV('projector_screen', 'closed', 0)), 'cov_projector_screen');
+  check('264 ecran : ferme, il est deploye', stateLine(CV('projector_screen', 'closed', 0)), 'Extended');
+  check('264 ecran : ouvert, il est enroule', stateLine(CV('projector_screen', 'open', 100)), 'Retracted');
+  check('264 ecran : a 30 %, deploye a 70 %', stateLine(CV('projector_screen', 'open', 30)), 'Extended 70 %');
+  check('264 ecran : deploye et enroule different', svg(CV('projector_screen', 'closed', 0)) !== svg(CV('projector_screen', 'open', 100)), true);
+  check('264 ecran : en mouvement, la fleche', /cv-arrow/.test(svg(CV('projector_screen', 'closing', 50))), true);
+  check('264 ecran : aucun gabarit oublie', bad(CV('projector_screen', 'closing', 50)) || bad(CV('projector_screen', 'closed', 0)), false);
+  check('264 lift : dessine', kind(CV('tv_lift', 'open', 100)), 'cov_tv_lift');
+  check('264 lift : ouvert, la tele est sortie', stateLine(CV('tv_lift', 'open', 100)), 'Extended');
+  check('264 lift : sortie et rentree different', svg(CV('tv_lift', 'open', 100)) !== svg(CV('tv_lift', 'closed', 0)), true);
+  check('264 lift : aucun gabarit oublie', bad(CV('tv_lift', 'opening', 40)), false);
+  for (const [id, k] of [['cover.ecran_projection', 'cov_projector_screen'], ['cover.beamer_leinwand', 'cov_projector_screen'], ['cover.tv_lift', 'cov_tv_lift'], ['cover.meuble_tele', 'cov_tv_lift'], ['cover.volet_salon', 'cov_shutter'], ['cover.volet_salle_tv', 'cov_shutter']])
+    check(`264 nom : ${id}`, kind(build({ state_entity: id }, { [id]: S('open', { current_position: 100 }) }).html), k);
+  const edC = markup(newEditor({ state_entity: 'cover.m', appliance_type: 'cover' })._root);
+  check('264 editeur : ecran et lift dans les modeles', /<option value="projector_screen"/.test(edC) && /<option value="tv_lift"/.test(edC), true);
+  // Racing simulator.
+  const RS = (st, extra = {}) => build({ appliance_type: 'console', console_layout: 'racing_sim', state_entity: 'switch.sim', ...extra }, { 'switch.sim': S(st), 'sensor.sim_w': S(st === 'on' ? 140 : 0, { unit_of_measurement: 'W' }) }).html;
+  check('264 simulateur : dessine', kind(RS('on')), 'con_racing_sim');
+  check('264 simulateur : sur une prise qui consomme, en course', kind(RS('on', { power_entity: 'sensor.sim_w' })) && /stroke-dashoffset/.test(svg(RS('on', { power_entity: 'sensor.sim_w' }))), true);
+  check('264 simulateur : eteint, ecrans noirs', /stroke-dashoffset/.test(svg(RS('off'))), false);
+  check('264 simulateur : allume et eteint different', svg(RS('on')) !== svg(RS('off')), true);
+  check('264 simulateur : aucun gabarit oublie', bad(RS('on', { power_entity: 'sensor.sim_w' })) || bad(RS('off')), false);
+  check('264 simulateur : pas teint', svg(RS('off', { illustration_color: 'red' })) === svg(RS('off')), true);
+  for (const id of ['switch.playseat', 'switch.simracing', 'switch.simulateur_de_course']) check(`264 nom : ${id}`, kind(build({ state_entity: id }, { [id]: S('on') }).html), 'con_racing_sim');
+  check('264 nom : une PS5 reste une PS5', kind(build({ state_entity: 'media_player.ps5' }, { 'media_player.ps5': S('on') }).html), 'con_ps5');
+  check('264 editeur : simulateur dans les modeles', /<option value="racing_sim"/.test(markup(newEditor({ state_entity: 'switch.sim', appliance_type: 'console' })._root)), true);
   check('editeur jukebox : pas de champ ruban', /data-field="light_entity"|"light_entity"/.test(markup(newEditor({ state_entity: 'switch.jb', appliance_type: 'speaker', speaker_layout: 'jukebox' })._root)), false);
   // Barrel bar.
   const B = (state, extra = {}, attrs = {}) => build({ appliance_type: 'lamp', lamp_layout: 'barrel_bar', state_entity: 'light.bar', ...extra }, { 'light.bar': S(state, attrs) }).html;

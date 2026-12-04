@@ -197,7 +197,7 @@ const T = {
     type_drying_rack: "Wall drying rack", layout_rack_box: "Fold-down box", layout_rack_accordion: "Accordion under a shelf", layout_rack_frame: "Tilting wooden frame", rack_open: "Unfolded", rack_closed: "Folded",
     type_power_strip: "Power strip", layout_strip_shelly: "Shelly Power Strip", layout_strip_classic: "Classic power strip", layout_strip_plug: "Smart plug", mower_color: "Mower colour", tank_color: "Tank colour", layout_tool_planer: "Planer thicknesser", layout_tool_band_saw: "Band saw", layout_tool_scroll_saw: "Scroll saw", layout_tool_bench_grinder: "Bench grinder", layout_tool_belt_grinder: "Belt grinder", layout_tool_press: "Workshop press", layout_tool_welder: "Welder", layout_tool_plasma_cutter: "Plasma cutter", layout_tool_battery_charger: "Tool battery charger", tool_welding: "Welding", tool_cutting: "Cutting", tool_grinding: "Grinding", tool_pressing: "Pressing", battery_color: "Battery colour", color_teal: "Teal", vacuum_color: "Vacuum cleaner colour", thermomix_color: "Thermomix colour", shade_color: "Shade colour", color_fir_green: "Fir green", color_lime: "Lime green", strip_on: "On", strip_off: "Off", strip_running: "In use", strip_usb: "USB ports", strip_orientation: "Orientation", strip_or_horizontal: "Horizontal", strip_or_vertical: "Vertical, names beside the sockets", section_outlets: "Sockets", outlets_count: "Number of sockets", outlet: "Socket", outlet_power: "Socket power", outlet_name: "Socket name",
     layout_hd_straightener: "Hair straightener", st_heating: "Heating", st_ready: "Ready", st_on_for: "On for", straightener_ready_temperature: "Ready from (\u00b0C)",
-    layout_spk_turntable: "Turntable", layout_spk_jukebox: "Jukebox", layout_lamp_barrel_bar: "Barrel bar", bar_open: "Open", bar_closed: "Closed", curtain_color: "Curtain colour", color_beige: "Beige",
+    layout_spk_turntable: "Turntable", layout_spk_hifi: "Hi-fi system", layout_spk_dab_radio: "DAB+ radio", layout_spk_clock_radio: "Clock radio", layout_spk_cd_player: "CD player", layout_spk_cassette_deck: "Cassette deck", layout_str_bluray: "Blu-ray player", layout_str_dvd: "DVD player", layout_str_vhs: "VHS video recorder", layout_cov_projector_screen: "Motorised projector screen", layout_cov_tv_lift: "Motorised TV lift", layout_con_racing_sim: "Racing simulator", layout_spk_jukebox: "Jukebox", layout_lamp_barrel_bar: "Barrel bar", bar_open: "Open", bar_closed: "Closed", curtain_color: "Curtain colour", color_beige: "Beige",
     type_water_dispenser: "Water dispenser", layout_wd_under_sink: "Under the sink", layout_wd_column: "Standing column", wd_standby: "Standby", wd_cooling: "Cooling", wd_carbonating: "Carbonating", wd_dispensing_still: "Still water", wd_dispensing_cold: "Cold water", wd_dispensing_sparkling: "Sparkling water", wd_refilling: "Refilling", wd_dispensed: "Water dispensed", wd_co2: "CO\u2082", wd_maintenance: "Maintenance", wd_low: "Low", wd_due: "Due", wd_ok: "OK", wd_dispensing_entity: "Dispensing", wd_mode_entity: "Water selection", wd_refill_entity: "Tank refilling", cooling_threshold: "Cooling from (W)", carbonation_threshold: "Carbonating from (W)",
     layout_con_arcade_bartop: "Arcade bartop", layout_con_arcade_upright: "Arcade cabinet", layout_con_pincab: "Pinball cabinet (pincab)", arcade_color: "Frame colour", arcade_p1_color: "Player 1 colour", arcade_p2_color: "Player 2 colour", con_system: "System", con_game_image: "Game picture", color_purple: "Purple",
     strip_usb_on: "On", strip_usb_off: "Off",
@@ -6294,7 +6294,7 @@ const NT_TYPES = ["heated_blanket", "gas_cylinder", "bbq_thermometer", "workshop
 // How many spools a filament dryer holds (#93).
 const FD_COUNTS = [1, 2, 4];
 const FD_COLORS = ["#43a047", "#fb8c00", "#8e24aa", "#eceff1"];
-const CONSOLE_LAYOUTS = ["ps1", "ps2", "ps3", "ps4", "ps4_pro", "ps5", "xbox", "xbox_360", "xbox_one", "xbox_series_x", "xbox_series_s", "switch", "switch_2", "switch_lite", "ps_vita", "nes", "snes", "n64", "gamecube", "wii", "megadrive", "arcade_bartop", "arcade_upright", "pincab"];
+const CONSOLE_LAYOUTS = ["ps1", "ps2", "ps3", "ps4", "ps4_pro", "ps5", "xbox", "xbox_360", "xbox_one", "xbox_series_x", "xbox_series_s", "switch", "switch_2", "switch_lite", "ps_vita", "nes", "snes", "n64", "gamecube", "wii", "megadrive", "arcade_bartop", "arcade_upright", "pincab", "racing_sim"];
 const IRRIGATION_LAYOUTS = ["sprinkler", "tap", "drip", "flowers"];
 // A tap timer: the generic one or Sonoff's, on a brick wall, white render or
 // a standpipe (#85).
@@ -6453,7 +6453,7 @@ const FB_CHARGE_W = 0.5;
 // A finger bot by its name: Fingerbot, Adaprox, SwitchBot's Bot.
 const FINGERBOT_NAME_RE = /finger.?bot|adaprox|switch.?bot.?bot|(^|[._\s])bot([._\s]|$)|button.?push(er)?|knopfdrucker|pousse.?bouton|appuie.?bouton/;
 const GRILL_LAYOUTS = ["timberline", "drum", "cart", "vertical"];
-const SPEAKER_LAYOUTS = ["turntable", "jukebox", "smart", "homepod_mini", "sonos_one", "sonos_era100", "sonos_era300", "sonos_move", "soundbar", "bose_wave", "bose_500", "bose_soundlink", "bose_soundbar", "bookshelf", "echo_dot", "nest_mini", "sonos_five", "sonos_play", "sonos_roam", "sonos_ray", "sonos_amp", "sonos_port", "bose_ultra", "bose_portable", "bose_amp", "echo_dot_max", "focal_bird", "focal_od6", "denon_avr", "avr", "wiim_amp", "smart_clock"];
+const SPEAKER_LAYOUTS = ["turntable", "hifi", "dab_radio", "clock_radio", "cd_player", "cassette_deck", "jukebox", "smart", "homepod_mini", "sonos_one", "sonos_era100", "sonos_era300", "sonos_move", "soundbar", "bose_wave", "bose_500", "bose_soundlink", "bose_soundbar", "bookshelf", "echo_dot", "nest_mini", "sonos_five", "sonos_play", "sonos_roam", "sonos_ray", "sonos_amp", "sonos_port", "bose_ultra", "bose_portable", "bose_amp", "echo_dot_max", "focal_bird", "focal_od6", "denon_avr", "avr", "wiim_amp", "smart_clock"];
 // Streaming boxes (#97). The app a box is in: its colour and its mark, read
 // from the app's name or its package. A launcher is the home screen.
 const STR_APPS = [
@@ -6525,14 +6525,15 @@ function strAppLook(name, known = false) {
 // A streaming box by its name or its device's model: an Apple TV, a Fire TV,
 // a Chromecast or a Google TV Streamer, a Shield, a Roku, a Xiaomi box, a
 // Freebox player, an operator's set-top box, an Android box or an HDMI stick.
-const STREAMER_LAYOUTS = ["apple_tv", "fire_tv_cube", "fire_tv_stick", "google_tv_streamer", "chromecast", "shield", "shield_pro", "roku", "mi_box", "freebox", "decoder", "box", "stick"];
-const STREAMER_NAME_RE = /apple.?tv|appletv|chromecast|google.?tv|fire.?tv|fire.?stick|firestick|amazon.{0,3}aft[a-z0-9]+|nvidia.?shield|shield.?(android.?)?tv|(^|[^a-z])shield([^a-z]|$)|(^|[^a-z])roku|mi.?box|xiaomi.?(tv.?)?box|(^|[^a-z])tv.?box|android.?(tv.?)?box|freebox.?(player|pop|mini|delta|revolution|ultra)|free.?player|livebox.?(tv|play)|liveboxtv|orange.?tv|decodeur|decoder|set.?top|(^|[^a-z])stb([^a-z]|$)|bbox.?(tv|miami|4k|player|decodeur)|sfr.?(tv|decodeur)|tivo|sky.?q([^a-z]|$)|magenta.?tv|(^|[^a-z])onn([^a-z]|$)|homatics|formuler|zappiti|dune.?hd|enigma2|osmc|coreelec|libreelec|streaming.?(box|stick|player)/;
+const STREAMER_LAYOUTS = ["apple_tv", "fire_tv_cube", "fire_tv_stick", "google_tv_streamer", "chromecast", "shield", "shield_pro", "roku", "mi_box", "freebox", "decoder", "bluray", "dvd", "vhs", "box", "stick"];
+const STREAMER_NAME_RE = /blu.?ray|(^|[^a-z])(dvd|vhs|vcr)([^a-z]|$)|magnetoscope|video.?(cassette.?)?recorder|videorecorder|videorekorder|videoregistratore|videograbadora|videogravador|magnetowid|apple.?tv|appletv|chromecast|google.?tv|fire.?tv|fire.?stick|firestick|amazon.{0,3}aft[a-z0-9]+|nvidia.?shield|shield.?(android.?)?tv|(^|[^a-z])shield([^a-z]|$)|(^|[^a-z])roku|mi.?box|xiaomi.?(tv.?)?box|(^|[^a-z])tv.?box|android.?(tv.?)?box|freebox.?(player|pop|mini|delta|revolution|ultra)|free.?player|livebox.?(tv|play)|liveboxtv|orange.?tv|decodeur|decoder|set.?top|(^|[^a-z])stb([^a-z]|$)|bbox.?(tv|miami|4k|player|decodeur)|sfr.?(tv|decodeur)|tivo|sky.?q([^a-z]|$)|magenta.?tv|(^|[^a-z])onn([^a-z]|$)|homatics|formuler|zappiti|dune.?hd|enigma2|osmc|coreelec|libreelec|streaming.?(box|stick|player)/;
 function streamerLayoutOf(cfg, st) {
   if (STREAMER_LAYOUTS.includes(cfg.streamer_layout)) return cfg.streamer_layout;
   const hay = stripAccents(`${cfg.state_entity || ""} ${cfg.name || ""} ${stHay(st)}`).toLowerCase();
   const re = [["apple_tv", /apple.?tv|appletv/], ["fire_tv_cube", /fire.?tv.?cube|amazon.{0,3}(aftr|aftga)/], ["fire_tv_stick", /fire.?tv|fire.?stick|firestick|amazon.{0,3}aft/],
     ["google_tv_streamer", /google.?tv.?streamer|tv.?streamer/], ["chromecast", /chromecast|google.?tv/], ["shield_pro", /shield.?(android.?)?(tv.?)?pro/], ["shield", /shield|nvidia/],
     ["stick", /roku.*stick|stick.*roku|streaming.?stick/], ["roku", /roku/], ["mi_box", /mi.?box|xiaomi|tv.?box.?s([^a-z]|$)/], ["freebox", /freebox|free.?player/],
+    ["vhs", /(^|[^a-z])(vhs|vcr)([^a-z]|$)|magnetoscope|video.?(cassette.?)?recorder|videorecorder|videorekorder|videoregistratore|videograbadora|videogravador|magnetowid|videobandspelare/], ["bluray", /blu.?ray|uhd.?(player|lecteur)|ubp.?x|dp.?ub|bdp/], ["dvd", /(^|[^a-z])dvd/],
     ["decoder", /livebox|orange|decodeur|decoder|set.?top|(^|[^a-z])stb([^a-z]|$)|bbox|sfr|tivo|sky.?q|magenta|enigma2|formuler|zappiti|dune.?hd/], ["stick", /stick|dongle/]];
   const hit = re.find(([, r]) => r.test(hay));
   return hit ? hit[0] : "box";
@@ -6701,7 +6702,7 @@ const NT_NAME_RES = [
   // A gas fireplace (#130), before the wood stove that also says fireplace.
   ["gas_fireplace", /intellifire|gas.?fire.?place|fire.?place.?gas|heat.?(n|and|&).?glo|mertik|gaskamin|gas.?kamin|chemin\w*.?(au.?)?gaz|foyer.?(au.?)?gaz|insert.?gaz|haard.?gas|gashaard/],
   ["wood_stove", /^(?!.*(pellet|granul)).*((^|[^a-z])kamin|wood.?(stove|burner)|log.?(stove|burner)|poele.?(a.?)?bois|cheminee|holzofen|kachelofen|estufa.?de.?lena|stufa.?a.?legna|houtkachel|braskamin|vedovn|braendeovn|brandeovn|piec.?na.?drewno|fireplace)/],
-  ["console", /used.?screen.?time|suspend.?software|playstation|(^|[^a-z])ps[1-5]([^a-z0-9]|$)|xbox|nintendo|gamecube|(^|[^a-z])(n64|snes|nes|wii|switch.?lite)([^a-z0-9]|$)|nintendo.?switch.?2|switch.?2.?(console|oled)|mega.?drive|genesis|console|konsole|consola|konsol/],
+  ["console", /sim.?racing|racing.?sim|sim.?rig|playseat|next.?level.?racing|trak.?racer|simulateur.?(de.?)?(course|conduite|pilotage)|rennsimulator|simulador.?de.?(carreras|conduccion)|simulatore.?di.?guida|racesimulator|used.?screen.?time|suspend.?software|playstation|(^|[^a-z])ps[1-5]([^a-z0-9]|$)|xbox|nintendo|gamecube|(^|[^a-z])(n64|snes|nes|wii|switch.?lite)([^a-z0-9]|$)|nintendo.?switch.?2|switch.?2.?(console|oled)|mega.?drive|genesis|console|konsole|consola|konsol/],
   ["streamer", STREAMER_NAME_RE],
   ["climate_sensor", THS_NAME_RE],
   ["litter_box", /scoopfree|purobot|litter|litiere|katzenklo|arenero|lettiera|kattlada|kuweta|kattebak|kattesand|(^|[^a-z])pura.?(x|max)/],
@@ -6711,7 +6712,9 @@ const NT_NAME_RES = [
   ["valve", VALVE_NAME_RE],
   ["drying_rack", RACK_NAME_RE],
   ["water_dispenser", WD_NAME_RE],
-  ["speaker", /(^|[^a-z])juke.?box|rock.?ola|wurlitzer|seeburg/],
+  // Hi-fi by its name (HACF #263, #264): a jukebox, a record player, a hi-fi
+  // system, a DAB+ or clock radio, a CD player, a cassette deck.
+  ["speaker", /(^|[^a-z])juke.?box|rock.?ola|wurlitzer|seeburg|turn.?table|platine.?(vinyle|disque|cd|k7|cassette)|tourne.?disque|plattenspieler|giradischi|tocadiscos|platenspeler|(^|[^a-z])hi.?fi|chaine.?(stereo|audio)|stereoanlage|kompaktanlage|minicadena|equipo.?de.?musica|impianto.?stereo|radio.?reveil|clock.?radio|radiowecker|radio.?despertador|radiosveglia|wekkerradio|klockradio|radiobudzik|(^|[^a-z])dab([^a-z+]|\+|$)|cd.?(player|spieler|speler)|lecteur.?(de.?)?cd|lettore.?cd|reproductor.?de.?cd|tape.?deck|tapedeck|cassette.?deck|kassettendeck|lecteur.?(de.?)?(k7|cassette)/],
   ["frozen_treat", FT_NAME_RE],
   ["food_processor", FP_NAME_RE],
   ["workshop_tool", TOOL_NAME_RE],
@@ -6918,6 +6921,14 @@ function speakerLayoutOf(cfg, st) {
   if (/turn.?table|platine.?(vinyle|disque)|(^|[^a-z])vinyl|tourne.?disque|plattenspieler|giradischi|tocadiscos|platenspeler|gramophone/.test(hay)) return "turntable";
   if (/(^|[^a-z])juke.?box|rock.?ola|wurlitzer|seeburg/.test(hay)) return "jukebox";
   if (/lenovo.?smart.?clock|smart.?clock|lenovo.?clock/.test(hay)) return "smart_clock";
+  // Hi-fi of HACF #264: a cassette deck, a CD player, a clock radio, a DAB+
+  // radio, a micro system. The deck and the player before the system they
+  // may be part of, the clock radio before the radio.
+  if (/cassette|tape.?deck|tapedeck|platine.?k7|(^|[^a-z])k7([^a-z]|$)|kassette|casete|cassetta|magnetophon|walkman/.test(hay)) return "cassette_deck";
+  if (/cd.?(player|spieler|speler|spelare|spiller|afspiller)|lecteur.?(de.?)?cd|platine.?cd|reproductor.?(de.?)?cd|lettore.?cd|odtwarzacz.?cd|discman|(^|[^a-z])(cd|dcd)([^a-z]|$)/.test(hay)) return "cd_player";
+  if (/radio.?reveil|reveil|clock.?radio|alarm.?clock|radiowecker|wecker|despertador|radiosveglia|sveglia|wekkerradio|wekker|klockradio|radiobudzik/.test(hay)) return "clock_radio";
+  if (/(^|[^a-z])hi.?fi|chaine.?(stereo|audio)|(micro|mini).?(chaine|system|cadena|anlage)|stereo.?(anlage|set|installatie|anlaggning|anlaeg|anlegg)|kompaktanlage|(micro|mini)?cadena|equipo.?de.?musica|impianto.?stereo|music.?system|(^|[^a-z])ceol([^a-z]|$)|d.?m4\d|mcr.?[bn]\d|ux.?[dg]\d/.test(hay)) return "hifi";
+  if (/(^|[^a-z])dab([^a-z]|$)|dab.?(\+|plus)|digital.?radio|radio.?numerique|web.?radio|internet.?radio|pure.?evoke|(^|[^a-z])evoke([^a-z]|$)|roberts|sangean|tivoli|(^|[^a-z])radio([^a-z]|$)/.test(hay)) return "dab_radio";
   if (/(^|[^a-z])wiim([^a-z]|$)/.test(hay)) return "wiim_amp";
   if (/(^|[^a-z])(denon|marantz)([^a-z]|$)/.test(hay) && !/denon.?home|heos/.test(hay)) return "denon_avr";
   // Any other AV receiver (#129): its maker, its series, or what it is.
@@ -6955,7 +6966,7 @@ function consoleLayoutOf(cfg, st) {
   if (CONSOLE_LAYOUTS.includes(cfg.console_layout)) return cfg.console_layout;
   const hay = stripAccents(`${cfg.state_entity || ""} ${cfg.name || ""} ${stHay(st)}`).toLowerCase();
   // An arcade cabinet (HACF #198): standing on the floor, or on a table.
-  const re = [["pincab", /pincab|pinball|flipper|pinup|popper|vpin|visual.?pin/], ["arcade_upright", /upright|borne.?(debout|sur.?pied)|stand.?up.?(arcade|cabinet)|arcade.?cabinet/], ["arcade_bartop", /bartop|arcade|recalbox|batocera|retropie|(^|[^a-z])mame([^a-z]|$)|(^|[^a-z])borne([^a-z]|$)/], ["ps_vita", /vita/], ["ps4_pro", /ps.?4.?pro|playstation.?4.?pro/], ["ps1", /(^|[^a-z])(ps.?1|psx|psone)([^0-9]|$)|playstation.?1([^0-9]|$)/], ["ps2", /ps.?2([^0-9]|$)|playstation.?2/],
+  const re = [["racing_sim", /sim.?racing|racing.?sim|sim.?rig|(^|[^a-z])cockpit|playseat|next.?level.?racing|trak.?racer|fanatec|simucube|(^|[^a-z])moza([^a-z]|$)|rennsim|simulateur|simulador|simulatore|racesimulator|racingsimulator|symulator/], ["pincab", /pincab|pinball|flipper|pinup|popper|vpin|visual.?pin/], ["arcade_upright", /upright|borne.?(debout|sur.?pied)|stand.?up.?(arcade|cabinet)|arcade.?cabinet/], ["arcade_bartop", /bartop|arcade|recalbox|batocera|retropie|(^|[^a-z])mame([^a-z]|$)|(^|[^a-z])borne([^a-z]|$)/], ["ps_vita", /vita/], ["ps4_pro", /ps.?4.?pro|playstation.?4.?pro/], ["ps1", /(^|[^a-z])(ps.?1|psx|psone)([^0-9]|$)|playstation.?1([^0-9]|$)/], ["ps2", /ps.?2([^0-9]|$)|playstation.?2/],
     ["ps3", /ps.?3([^0-9]|$)|playstation.?3/], ["ps4", /ps.?4([^0-9]|$)|playstation.?4/], ["ps5", /ps.?5([^0-9]|$)|playstation/],
     ["xbox_series_s", /series.?s([^a-z]|$)|xbox.?s([^a-z]|$)/], ["xbox_series_x", /series.?x|xbox.?x([^a-z]|$)/], ["xbox_360", /360/], ["xbox_one", /xbox.?one/],
     ["switch_lite", /switch.?lite|(^|[^a-z])lite([^a-z]|$)/], ["switch_2", /switch.?2/], ["gamecube", /gamecube|game.?cube|(^|[^a-z])ngc([^a-z]|$)/], ["n64", /n64|nintendo.?64/],
@@ -7436,7 +7447,7 @@ const NETATMO_COLORS = {
 // Window coverings, a pergola and an awning (#109).
 // The cover's own colour (its apron, its slats, its frame) and its fabric's,
 // by name or as #rrggbb.
-const COVER_LAYOUTS = ["shutter", "blind", "venetian", "raffstore", "pergola", "awning", "curtain"];
+const COVER_LAYOUTS = ["shutter", "blind", "venetian", "raffstore", "pergola", "awning", "curtain", "projector_screen", "tv_lift"];
 // Which way a curtain opens (#135): its fabric gathers to the left, to the
 // right, or to both sides from the middle.
 const CURTAIN_OPENINGS = ["center", "left", "right"];
@@ -7454,6 +7465,9 @@ function coverLayoutOf(cfg, st) {
   if (COVER_LAYOUTS.includes(cfg.cover_layout)) return cfg.cover_layout;
   const a = (st && st.attributes) || {};
   const hay = stripAccents(`${cfg.state_entity || ""} ${cfg.name || ""} ${stHay(st)}`).toLowerCase();
+  // A projector screen and a TV lift (HACF #264).
+  if (/projection|projector|beamer|leinwand|(^|[^a-z])ecran([^a-z]|$)|proyeccion|proiezione|projectiescherm|projektionsduk|lerret|laerred|ekran.?projekc/.test(hay)) return "projector_screen";
+  if (/tv.?(lift|cabinet|meuble|mount|halter|heber|kast)|lift.?tv|meuble.?(tv|tele)|fernsehlift|(ascenseur|elevateur|elevador|sollevatore).?(de.?)?(tv|tele)|(^|[^a-z])lift([^a-z]|$)/.test(hay)) return "tv_lift";
   const tilts = a.current_tilt_position !== undefined || (Number(a.supported_features) & 128) > 0;
   if (/pergola|bioclim|lamellendach|louvered.?roof|tetto.?bioclim/.test(hay)) return "pergola";
   if (a.device_class === "awning" || /awning|store.?banne|banne|markise|toldo|tenda.?da.?sole|zonnescherm|markis/.test(hay)) return "awning";
@@ -7469,7 +7483,7 @@ function coverLayoutOf(cfg, st) {
 // window, an awning how far down it reaches, a curtain how far across. Over
 // a photo, the areas drawn on it. A pergola's louvers turn and are not
 // dragged. Null when the finger is not over the window.
-const COVER_DRAG_SPANS = { cov_shutter: [25, 104], cov_blind: [18, 108], cov_venetian: [22, 104], cov_raffstore: [22, 104] };
+const COVER_DRAG_SPANS = { cov_shutter: [25, 104], cov_blind: [18, 108], cov_venetian: [22, 104], cov_raffstore: [22, 104], cov_projector_screen: [14, 108], cov_tv_lift: [22, 80] };
 function coverDragValue(d, x, y) {
   if (!d || !/^cov_/.test(d.kind || "") || d.kind === "cov_pergola") return null;
   const clamp = (v) => Math.max(0, Math.min(100, Math.round(v)));
@@ -8428,8 +8442,17 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
     const draw = { kind: `cov_${layout}`, on: !!moving, p, tilt: layout === "pergola" ? value : tilt !== null ? tilt : 60, moving,
       color: cvColor(cfg.cover_color, COVER_COLORS), fabric: cvColor(cfg.fabric_color, FABRIC_COLORS), stripes: cfg.fabric_stripes !== false, opening: curtainOpeningOf(cfg), wall: cfg.cover_wall !== false,
       light: lightOn, lightColor: rgb ? "#" + rgb.slice(0, 3).map((x) => Math.max(0, Math.min(255, Math.round(x))).toString(16).padStart(2, "0")).join("") : "" };
+    // A projector screen is down when closed, as a blind is: it unrolls
+    // closing, rolls up opening, and says how far it is down. A TV lift is
+    // out when open, as an awning is (HACF #264).
+    if (layout === "projector_screen") {
+      const w = moving ? (moving === "opening" ? "cov_retracting" : "cov_deploying") : value >= 100 ? "cov_retracted" : value <= 0 ? "cov_deployed" : "";
+      if (moving) return out("run", w, NT_COLORS.run, draw);
+      if (w) return out(value <= 0 ? "on" : "off", w, value <= 0 ? NT_COLORS.lit : NT_COLORS.idle, draw);
+      return { ...out("on", "cov_deployed_at", NT_COLORS.lit, draw), label: t(hass, "cov_deployed_at").replace("{pct}", String(Math.round(100 - value))) };
+    }
     const words = layout === "pergola" ? ["cov_louvers_opening", "cov_louvers_closing", "cov_louvers_open", "cov_louvers_closed", "cov_louvers_at"]
-      : layout === "awning" ? ["cov_deploying", "cov_retracting", "cov_deployed", "cov_retracted", "cov_deployed_at"]
+      : layout === "awning" || layout === "tv_lift" ? ["cov_deploying", "cov_retracting", "cov_deployed", "cov_retracted", "cov_deployed_at"]
       : ["cov_opening", "cov_closing", "cov_open", "cov_closed", "cov_open_at"];
     if (moving) return out("run", words[moving === "opening" ? 0 : 1], NT_COLORS.run, draw);
     if (value <= 0) return out("off", words[3], NT_COLORS.idle, draw);
@@ -8578,7 +8601,8 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
     const draw = { kind, on: playing, st: playing ? "playing" : paused ? "paused" : offish ? "off" : "idle", muted: !!a.is_volume_muted && !offish, color: speakerColorOf(cfg, st),
       cabinet: !!ls, light: lightOn, lightColor: ttLightColor(cfg.light_entity, lrgb), lightAgo: ttAgo(ls), armAgo: ttAgo(st),
       src: a.source || a.app_name || "", sound: a.sound_mode || "", vol: numberOrNull(a.volume_level),
-      title: a.media_title || "", artist: a.media_artist || "", clock: layout === "smart_clock" ? clockTime(new Date(), hass) : "",
+      title: a.media_title || "", artist: a.media_artist || "", clock: ["smart_clock", "clock_radio", "dab_radio"].includes(layout) ? clockTime(new Date(), hass) : "",
+      station: a.media_channel || (a.media_artist ? "" : a.media_title) || "",
       day: layout === "smart_clock" ? (() => { try { return new Date().toLocaleDateString(timeLocale(hass), { weekday: "long", day: "numeric", month: "long" }); } catch (e) { return ""; } })() : "" };
     // Its Google Home alarms and timers, and the alarm's volume (#136).
     const ga = speakerAlarmsOf(hass, cfg, t);

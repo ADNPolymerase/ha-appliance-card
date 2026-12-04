@@ -6357,6 +6357,337 @@ ${ntKeep(`<rect x="12" y="20.4" width="96" height="2.2" rx="1" fill="#6b6f73"/>$
 <g transform="translate(0 2.6) scale(1 1)">${body}</g>
 ${on ? spkNotes(60, 38) : ""}${glow(`<path d="M12 22 H108 V108 H12 Z" fill="${lc}" opacity=".06"/>`)}`;
 }
+// The multimedia of HACF #264: a hi-fi system, a DAB+ radio, a clock radio,
+// a CD player and a cassette deck as speakers.
+// Seven-segment digits, as on a clock radio or a video recorder: the lit
+// segments in their colour, the others faintly, the whole slanted a little.
+const SEG7 = { 0: "abcdef", 1: "bc", 2: "abdeg", 3: "abcdg", 4: "bcfg", 5: "acdfg", 6: "acdefg", 7: "abc", 8: "abcdefg", 9: "abcdfg", "-": "g" };
+function seg7(text, x, y, h, on, off, cls = "") {
+  const w = h * .52, t = h * .13, F = (v) => cvF(v);
+  let out = "", cx = x;
+  for (const ch of String(text)) {
+    if (ch === ":") { out += `<circle cx="${F(cx + t)}" cy="${F(y + h * .32)}" r="${F(t * .6)}" fill="${on}"/><circle cx="${F(cx + t)}" cy="${F(y + h * .7)}" r="${F(t * .6)}" fill="${on}"/>`; cx += t * 3; continue; }
+    if (ch === " ") { cx += w + t * 1.6; continue; }
+    const lit = SEG7[ch] || "";
+    const S = { a: [cx + t * .7, y, w - t * 1.4, t], g: [cx + t * .7, y + h / 2 - t / 2, w - t * 1.4, t], d: [cx + t * .7, y + h - t, w - t * 1.4, t],
+      f: [cx, y + t * .7, t, h / 2 - t * 1.2], b: [cx + w - t, y + t * .7, t, h / 2 - t * 1.2], e: [cx, y + h / 2 + t * .5, t, h / 2 - t * 1.2], c: [cx + w - t, y + h / 2 + t * .5, t, h / 2 - t * 1.2] };
+    out += Object.entries(S).map(([k, r]) => `<rect x="${F(r[0])}" y="${F(r[1])}" width="${F(r[2])}" height="${F(r[3])}" rx="${F(t / 2)}" fill="${lit.includes(k) ? on : off}"/>`).join("");
+    cx += w + t * 1.6;
+  }
+  return `<g transform="translate(${F(x)} ${F(y + h)}) skewX(-6) translate(${F(-x)} ${F(-y - h)})"${cls ? ` class="${cls}"` : ""}>${out}</g>`;
+}
+// The time of a clock's display, its hours and minutes, and AM or PM when
+// the clock says them.
+function clockParts(s) {
+  const m = /(\d{1,2})[:.h](\d{2})/.exec(String(s || ""));
+  return m ? { hm: `${m[1].padStart(2, " ")}:${m[2]}`, ap: /pm|p\.?\s?m/i.test(s) ? "PM" : /am|a\.?\s?m/i.test(s) ? "AM" : "" } : { hm: "--:--", ap: "" };
+}
+// A front panel's fluorescent display: dark, its text glowing while lit.
+const hfDisp = (x, y, w, h, txt, col, lit, fs = 4.2, cls = "") => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="1" fill="#05080a" stroke="#2a2f35" stroke-width=".5"/>${lit && txt ? `<text x="${cvF(x + w / 2)}" y="${cvF(y + h / 2 + fs * .36)}" text-anchor="middle" font-size="${cvF(ntFit(txt, w, fs))}" fill="${col}"${cls ? ` class="${cls}"` : ""} ${NT_FONT}>${esc(txt)}</text>` : ""}`;
+// A speaker's cone: a surround, the cone and its dust cap, which pumps while
+// it plays.
+function hfCone(cx, cy, r, on, gid) {
+  const pump = (a, b) => on ? `<animate attributeName="r" values="${a};${b};${a}" dur=".46s" repeatCount="indefinite"/>` : "";
+  return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#0b0c0e"/><circle cx="${cx}" cy="${cy}" r="${cvF(r * .86)}" fill="url(#${gid})">${pump(cvF(r * .86), cvF(r * .9))}</circle>
+<circle cx="${cx}" cy="${cy}" r="${cvF(r * .62)}" fill="none" stroke="#000" stroke-opacity=".35" stroke-width=".5"/><circle cx="${cx}" cy="${cy}" r="${cvF(r * .3)}" fill="#2a2e33">${pump(cvF(r * .3), cvF(r * .36))}</circle>
+<path d="M${cvF(cx - r * .5)} ${cvF(cy - r * .5)} A${cvF(r * .7)} ${cvF(r * .7)} 0 0 1 ${cvF(cx + r * .3)} ${cvF(cy - r * .66)}" stroke="#fff" stroke-opacity=".18" stroke-width="1" fill="none"/>`;
+}
+// A micro hi-fi system (Denon D-M41, Yamaha MCR, JVC UX): the CD receiver
+// between its two bookshelf speakers, its display naming what plays, the
+// cones pumping while it plays.
+function ntSpkHifi(c) {
+  const sf = ntId(), ss = ntId(), st = ntId(), uf = ntId(), us = ntId(), ut = ntId(), cone = ntId(), k = ntId();
+  const silver = c.color === "silver" || c.color === "white";
+  const lit = c.st !== "off", on = !!c.on;
+  const txt = c.st === "off" ? "" : c.st === "paused" ? "II  PAUSE" : on ? String(c.title || c.src || "\u25b6 PLAY").slice(0, 16) : String(c.src || "STANDBY").slice(0, 12).toUpperCase();
+  const spk = (x0) => `${spkBoxShadow(x0, 100, 24, 6)}${ntRoundBox(x0, 50, 24, 50, 6, 1.4, `url(#${sf})`, `url(#${ss})`, `url(#${st})`)}
+<rect x="${x0 + 1.6}" y="51.6" width="20.8" height="46.8" rx="1" fill="#17191c"/>
+<circle cx="${x0 + 12}" cy="61" r="4" fill="#0b0c0e"/><circle cx="${x0 + 12}" cy="61" r="2.6" fill="#3b4046"/><circle cx="${x0 + 12}" cy="60.4" r="1" fill="#cfd4d8" opacity=".6"/>
+${hfCone(x0 + 12, 80, 9, on, cone)}<rect x="${x0 + 7}" y="93.4" width="10" height="2" rx="1" fill="#050607"/>`;
+  return `<defs>${ntV(sf, "#8a5b37", "#5d3a22")}${ntV(ss, "#5a3a23", "#3e2817")}${ntV(st, "#a06d45", "#7c5133")}
+${ntV(uf, silver ? "#e8ebee" : "#3a3f45", silver ? "#b9bfc5" : "#17191c")}${ntV(us, silver ? "#a7aeb5" : "#202327", silver ? "#7d858c" : "#0d0e10")}${ntV(ut, silver ? "#f4f6f7" : "#4a5057", silver ? "#cdd2d6" : "#24272b")}
+<radialGradient id="${cone}" cx=".42" cy=".38" r=".7"><stop offset="0" stop-color="#4a4f55"/><stop offset="1" stop-color="#16181b"/></radialGradient>
+<radialGradient id="${k}" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#eef0f2"/><stop offset=".55" stop-color="#8b9299"/><stop offset="1" stop-color="#3a3f44"/></radialGradient></defs>
+${spkNotes(60, 30)}
+${spk(8)}${spk(86)}
+${spkBoxShadow(38, 100, 40, 6)}${ntRoundBox(38, 62, 40, 38, 6, 1.6, `url(#${uf})`, `url(#${us})`, `url(#${ut})`)}
+${hfDisp(41, 65.4, 34, 9, txt, "#8fe6ff", lit, 4.4, on ? "nta-glow" : "")}
+<rect x="44" y="78" width="28" height="1.6" rx=".8" fill="#050607"/>
+${[0, 1, 2, 3].map((i) => `<rect x="${42 + i * 5}" y="83" width="3.6" height="1.6" rx=".8" fill="${silver ? "#8d949b" : "#5b6168"}"/>`).join("")}
+<circle cx="67" cy="89" r="6.6" fill="#0b0c0e"/><circle cx="67" cy="89" r="5.6" fill="url(#${k})"/><path d="M67 89 L67 84.4" stroke="#fff" stroke-width=".8" stroke-linecap="round" opacity=".7" transform="rotate(${cvF(((c.vol === null || c.vol === undefined ? .35 : c.vol) * 270) - 135)} 67 89)"/>
+<circle cx="44" cy="95" r="1.4" fill="#1a1d20" stroke="${silver ? "#8d949b" : "#4a5056"}" stroke-width=".4"/>${ntKeep(`<circle cx="44" cy="95" r=".7" fill="${lit ? "#4fc3f7" : "#e53935"}"/>`)}
+<rect x="50" y="94" width="8" height="2" rx=".6" fill="#050607"/>
+${c.muted ? spkMute(96, 30) : ""}`;
+}
+// A DAB+ table radio (Pure Evoke, Roberts, Bush, Sangean): a wooden case,
+// its silver front with the speaker's grille, the backlit screen naming the
+// station while it plays and the clock otherwise, the buttons and the knob,
+// the aerial pulled out behind it.
+function ntSpkDab(c) {
+  const wd = ntId(), ws = ntId(), wt = ntId(), fp = ntId(), h = ntId(), lcd = ntId(), k = ntId(), cl = ntId();
+  const on = !!c.on, lit = c.st !== "off";
+  const name = esc(String(c.station || c.title || c.src || "DAB+").slice(0, 28));
+  const time = clockParts(c.clock);
+  const scroll = on && name.length > 11;
+  return `<defs>${ntV(wd, "#b98552", "#8a5a31")}${ntV(ws, "#7d5130", "#5b3a20")}${ntV(wt, "#c8955f", "#9b6a3d")}${ntV(fp, "#eef0f2", "#c4c9ce")}
+<pattern id="${h}" width="2.2" height="2.2" patternUnits="userSpaceOnUse"><circle cx="1.1" cy="1.1" r=".62" fill="#6e757c"/></pattern>
+${ntV(lcd, lit ? "#ffd27a" : "#9aa28f", lit ? "#f0a53a" : "#7d8573")}<radialGradient id="${k}" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#f6f7f8"/><stop offset=".6" stop-color="#a5acb2"/><stop offset="1" stop-color="#5d646b"/></radialGradient>
+<clipPath id="${cl}"><rect x="62" y="59" width="31" height="11"/></clipPath></defs>
+${spkNotes(34, 24)}
+<path d="M98 52 L112 8" stroke="#aeb5bb" stroke-width="1.4" stroke-linecap="round"/><path d="M98 52 L104 34" stroke="#d9dee2" stroke-width="1.9" stroke-linecap="round"/><circle cx="112" cy="8" r="1.2" fill="#8a9198"/>
+${spkBoxShadow(12, 100, 88, 10)}${ntRoundBox(12, 50, 88, 50, 10, 3, `url(#${wd})`, `url(#${ws})`, `url(#${wt})`)}
+<rect x="16" y="54" width="80" height="42" rx="1.6" fill="url(#${fp})" stroke="#9aa1a8" stroke-width=".4"/>
+<rect x="20" y="57" width="34" height="36" rx="5" fill="#d3d7db"/><rect x="21.4" y="58.4" width="31.2" height="33.2" rx="4.4" fill="url(#${h})"/>
+<rect x="60" y="57.4" width="35" height="14.2" rx="1" fill="#2e3338"/><rect x="61.4" y="58.6" width="32.2" height="11.8" rx=".6" fill="url(#${lcd})"/>
+${lit ? ntKeep(`<g clip-path="url(#${cl})" ${NT_FONT} fill="#3a2a10">${on ? `<g>${scroll ? `<animateTransform attributeName="transform" type="translate" values="0 0;${cvF(-(name.length * 2.7 - 26))} 0;0 0" dur="${cvF(Math.max(4, name.length * .45))}s" repeatCount="indefinite"/>` : ""}<text x="${scroll ? 63 : 77.5}" y="64.4" font-size="4.6" font-weight="700"${scroll ? "" : ` text-anchor="middle"`}>${name}</text></g>
+<text x="77.5" y="69.2" text-anchor="middle" font-size="2.8" letter-spacing=".3">DAB+  \u25b6</text>` : `<text x="77.5" y="66.6" text-anchor="middle" font-size="7.2" font-weight="700">${esc(time.hm.trim())}</text>`}</g>`)
+    : `<text x="77.5" y="66.6" text-anchor="middle" font-size="7.2" font-weight="700" fill="#5d6455" opacity=".6" ${NT_FONT}>${esc(time.hm.trim())}</text>`}
+${[0, 1, 2, 3].map((i) => `<rect x="${61 + i * 5.6}" y="75" width="4" height="2.4" rx="1.2" fill="#9aa1a8"/><rect x="${61 + i * 5.6}" y="80.4" width="4" height="2.4" rx="1.2" fill="#9aa1a8"/>`).join("")}
+${ntKeep(`<rect x="61" y="86" width="4" height="2.4" rx="1.2" fill="${lit ? "#e53935" : "#7b2b2b"}"/>`)}<rect x="66.6" y="86" width="9.6" height="2.4" rx="1.2" fill="#9aa1a8"/>
+<circle cx="88" cy="83" r="6" fill="#6b7279"/><circle cx="88" cy="83" r="5.2" fill="url(#${k})"/><path d="M88 83 L88 78.8" stroke="#3a3f44" stroke-width=".8" stroke-linecap="round" transform="rotate(${cvF(((c.vol === null || c.vol === undefined ? .35 : c.vol) * 270) - 135)} 88 83)"/>
+<text x="91" y="94" text-anchor="end" font-size="2.4" font-weight="700" fill="#6b7279" ${NT_FONT}>DAB+</text>
+${c.muted ? spkMute(96, 34) : ""}`;
+}
+// A clock radio (Philips, Sony, Morphy Richards): a low dark box, its grille
+// on top, the time big in red segments, the alarms and the radio's lights by
+// it. It keeps the time off; playing, the radio light is lit and the station
+// shows under it.
+function ntSpkClockRadio(c) {
+  const f = ntId(), s = ntId(), tp = ntId(), gl = ntId();
+  const on = !!c.on, time = clockParts(c.clock);
+  const red = "#ff3b30", dim = "#3a1512";
+  const name = esc(String(c.station || c.title || "").slice(0, 18));
+  return `<defs>${ntV(f, "#3b4046", "#1c1f23")}${ntV(s, "#25282c", "#121416")}${ntV(tp, "#4a5056", "#2b2f34")}${ntV(gl, "#160807", "#050202")}</defs>
+${spkNotes(96, 30)}${ntWaves(16, 70, "var(--primary-color, #03a9f4)", 2)}
+${spkBoxShadow(10, 98, 92, 16)}${ntRoundBox(10, 62, 92, 36, 16, 6, `url(#${f})`, `url(#${s})`, `url(#${tp})`)}
+${Array.from({ length: 9 }, (_, i) => `<path d="M${30 + i * 4.6} 59 L${38 + i * 4.6} 51" stroke="#15171a" stroke-width="1.6" stroke-linecap="round"/>`).join("")}
+<path d="M76 58 H85 L88 55 H79 Z" fill="#5d646b"/><path d="M89 58 H95 L98 55 H92 Z" fill="#5d646b"/>
+<rect x="18" y="68" width="76" height="24" rx="3" fill="url(#${gl})" stroke="#0b0c0e" stroke-width=".6"/>
+${ntKeep(`${seg7(time.hm, 24, 71.4, 15, red, dim)}
+${time.ap ? `<text x="85" y="75" font-size="3" fill="${red}" ${NT_FONT}>${time.ap}</text>` : ""}
+<circle cx="88" cy="80.6" r=".9" fill="${c.alarm ? red : dim}"/><text x="85.6" y="81.6" text-anchor="end" font-size="2.2" fill="${c.alarm ? red : "#5a2622"}" ${NT_FONT}>AL</text>
+<circle cx="88" cy="86.6" r=".9" fill="${on ? "#4caf50" : "#1d3320"}"${on ? ` class="nta-glow"` : ""}/><text x="85.6" y="87.6" text-anchor="end" font-size="2.2" fill="${on ? "#81c784" : "#2c4a30"}" ${NT_FONT}>FM</text>
+${on && name ? `<text x="52" y="90.6" text-anchor="middle" font-size="2.6" fill="${red}" opacity=".85" ${NT_FONT}>${name}</text>` : ""}`)}
+<path d="M20 69 L44 69 L34 91 L20 91 Z" fill="#fff" opacity=".05"/>
+${c.muted ? spkMute(96, 40) : ""}`;
+}
+// A hi-fi component's box: wide and low, black or silver, in three-quarter
+// view like the receivers.
+function hfBox(x0, y0, w, h, d, silver) {
+  const f = ntId(), s = ntId(), t = ntId();
+  return { defs: `${ntV(f, silver ? "#eceff1" : "#3a3f45", silver ? "#bcc2c7" : "#16181b")}${ntV(s, silver ? "#a9b0b6" : "#1d2024", silver ? "#7f878e" : "#0b0c0e")}${ntV(t, silver ? "#f6f7f8" : "#4a5057", silver ? "#d2d6da" : "#24272b")}`,
+    body: `${spkBoxShadow(x0, y0 + h, w, d)}${ntRoundBox(x0, y0, w, h, d, 1.6, `url(#${f})`, `url(#${s})`, `url(#${t})`)}<path d="M${x0 + 1.5} ${y0 + h - .6} H${x0 + w - 1.5}" stroke="#000" stroke-opacity=".35" stroke-width=".8"/>
+<rect x="${x0 + 6}" y="${y0 + h}" width="7" height="2.2" rx=".6" fill="#0b0c0e"/><rect x="${x0 + w - 13}" y="${y0 + h}" width="7" height="2.2" rx=".6" fill="#0b0c0e"/>` };
+}
+// A CD player (Denon DCD, Marantz CD, Yamaha CD-S): its tray, its display
+// with the track and a turning disc while it plays, its buttons. Stopped,
+// the tray is out with a disc on it.
+function ntSpkCd(c) {
+  const silver = c.color === "silver" || c.color === "white";
+  const b = hfBox(6, 62, 100, 30, 12, silver), cd = ntId(), tr = ntId();
+  const on = !!c.on, lit = c.st !== "off", open = c.st === "idle";
+  const disc = (cx, cy, rx, ry) => `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="url(#${cd})"/><ellipse cx="${cx}" cy="${cy}" rx="${cvF(rx * .28)}" ry="${cvF(ry * .28)}" fill="#d6dade"/><ellipse cx="${cx}" cy="${cy}" rx="${cvF(rx * .12)}" ry="${cvF(ry * .12)}" fill="#3a3f44"/>
+<path d="M${cvF(cx - rx * .8)} ${cvF(cy - ry * .2)} Q${cx} ${cvF(cy - ry * 1.1)} ${cvF(cx + rx * .7)} ${cvF(cy - ry * .5)}" stroke="#ff80ab" stroke-opacity=".5" stroke-width="1.2" fill="none"/><path d="M${cvF(cx - rx * .6)} ${cvF(cy + ry * .5)} Q${cx} ${cvF(cy + ry * 1.05)} ${cvF(cx + rx * .8)} ${cvF(cy + ry * .1)}" stroke="#80d8ff" stroke-opacity=".5" stroke-width="1.2" fill="none"/>`;
+  const track = on || c.st === "paused" ? `${c.st === "paused" ? "II" : "\u25b6"}  01` : open ? "OPEN" : lit ? "-- --" : "";
+  return `<defs>${b.defs}<radialGradient id="${cd}" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#c9d1d8"/><stop offset="1" stop-color="#8d969e"/></radialGradient>${ntV(tr, "#2a2e33", "#0b0c0e")}</defs>
+${spkNotes(60, 34)}
+${b.body}
+<rect x="12" y="68" width="44" height="4.4" rx=".8" fill="#050607" stroke="${silver ? "#8d949b" : "#2c3035"}" stroke-width=".4"/>
+${open ? `<path d="M12 71 H56 L50 86 H6 Z" fill="url(#${tr})" stroke="#3a3f45" stroke-width=".5"/>${disc(31, 78.6, 15, 5.2)}` : ""}
+${hfDisp(62, 67, 36, 10, track, "#7fe3ff", lit, 5, on ? "nta-glow" : "")}
+${on ? ntKeep(`<g transform="translate(93.4 72)"><circle r="2.6" fill="none" stroke="#7fe3ff" stroke-width=".7" stroke-dasharray="4 2.2"><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="1.2s" repeatCount="indefinite"/></circle></g>`) : ""}
+${[0, 1, 2, 3, 4].map((i) => `<circle cx="${66 + i * 6}" cy="83.6" r="1.6" fill="${silver ? "#c6ccd1" : "#2a2e33"}" stroke="${silver ? "#7f878e" : "#4a5056"}" stroke-width=".4"/>`).join("")}
+<rect x="12" y="80" width="6" height="3" rx="1" fill="${silver ? "#c6ccd1" : "#2a2e33"}" stroke="${silver ? "#7f878e" : "#4a5056"}" stroke-width=".4"/>${ntKeep(`<circle cx="15" cy="87" r=".8" fill="${lit ? "#4fc3f7" : "#e53935"}"/>`)}
+${c.muted ? spkMute(96, 40) : ""}`;
+}
+// A cassette deck (Yamaha K, Teac W, Sony TC): the window of its door on
+// the cassette and its two reels, turning while it plays, the level meters
+// dancing to the music, the counter and the keys, Play lit.
+function ntSpkCassette(c) {
+  const silver = c.color === "silver" || c.color === "white";
+  const b = hfBox(6, 58, 100, 36, 12, silver), sh = ntId(), win = ntId(), lab = ntId();
+  const on = !!c.on, lit = c.st !== "off";
+  const reel = (cx, pack) => `<circle cx="${cx}" cy="76" r="${pack}" fill="#4b3a2c"/><g><circle cx="${cx}" cy="76" r="2.6" fill="#f2f2f2"/>${[0, 60, 120, 180, 240, 300].map((a) => `<rect x="${cvF(cx - .35)}" y="73.6" width=".7" height="1.2" fill="#555" transform="rotate(${a} ${cx} 76)"/>`).join("")}<circle cx="${cx}" cy="76" r="1" fill="#9aa1a8"/>${on ? `<animateTransform attributeName="transform" type="rotate" from="0 ${cx} 76" to="-360 ${cx} 76" dur="1.6s" repeatCount="indefinite"/>` : ""}</g>`;
+  const bars = (y, seed) => Array.from({ length: 12 }, (_, i) => {
+    const col = i < 8 ? "#4caf50" : i < 10 ? "#ffc107" : "#f44336";
+    const anim = on ? `<animate attributeName="opacity" values="${[0, 1, 2, 3].map((j) => ((i * 7 + j * 5 + seed) % 12) > i - 2 ? 1 : .12).join(";")}" dur="${cvF(.9 + seed * .07)}s" repeatCount="indefinite" calcMode="discrete"/>` : "";
+    return `<rect x="${cvF(63 + i * 2.8)}" y="${y}" width="2.1" height="2.2" rx=".3" fill="${col}" opacity="${on ? 1 : .12}">${anim}</rect>`;
+  }).join("");
+  const key = (i, x) => `<rect x="${x}" y="84" width="5.4" height="3.6" rx=".6" fill="${silver ? "#d5dade" : "#2a2e33"}" stroke="${silver ? "#7f878e" : "#4a5056"}" stroke-width=".4"/>`;
+  return `<defs>${b.defs}${ntV(sh, "#e9e2cf", "#cfc6ad")}${ntV(win, "#1a1d20", "#050607")}${ntV(lab, "#ffffff", "#e8e8e8")}</defs>
+${spkNotes(34, 36)}
+${b.body}
+<rect x="11" y="62" width="46" height="27" rx="1.6" fill="url(#${win})" stroke="${silver ? "#8d949b" : "#2c3035"}" stroke-width=".5"/>
+<rect x="14" y="65" width="40" height="21" rx="1.2" fill="url(#${sh})" opacity="${lit ? 1 : .7}"/><rect x="16" y="66.4" width="36" height="4" rx=".4" fill="url(#${lab})"/><rect x="17.4" y="67.4" width="18" height="1" fill="#e53935" opacity=".7"/><rect x="17.4" y="68.8" width="12" height=".6" fill="#7b8288"/>
+<rect x="22" y="72" width="24" height="8" rx="3.6" fill="#1b1d20"/>${reel(27.4, 3.6)}${reel(40.6, 2.8)}
+<path d="M12 63 L30 63 L22 88 L12 88 Z" fill="#fff" opacity=".07"/>
+<text x="63" y="63.6" font-size="2.2" fill="${silver ? "#5d646b" : "#8d949b"}" ${NT_FONT}>L</text><text x="63" y="67.8" font-size="2.2" fill="${silver ? "#5d646b" : "#8d949b"}" ${NT_FONT}>R</text>
+${ntKeep(`<g transform="translate(2.4 0)">${bars(61.6, 1)}${bars(65.8, 4)}</g>`)}
+${ntKeep(`${hfDisp(63, 71, 16, 7, lit ? (on ? "0 1 2 4" : "0 0 0 0") : "", "#ffb74d", lit, 3.6)}`)}
+${[0, 1, 2, 3, 4, 5].map((i) => key(i, 63 + i * 6.4)).join("")}
+${ntKeep(`<rect x="76.2" y="84.6" width="5.4" height="1" rx=".4" fill="${on ? "#4caf50" : c.st === "paused" ? "#ffb300" : "#3b4248"}"/>`)}
+<circle cx="93" cy="74.6" r="4" fill="#0b0c0e"/><circle cx="93" cy="74.6" r="3.2" fill="${silver ? "#c6ccd1" : "#3a3f45"}"/>
+<rect x="12" y="91" width="6" height="1.6" rx=".6" fill="${silver ? "#c6ccd1" : "#2a2e33"}"/>${ntKeep(`<circle cx="22" cy="91.8" r=".7" fill="${lit ? "#4fc3f7" : "#e53935"}"/>`)}
+${c.muted ? spkMute(96, 40) : ""}`;
+}
+// Disc and tape players (HACF #264), under their TV: the front of the box
+// in three-quarter view, the app's tile above it while it plays.
+// A Blu-ray player (Sony UBP, Panasonic DP-UB): glossy black, the tray on
+// the left, the logo in blue, a small display and its light.
+function strBluray(c) {
+  const f = ntId(), s = ntId(), t = ntId();
+  const lit = ["playing", "paused", "home"].includes(c.st);
+  const disp = c.st === "playing" ? "PLAY" : c.st === "paused" ? "PAUSE" : c.st === "home" ? "HOME" : "";
+  return `<defs>${ntV(f, "#2e3237", "#0c0d0f")}${ntV(s, "#16181b", "#060708")}<linearGradient id="${t}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4a5057"/><stop offset=".45" stop-color="#1b1d21"/><stop offset="1" stop-color="#2e3237"/></linearGradient></defs>
+${strTile(c, 60, 40)}
+${spkBoxShadow(8, 94, 96, 14)}${ntRoundBox(8, 76, 96, 18, 14, 2, `url(#${f})`, `url(#${s})`, `url(#${t})`)}
+<path d="M24 74 L40 64" stroke="#fff" stroke-opacity=".12" stroke-width="3"/>
+<rect x="13" y="80" width="42" height="2.6" rx=".6" fill="#050607" stroke="#3a3f45" stroke-width=".3"/>
+${ntKeep(`<text x="14" y="90" font-size="3.2" font-weight="700" font-style="italic" fill="#2f7fd8" ${NT_FONT}>Blu-ray</text>`)}
+${ntKeep(hfDisp(62, 79, 18, 5.6, disp, "#9fd8ff", lit, 3.4))}
+<circle cx="88" cy="85.4" r="1.6" fill="#1b1d21" stroke="#4a5057" stroke-width=".4"/><circle cx="94" cy="85.4" r="1.6" fill="#1b1d21" stroke="#4a5057" stroke-width=".4"/>
+${strLed(c, 99.4, 85.4, "#42a5f5", .8)}${strMute(c, 96, 50)}`;
+}
+// A DVD player (Philips DVP, Sony DVP-SR): slim and silver, its tray in the
+// middle, the disc logo and the red display.
+function strDvd(c) {
+  const f = ntId(), s = ntId(), t = ntId();
+  const lit = ["playing", "paused", "home"].includes(c.st);
+  const disp = c.st === "playing" ? "PLAY" : c.st === "paused" ? "PAUS" : c.st === "home" ? "dVd" : "";
+  return `<defs>${ntV(f, "#f1f3f5", "#b4bac0")}${ntV(s, "#a3aab1", "#7b838a")}${ntV(t, "#f8f9fa", "#d6dade")}</defs>
+${strTile(c, 60, 42)}
+${spkBoxShadow(8, 94, 96, 12)}${ntRoundBox(8, 78, 96, 16, 12, 2, `url(#${f})`, `url(#${s})`, `url(#${t})`)}
+<text x="12" y="84" font-size="2.6" font-weight="700" fill="#5d646b" ${NT_FONT}>DVD</text><rect x="12" y="85.4" width="7" height=".5" fill="#5d646b"/>
+<rect x="30" y="81" width="40" height="3" rx=".6" fill="#33383d"/>
+<rect x="74" y="80.6" width="20" height="7" rx="1" fill="#1a0606"/>${lit ? ntKeep(`<text x="84" y="86" text-anchor="middle" font-size="4.6" font-weight="700" fill="#ff3b30" ${NT_FONT}>${disp}</text>`) : ""}
+<circle cx="97.4" cy="84" r="1.4" fill="#e0e3e6" stroke="#8d949b" stroke-width=".4"/>
+${strLed(c, 36, 89.4, "#ff3b30", .7)}<rect x="40" y="88.8" width="22" height="1.2" rx=".6" fill="#9aa1a8"/>
+${strMute(c, 96, 52)}`;
+}
+// A VHS video recorder (Panasonic NV, JVC HR, Funai): the cassette's flap,
+// the display blinking 12:00 on standby, the tape counter running and the
+// reels turning in the display while it plays.
+function strVhs(c) {
+  const silver = true;
+  const f = ntId(), s = ntId(), t = ntId();
+  const lit = ["playing", "paused", "home"].includes(c.st), on = c.st === "playing";
+  const green = "#7dffb0", dim = "#0f2a1a";
+  const ink = silver ? "#5d646b" : "#9aa1a8";
+  const reel = (cx) => `<g><circle cx="${cx}" cy="73.4" r="1.6" fill="none" stroke="${green}" stroke-width=".5"/><path d="M${cx} 71.8 V75 M${cvF(cx - 1.6)} 73.4 H${cvF(cx + 1.6)}" stroke="${green}" stroke-width=".4"/>${on ? `<animateTransform attributeName="transform" type="rotate" from="0 ${cx} 73.4" to="360 ${cx} 73.4" dur="1s" repeatCount="indefinite"/>` : ""}</g>`;
+  const disp = c.st === "standby" ? seg7("12:00", 79, 69.6, 6.4, "#ffb300", "#2a1d05", "nta-blinkfast")
+    : on ? `${reel(77)}${reel(83)}<text x="96" y="75.2" text-anchor="end" font-size="3.8" font-weight="700" fill="${green}" ${NT_FONT}>PLAY</text>`
+    : c.st === "paused" ? `<text x="88" y="75.4" text-anchor="middle" font-size="4.2" font-weight="700" fill="${green}" ${NT_FONT}>PAUSE</text>`
+    : lit ? `<text x="88" y="75.4" text-anchor="middle" font-size="4.2" font-weight="700" fill="${green}" ${NT_FONT}>STOP</text>` : "";
+  return `<defs>${ntV(f, silver ? "#eef0f2" : "#3a3f45", silver ? "#b9bfc5" : "#16181b")}${ntV(s, silver ? "#a3aab1" : "#1d2024", silver ? "#7b838a" : "#0b0c0e")}${ntV(t, silver ? "#f6f7f8" : "#4a5057", silver ? "#d2d6da" : "#24272b")}</defs>
+${strTile(c, 60, 32)}
+${spkBoxShadow(8, 94, 96, 12)}${ntRoundBox(8, 64, 96, 30, 12, 2.4, `url(#${f})`, `url(#${s})`, `url(#${t})`)}
+<rect x="16" y="68" width="50" height="11" rx="1" fill="${silver ? "#2b2f34" : "#0b0c0e"}"/><rect x="17" y="69" width="48" height="5" rx=".6" fill="${silver ? "#d8dce0" : "#2a2e33"}"/><path d="M17 74 H65" stroke="#000" stroke-opacity=".35" stroke-width=".6"/>
+<text x="41" y="72.6" text-anchor="middle" font-size="2.4" letter-spacing=".4" fill="${ink}" ${NT_FONT}>VIDEO CASSETTE RECORDER</text>
+<rect x="72" y="68" width="27" height="10" rx="1" fill="#05080a" stroke="#2a2f35" stroke-width=".5"/>${ntKeep(disp)}
+${[0, 1, 2, 3, 4, 5].map((i) => `<rect x="${16 + i * 7}" y="83" width="5.6" height="3" rx=".6" fill="${silver ? "#d5dade" : "#2a2e33"}" stroke="${silver ? "#7f878e" : "#4a5056"}" stroke-width=".4"/>`).join("")}
+${ntKeep(`<rect x="23.6" y="83.6" width="2" height="1.6" fill="${on ? "#4caf50" : "#3b4248"}"/>`)}
+<text x="72" y="88" font-size="4" font-weight="800" font-style="italic" fill="${ink}" ${NT_FONT}>VHS</text><text x="82.6" y="88" font-size="2.6" font-weight="700" fill="${ink}" ${NT_FONT}>HQ  HI-FI STEREO</text>
+${strLed(c, 98, 91, "#4caf50", .7)}
+${strMute(c, 96, 44)}`;
+}
+// A motorised projector screen (HACF #264; Elite Screens Spectrum, Celexon,
+// Lumene): its case under the ceiling, the canvas down to the position, its
+// black drop above the white picture area, black borders and its weighted
+// bar. A cover's position as a blind's: open is rolled up, closed is down.
+function ntCovScreen(c) {
+  const wl = ntId(), cs = ntId(), cv = ntId(), cl = ntId(), sh = ntId(), bar = ntId();
+  const x0 = 16, x1 = 104, top = 14, bot = 108, dir = cvDir(c), mc = c.color || "#f4f5f6";
+  const yb = top + (bot - top) * (1 - c.p / 100), H = bot - top, cy = yb - H;
+  const F = (v) => cvF(v);
+  return `<defs>${cvH(wl, [[0, "#eceef1"], [.5, "#f6f7f8"], [1, "#e3e6ea"]])}${ntV(cs, cvTone(mc, .3), cvTone(mc, -.22))}
+<linearGradient id="${cv}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#f3f4f5"/><stop offset="1" stop-color="#e2e5e8"/></linearGradient>
+${ntV(bar, "#4a5057", "#16181b")}${ntBlur(sh, 1.6)}<clipPath id="${cl}"><rect x="${x0 - 2}" y="${top}" width="${x1 - x0 + 4}" height="${F(Math.max(0, yb - top + 3))}"/></clipPath></defs>
+${c.wall === false ? "" : `<rect x="-6" y="-10" width="132" height="135" fill="url(#${wl})"/><path d="M-6 118 H126" stroke="#c9ced3" stroke-width="1.2"/>`}
+${yb > top + 1 ? `<rect x="${x0 + 1}" y="${top + 2}" width="${x1 - x0 - 2}" height="${F(yb - top)}" fill="#000" opacity=".12" filter="url(#${sh})"/>` : ""}
+<g clip-path="url(#${cl})"><g${dir ? ` class="cv-sway"` : ""}>
+<rect x="${x0}" y="${F(cy)}" width="${x1 - x0}" height="${H}" fill="#16181b"/>
+<rect x="${x0 + 3}" y="${F(cy + 14)}" width="${x1 - x0 - 6}" height="${H - 18}" fill="url(#${cv})"/>
+<path d="M${x0 + 3} ${F(cy + 14)} H${x1 - 3}" stroke="#000" stroke-opacity=".25" stroke-width=".6"/>
+<rect x="${x0 - 1}" y="${F(yb - 1)}" width="${x1 - x0 + 2}" height="3.2" rx="1.4" fill="url(#${bar})"/>
+<rect x="56" y="${F(yb + 1.6)}" width="8" height="2.6" rx="1.3" fill="#2a2e33"/></g></g>
+<rect x="${x0 - 6}" y="${top - 9}" width="${x1 - x0 + 12}" height="9.4" rx="4.6" fill="url(#${cs})" stroke="${cvTone(mc, -.3)}" stroke-width=".4"/>
+<path d="M${x0 - 2} ${top - 7} H${x1 + 2}" stroke="#fff" stroke-opacity=".7" stroke-width="1"/>
+<rect x="${x0 - 7}" y="${top - 8}" width="3" height="7.4" rx="1" fill="${cvTone(mc, -.35)}"/><rect x="${x1 + 4}" y="${top - 8}" width="3" height="7.4" rx="1" fill="${cvTone(mc, -.35)}"/>
+<path d="M${x0 + 2} ${top - .2} H${x1 - 2}" stroke="#2a2e33" stroke-width=".8"/>
+${cvArrow(dir)}`;
+}
+// A TV lift cabinet (HACF #264; Touchstone, Nexus 21, a motorised column in
+// a sideboard): the TV rises out of its slot to the position, open at the
+// top, hidden when closed.
+function ntCovTvLift(c) {
+  const wl = ntId(), wf = ntId(), ws = ntId(), wt = ntId(), sc = ntId(), cl = ntId(), fl = ntId();
+  const dir = cvDir(c), F = (v) => cvF(v);
+  const wood = c.color || "#9c6b43";
+  const y0 = 80, d = 12, slot = y0 - d / 2, sx = d / 2;
+  const rise = 58 * Math.max(0, Math.min(100, c.p)) / 100;
+  const tvB = slot + 52 - rise, tvT = tvB - 46;
+  return `<defs>${cvH(wl, [[0, "#eceef1"], [1, "#e1e4e8"]])}${ntV(wf, cvTone(wood, .12), cvTone(wood, -.18))}${ntV(ws, cvTone(wood, -.25), cvTone(wood, -.4))}${ntV(wt, cvTone(wood, .25), cvTone(wood, .02))}
+<linearGradient id="${sc}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2c3238"/><stop offset=".5" stop-color="#0d0f12"/><stop offset="1" stop-color="#1b1f24"/></linearGradient>
+<clipPath id="${cl}"><rect x="0" y="-10" width="120" height="${F(slot + 10)}"/></clipPath>${ntV(fl, "#d9d3ca", "#c7bfb3")}</defs>
+${c.wall === false ? "" : `<rect x="-6" y="-10" width="132" height="135" fill="url(#${wl})"/><rect x="-6" y="112" width="132" height="13" fill="url(#${fl})"/>`}
+${spkBoxShadow(8, 112, 96, d, .3)}
+${ntRoundBox(8, y0, 96, 32, d, 1.2, `url(#${wf})`, `url(#${ws})`, `url(#${wt})`)}
+<path d="M${14 + sx} ${slot} H${100 + sx}" stroke="${c.p > 0 ? "#050607" : cvTone(wood, -.35)}" stroke-width="${c.p > 0 ? 2.4 : .7}" stroke-linecap="round"/>
+<path d="M40 ${y0 + 2} V${y0 + 30} M72 ${y0 + 2} V${y0 + 30}" stroke="${cvTone(wood, -.4)}" stroke-width=".6"/>
+<path d="M10 ${y0 + 16} H38 M42 ${y0 + 16} H70 M74 ${y0 + 16} H102" stroke="${cvTone(wood, -.3)}" stroke-width=".5"/>
+${[24, 56, 88].map((x) => `<rect x="${x - 4}" y="${y0 + 7}" width="8" height="1.4" rx=".7" fill="${cvTone(wood, -.5)}"/>`).join("")}
+<rect x="12" y="${y0 + 32}" width="4" height="3" fill="${cvTone(wood, -.45)}"/><rect x="96" y="${y0 + 32}" width="4" height="3" fill="${cvTone(wood, -.45)}"/>
+<g clip-path="url(#${cl})"><rect x="${56 + sx}" y="${F(tvB)}" width="6" height="${F(Math.max(0, slot - tvB + 2))}" fill="#2a2e33"/>
+<rect x="${20 + sx}" y="${F(tvT)}" width="78" height="46" rx="1.4" fill="#0b0c0e"/><rect x="${21.4 + sx}" y="${F(tvT + 1.4)}" width="75.2" height="43.2" rx=".6" fill="url(#${sc})"/>
+<path d="M${23 + sx} ${F(tvT + 3)} L${48 + sx} ${F(tvT + 3)} L${36 + sx} ${F(tvT + 42)} L${23 + sx} ${F(tvT + 42)} Z" fill="#fff" opacity=".05"/></g>
+${cvArrow(dir)}`;
+}
+// A racing simulator (HACF #264; Playseat, Next Level Racing, Trak Racer):
+// seen from behind its bucket seat, the wheel on its base, three screens
+// round it. In a race the road runs on the screens, the wheel turns and its
+// shift lights climb; in the menus the screens are lit, off they are black.
+function conRacingSim(c) {
+  const sky = ntId(), gr = ntId(), seat = ntId(), seatS = ntId(), alu = ntId(), menu = ntId(), cl = ntId(), F = (v) => cvF(v);
+  const playing = c.st === "playing", on = c.st === "playing" || c.st === "on";
+  // The three screens, the side ones angled towards the driver.
+  const scr = [[[4, 22], [34, 16], [34, 50], [4, 46]], [[34, 16], [86, 16], [86, 50], [34, 50]], [[86, 16], [116, 22], [116, 46], [86, 50]]];
+  const poly = (p) => p.map((q) => q.join(" ")).join(" ");
+  const inner = (p, k) => { const cx = p.reduce((s, q) => s + q[0], 0) / 4, cy = p.reduce((s, q) => s + q[1], 0) / 4; return p.map(([x, y]) => [F(cx + (x - cx) * k), F(cy + (y - cy) * k)]); };
+  // The road, one scene across the three: its horizon at 31, its vanishing
+  // point in the middle; the centre line runs towards the driver.
+  const road = `<rect x="0" y="10" width="120" height="22" fill="url(#${sky})"/><rect x="0" y="31" width="120" height="22" fill="url(#${gr})"/>
+<path d="M60 31 L104 53 H16 Z" fill="#5b6066"/><path d="M60 31 L16 53 H22 Z M60 31 L104 53 H98 Z" fill="#e53935"/><path d="M60 31 L19 53 M60 31 L101 53" stroke="#fff" stroke-width=".9" stroke-dasharray="2 2"/>
+<path d="M60 31 L60 53" stroke="#fff" stroke-width="1" stroke-dasharray="2.4 3.2">${playing ? `<animate attributeName="stroke-dashoffset" from="0" to="-5.6" dur=".35s" repeatCount="indefinite"/>` : ""}</path>
+<g transform="translate(60 44)"><path d="M-6 3 L-5 -1 L-2 -2.6 H2 L5 -1 L6 3 Z" fill="#d32f2f"/><rect x="-5.6" y="2.6" width="2.4" height="1.4" fill="#111"/><rect x="3.2" y="2.6" width="2.4" height="1.4" fill="#111"/><rect x="-2" y="-2.2" width="4" height="1.2" fill="#90caf9"/>${playing ? `<animateTransform attributeName="transform" type="translate" values="58 44;62 44;58 44" dur="2.4s" repeatCount="indefinite"/>` : ""}</g>
+<circle cx="96" cy="22" r="3.4" fill="#fff59d" opacity=".9"/>`;
+  const menuArt = `<rect x="0" y="10" width="120" height="44" fill="url(#${menu})"/>${[0, 1, 2].map((i) => `<rect x="${44 + i * 11}" y="28" width="9" height="12" rx="1" fill="#fff" opacity="${i === 1 ? .7 : .3}"/>`).join("")}<rect x="44" y="21" width="20" height="2.2" rx="1" fill="#fff" opacity=".6"/>`;
+  const screens = scr.map((p) => `<polygon points="${poly(p)}" fill="#0b0c0e" stroke="#2a2e33" stroke-width=".6"/>`).join("");
+  const glass = scr.map((p) => `<polygon points="${poly(inner(p, .93))}"/>`).join("");
+  const leds = [0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => {
+    const col = i < 3 ? "#4caf50" : i < 6 ? "#ff3d00" : "#2979ff";
+    return `<circle cx="${F(52 + i * 2)}" cy="61.6" r=".75" fill="${playing ? col : "#2a2e33"}">${playing ? `<animate attributeName="opacity" values=".15;.15;1;.15" keyTimes="0;${F(.1 + i * .08)};${F(.12 + i * .08)};1" dur="1.4s" repeatCount="indefinite"/>` : ""}</circle>`;
+  }).join("");
+  return `<defs>${ntV(sky, "#64b5f6", "#d6ecfa")}${ntV(gr, "#7cb342", "#558b2f")}${ntV(menu, "#1a237e", "#0d47a1")}
+${ntV(seat, "#c62828", "#6d1414")}${ntV(seatS, "#2b2f34", "#0b0c0e")}${cvH(alu, [[0, "#6b737a"], [.5, "#c9cfd4"], [1, "#5d646b"]])}
+<clipPath id="${cl}">${glass}</clipPath></defs>
+${ntShadow(60, 120, 56)}
+<rect x="56" y="50" width="8" height="40" fill="url(#${alu})"/><rect x="40" y="52" width="40" height="2.4" fill="url(#${alu})"/>
+${screens}
+${ntKeep(`<g clip-path="url(#${cl})">${playing ? road : on ? menuArt : `<rect x="0" y="10" width="120" height="44" fill="#121417"/><path d="M8 18 L40 14 L30 50 L8 46 Z" fill="#fff" opacity=".04"/>`}</g>`)}
+<path d="M10 104 L40 74 M110 104 L80 74" stroke="url(#${alu})" stroke-width="3.4" stroke-linecap="round"/><path d="M40 74 H80" stroke="#7b838a" stroke-width="2.4"/>
+<rect x="50" y="62" width="20" height="10" rx="1.6" fill="#1b1d21"/><rect x="52" y="64" width="16" height="6" rx="1" fill="#2a2e33"/>
+<g>${playing ? `<animateTransform attributeName="transform" type="rotate" values="0 60 62;-14 60 62;6 60 62;0 60 62" dur="3.2s" repeatCount="indefinite"/>` : ""}
+<path d="M44 58 Q44 54 48 54 H72 Q76 54 76 58 V66 Q76 70 72 70 H67 L64 66 H56 L53 70 H48 Q44 70 44 66 Z" fill="#16181b" stroke="#3a3f45" stroke-width=".6"/>
+<rect x="49" y="59.8" width="22" height="3.6" rx="1.2" fill="#0b0c0e"/>${ntKeep(leds)}
+<circle cx="48.4" cy="65" r="1.2" fill="#e53935"/><circle cx="71.6" cy="65" r="1.2" fill="#ffc107"/><rect x="56" y="64.4" width="8" height="3.6" rx=".8" fill="#050607"/>
+${ntKeep(`<text x="60" y="67.2" text-anchor="middle" font-size="2.8" font-weight="700" fill="${playing ? "#7fe3ff" : "#2a2e33"}" ${NT_FONT}>${playing ? "4" : "N"}</text>`)}</g>
+<path d="M36 124 L34 86 Q34 72 46 70 H74 Q86 72 86 86 L84 124 Z" fill="url(#${seatS})"/>
+<path d="M40 124 L38.6 88 Q38.6 76 48 75 H72 Q81.4 76 81.4 88 L80 124 Z" fill="url(#${seat})"/>
+<rect x="50.4" y="80" width="2.6" height="7" rx="1.3" fill="#0b0c0e"/><rect x="67" y="80" width="2.6" height="7" rx="1.3" fill="#0b0c0e"/>
+<path d="M38.8 92 Q60 89 81.2 92" stroke="#000" stroke-opacity=".25" stroke-width=".7" fill="none"/><path d="M46 124 V96 Q60 93 74 96 V124" stroke="#000" stroke-opacity=".18" stroke-width=".7" fill="none"/>
+<path d="M44 77 Q52 75 58 75.4" stroke="#fff" stroke-opacity=".3" stroke-width="1.2" fill="none"/>
+${conSparks(c, 104, 64)}`;
+}
 function ntBlanket(c) {
   const col = c.color || BLANKET_COLORS.cream, live = !c.unav;
   const zones = (c.zones && c.zones.length ? c.zones : [{}]).slice(0, c.dual ? 2 : 1);
@@ -6445,13 +6776,13 @@ ${lit && z.text ? `<text x="${x + 7}" y="${y + 9.1}" font-size="5.8" font-weight
   }).join("");
   return `<defs>${defs}</defs>${below}<g clip-path="url(#${cl})">${channels}${heat}</g>${cuff}${seam}${air}${remote}`;
 }
-const NT_DRAW = { spk_turntable: ntSpkTurntable, blanket: ntBlanket, gas: ntGasCylinder, bbq: ntBbq, tool_compressor: ntToolCompressor, tool_drill_press: ntToolDrillPress, tool_table_saw: ntToolTableSaw, tool_miter_saw: ntToolMiterSaw, tool_cnc: ntToolCnc, tool_lathe: ntToolLathe, tool_router_table: ntToolRouterTable, tool_dust_extractor: ntToolDustExtractor, tool_sandblaster: ntToolSandblaster, tool_planer: ntToolPlaner, tool_band_saw: ntToolBandSaw, tool_scroll_saw: ntToolScrollSaw, tool_bench_grinder: ntToolBenchGrinder, tool_belt_grinder: ntToolBeltGrinder, tool_press: ntToolPress, tool_welder: ntToolWelder, tool_plasma_cutter: ntToolPlasma, tool_battery_charger: ntToolBatteryCharger, steamer: ntSteamer, canister: ntCanister, spk_jukebox: (c) => ntJukebox({ on: c.st !== "off" && c.st !== undefined, playing: c.st === "playing" }), wd_under_sink: ntWdUnderSink, wd_column: ntWdColumn, con_pincab: (c) => arcPincab({ ...c, playing: c.st === "playing" }), con_arcade_bartop: (c) => arcBartop({ ...c, playing: c.st === "playing" }), con_arcade_upright: (c) => arcUpright({ ...c, playing: c.st === "playing" }), strip_shelly: ntStripShelly, strip_classic: ntStripClassic, strip_plug: ntStripPlug, gas_fireplace: ntGasFireplace, fp_tm31: ntFoodTm31, fp_tm6: ntFoodTm6, ft_creami: (c) => ftDraw(c, () => ftCreamiClassic(false)), ft_creami_bar: (c) => ftDraw(c, () => ftCreamiClassic(true)), ft_creami_deluxe: (c) => ftDraw(c, ftCreamiDeluxe), ft_creami_xl: (c) => ftDraw(c, ftCreamiXL), ft_creami_swirl: (c) => ftDraw(c, () => ftCreamiSwirl(false)), ft_creami_scoop_swirl: (c) => ftDraw(c, () => ftCreamiSwirl(true)), ft_slushi: (c) => ftDraw(c, ftSlushi), ft_slushi_duo: (c) => ftDraw(c, ftSlushiDuo), rack_box: ntRackBox, rack_accordion: ntRackAccordion, rack_frame: ntRackFrame, vlv_aqara: ntValveAqara, vlv_tuya: ntValveTuya,  fb_plus: ntFingerbot, fb_switchbot: ntFingerbot, fb_classic: ntFingerbot, ths_co2_eink: ntCo2Eink, ths_switchbot_co2: (c) => ntSbPro(c, true), ths_switchbot_pro: (c) => ntSbPro(c, false), ths_switchbot_meter: (c) => ntSbMeter(c, false), ths_switchbot_plus: (c) => ntSbMeter(c, true), ths_switchbot_outdoor: ntSbOutdoor, ths_co2_box: ntCo2Box, ths_co2_netatmo: (c) => ntCo2Netatmo(c, false), ths_co2_netatmo_module: (c) => ntCo2Netatmo(c, true), cov_shutter: ntCovShutter, cov_blind: ntCovBlind, cov_venetian: (c) => ntCovVenetian(c, false), cov_raffstore: (c) => ntCovVenetian(c, true), cov_pergola: ntCovPergola, cov_awning: ntCovAwning, cov_curtain: ntCovCurtain, pellet_grill: ntPelletGrill, ths_disc: ntThsDisc, ths_square: ntThsSquare, ths_cushion: ntThsCushion, ths_stick: ntThsStick, ths_lcd_stand: ntThsLcdStand, ths_lcd_probe: ntThsLcdProbe, ths_lcd_round: ntThsLcdRound, dryer: ntFilamentDryer, humidifier: ntHumidifier, circulator: ntCirculator, irr_sprinkler: ntIrrSprinkler, irr_tap: ntIrrTap, irr_drip: ntIrrDrip, irr_flowers: ntIrrFlowers, lit_globe: ntLitterGlobe, lit_box: ntLitterBox, det_smoke: ntDetSmoke, det_co: ntDetCo, det_leak: ntDetLeak, det_door: ntDetDoor, det_vibration: ntDetVibration, det_glass: ntDetGlass, spk_smart: ntSpkSmart, spk_homepod_mini: ntSpkMini, spk_sonos_one: ntSpkOne, spk_bookshelf: ntSpkShelf, spk_sonos_move: ntSpkMove, spk_soundbar: ntSpkBar, spk_echo_dot: ntSpkDot, spk_echo_dot_max: ntSpkDotMax, spk_nest_mini: ntSpkNest, spk_sonos_era100: ntSpkEra100, spk_sonos_era300: ntSpkEra300, spk_bose_wave: ntSpkWave, spk_bose_500: ntSpkBose500, spk_bose_soundlink: ntSpkFlex, spk_bose_soundbar: ntSpkBoseBar, spk_sonos_five: ntSpkFive, spk_sonos_play: ntSpkPlay, spk_sonos_roam: ntSpkRoam, spk_sonos_ray: ntSpkRay, spk_sonos_amp: ntSpkAmp, spk_sonos_port: ntSpkPort, spk_bose_ultra: ntSpkBoseUltra, spk_bose_portable: ntSpkBosePortable, spk_bose_amp: ntSpkBoseAmp, spk_focal_bird: ntSpkFocalBird, spk_focal_od6: ntSpkFocalOd6, spk_denon_avr: ntSpkDenon, spk_avr: ntSpkAvr, spk_wiim_amp: ntSpkWiim, spk_smart_clock: ntSpkClock, str_apple_tv: (c) => strZoom(strAppleTv(c), 54, 1.45), str_fire_tv_cube: strFireCube, str_fire_tv_stick: (c) => strStick(c, true), str_google_tv_streamer: strGoogleStreamer, str_chromecast: strChromecast, str_shield: strShield, str_shield_pro: strShieldPro, str_roku: strRoku, str_mi_box: strMiBox, str_freebox: strFreebox, str_decoder: strDecoder, str_box: strBox, str_stick: (c) => strStick(c, false), con_ps1: conPs1, con_ps2: conPs2, con_ps3: conPs3, con_ps4: (c) => conPs4(c, false), con_ps4_pro: (c) => conPs4(c, true), con_ps5: conPs5, con_xbox: conXbox, con_xbox_360: conX360, con_xbox_one: conXone, con_xbox_series_x: conXsx, con_xbox_series_s: conXss, con_switch: (c) => conSwitch(c, false), con_switch_2: (c) => conSwitch(c, true), con_switch_lite: conSwitchLite, con_ps_vita: conVita, con_nes: conNes, con_snes: conSnes, con_n64: conN64, con_gamecube: conGamecube, con_wii: conWii, con_megadrive: conMegadrive, tank: ntTank, fws: ntFresh, solth: ntSolarThermal, wood: ntWoodStove, mob_scooter: mobScooter, mob_offroad: mobOffroad, mob_ebike: mobEbike, mob_gyropode: mobGyropode, mob_motorcycle: mobMotorcycle, mob_charger: mobBatCharger, meter_clamp: ntMeterClamp, meter_box: ntMeterBox, meter_dome: ntMeterDome, meter_gas: ntGas, meter_water: ntWater, booster: ntBooster, sump: ntSump, pool: ntPoolRobot, floor: ntFloor, spa: ntSpa, sauna: ntSauna, aquarium: ntAquarium, linky: ntLinky, tree: ntTree };
+const NT_DRAW = { spk_turntable: ntSpkTurntable, spk_hifi: ntSpkHifi, spk_dab_radio: ntSpkDab, spk_clock_radio: ntSpkClockRadio, spk_cd_player: ntSpkCd, spk_cassette_deck: ntSpkCassette, str_bluray: strBluray, str_dvd: strDvd, str_vhs: strVhs, cov_projector_screen: ntCovScreen, cov_tv_lift: ntCovTvLift, con_racing_sim: conRacingSim, blanket: ntBlanket, gas: ntGasCylinder, bbq: ntBbq, tool_compressor: ntToolCompressor, tool_drill_press: ntToolDrillPress, tool_table_saw: ntToolTableSaw, tool_miter_saw: ntToolMiterSaw, tool_cnc: ntToolCnc, tool_lathe: ntToolLathe, tool_router_table: ntToolRouterTable, tool_dust_extractor: ntToolDustExtractor, tool_sandblaster: ntToolSandblaster, tool_planer: ntToolPlaner, tool_band_saw: ntToolBandSaw, tool_scroll_saw: ntToolScrollSaw, tool_bench_grinder: ntToolBenchGrinder, tool_belt_grinder: ntToolBeltGrinder, tool_press: ntToolPress, tool_welder: ntToolWelder, tool_plasma_cutter: ntToolPlasma, tool_battery_charger: ntToolBatteryCharger, steamer: ntSteamer, canister: ntCanister, spk_jukebox: (c) => ntJukebox({ on: c.st !== "off" && c.st !== undefined, playing: c.st === "playing" }), wd_under_sink: ntWdUnderSink, wd_column: ntWdColumn, con_pincab: (c) => arcPincab({ ...c, playing: c.st === "playing" }), con_arcade_bartop: (c) => arcBartop({ ...c, playing: c.st === "playing" }), con_arcade_upright: (c) => arcUpright({ ...c, playing: c.st === "playing" }), strip_shelly: ntStripShelly, strip_classic: ntStripClassic, strip_plug: ntStripPlug, gas_fireplace: ntGasFireplace, fp_tm31: ntFoodTm31, fp_tm6: ntFoodTm6, ft_creami: (c) => ftDraw(c, () => ftCreamiClassic(false)), ft_creami_bar: (c) => ftDraw(c, () => ftCreamiClassic(true)), ft_creami_deluxe: (c) => ftDraw(c, ftCreamiDeluxe), ft_creami_xl: (c) => ftDraw(c, ftCreamiXL), ft_creami_swirl: (c) => ftDraw(c, () => ftCreamiSwirl(false)), ft_creami_scoop_swirl: (c) => ftDraw(c, () => ftCreamiSwirl(true)), ft_slushi: (c) => ftDraw(c, ftSlushi), ft_slushi_duo: (c) => ftDraw(c, ftSlushiDuo), rack_box: ntRackBox, rack_accordion: ntRackAccordion, rack_frame: ntRackFrame, vlv_aqara: ntValveAqara, vlv_tuya: ntValveTuya,  fb_plus: ntFingerbot, fb_switchbot: ntFingerbot, fb_classic: ntFingerbot, ths_co2_eink: ntCo2Eink, ths_switchbot_co2: (c) => ntSbPro(c, true), ths_switchbot_pro: (c) => ntSbPro(c, false), ths_switchbot_meter: (c) => ntSbMeter(c, false), ths_switchbot_plus: (c) => ntSbMeter(c, true), ths_switchbot_outdoor: ntSbOutdoor, ths_co2_box: ntCo2Box, ths_co2_netatmo: (c) => ntCo2Netatmo(c, false), ths_co2_netatmo_module: (c) => ntCo2Netatmo(c, true), cov_shutter: ntCovShutter, cov_blind: ntCovBlind, cov_venetian: (c) => ntCovVenetian(c, false), cov_raffstore: (c) => ntCovVenetian(c, true), cov_pergola: ntCovPergola, cov_awning: ntCovAwning, cov_curtain: ntCovCurtain, pellet_grill: ntPelletGrill, ths_disc: ntThsDisc, ths_square: ntThsSquare, ths_cushion: ntThsCushion, ths_stick: ntThsStick, ths_lcd_stand: ntThsLcdStand, ths_lcd_probe: ntThsLcdProbe, ths_lcd_round: ntThsLcdRound, dryer: ntFilamentDryer, humidifier: ntHumidifier, circulator: ntCirculator, irr_sprinkler: ntIrrSprinkler, irr_tap: ntIrrTap, irr_drip: ntIrrDrip, irr_flowers: ntIrrFlowers, lit_globe: ntLitterGlobe, lit_box: ntLitterBox, det_smoke: ntDetSmoke, det_co: ntDetCo, det_leak: ntDetLeak, det_door: ntDetDoor, det_vibration: ntDetVibration, det_glass: ntDetGlass, spk_smart: ntSpkSmart, spk_homepod_mini: ntSpkMini, spk_sonos_one: ntSpkOne, spk_bookshelf: ntSpkShelf, spk_sonos_move: ntSpkMove, spk_soundbar: ntSpkBar, spk_echo_dot: ntSpkDot, spk_echo_dot_max: ntSpkDotMax, spk_nest_mini: ntSpkNest, spk_sonos_era100: ntSpkEra100, spk_sonos_era300: ntSpkEra300, spk_bose_wave: ntSpkWave, spk_bose_500: ntSpkBose500, spk_bose_soundlink: ntSpkFlex, spk_bose_soundbar: ntSpkBoseBar, spk_sonos_five: ntSpkFive, spk_sonos_play: ntSpkPlay, spk_sonos_roam: ntSpkRoam, spk_sonos_ray: ntSpkRay, spk_sonos_amp: ntSpkAmp, spk_sonos_port: ntSpkPort, spk_bose_ultra: ntSpkBoseUltra, spk_bose_portable: ntSpkBosePortable, spk_bose_amp: ntSpkBoseAmp, spk_focal_bird: ntSpkFocalBird, spk_focal_od6: ntSpkFocalOd6, spk_denon_avr: ntSpkDenon, spk_avr: ntSpkAvr, spk_wiim_amp: ntSpkWiim, spk_smart_clock: ntSpkClock, str_apple_tv: (c) => strZoom(strAppleTv(c), 54, 1.45), str_fire_tv_cube: strFireCube, str_fire_tv_stick: (c) => strStick(c, true), str_google_tv_streamer: strGoogleStreamer, str_chromecast: strChromecast, str_shield: strShield, str_shield_pro: strShieldPro, str_roku: strRoku, str_mi_box: strMiBox, str_freebox: strFreebox, str_decoder: strDecoder, str_box: strBox, str_stick: (c) => strStick(c, false), con_ps1: conPs1, con_ps2: conPs2, con_ps3: conPs3, con_ps4: (c) => conPs4(c, false), con_ps4_pro: (c) => conPs4(c, true), con_ps5: conPs5, con_xbox: conXbox, con_xbox_360: conX360, con_xbox_one: conXone, con_xbox_series_x: conXsx, con_xbox_series_s: conXss, con_switch: (c) => conSwitch(c, false), con_switch_2: (c) => conSwitch(c, true), con_switch_lite: conSwitchLite, con_ps_vita: conVita, con_nes: conNes, con_snes: conSnes, con_n64: conN64, con_gamecube: conGamecube, con_wii: conWii, con_megadrive: conMegadrive, tank: ntTank, fws: ntFresh, solth: ntSolarThermal, wood: ntWoodStove, mob_scooter: mobScooter, mob_offroad: mobOffroad, mob_ebike: mobEbike, mob_gyropode: mobGyropode, mob_motorcycle: mobMotorcycle, mob_charger: mobBatCharger, meter_clamp: ntMeterClamp, meter_box: ntMeterBox, meter_dome: ntMeterDome, meter_gas: ntGas, meter_water: ntWater, booster: ntBooster, sump: ntSump, pool: ntPoolRobot, floor: ntFloor, spa: ntSpa, sauna: ntSauna, aquarium: ntAquarium, linky: ntLinky, tree: ntTree };
 // What a tint leaves alone: a part wrapped by ntKeep (an app's tile, a
 // display, a tyre).
 const ntKeep = (s) => `<!--k-->${s}<!--/k-->`;
 // The drawings a tint applies to: appliances, not the scenes around them
 // (a sump's pit, a floor, a garden, a pool, a roof).
-const NT_TINTED = /^(strip_|con_(?!arcade|pincab)|str_|spk_(?!jukebox)|lit_|det_|mob_|irr_tap$|dryer$|humidifier$|fws$|wood$|booster$|circulator$|pellet_grill$|wd_column$)/;
+const NT_TINTED = /^(strip_|con_(?!arcade|pincab|racing)|str_|spk_(?!jukebox)|lit_|det_|mob_|irr_tap$|dryer$|humidifier$|fws$|wood$|booster$|circulator$|pellet_grill$|wd_column$)/;
 // Winter (dosing-tank-card #3): flakes falling slowly over a drawing, snow
 // lying on what it covers, a cover over a spa, a pool or a grill.
 function ntFlakes(n = 12) {
