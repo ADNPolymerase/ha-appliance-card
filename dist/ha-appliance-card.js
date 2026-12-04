@@ -195,9 +195,9 @@ const T = {
     cam_person: "Person detected", cam_vehicle: "Vehicle detected", cam_animal: "Animal detected", cam_siren: "Siren", cam_line_spotlight: "Spotlight", cam_line_tracking: "Auto tracking", cam_v_lit: "On", cam_v_on: "On", cam_v_off: "Off", cam_sec_person: "Person detection", cam_sec_vehicle: "Vehicle detection", cam_sec_animal: "Animal detection", cam_sec_pan: "Pan position", cam_sec_tilt: "Tilt position",
     valve_fluid: "Fluid", vlv_f_water: "Water", vlv_f_gas: "Gas",
     type_drying_rack: "Wall drying rack", layout_rack_box: "Fold-down box", layout_rack_accordion: "Accordion under a shelf", layout_rack_frame: "Tilting wooden frame", rack_open: "Unfolded", rack_closed: "Folded",
-    type_power_strip: "Power strip", layout_strip_shelly: "Shelly Power Strip", layout_strip_classic: "Classic power strip", layout_strip_plug: "Smart plug", mower_color: "Mower colour", tank_color: "Tank colour", layout_tool_planer: "Planer thicknesser", layout_tool_band_saw: "Band saw", layout_tool_scroll_saw: "Scroll saw", layout_tool_bench_grinder: "Bench grinder", layout_tool_belt_grinder: "Belt grinder", layout_tool_press: "Workshop press", layout_tool_welder: "Welder", layout_tool_plasma_cutter: "Plasma cutter", layout_tool_battery_charger: "Tool battery charger", tool_welding: "Welding", tool_cutting: "Cutting", tool_grinding: "Grinding", tool_pressing: "Pressing", battery_color: "Battery colour", color_teal: "Teal", vacuum_color: "Vacuum cleaner colour", thermomix_color: "Thermomix colour", shade_color: "Shade colour", color_fir_green: "Fir green", color_lime: "Lime green", strip_on: "On", strip_off: "Off", strip_running: "In use", strip_usb: "USB ports", strip_orientation: "Orientation", strip_or_horizontal: "Horizontal", strip_or_vertical: "Vertical, names beside the sockets", section_outlets: "Sockets", outlets_count: "Number of sockets", outlet: "Socket", outlet_power: "Socket power", outlet_name: "Socket name",
+    type_power_strip: "Power strip", layout_strip_shelly: "Shelly Power Strip", layout_strip_classic: "Classic power strip", layout_strip_plug: "Smart plug", mower_color: "Mower colour", tank_color: "Tank colour", layout_tool_planer: "Planer thicknesser", layout_tool_band_saw: "Band saw", layout_tool_scroll_saw: "Scroll saw", layout_tool_bench_grinder: "Bench grinder", layout_tool_belt_grinder: "Belt grinder", layout_tool_press: "Workshop press", layout_tool_welder: "Welder", layout_tool_plasma_cutter: "Plasma cutter", chg_target_tool: "Power tool battery", tool_welding: "Welding", tool_cutting: "Cutting", tool_grinding: "Grinding", tool_pressing: "Pressing", battery_color: "Battery colour", color_teal: "Teal", vacuum_color: "Vacuum cleaner colour", thermomix_color: "Thermomix colour", shade_color: "Shade colour", color_fir_green: "Fir green", color_lime: "Lime green", strip_on: "On", strip_off: "Off", strip_running: "In use", strip_usb: "USB ports", strip_orientation: "Orientation", strip_or_horizontal: "Horizontal", strip_or_vertical: "Vertical, names beside the sockets", section_outlets: "Sockets", outlets_count: "Number of sockets", outlet: "Socket", outlet_power: "Socket power", outlet_name: "Socket name",
     layout_hd_straightener: "Hair straightener", st_heating: "Heating", st_ready: "Ready", st_on_for: "On for", straightener_ready_temperature: "Ready from (\u00b0C)",
-    layout_spk_turntable: "Turntable", layout_spk_hifi: "Hi-fi system", layout_spk_dab_radio: "DAB+ radio", layout_spk_clock_radio: "Clock radio", layout_spk_cd_player: "CD player", layout_spk_cassette_deck: "Cassette deck", layout_str_bluray: "Blu-ray player", layout_str_dvd: "DVD player", layout_str_vhs: "VHS video recorder", layout_cov_projector_screen: "Motorised projector screen", layout_cov_tv_lift: "Motorised TV lift", layout_cov_bed: "Adjustable bed", layout_cov_recliner: "Power recliner", layout_cov_desk: "Sit-stand desk", cov_raising: "Raising", cov_lowering: "Lowering", cov_raised: "Raised", cov_flat: "Flat", cov_raised_at: "Raised {pct} %", cov_reclining: "Reclining", cov_sitting_up: "Sitting up", cov_reclined: "Reclined", cov_upright: "Upright", cov_reclined_at: "Reclined {pct} %", cov_standing: "Standing", cov_sitting: "Sitting", cov_height: "Height", cov_foot: "Foot section", cov_massage: "Massage", layout_pump_pond: "Pond pump", layout_mirror: "Smart mirror", mirror_weather: "Weather", type_smart_toilet: "Shower toilet", wc_washing: "Washing", wc_drying: "Drying", wc_lid_open: "Lid open", wc_seat_heat: "Heated seat", wc_lid: "Lid", wc_presence: "Presence", wc_night_light: "Night light", layout_con_racing_sim: "Racing simulator", layout_spk_jukebox: "Jukebox", layout_lamp_barrel_bar: "Barrel bar", bar_open: "Open", bar_closed: "Closed", curtain_color: "Curtain colour", color_beige: "Beige",
+    layout_spk_turntable: "Turntable", layout_spk_hifi: "Hi-fi system", layout_spk_dab_radio: "DAB+ radio", layout_spk_clock_radio: "Clock radio", layout_spk_cd_player: "CD player", layout_spk_cassette_deck: "Cassette deck", layout_str_bluray: "Blu-ray player", layout_str_dvd: "DVD player", layout_str_vhs: "VHS video recorder", proj_screen: "Motorised projector screen", layout_cov_tv_lift: "Motorised TV lift", layout_cov_bed: "Adjustable bed", layout_cov_recliner: "Power recliner", layout_cov_desk: "Sit-stand desk", cov_raising: "Raising", cov_lowering: "Lowering", cov_raised: "Raised", cov_flat: "Flat", cov_raised_at: "Raised {pct} %", cov_reclining: "Reclining", cov_sitting_up: "Sitting up", cov_reclined: "Reclined", cov_upright: "Upright", cov_reclined_at: "Reclined {pct} %", cov_standing: "Standing", cov_sitting: "Sitting", cov_height: "Height", cov_foot: "Foot section", cov_massage: "Massage", layout_pump_pond: "Pond pump", layout_mirror: "Smart mirror", mirror_weather: "Weather", type_smart_toilet: "Shower toilet", wc_washing: "Washing", wc_drying: "Drying", wc_lid_open: "Lid open", wc_seat_heat: "Heated seat", wc_lid: "Lid", wc_presence: "Presence", wc_night_light: "Night light", layout_con_racing_sim: "Racing simulator", layout_spk_jukebox: "Jukebox", layout_lamp_barrel_bar: "Barrel bar", bar_open: "Open", bar_closed: "Closed", curtain_color: "Curtain colour", color_beige: "Beige",
     type_water_dispenser: "Water dispenser", layout_wd_under_sink: "Under the sink", layout_wd_column: "Standing column", wd_standby: "Standby", wd_cooling: "Cooling", wd_carbonating: "Carbonating", wd_dispensing_still: "Still water", wd_dispensing_cold: "Cold water", wd_dispensing_sparkling: "Sparkling water", wd_refilling: "Refilling", wd_dispensed: "Water dispensed", wd_co2: "CO\u2082", wd_maintenance: "Maintenance", wd_low: "Low", wd_due: "Due", wd_ok: "OK", wd_dispensing_entity: "Dispensing", wd_mode_entity: "Water selection", wd_refill_entity: "Tank refilling", cooling_threshold: "Cooling from (W)", carbonation_threshold: "Carbonating from (W)",
     layout_con_arcade_bartop: "Arcade bartop", layout_con_arcade_upright: "Arcade cabinet", layout_con_pincab: "Pinball cabinet (pincab)", arcade_color: "Frame colour", arcade_p1_color: "Player 1 colour", arcade_p2_color: "Player 2 colour", con_system: "System", con_game_image: "Game picture", color_purple: "Purple",
     strip_usb_on: "On", strip_usb_off: "Off",
@@ -3934,7 +3934,7 @@ const STATE_DOMAINS = {
 };
 // A model, a picture, the players it shows and a session lock belong to a
 // screen.
-const SCREEN_ONLY_FIELDS = ["weather_entity", "screen_layout", "laptop_style", "laptop_color", "screen_image", "media_entity", "media2_entity", "media3_entity", "lock_entity", "source_entity",
+const SCREEN_ONLY_FIELDS = ["weather_entity", "screen_entity", "screen_layout", "laptop_style", "laptop_color", "screen_image", "media_entity", "media2_entity", "media3_entity", "lock_entity", "source_entity",
   "screensaver_entity", "charging_entity", "url_entity", "brightness_entity", "last_interaction_entity", "reload_entity",
   "restart_entity", "screenshot_entity"];
 // Ports, bays, disks and traffic belong to a network device.
@@ -4406,6 +4406,8 @@ function screenLayoutOf(cfg, st) {
   const name = stripAccents(`${cfg.state_entity || ""} ${cfg.media_entity || ""} ${stHay(st)}`.toLowerCase());
   if (SCREEN_MIRROR_RE.test(name) || cfg.weather_entity) return "mirror";
   if (cfg.screensaver_entity || cfg.charging_entity || cfg.url_entity || SCREEN_TABLET_RE.test(name)) return "tablet_wall";
+  // A motorised screen under the projector (HACF #264).
+  if (cfg.screen_entity) return "projector";
   if (SCREEN_LAPTOP_RE.test(name)) return "laptop";
   return cfg.lock_entity || SCREEN_COMPUTER_RE.test(name) ? "computer" : SCREEN_PROJECTOR_RE.test(name) ? "projector" : "tv_feet";
 }
@@ -6409,17 +6411,15 @@ const blanketDual = (cfg) => !!(cfg.zone_2_entity || cfg.heat_level_2_entity);
 // Workshop tools, a food steamer and a canister vacuum (HACF #260), read
 // from their plug: dark when off, a lit switch when ready, at work above the
 // power threshold. What turns turns, the dust flies, only while it runs.
-const TOOL_LAYOUTS = ["compressor", "drill_press", "table_saw", "miter_saw", "cnc", "lathe", "router_table", "dust_extractor", "sandblaster", "planer", "band_saw", "scroll_saw", "bench_grinder", "belt_grinder", "press", "welder", "plasma_cutter", "battery_charger"];
+const TOOL_LAYOUTS = ["compressor", "drill_press", "table_saw", "miter_saw", "cnc", "lathe", "router_table", "dust_extractor", "sandblaster", "planer", "band_saw", "scroll_saw", "bench_grinder", "belt_grinder", "press", "welder", "plasma_cutter"];
 // The power from which a tool is at work, when the card sets none (HACF
-// #264): a welder or a plasma cutter idles on its fan, a battery charger
-// keeps a few watts once the pack is full; the others draw nothing until
-// their motor starts.
-const TOOL_ON_W = { planer: 50, band_saw: 30, scroll_saw: 15, bench_grinder: 30, belt_grinder: 40, press: 50, welder: 150, plasma_cutter: 300, battery_charger: 10 };
+// #264): a welder or a plasma cutter idles on its fan; the others draw
+// nothing until their motor starts.
+const TOOL_ON_W = { planer: 50, band_saw: 30, scroll_saw: 15, bench_grinder: 30, belt_grinder: 40, press: 50, welder: 150, plasma_cutter: 300 };
 // What a tool at work says, when it is more than running.
 const TOOL_RUN_LABELS = { welder: "tool_welding", plasma_cutter: "tool_cutting", bench_grinder: "tool_grinding", belt_grinder: "tool_grinding", press: "tool_pressing", compressor: "tool_compressing", dust_extractor: "tool_extracting", cnc: "tool_carving", sandblaster: "tool_blasting", steamer: "steamer_steaming", canister_vacuum: "vac_vacuuming" };
 // A tool by its name, loose: the type is already a workshop tool.
 const TOOL_LAYOUT_RES = [
-  ["battery_charger", /charg|(^|[^a-z])lade|ladegerat|carica|cargador|carregador|oplad|laddare|lader|ladowark|nabijec|tolto|sarj|dc18r|al18|(^|[^a-z])(akku|battery|batterie|accu)([^a-z]|$)/],
   ["plasma_cutter", /plasma|plazm/],
   ["welder", /weld|soud|schwei(ss|\u00df)|soldad|saldat|lasapp|svets|sveis|svejs|spawar|svarec|svarov|hegeszt|kaynak|(^|[^a-z])(mig|mag|mma|tig|arc)([^a-z0-9]|$)/],
   ["belt_grinder", /belt|a.?bande|meuleuse.?stationnaire|bandschleif|lijadora.?de.?banda|(smeriglia|levigat)trice.?a.?nastro|bandsli|bandsch|tasmow|pasova.?brus|szalagcsiszol|serit.?zimpara|2x72|knife.?grind/],
@@ -6440,7 +6440,12 @@ const TOOL_LAYOUT_RES = [
 ];
 // A workshop tool by its name, for the card left on auto: strict enough that a
 // heat pump's compressor or a network router stay what they are.
-const TOOL_NAME_RE = /planer|jointer|raboteuse|degauchisseuse|abricht|dickenhobel|band.?saw|scie.?a.?ruban|bandsage|scroll.?saw|scie.?a.?chantourner|dekupiersage|hydraulic.?press|shop.?press|presse.?(d.?atelier|hydraulique)|werkstattpresse|welder|welding|poste.?a.?souder|schwei(ss|\u00df)gerat|plasma.?cut|decoupeur.?plasma|plasmaschneid|bench.?grinder|touret|doppelschleif|belt.?grinder|meuleuse.?(a.?bande|stationnaire)|bandschleif|(makita|dewalt|milwaukee|ryobi|hikoki|festool|metabo|parkside|einhell|worx).{0,12}(charg|lade)|(charg|lade)[a-z]{0,8}.?(makita|dewalt|milwaukee|ryobi|hikoki|festool|metabo|parkside|einhell|worx)|soldadora|sierra.?de.?cinta|cepilladora|esmeriladora|cortadora.?(de.?)?plasma|prensa.?(hidraulica|de.?taller)|saldatrice|sega.?a.?nastro|pialla.?a.?filo|mola.?da.?banco|taglio.?plasma|pressa.?(idraulica|da.?officina)|seghetto.?da.?traforo|lasapparaat|lintzaag|vlakbank|vandiktebank|figuurzaag|werkbankslijper|plasmasnijder|werkplaatspers|bandslijper|chargeur.?(d.?)?outil|tool.?(battery.?)?charger|air.?compressor|compresseur.?(d.?)?(air|atelier|garage)|luftkompressor|druckluft.?kompressor|compresor.?de.?aire|drill.?press|perceuse.?(a.?)?colonne|saulenbohr|table.?saw|scie.?(sur.?)?table|scie.?(a.?)?onglet|tischkreissage|kappsage|mitre?.?saw|(^|[^a-z])cnc([^a-z]|$)|shapeoko|x.?carve|onefinity|wood.?lathe|tour.?a.?bois|drechselbank|router.?table|table.?de.?defonceuse|frastisch|dust.?(collector|extractor)|aspirateur.?(d.?)?atelier|absauganlage|shop.?vac|sand.?blast|sableuse|cabine.?de.?sablage|sandstrahl/;
+// A power tool's battery on its charger (HACF #264), by its maker or its
+// name: a battery charger that charges a tool's pack, not a car's. Bosch's
+// C1, C3 and C7 charge car batteries.
+const TOOL_BRANDS = "makita|dewalt|milwaukee|ryobi|hikoki|festool|metabo|parkside|einhell|worx|bosch(?!.?c\\d)";
+const TOOL_CHARGER_RE = new RegExp(`(${TOOL_BRANDS}).{0,14}(charg|lade|carica|cargad|lader)|(charg|lade|carica|cargad)[a-z]{0,10}.{0,3}(${TOOL_BRANDS})|(^|[^a-z])(dc18r|dc18|al18|dcb1\\d\\d|m12.?18)|chargeur.?(d.?|pour.?)?outil|chargeur.?(de.?)?batter\\w*.?(d.?|pour.?)?(outil|perceuse|visseuse)|(power.?)?tool.?(battery.?)?charger|akku.?lade|ladegerat.?(fur.?)?(akku|werkzeug)|werkzeug.?akku|cargador.?(de.?)?(bateria.?)?(de.?|para.?)?herramienta|caricabatteri\\w*.?(per.?)?utensil|accu.?lader.?(voor.?)?gereedschap|gereedschapsaccu`);
+const TOOL_NAME_RE = /planer|jointer|raboteuse|degauchisseuse|abricht|dickenhobel|band.?saw|scie.?a.?ruban|bandsage|scroll.?saw|scie.?a.?chantourner|dekupiersage|hydraulic.?press|shop.?press|presse.?(d.?atelier|hydraulique)|werkstattpresse|welder|welding|poste.?a.?souder|schwei(ss|\u00df)gerat|plasma.?cut|decoupeur.?plasma|plasmaschneid|bench.?grinder|touret|doppelschleif|belt.?grinder|meuleuse.?(a.?bande|stationnaire)|bandschleif|soldadora|sierra.?de.?cinta|cepilladora|esmeriladora|cortadora.?(de.?)?plasma|prensa.?(hidraulica|de.?taller)|saldatrice|sega.?a.?nastro|pialla.?a.?filo|mola.?da.?banco|taglio.?plasma|pressa.?(idraulica|da.?officina)|seghetto.?da.?traforo|lasapparaat|lintzaag|vlakbank|vandiktebank|figuurzaag|werkbankslijper|plasmasnijder|werkplaatspers|bandslijper|air.?compressor|compresseur.?(d.?)?(air|atelier|garage)|luftkompressor|druckluft.?kompressor|compresor.?de.?aire|drill.?press|perceuse.?(a.?)?colonne|saulenbohr|table.?saw|scie.?(sur.?)?table|scie.?(a.?)?onglet|tischkreissage|kappsage|mitre?.?saw|(^|[^a-z])cnc([^a-z]|$)|shapeoko|x.?carve|onefinity|wood.?lathe|tour.?a.?bois|drechselbank|router.?table|table.?de.?defonceuse|frastisch|dust.?(collector|extractor)|aspirateur.?(d.?)?atelier|absauganlage|shop.?vac|sand.?blast|sableuse|cabine.?de.?sablage|sandstrahl/;
 const STEAMER_NAME_RE = /^(?!.*(garment|cloth|vetement|defroiss|kleider|iron|fer.?a)).*(cuit.?vapeur|food.?steamer|(^|[^a-z])steamer([^a-z]|$)|dampfgarer|vaporera|vaporiera|stoomkoker|angkokare|dampkoker|dampkoger|parowar|parni.?hrnec|parolo|buharli.?pisirici)/;
 const CANISTER_NAME_RE = /canister|aspirateur.?traineau|(^|[^a-z])traineau|bodenstaubsauger|aspiradora.?de.?trineo|aspirapolvere.?a.?traino|sledestofzuiger|golvdammsugare|gulvstovsuger|numatic|cylinder.?vacuum/;
 function toolLayoutOf(cfg, st) {
@@ -6610,7 +6615,7 @@ const NT_ONLY_FIELDS = {
   floor_heating: ["floor_layout", "cooling_entity"],
   spa: ["bubbles_entity"],
   christmas_tree: ["tree_palette", "presents"],
-  mobility: ["mobility_layout"],
+  mobility: ["mobility_layout", "battery_color"],
   irrigation: ["irrigation_layout", "zone_entity", "rain_delay_entity", "soil_moisture_entity", "next_run_entity", "tap_model", "tap_wall", "watering_duration_entity"],
   litter_box: ["litter_layout", "waste_drawer_entity", "litter_level_entity", "pet_weight_entity", "visits_entity", "cat_present_entity", "last_use_entity"],
   detector: ["detector_layout", "detector_model", "door_style", "window_style", "frame_color", "vibration_entity", "glass_break_entity", "co_level_entity", "co_entity", "tamper_entity"],
@@ -6619,7 +6624,7 @@ const NT_ONLY_FIELDS = {
   power_strip: ["strip_layout", "strip_orientation", "outlets", "usb_entity"],
   food_processor: ["food_layout", "thermomix_color"],
   canister_vacuum: ["vacuum_color"],
-  workshop_tool: ["tool_layout", "tool_pressure_entity", "tool_progress_entity", "tank_color", "battery_color"],
+  workshop_tool: ["tool_layout", "tool_pressure_entity", "tool_progress_entity", "tank_color"],
   frozen_treat: ["frozen_layout", "frozen_flavor"],
   water_dispenser: ["water_dispenser_layout", "dispensing_entity", "dispense_mode_entity", "refill_entity", "water_total_entity", "co2_cylinder_entity", "maintenance_entity", "cooling_threshold", "carbonation_threshold"],
   gas_fireplace: ["flame_entity", "flame_height_entity", "thermostat_entity", "pilot_entity"],
@@ -6748,6 +6753,7 @@ const NT_NAME_RES = [
   ["detector", /x.?sense|smoke|fumee|detecteur.?(de.?)?(fumee|co|fuite)|monoxyde|carbon.?monoxide|(^|[^a-z])co.?(alarm|detector)|rauchmelder|detector.?de.?humo|rilevatore|rookmelder|brandvarnare|roykvarsler|roegalarm|czujnik.?dymu|water.?leak|fuite.?d.?eau|wassermelder|leak.?sensor/],
   ["christmas_tree", /christmas|xmas|(^|[^a-z])sapin|(^|[^a-z])noel([^a-z]|$)|weihnacht|tannenbaum|navidad|natale|kerstboom|julgran|juletre|juletrae|choink|vanocni.?strom/],
   ["aquarium", /aquari|akwari|akvari/],
+  ["mobility", TOOL_CHARGER_RE],
   ["mobility", /ctek(?!.?chargestorm)|noco|optimate|tecmate|accumate|battery.?(charger|tender|maintainer)|trickle.?charg|chargeur.?(de.?)?batter|batterieladeg|erhaltungslad|caricabatter|cargador.?de.?bater|acculader|prostownik|druppellad|cowboy|vanmoof|(^|[.])niu([._\s]|$)|trottinette|e-?scooter|(^|[^a-z])scooter([^a-z]|$)|ninebot|(^|[^a-z])(velo|e-?bike|ebike|vae|pedelec)([^a-z]|$)|gyropode|gyroroue|monowheel|hoverboard|(^|[^a-z])moto([^a-z]|$)|motorcycle|super.?soco|sur.?ron|ausom|dualtron|kaabo|patinete|monopattino|hulajnoga|elsparkcykel|elsparkesykkel|kolobezka/],
   ["sauna", /sauna|saunum|huum|harvia|(^|[^a-z])(tylo|effe)([^a-z]|$)/],
   ["spa", /balboa|spanet|arctic.?spa|(^|[^a-z])(spa|gecko|jacuzzi|hot.?tub|bain.?nordique|whirlpoolwanne)([^a-z]|$)/],
@@ -7020,7 +7026,7 @@ function grillLayoutOf(cfg, st) {
 function mobilityLayoutOf(cfg, st) {
   if (MOBILITY_LAYOUTS.includes(cfg.mobility_layout)) return cfg.mobility_layout;
   const hay = stripAccents(`${cfg.state_entity || ""} ${cfg.name || ""} ${stHay(st)}`).toLowerCase();
-  if (/ctek(?!.?chargestorm)|noco|optimate|tecmate|accumate|battery.?(charger|tender|maintainer)|trickle.?charg|chargeur.?(de.?)?batter|batterieladeg|erhaltungslad|caricabatter|cargador.?de.?bater|acculader|prostownik|druppellad/.test(hay)) return "charger";
+  if (cfg.battery_color || TOOL_CHARGER_RE.test(hay) || /ctek(?!.?chargestorm)|noco|optimate|tecmate|accumate|battery.?(charger|tender|maintainer)|trickle.?charg|chargeur.?(de.?)?batter|batterieladeg|erhaltungslad|caricabatter|cargador.?de.?bater|acculader|prostownik|druppellad/.test(hay)) return "charger";
   if (/ausom|dualtron|kaabo|off.?road|tout.?terrain|gelande|todoterreno|fuoristrada|teren/.test(hay)) return "offroad";
   if (/gyropode|gyroroue|monowheel|hoverboard|segway.?pt|one.?wheel/.test(hay)) return "gyropode";
   if (/(^|[^a-z])moto([^a-z]|$)|motorcycle|motorrad|motocicl|motocykl|super.?soco|sur.?ron|talaria|horwin|zero.?s/.test(hay)) return "motorcycle";
@@ -7384,7 +7390,14 @@ function ntValueText(hass, cfg, id) {
 // (motorcycle, car, AGM, lithium, winter). Beside it what it charges: a
 // battery on its own, a motorcycle (under the seat), a car or a van (hood
 // up). The current runs down the red lead and back up the black.
-const CHARGER_TARGETS = ["battery", "motorcycle", "car", "van"];
+const CHARGER_TARGETS = ["battery", "motorcycle", "car", "van", "tool"];
+// What a charger charges: the one chosen, else a power tool's battery when
+// its name or its pack's colour says so, else a battery on its own.
+function chargerTargetOf(cfg, st) {
+  if (CHARGER_TARGETS.includes(cfg.charger_target)) return cfg.charger_target;
+  const hay = stripAccents(`${cfg.state_entity || ""} ${cfg.name || ""} ${stHay(st)}`).toLowerCase();
+  return cfg.battery_color || TOOL_CHARGER_RE.test(hay) ? "tool" : "battery";
+}
 const CHARGER_ON_W = 15;
 // The colour of the motorcycle, the car or the van (HACF #249): light, dark
 // and outline. Unset, a red motorcycle, a blue car, a white van.
@@ -7473,7 +7486,7 @@ const NETATMO_COLORS = {
 // Window coverings, a pergola and an awning (#109).
 // The cover's own colour (its apron, its slats, its frame) and its fabric's,
 // by name or as #rrggbb.
-const COVER_LAYOUTS = ["shutter", "blind", "venetian", "raffstore", "pergola", "awning", "curtain", "projector_screen", "tv_lift", "bed", "recliner", "desk"];
+const COVER_LAYOUTS = ["shutter", "blind", "venetian", "raffstore", "pergola", "awning", "curtain", "tv_lift", "bed", "recliner", "desk"];
 // Which way a curtain opens (#135): its fabric gathers to the left, to the
 // right, or to both sides from the middle.
 const CURTAIN_OPENINGS = ["center", "left", "right"];
@@ -7491,8 +7504,7 @@ function coverLayoutOf(cfg, st) {
   if (COVER_LAYOUTS.includes(cfg.cover_layout)) return cfg.cover_layout;
   const a = (st && st.attributes) || {};
   const hay = stripAccents(`${cfg.state_entity || ""} ${cfg.name || ""} ${stHay(st)}`).toLowerCase();
-  // A projector screen and a TV lift (HACF #264).
-  if (/projection|projector|beamer|leinwand|(^|[^a-z])ecran([^a-z]|$)|proyeccion|proiezione|projectiescherm|projektionsduk|lerret|laerred|ekran.?projekc/.test(hay)) return "projector_screen";
+  // A TV lift (HACF #264).
   if (/tv.?(lift|cabinet|meuble|mount|halter|heber|kast)|lift.?tv|meuble.?(tv|tele)|fernsehlift|(ascenseur|elevateur|elevador|sollevatore).?(de.?)?(tv|tele)|(^|[^a-z])lift([^a-z]|$)/.test(hay)) return "tv_lift";
   // An adjustable bed, a recliner and a sit-stand desk (HACF #264), unless
   // the name also says a window: a shutter in the office is not a desk.
@@ -7516,7 +7528,7 @@ function coverLayoutOf(cfg, st) {
 // window, an awning how far down it reaches, a curtain how far across. Over
 // a photo, the areas drawn on it. A pergola's louvers turn and are not
 // dragged. Null when the finger is not over the window.
-const COVER_DRAG_SPANS = { cov_shutter: [25, 104], cov_blind: [18, 108], cov_venetian: [22, 104], cov_raffstore: [22, 104], cov_projector_screen: [14, 108], cov_tv_lift: [22, 80], cov_bed: [40, 80], cov_recliner: [80, 40], cov_desk: [28, 68] };
+const COVER_DRAG_SPANS = { cov_shutter: [25, 104], cov_blind: [18, 108], cov_venetian: [22, 104], cov_raffstore: [22, 104], cov_tv_lift: [22, 80], cov_bed: [40, 80], cov_recliner: [80, 40], cov_desk: [28, 68] };
 function coverDragValue(d, x, y) {
   if (!d || !/^cov_/.test(d.kind || "") || d.kind === "cov_pergola") return null;
   const clamp = (v) => Math.max(0, Math.min(100, Math.round(v)));
@@ -8326,13 +8338,6 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
     const ownW = cfg.power_on_threshold === undefined || cfg.power_on_threshold === "" ? TOOL_ON_W[layout] : undefined;
     const run = ownW ? ntRunning(hass, cfg, st, watts, ownW) : running;
     const ready = !run && !!st && NT_ON.includes(raw);
-    // A battery charger (HACF #264): charging while it draws, its light
-    // blinking and the pack's gauge filling; charged below, the light steady.
-    if (layout === "battery_charger") {
-      const draw = { kind: "tool_battery_charger", on: !!run, ready, watts };
-      if (run) return out("charging", "mob_charging", "#fb8c00", draw);
-      return ready ? out("full", "mob_charged", NT_COLORS.lit, draw) : out("off", "fp_off", NT_COLORS.off, draw);
-    }
     let pressure = null, progress = null;
     if (layout === "compressor") {
       const pl = ntLine(hass, cfg, "tool_pressure", "mdi:gauge", "section_pressure", cfg.tool_pressure_entity);
@@ -8508,15 +8513,6 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
     const draw = { kind: `cov_${layout}`, on: !!moving, p, tilt: layout === "pergola" ? value : tilt !== null ? tilt : 60, moving,
       color: cvColor(cfg.cover_color, COVER_COLORS), fabric: cvColor(cfg.fabric_color, FABRIC_COLORS), stripes: cfg.fabric_stripes !== false, opening: curtainOpeningOf(cfg), wall: cfg.cover_wall !== false,
       light: lightOn, lightColor: rgb ? "#" + rgb.slice(0, 3).map((x) => Math.max(0, Math.min(255, Math.round(x))).toString(16).padStart(2, "0")).join("") : "" };
-    // A projector screen is down when closed, as a blind is: it unrolls
-    // closing, rolls up opening, and says how far it is down. A TV lift is
-    // out when open, as an awning is (HACF #264).
-    if (layout === "projector_screen") {
-      const w = moving ? (moving === "opening" ? "cov_retracting" : "cov_deploying") : value >= 100 ? "cov_retracted" : value <= 0 ? "cov_deployed" : "";
-      if (moving) return out("run", w, NT_COLORS.run, draw);
-      if (w) return out(value <= 0 ? "on" : "off", w, value <= 0 ? NT_COLORS.lit : NT_COLORS.idle, draw);
-      return { ...out("on", "cov_deployed_at", NT_COLORS.lit, draw), label: t(hass, "cov_deployed_at").replace("{pct}", String(Math.round(100 - value))) };
-    }
     // An adjustable bed, a recliner and a sit-stand desk (HACF #264): the
     // position is how far the bed's head is raised, the chair reclined, the
     // desk up. A bed's knee from a second cover or number and its massage;
@@ -8724,7 +8720,8 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
     // still running and its green light on.
     const charger = layout === "charger";
     if (charger && (cfg.power_on_threshold === undefined || cfg.power_on_threshold === "")) threshold = CHARGER_ON_W;
-    const extra = charger ? { target: CHARGER_TARGETS.includes(cfg.charger_target) ? cfg.charger_target : "battery", vcolor: VEHICLE_COLOR_NAMES.includes(cfg.vehicle_color) ? cfg.vehicle_color : "",
+    const target = charger ? chargerTargetOf(cfg, st) : "";
+    const extra = charger ? { target, pack: TOOL_PACK_COLORS[cfg.battery_color] ? cfg.battery_color : "teal", vcolor: VEHICLE_COLOR_NAMES.includes(cfg.vehicle_color) ? cfg.vehicle_color : "",
       modes: (Array.isArray(cfg.charger_modes) ? cfg.charger_modes : typeof cfg.charger_modes === "string" ? cfg.charger_modes.split(/[\s,]+/) : []).filter((m) => CHARGER_MODES.includes(m)) } : {};
     const lvUnit = cfg.battery_entity ? unitOf(hass, cfg.battery_entity) : "";
     const lv = cfg.battery_entity && (!lvUnit || lvUnit === "%") ? numericState(hass, cfg.battery_entity) : null;
@@ -8736,7 +8733,8 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
     const isOff = !dead && ["off", "false", "0", "no", "unplugged"].includes(raw);
     const metered = cfg.power_entity && watts !== null && isFinite(threshold);
     if (isOff) return out("off", "mob_unplugged", NT_COLORS.off, { kind, on: false, st: "off", level, ...extra });
-    const done = charger ? out("full", "mob_care", NT_COLORS.lit, { kind, on: true, st: "full", level, ...extra })
+    // A power tool's charger says its pack is charged, it maintains nothing.
+    const done = charger ? out("full", target === "tool" ? "mob_charged" : "mob_care", NT_COLORS.lit, { kind, on: true, st: "full", level, ...extra })
       : out("full", "mob_charged", NT_COLORS.lit, { kind, on: false, st: "full", level });
     if (level !== null && level >= 100) return done;
     if (metered) return watts >= threshold ? out("charging", "mob_charging", "#fb8c00", { kind, on: true, st: "charging", level, ...extra }) : done;
@@ -13661,8 +13659,24 @@ class ApplianceCard extends HTMLElement {
           }
         }
       }
+      // A projector's motorised screen (HACF #264), a cover: down when
+      // closed, as a blind is, rolled up in its case when open. The picture
+      // only lands on what of it is down.
+      let pscreen = null;
+      const ps = layout === "projector" && cfg.screen_entity ? stateObj(hass, cfg.screen_entity) : null;
+      if (ps && !HA_OFFLINE_STATES.includes(String(ps.state).toLowerCase())) {
+        const praw = String(ps.state).toLowerCase();
+        const pmove = praw === "opening" || praw === "closing" ? praw : "";
+        const ppos = numberOrNull(ps.attributes && ps.attributes.current_position);
+        const pp = Math.max(0, Math.min(100, ppos !== null ? ppos : praw === "closed" ? 0 : pmove ? 50 : 100));
+        pscreen = { down: (100 - pp) / 100, moving: pmove };
+        const pkey = pmove ? (pmove === "opening" ? "cov_retracting" : "cov_deploying") : pp >= 100 ? "cov_retracted" : pp <= 0 ? "cov_deployed" : "cov_deployed_at";
+        extraLines.push({ key: "proj_screen", icon: pp >= 100 && !pmove ? "mdi:projector-screen-off-outline" : "mdi:projector-screen-outline", label: t(hass, "proj_screen"),
+          value: keepTogether(t(hass, pkey).replace("{pct}", String(Math.round(100 - pp)))), entity: cfg.screen_entity });
+      }
       const battery = (tablet || laptop) && cfg.battery_entity ? numericState(hass, cfg.battery_entity) : null;
       screen = {
+        pscreen,
         tower,
         mode, layout, image: this._screenImage || pool[0], cover, muted, tablet, laptop, charging, battery,
         laptopStyle: laptop ? laptopStyleOf(cfg, stateObj(hass, cfg.state_entity)) : "",
@@ -14282,8 +14296,8 @@ class ApplianceCard extends HTMLElement {
     // Christmas tree's colour is its lights').
     if (ntDraw && BODY_COLORS[cfg.illustration_color] && applianceType !== "christmas_tree" && !(applianceType === "speaker" && cfg.speaker_color)) ntDraw = { ...ntDraw, tint: cfg.illustration_color };
     // A body in the colour it is sold in (HACF #264): a compressor's tank, a
-    // tool battery, a canister vacuum, a Thermomix.
-    const ownColor = { workshop_tool: ntDraw && ntDraw.kind === "tool_battery_charger" ? cfg.battery_color : cfg.tank_color, canister_vacuum: cfg.vacuum_color, food_processor: cfg.thermomix_color }[applianceType];
+    // canister vacuum, a Thermomix.
+    const ownColor = { workshop_tool: cfg.tank_color, canister_vacuum: cfg.vacuum_color, food_processor: cfg.thermomix_color }[applianceType];
     if (ntDraw && ownColor) ntDraw = { ...ntDraw, bodyColor: ownColor };
     // Your own photo in place of the drawing (HACF #167), the movement over it.
     if (ntDraw && PHOTO_TYPES.includes(applianceType)) {
@@ -15846,7 +15860,7 @@ function loadEditor() {
   if (customElements.get("ha-appliance-card-editor")) return Promise.resolve();
   if (!editorLoading) {
     editorLoading = import(assetUrl("ha-appliance-card-editor.js"))
-      .then((m) => m.default({ __v: CARD_VERSION, t, onLanguageLoaded, LANGUAGE_NAMES, localizedHass, activationOf, TH_LAYOUTS, EV_POWER_THRESHOLD, stateObj, parseValueMap, stringifyValueMap, alertsArray, entityEntries, LIST_OTHER, ENTITY_LISTS, listCandidates, defaultCardName, stripDeviceName, domainOf, INFO_MAX, autoSuggest, APPLIANCE_TYPES, STATE_DOMAINS, SCREEN_ONLY_FIELDS, PRINT_PARTS, illustrationSizeOf, illustrationBackdropOf, fontScaleOf, compactModeOf, TYPE_GROUPS, caps, detectApplianceType, SCREEN_STANDBY_W, SCREEN_LAYOUTS, SCREEN_IMAGES, screenLayoutOf, screenIsTablet, HD_HEAT_W, PLUG_THRESHOLDS, ZONE_POWER_W, PLUG_SOURCE_TYPES, plugSourceOf, DW_DRY_MIN, WASH_HEAT_W, WASH_SPIN_W, DRYER_HEAT_W, ST_READY_C, NET_LAYOUTS, SWITCH_PORTS, NET_BAYS, NET_BUSY_MBIT, NET_TEMP_ALERT, ROUTER_STYLES, netLayoutOf, ROBOT_LAYOUTS, ROBOT_STATIONS, ROBOT_BOX_COLORS, ROBOT_FLOORS, ROBOT_SERVICES, STICK_AWAY_W, robotLayoutOf, PRINTER_STYLES, printerStyleOf, POOL_PRESSURE_ALERT, WINTER_TYPES, SOLAR_LAYOUTS, BATTERY_LAYOUTS, BATTERY_IDLE_W, DIFFUSER_LAYOUTS, illustrationTapOf, UNIT_FILTERS, fieldUnits, unitFilterAccepts, HRV_LAYOUTS, hrvLayoutOf, CAMERA_LAYOUTS, cameraLayoutOf, MAILBOX_LAYOUTS, MAILBOX_SIDES, mailboxLayoutOf, MAILBOX_COLORS_3D, SOFA_COLOR_NAMES, SHADE_COLORS, LAMP_LAYOUTS, LAMP_SPOTS, LAMP_SPOT_ROWS, CURTAIN_COLORS, lampColorOf, lampLayoutOf, STAIR_MATERIAL_NAMES, FD_COUNTS, CONSOLE_LAYOUTS, IRRIGATION_LAYOUTS, TAP_MODELS, TAP_WALLS, LITTER_LAYOUTS, DETECTOR_LAYOUTS, DETECTOR_MODELS, DOOR_STYLES, gateLeavesOf, gateSideOf, WINDOW_STYLES, FRAME_COLORS, FINGERBOT_LAYOUTS, VALVE_LAYOUTS, RACK_LAYOUTS, STRIP_LAYOUTS, STRIP_ORIENTATIONS, STRIP_MAX, FP_LAYOUTS, FP_COOK_W, GAS_LAYOUTS, GAS_COLORS, GAS_LOW, GAS_CRITICAL, gasLayoutOf, BBQ_LAYOUTS, BLANKET_LAYOUTS, BLANKET_COLORS, blanketLayoutOf, blanketDual, TOOL_LAYOUTS, toolLayoutOf, WD_LAYOUTS, WD_COOL_W, WD_CARB_W, VALVE_HANDLE_COLORS, VALVE_FLUIDS, FINGERBOT_COLORS, GRILL_LAYOUTS, SPEAKER_LAYOUTS, STREAMER_LAYOUTS, THS_LAYOUTS, thsLayoutOf, MOBILITY_LAYOUTS, PUMP_LAYOUTS, CIRC_MODELS, FLOOR_LAYOUTS, NT_ONLY_FIELDS, OPT_LINES, METER_LAYOUTS, meterLayoutOf, irrigationLayoutOf, fpLayoutOf, stripLayoutOf, detectorLayoutOf, doorStyleOf, speakerLayoutOf, consoleLayoutOf, mobilityLayoutOf, TREE_PALETTES, TREE_PRESENTS, pumpLayoutOf, CHARGER_TARGETS, VEHICLE_COLOR_NAMES, CHARGER_MODES, SPK_COLORS, CO2_WARN, CO2_ALERT, NETATMO_COLORS, COVER_LAYOUTS, CURTAIN_OPENINGS, curtainOpeningOf, COVER_COLORS, FABRIC_COLORS, coverLayoutOf, PHOTO_TYPES, photoAreaFor, photoUrlOf, photoBoxOf, PHOTO_AREAS_MAX, photoAreasOf, photoAreasValue, photoCoverCrop, photoShrink, ARC_COLORS, ARC_BUTTONS, FT_LAYOUTS, FT_LAYOUT_NAMES, FT_FLAVORS, TANK_COLORS, TOOL_PACK_COLORS, VACUUM_COLORS, COLLECTOR_STYLES, UPS_BATTERY_LOW, HISTORY_HOURS, BODY_COLORS, esc, MOWER_STYLES, MOWER_COLORS, mowerStyleOf, SHELTER_STYLES, SHELTER_COLORS, LAPTOP_COLORS, LAPTOP_STYLES, drawn, LINES_LAYOUTS, stateFreeSource }))
+      .then((m) => m.default({ __v: CARD_VERSION, t, onLanguageLoaded, LANGUAGE_NAMES, localizedHass, activationOf, TH_LAYOUTS, EV_POWER_THRESHOLD, stateObj, parseValueMap, stringifyValueMap, alertsArray, entityEntries, LIST_OTHER, ENTITY_LISTS, listCandidates, defaultCardName, stripDeviceName, domainOf, INFO_MAX, autoSuggest, APPLIANCE_TYPES, STATE_DOMAINS, SCREEN_ONLY_FIELDS, PRINT_PARTS, illustrationSizeOf, illustrationBackdropOf, fontScaleOf, compactModeOf, TYPE_GROUPS, caps, detectApplianceType, SCREEN_STANDBY_W, SCREEN_LAYOUTS, SCREEN_IMAGES, screenLayoutOf, screenIsTablet, HD_HEAT_W, PLUG_THRESHOLDS, ZONE_POWER_W, PLUG_SOURCE_TYPES, plugSourceOf, DW_DRY_MIN, WASH_HEAT_W, WASH_SPIN_W, DRYER_HEAT_W, ST_READY_C, NET_LAYOUTS, SWITCH_PORTS, NET_BAYS, NET_BUSY_MBIT, NET_TEMP_ALERT, ROUTER_STYLES, netLayoutOf, ROBOT_LAYOUTS, ROBOT_STATIONS, ROBOT_BOX_COLORS, ROBOT_FLOORS, ROBOT_SERVICES, STICK_AWAY_W, robotLayoutOf, PRINTER_STYLES, printerStyleOf, POOL_PRESSURE_ALERT, WINTER_TYPES, SOLAR_LAYOUTS, BATTERY_LAYOUTS, BATTERY_IDLE_W, DIFFUSER_LAYOUTS, illustrationTapOf, UNIT_FILTERS, fieldUnits, unitFilterAccepts, HRV_LAYOUTS, hrvLayoutOf, CAMERA_LAYOUTS, cameraLayoutOf, MAILBOX_LAYOUTS, MAILBOX_SIDES, mailboxLayoutOf, MAILBOX_COLORS_3D, SOFA_COLOR_NAMES, SHADE_COLORS, LAMP_LAYOUTS, LAMP_SPOTS, LAMP_SPOT_ROWS, CURTAIN_COLORS, lampColorOf, lampLayoutOf, STAIR_MATERIAL_NAMES, FD_COUNTS, CONSOLE_LAYOUTS, IRRIGATION_LAYOUTS, TAP_MODELS, TAP_WALLS, LITTER_LAYOUTS, DETECTOR_LAYOUTS, DETECTOR_MODELS, DOOR_STYLES, gateLeavesOf, gateSideOf, WINDOW_STYLES, FRAME_COLORS, FINGERBOT_LAYOUTS, VALVE_LAYOUTS, RACK_LAYOUTS, STRIP_LAYOUTS, STRIP_ORIENTATIONS, STRIP_MAX, FP_LAYOUTS, FP_COOK_W, GAS_LAYOUTS, GAS_COLORS, GAS_LOW, GAS_CRITICAL, gasLayoutOf, BBQ_LAYOUTS, BLANKET_LAYOUTS, BLANKET_COLORS, blanketLayoutOf, blanketDual, TOOL_LAYOUTS, toolLayoutOf, WD_LAYOUTS, WD_COOL_W, WD_CARB_W, VALVE_HANDLE_COLORS, VALVE_FLUIDS, FINGERBOT_COLORS, GRILL_LAYOUTS, SPEAKER_LAYOUTS, STREAMER_LAYOUTS, THS_LAYOUTS, thsLayoutOf, MOBILITY_LAYOUTS, PUMP_LAYOUTS, CIRC_MODELS, FLOOR_LAYOUTS, NT_ONLY_FIELDS, OPT_LINES, METER_LAYOUTS, meterLayoutOf, irrigationLayoutOf, fpLayoutOf, stripLayoutOf, detectorLayoutOf, doorStyleOf, speakerLayoutOf, consoleLayoutOf, mobilityLayoutOf, TREE_PALETTES, TREE_PRESENTS, pumpLayoutOf, CHARGER_TARGETS, chargerTargetOf, VEHICLE_COLOR_NAMES, CHARGER_MODES, SPK_COLORS, CO2_WARN, CO2_ALERT, NETATMO_COLORS, COVER_LAYOUTS, CURTAIN_OPENINGS, curtainOpeningOf, COVER_COLORS, FABRIC_COLORS, coverLayoutOf, PHOTO_TYPES, photoAreaFor, photoUrlOf, photoBoxOf, PHOTO_AREAS_MAX, photoAreasOf, photoAreasValue, photoCoverCrop, photoShrink, ARC_COLORS, ARC_BUTTONS, FT_LAYOUTS, FT_LAYOUT_NAMES, FT_FLAVORS, TANK_COLORS, TOOL_PACK_COLORS, VACUUM_COLORS, COLLECTOR_STYLES, UPS_BATTERY_LOW, HISTORY_HOURS, BODY_COLORS, esc, MOWER_STYLES, MOWER_COLORS, mowerStyleOf, SHELTER_STYLES, SHELTER_COLORS, LAPTOP_COLORS, LAPTOP_STYLES, drawn, LINES_LAYOUTS, stateFreeSource }))
       .catch((err) => {
         editorLoading = null;
         throw err;

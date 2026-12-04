@@ -2531,6 +2531,25 @@ function weatherGlyph(cond, cx, cy) {
       : /lightning/.test(cond) ? `<path d="M${cx} ${cy + 2.6} l-1 2 h1.4 l-.8 1.8" stroke="#fff" stroke-width=".55" fill="none"/>` : "";
   return cloud(cx, cy) + drops;
 }
+// A projector's motorised screen (HACF #264; Elite Screens Spectrum, Celexon,
+// Lumene): its case under the ceiling, the canvas down as far as the cover
+// is, its black drop and borders round the white picture area, its weighted
+// bar and pull tab. The picture is the projector's, so it stays where it
+// lands and shows only on what of the canvas is down. Moving, the canvas
+// sways the way it goes and an arrow says which.
+function projScreenHtml(ps, glassInner) {
+  const H = 49, top = 4.4, d = Math.max(0, Math.min(1, Number(ps.down) || 0));
+  const r = (v) => Math.round(v * 100) / 100;
+  const yb = top + H * d;
+  const vis = Math.max(0, Math.min(H - 8, yb - 2 - (top + 6)));
+  const mv = ps.moving === "closing" ? " pscr-dn" : ps.moving === "opening" ? " pscr-up" : "";
+  const arrow = !mv ? "" : `<svg class="pscr-arrow" viewBox="-7 -7 14 14" style="left: 84px; top: 7px"><circle r="7" fill="#1e88e5"/><path d="${ps.moving === "opening" ? "M-3.4 1.6 L0 -2 L3.4 1.6" : "M-3.4 -1.6 L0 2 L3.4 -1.6"}" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  return `<div class="pscr${mv}">`
+    + `<div class="pscr-clip" style="left: 2px; top: ${top}px; width: 92px; height: ${H}px"><div class="pscr-fab" style="left: 0; top: ${r(H * d - H)}px; width: 92px; height: ${H}px"><div class="pscr-white"></div></div></div>`
+    + `<div class="pscr-pic" style="left: 4px; top: ${r(top + 6)}px; width: 88px; height: ${r(vis)}px"><div class="pscr-picin" style="height: ${H - 8}px">${glassInner}</div></div>`
+    + `<div class="pscr-bar" style="left: 1px; top: ${r(yb - 1.4)}px; width: 94px; height: 2.6px"></div><div class="pscr-tab" style="left: 44px; top: ${r(yb + 1)}px; width: 8px; height: 1.8px"></div>`
+    + `<div class="pscr-case" style="left: 0; top: 0; width: 96px; height: ${top + .2}px"></div>${arrow}</div>`;
+}
 function screenHtml(cls, sc) {
   const layout = SCREEN_LAYOUTS.includes(sc.layout) ? sc.layout : "tv_feet";
   const mode = sc.mode || "off";
@@ -2547,8 +2566,8 @@ function screenHtml(cls, sc) {
   if (layout === "tv_stand") body = tv(28) + box("scr-neck", 44, 82, 8, 7) + box("scr-base", 28, 88, 40, 5);
   else if (layout === "tv_wall") body = box("scr-shade", 3, 31, 92, 54) + tv(27);
   else if (layout === "projector") {
-    body = box("scr-rod", 10, 0, 1, 3) + box("scr-rod", 85, 0, 1, 3)
-      + `<div class="scr-wall" style="left: 1px; top: 3px; width: 94px; height: 50px">${glassInner}</div>`
+    body = (sc.pscreen ? projScreenHtml(sc.pscreen, glassInner) : box("scr-rod", 10, 0, 1, 3) + box("scr-rod", 85, 0, 1, 3)
+      + `<div class="scr-wall" style="left: 1px; top: 3px; width: 94px; height: 50px">${glassInner}</div>`)
       + box("scr-beam", 1, 53, 94, 18) + box("scr-body", 24, 69, 48, 15) + box("scr-vent", 56, 73, 12, 7)
       + box("scr-lens", 46, 70, 11, 11) + box("scr-led", 29, 73, 2.4, 2.4) + box("scr-feet", 28, 84, 4, 2) + box("scr-feet", 64, 84, 4, 2);
   } else if (layout === "computer") {

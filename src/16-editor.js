@@ -328,6 +328,7 @@ const SECTIONS = [
   { field: "light_entity", types: ["smart_toilet"], labelKey: "wc_night_light", includeDomains: ["light", "switch", "input_boolean"] },
   // A smart mirror's weather (HACF #264).
   { field: "weather_entity", types: ["screen"], labelKey: "mirror_weather", includeDomains: ["weather"], when: (c) => screenLayoutOf(c, null) === "mirror" },
+  { field: "screen_entity", types: ["screen"], labelKey: "proj_screen", includeDomains: ["cover"], when: (c) => screenLayoutOf(c, null) === "projector" },
   { field: "grill_state_entity", types: ["pellet_grill"], labelKey: "section_grill_state", includeDomains: ["sensor"] },
   { field: "pellet_level_entity", types: ["pellet_grill"], labelKey: "section_pellet_level", includeDomains: ["sensor", "number", "input_number", "binary_sensor"] },
   { field: "probe_entity", types: ["pellet_grill"], labelKey: "pg_probe", includeDomains: ["climate", "sensor"] },
@@ -2081,11 +2082,6 @@ class ApplianceCardEditor extends HTMLElement {
           value: TANK_COLORS[this._config.tank_color] ? this._config.tank_color : "red",
           options: Object.keys(TANK_COLORS).map((v) => ({ value: v, label: t(hass, colorKey(v)) })),
         }) : ""}
-        ${this._type === "workshop_tool" && toolLayoutOf(this._config, stateObj(hass, this._config.state_entity)) === "battery_charger" ? this._row("battery_color", "battery_color", {
-          type: "select",
-          value: TOOL_PACK_COLORS[this._config.battery_color] ? this._config.battery_color : "teal",
-          options: Object.keys(TOOL_PACK_COLORS).map((v) => ({ value: v, label: t(hass, colorKey(v)) })),
-        }) : ""}
         ${this._type === "canister_vacuum" ? this._row("vacuum_color", "vacuum_color", {
           type: "select",
           value: VACUUM_COLORS[this._config.vacuum_color] ? this._config.vacuum_color : "red",
@@ -2100,15 +2096,19 @@ class ApplianceCardEditor extends HTMLElement {
           type: "select",
           options: [{ value: "auto", label: t(hass, "unit_auto") }].concat(MOBILITY_LAYOUTS.map((v) => ({ value: v, label: t(hass, `layout_mob_${v}`) }))),
         }) : ""}
-        ${this._type === "mobility" && mobilityLayoutOf(this._config, this._hass && this._hass.states ? this._hass.states[this._config.state_entity] : null) === "charger" ? this._row("charger_target", "charger_target", {
+        ${this._type === "mobility" && mobilityLayoutOf(this._config, (hass && hass.states ? stateObj(hass, this._config.state_entity) : null)) === "charger" ? this._row("charger_target", "charger_target", {
           type: "select",
-          value: CHARGER_TARGETS.includes(this._config.charger_target) ? this._config.charger_target : "battery",
+          value: chargerTargetOf(this._config, (hass && hass.states ? stateObj(hass, this._config.state_entity) : null)),
           options: CHARGER_TARGETS.map((v) => ({ value: v, label: t(hass, `chg_target_${v}`) })),
-        }) + (CHARGER_TARGETS.includes(this._config.charger_target) && this._config.charger_target !== "battery" ? this._row("vehicle_color", "vehicle_color", {
+        }) + (chargerTargetOf(this._config, (hass && hass.states ? stateObj(hass, this._config.state_entity) : null)) === "tool" ? this._row("battery_color", "battery_color", {
+          type: "select",
+          value: TOOL_PACK_COLORS[this._config.battery_color] ? this._config.battery_color : "teal",
+          options: Object.keys(TOOL_PACK_COLORS).map((v) => ({ value: v, label: t(hass, colorKey(v)) })),
+        }) : "") + (["motorcycle", "car", "van"].includes(chargerTargetOf(this._config, (hass && hass.states ? stateObj(hass, this._config.state_entity) : null))) ? this._row("vehicle_color", "vehicle_color", {
           type: "select",
           value: VEHICLE_COLOR_NAMES.includes(this._config.vehicle_color) ? this._config.vehicle_color : "auto",
           options: [{ value: "auto", label: t(hass, "unit_auto") }].concat(VEHICLE_COLOR_NAMES.map((v) => ({ value: v, label: t(hass, v === "red" ? "vlv_h_red" : `color_${v}`) }))),
-        }) : "") + this._row("charger_modes", "charger_modes", { type: "checks", options: CHARGER_MODES.map((v) => ({ value: v, label: t(hass, `chg_mode_${v}`) })) }) : ""}
+        }) : "") + (chargerTargetOf(this._config, (hass && hass.states ? stateObj(hass, this._config.state_entity) : null)) === "tool" ? "" : this._row("charger_modes", "charger_modes", { type: "checks", options: CHARGER_MODES.map((v) => ({ value: v, label: t(hass, `chg_mode_${v}`) })) })) : ""}
         ${this._type === "floor_heating" ? this._row("section_screen_layout", "floor_layout", {
           type: "select",
           options: FLOOR_LAYOUTS.map((v) => ({ value: v, label: t(hass, `layout_floor_${v}`) })),
@@ -2631,7 +2631,10 @@ class ApplianceCardEditor extends HTMLElement {
         if ((field === "tank_color" && value === "red") || (field === "vacuum_color" && value === "red") || (field === "thermomix_color" && value === "white") || (field === "shade_color" && value === "green")) delete this._config[field];
         if (field === "pool_heat_pump_side" && value === "left") delete this._config.pool_heat_pump_side;
         if (field === "vehicle_color" && value === "auto") delete this._config.vehicle_color;
-        if (field === "charger_target" && value === "battery") delete this._config.charger_target;
+        // What a charger charges is left to its name while it says the same.
+        if (field === "charger_target" && value === chargerTargetOf({ ...this._config, charger_target: undefined }, (this._hass && this._hass.states ? stateObj(this._hass, this._config.state_entity) : null))) delete this._config.charger_target;
+        // A tool's pack only: another target forgets its colour.
+        if (field === "charger_target" && value !== "tool") delete this._config.battery_color;
         if (field === "compact") {
           if (value === "side") this._config.compact = "side";
           else if (value === "hide") this._config.compact = true;

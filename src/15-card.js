@@ -3434,8 +3434,24 @@ class ApplianceCard extends HTMLElement {
           }
         }
       }
+      // A projector's motorised screen (HACF #264), a cover: down when
+      // closed, as a blind is, rolled up in its case when open. The picture
+      // only lands on what of it is down.
+      let pscreen = null;
+      const ps = layout === "projector" && cfg.screen_entity ? stateObj(hass, cfg.screen_entity) : null;
+      if (ps && !HA_OFFLINE_STATES.includes(String(ps.state).toLowerCase())) {
+        const praw = String(ps.state).toLowerCase();
+        const pmove = praw === "opening" || praw === "closing" ? praw : "";
+        const ppos = numberOrNull(ps.attributes && ps.attributes.current_position);
+        const pp = Math.max(0, Math.min(100, ppos !== null ? ppos : praw === "closed" ? 0 : pmove ? 50 : 100));
+        pscreen = { down: (100 - pp) / 100, moving: pmove };
+        const pkey = pmove ? (pmove === "opening" ? "cov_retracting" : "cov_deploying") : pp >= 100 ? "cov_retracted" : pp <= 0 ? "cov_deployed" : "cov_deployed_at";
+        extraLines.push({ key: "proj_screen", icon: pp >= 100 && !pmove ? "mdi:projector-screen-off-outline" : "mdi:projector-screen-outline", label: t(hass, "proj_screen"),
+          value: keepTogether(t(hass, pkey).replace("{pct}", String(Math.round(100 - pp)))), entity: cfg.screen_entity });
+      }
       const battery = (tablet || laptop) && cfg.battery_entity ? numericState(hass, cfg.battery_entity) : null;
       screen = {
+        pscreen,
         tower,
         mode, layout, image: this._screenImage || pool[0], cover, muted, tablet, laptop, charging, battery,
         laptopStyle: laptop ? laptopStyleOf(cfg, stateObj(hass, cfg.state_entity)) : "",
@@ -4055,8 +4071,8 @@ class ApplianceCard extends HTMLElement {
     // Christmas tree's colour is its lights').
     if (ntDraw && BODY_COLORS[cfg.illustration_color] && applianceType !== "christmas_tree" && !(applianceType === "speaker" && cfg.speaker_color)) ntDraw = { ...ntDraw, tint: cfg.illustration_color };
     // A body in the colour it is sold in (HACF #264): a compressor's tank, a
-    // tool battery, a canister vacuum, a Thermomix.
-    const ownColor = { workshop_tool: ntDraw && ntDraw.kind === "tool_battery_charger" ? cfg.battery_color : cfg.tank_color, canister_vacuum: cfg.vacuum_color, food_processor: cfg.thermomix_color }[applianceType];
+    // canister vacuum, a Thermomix.
+    const ownColor = { workshop_tool: cfg.tank_color, canister_vacuum: cfg.vacuum_color, food_processor: cfg.thermomix_color }[applianceType];
     if (ntDraw && ownColor) ntDraw = { ...ntDraw, bodyColor: ownColor };
     // Your own photo in place of the drawing (HACF #167), the movement over it.
     if (ntDraw && PHOTO_TYPES.includes(applianceType)) {

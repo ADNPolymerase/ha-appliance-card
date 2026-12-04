@@ -2805,6 +2805,22 @@ const ILLUSTRATION_CSS = {
         .scr-shade { border-radius: 4px; background: rgba(0, 0, 0, 0.1); filter: blur(2.5px); }
         .scr-wall { overflow: hidden; border-radius: 1px; background: #f6f7f9; box-shadow: inset 0 0 0 1px #d4d9df, 0 1px 2px rgba(0, 0, 0, 0.12); }
         .scr-rod { background: #9aa2ab; }
+        /* A projector's motorised screen (HACF #264). */
+        .pscr { position: absolute; left: 0; top: 0; width: 96px; height: 60px; }
+        .pscr-clip, .pscr-fab, .pscr-pic, .pscr-bar, .pscr-tab, .pscr-case, .pscr-arrow { position: absolute; }
+        .pscr-clip, .pscr-pic { overflow: hidden; }
+        .pscr-fab { background: #16181b; }
+        .pscr-white { position: absolute; left: 2px; right: 2px; top: 6px; bottom: 2px; background: linear-gradient(135deg, #ffffff, #f2f3f5 60%, #e2e5e8); box-shadow: inset 0 0.6px 0 rgba(0, 0, 0, 0.25); }
+        .pscr-picin { position: absolute; left: 0; top: 0; width: 100%; }
+        .pscr-bar { border-radius: 1.3px; background: linear-gradient(180deg, #4a5057, #16181b); box-shadow: 0 0.6px 1px rgba(0, 0, 0, 0.3); }
+        .pscr-tab { border-radius: 0.9px; background: #2a2e33; }
+        .pscr-case { border-radius: 2.3px; background: linear-gradient(180deg, #ffffff, #e9ebee 55%, #bfc4ca); box-shadow: inset 0 0 0 0.4px #a9afb6, 0 1px 1.5px rgba(0, 0, 0, 0.18); }
+        .pscr-case::after { content: ""; position: absolute; left: 2px; right: 2px; bottom: 0; height: 0.8px; background: #2a2e33; }
+        .pscr-arrow { width: 8px; height: 8px; overflow: visible; }
+        .pscr.pscr-dn .pscr-fab, .pscr.pscr-dn .pscr-bar, .pscr.pscr-dn .pscr-tab { animation: pscr-dn 1.6s ease-in-out infinite; animation-delay: var(--anim-offset, 0s); }
+        .pscr.pscr-up .pscr-fab, .pscr.pscr-up .pscr-bar, .pscr.pscr-up .pscr-tab { animation: pscr-up 1.6s ease-in-out infinite; animation-delay: var(--anim-offset, 0s); }
+        @keyframes pscr-dn { 0%, 100% { transform: none; } 50% { transform: translateY(2.2px); } }
+        @keyframes pscr-up { 0%, 100% { transform: none; } 50% { transform: translateY(-2.2px); } }
         .scr-beam { opacity: 0; transition: opacity 0.4s; clip-path: polygon(0 0, 100% 0, 57% 100%, 51% 100%); background: linear-gradient(0deg, rgba(255, 250, 230, 0.85), rgba(255, 250, 230, 0.12)); }
         .machine.scr-lit .scr-beam { opacity: 0.9; }
         .scr-body {

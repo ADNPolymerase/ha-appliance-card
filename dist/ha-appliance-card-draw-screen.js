@@ -127,6 +127,25 @@ function weatherGlyph(cond, cx, cy) {
       : /lightning/.test(cond) ? `<path d="M${cx} ${cy + 2.6} l-1 2 h1.4 l-.8 1.8" stroke="#fff" stroke-width=".55" fill="none"/>` : "";
   return cloud(cx, cy) + drops;
 }
+// A projector's motorised screen (HACF #264; Elite Screens Spectrum, Celexon,
+// Lumene): its case under the ceiling, the canvas down as far as the cover
+// is, its black drop and borders round the white picture area, its weighted
+// bar and pull tab. The picture is the projector's, so it stays where it
+// lands and shows only on what of the canvas is down. Moving, the canvas
+// sways the way it goes and an arrow says which.
+function projScreenHtml(ps, glassInner) {
+  const H = 49, top = 4.4, d = Math.max(0, Math.min(1, Number(ps.down) || 0));
+  const r = (v) => Math.round(v * 100) / 100;
+  const yb = top + H * d;
+  const vis = Math.max(0, Math.min(H - 8, yb - 2 - (top + 6)));
+  const mv = ps.moving === "closing" ? " pscr-dn" : ps.moving === "opening" ? " pscr-up" : "";
+  const arrow = !mv ? "" : `<svg class="pscr-arrow" viewBox="-7 -7 14 14" style="left: 84px; top: 7px"><circle r="7" fill="#1e88e5"/><path d="${ps.moving === "opening" ? "M-3.4 1.6 L0 -2 L3.4 1.6" : "M-3.4 -1.6 L0 2 L3.4 -1.6"}" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  return `<div class="pscr${mv}">`
+    + `<div class="pscr-clip" style="left: 2px; top: ${top}px; width: 92px; height: ${H}px"><div class="pscr-fab" style="left: 0; top: ${r(H * d - H)}px; width: 92px; height: ${H}px"><div class="pscr-white"></div></div></div>`
+    + `<div class="pscr-pic" style="left: 4px; top: ${r(top + 6)}px; width: 88px; height: ${r(vis)}px"><div class="pscr-picin" style="height: ${H - 8}px">${glassInner}</div></div>`
+    + `<div class="pscr-bar" style="left: 1px; top: ${r(yb - 1.4)}px; width: 94px; height: 2.6px"></div><div class="pscr-tab" style="left: 44px; top: ${r(yb + 1)}px; width: 8px; height: 1.8px"></div>`
+    + `<div class="pscr-case" style="left: 0; top: 0; width: 96px; height: ${top + .2}px"></div>${arrow}</div>`;
+}
 function screenHtml(cls, sc) {
   const layout = SCREEN_LAYOUTS.includes(sc.layout) ? sc.layout : "tv_feet";
   const mode = sc.mode || "off";
@@ -143,8 +162,8 @@ function screenHtml(cls, sc) {
   if (layout === "tv_stand") body = tv(28) + box("scr-neck", 44, 82, 8, 7) + box("scr-base", 28, 88, 40, 5);
   else if (layout === "tv_wall") body = box("scr-shade", 3, 31, 92, 54) + tv(27);
   else if (layout === "projector") {
-    body = box("scr-rod", 10, 0, 1, 3) + box("scr-rod", 85, 0, 1, 3)
-      + `<div class="scr-wall" style="left: 1px; top: 3px; width: 94px; height: 50px">${glassInner}</div>`
+    body = (sc.pscreen ? projScreenHtml(sc.pscreen, glassInner) : box("scr-rod", 10, 0, 1, 3) + box("scr-rod", 85, 0, 1, 3)
+      + `<div class="scr-wall" style="left: 1px; top: 3px; width: 94px; height: 50px">${glassInner}</div>`)
       + box("scr-beam", 1, 53, 94, 18) + box("scr-body", 24, 69, 48, 15) + box("scr-vent", 56, 73, 12, 7)
       + box("scr-lens", 46, 70, 11, 11) + box("scr-led", 29, 73, 2.4, 2.4) + box("scr-feet", 28, 84, 4, 2) + box("scr-feet", 64, 84, 4, 2);
   } else if (layout === "computer") {
@@ -306,6 +325,22 @@ css: () => `
         .scr-shade { border-radius: 4px; background: rgba(0, 0, 0, 0.1); filter: blur(2.5px); }
         .scr-wall { overflow: hidden; border-radius: 1px; background: #f6f7f9; box-shadow: inset 0 0 0 1px #d4d9df, 0 1px 2px rgba(0, 0, 0, 0.12); }
         .scr-rod { background: #9aa2ab; }
+        /* A projector's motorised screen (HACF #264). */
+        .pscr { position: absolute; left: 0; top: 0; width: 96px; height: 60px; }
+        .pscr-clip, .pscr-fab, .pscr-pic, .pscr-bar, .pscr-tab, .pscr-case, .pscr-arrow { position: absolute; }
+        .pscr-clip, .pscr-pic { overflow: hidden; }
+        .pscr-fab { background: #16181b; }
+        .pscr-white { position: absolute; left: 2px; right: 2px; top: 6px; bottom: 2px; background: linear-gradient(135deg, #ffffff, #f2f3f5 60%, #e2e5e8); box-shadow: inset 0 0.6px 0 rgba(0, 0, 0, 0.25); }
+        .pscr-picin { position: absolute; left: 0; top: 0; width: 100%; }
+        .pscr-bar { border-radius: 1.3px; background: linear-gradient(180deg, #4a5057, #16181b); box-shadow: 0 0.6px 1px rgba(0, 0, 0, 0.3); }
+        .pscr-tab { border-radius: 0.9px; background: #2a2e33; }
+        .pscr-case { border-radius: 2.3px; background: linear-gradient(180deg, #ffffff, #e9ebee 55%, #bfc4ca); box-shadow: inset 0 0 0 0.4px #a9afb6, 0 1px 1.5px rgba(0, 0, 0, 0.18); }
+        .pscr-case::after { content: ""; position: absolute; left: 2px; right: 2px; bottom: 0; height: 0.8px; background: #2a2e33; }
+        .pscr-arrow { width: 8px; height: 8px; overflow: visible; }
+        .pscr.pscr-dn .pscr-fab, .pscr.pscr-dn .pscr-bar, .pscr.pscr-dn .pscr-tab { animation: pscr-dn 1.6s ease-in-out infinite; animation-delay: var(--anim-offset, 0s); }
+        .pscr.pscr-up .pscr-fab, .pscr.pscr-up .pscr-bar, .pscr.pscr-up .pscr-tab { animation: pscr-up 1.6s ease-in-out infinite; animation-delay: var(--anim-offset, 0s); }
+        @keyframes pscr-dn { 0%, 100% { transform: none; } 50% { transform: translateY(2.2px); } }
+        @keyframes pscr-up { 0%, 100% { transform: none; } 50% { transform: translateY(-2.2px); } }
         .scr-beam { opacity: 0; transition: opacity 0.4s; clip-path: polygon(0 0, 100% 0, 57% 100%, 51% 100%); background: linear-gradient(0deg, rgba(255, 250, 230, 0.85), rgba(255, 250, 230, 0.12)); }
         .machine.scr-lit .scr-beam { opacity: 0.9; }
         .scr-body {

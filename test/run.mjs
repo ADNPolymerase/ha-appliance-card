@@ -16752,23 +16752,46 @@ if (RECORD) writeFileSync(process.env.HAC_RECORD, JSON.stringify(RECORD));
   check('264 vhs : en veille, 12:00 clignote', /class="nta-blinkfast"/.test(svg(M('streamer', 'streamer_layout', 'vhs', 'standby'))), true);
   for (const [id, k] of [['media_player.lecteur_bluray', 'str_bluray'], ['media_player.magnetoscope', 'str_vhs'], ['media_player.dvd_salon', 'str_dvd'], ['remote.videorecorder', 'str_vhs']])
     check(`264 nom : ${id}`, kind(build({ state_entity: id }, { [id]: S('on') }).html), k);
-  // Projector screen and TV lift.
+  // A projector's motorised screen (HACF #264): a cover beside the projector,
+  // down when closed as a blind is, the picture only on what of it is down.
+  const PJ = (cov, extra = {}) => build({ appliance_type: 'screen', screen_layout: 'projector', state_entity: 'switch.pj', ...extra }, { 'switch.pj': S('on'), 'cover.ecran': cov }).html;
+  const PS = (st, pos) => PJ(S(st, pos === undefined ? {} : { current_position: pos }), { screen_entity: 'cover.ecran' });
+  const picH = (h) => +((/class="pscr-pic"[^>]*height: ([\d.]+)px/.exec(h) || [, -1])[1]);
+  const barY = (h) => +((/class="pscr-bar"[^>]*top: ([\d.-]+)px/.exec(h) || [, -1])[1]);
+  check('264 projecteur : sans ecran motorise, comme avant', /class="scr-rod"/.test(PJ(S('closed'))) && /class="scr-wall"/.test(PJ(S('closed'))) && !/class="pscr/.test(PJ(S('closed'))), true);
+  check('264 projecteur : sans ecran motorise, pas de ligne', infoLine(PJ(S('closed')), 'Motorised projector screen'), null);
+  check('264 projecteur : avec son ecran, plus de mur', /class="pscr"/.test(PS('closed', 0)) && !/class="scr-wall"/.test(PS('closed', 0)), true);
+  check('264 projecteur : ecran baisse, l image entiere', picH(PS('closed', 0)), 41);
+  check('264 projecteur : ecran remonte, pas d image', picH(PS('open', 100)), 0);
+  check('264 projecteur : a mi-hauteur, une partie de l image', picH(PS('open', 50)) > 0 && picH(PS('open', 50)) < 41, true);
+  check('264 projecteur : la barre descend avec l ecran', barY(PS('open', 100)) < barY(PS('open', 50)) && barY(PS('open', 50)) < barY(PS('closed', 0)), true);
+  check('264 projecteur : baisse, remonte et a mi-hauteur different', new Set([PS('closed', 0), PS('open', 100), PS('open', 50)].map(machineCls)).size + new Set([PS('closed', 0), PS('open', 100), PS('open', 50)].map((h) => /<div class="pscr[\s\S]*?class="scr-beam"/.exec(h)[0])).size, 4);
+  check('264 projecteur : la ligne, baisse', infoLine(PS('closed', 0), 'Motorised projector screen'), 'Extended');
+  check('264 projecteur : la ligne, remonte', infoLine(PS('open', 100), 'Motorised projector screen'), 'Retracted');
+  check('264 projecteur : la ligne, a 30 %', infoLine(PS('open', 30), 'Motorised projector screen').replace(/\s+/g, ' '), 'Extended 70 %');
+  check('264 projecteur : la ligne en francais', infoLine(PJ(S('closed', { current_position: 0 }), { screen_entity: 'cover.ecran', language: 'fr' }), '\u00c9cran de projection motoris\u00e9'), 'D\u00e9ploy\u00e9');
+  check('264 projecteur : en descente, il bouge vers le bas et la fleche', /class="pscr pscr-dn"/.test(PS('closing', 60)) && /class="pscr-arrow"/.test(PS('closing', 60)), true);
+  check('264 projecteur : en montee, vers le haut', /class="pscr pscr-up"/.test(PS('opening', 60)) && infoLine(PS('opening', 60), 'Motorised projector screen') === 'Retracting', true);
+  check('264 projecteur : immobile, pas de fleche', /class="pscr-arrow"|class="pscr pscr-/.test(PS('open', 60)), false);
+  check('264 projecteur : en mouvement et immobile different', PS('closing', 60) !== PS('open', 60), true);
+  check('264 projecteur : sans position, ferme est baisse', picH(PS('closed')), 41);
+  check('264 projecteur : un ecran hors ligne, comme avant', /class="scr-wall"/.test(PJ(S('unavailable'), { screen_entity: 'cover.ecran' })), true);
+  check('264 projecteur : aucun gabarit oublie', /\$\{|NaN|undefined/.test(PS('closing', 60) + PS('closed', 0) + PS('open', 100)), false);
+  check('264 projecteur : l ecran seul dit un projecteur', /scr-projector/.test(machineCls(build({ appliance_type: 'screen', state_entity: 'switch.pj', screen_entity: 'cover.ecran' }, { 'switch.pj': S('on'), 'cover.ecran': S('closed') }).html)), true);
+  const edP = markup(newEditor({ state_entity: 'switch.pj', appliance_type: 'screen', screen_layout: 'projector' })._root);
+  check('264 editeur : projecteur, son ecran motorise', edP.includes('screen_entity'), true);
+  check('264 editeur : pas d ecran motorise pour une tele', markup(newEditor({ state_entity: 'switch.pj', appliance_type: 'screen', screen_layout: 'tv_feet' })._root).includes('screen_entity'), false);
+  // A cover named a projector screen is drawn as it was before (a shutter).
   const CV = (lay, st, pos) => M('cover', 'cover_layout', lay, st, { current_position: pos }, 'cover');
-  check('264 ecran : dessine', kind(CV('projector_screen', 'closed', 0)), 'cov_projector_screen');
-  check('264 ecran : ferme, il est deploye', stateLine(CV('projector_screen', 'closed', 0)), 'Extended');
-  check('264 ecran : ouvert, il est enroule', stateLine(CV('projector_screen', 'open', 100)), 'Retracted');
-  check('264 ecran : a 30 %, deploye a 70 %', stateLine(CV('projector_screen', 'open', 30)), 'Extended 70 %');
-  check('264 ecran : deploye et enroule different', svg(CV('projector_screen', 'closed', 0)) !== svg(CV('projector_screen', 'open', 100)), true);
-  check('264 ecran : en mouvement, la fleche', /cv-arrow/.test(svg(CV('projector_screen', 'closing', 50))), true);
-  check('264 ecran : aucun gabarit oublie', bad(CV('projector_screen', 'closing', 50)) || bad(CV('projector_screen', 'closed', 0)), false);
   check('264 lift : dessine', kind(CV('tv_lift', 'open', 100)), 'cov_tv_lift');
   check('264 lift : ouvert, la tele est sortie', stateLine(CV('tv_lift', 'open', 100)), 'Extended');
   check('264 lift : sortie et rentree different', svg(CV('tv_lift', 'open', 100)) !== svg(CV('tv_lift', 'closed', 0)), true);
   check('264 lift : aucun gabarit oublie', bad(CV('tv_lift', 'opening', 40)), false);
-  for (const [id, k] of [['cover.ecran_projection', 'cov_projector_screen'], ['cover.beamer_leinwand', 'cov_projector_screen'], ['cover.tv_lift', 'cov_tv_lift'], ['cover.meuble_tele', 'cov_tv_lift'], ['cover.volet_salon', 'cov_shutter'], ['cover.volet_salle_tv', 'cov_shutter']])
+  for (const [id, k] of [['cover.ecran_projection', 'cov_shutter'], ['cover.beamer_leinwand', 'cov_shutter'], ['cover.projector_screen', 'cov_shutter'], ['cover.tv_lift', 'cov_tv_lift'], ['cover.meuble_tele', 'cov_tv_lift'], ['cover.volet_salon', 'cov_shutter'], ['cover.volet_salle_tv', 'cov_shutter']])
     check(`264 nom : ${id}`, kind(build({ state_entity: id }, { [id]: S('open', { current_position: 100 }) }).html), k);
   const edC = markup(newEditor({ state_entity: 'cover.m', appliance_type: 'cover' })._root);
-  check('264 editeur : ecran et lift dans les modeles', /<option value="projector_screen"/.test(edC) && /<option value="tv_lift"/.test(edC), true);
+  check('264 editeur : le lift dans les modeles, plus l ecran', !/<option value="projector_screen"/.test(edC) && /<option value="tv_lift"/.test(edC), true);
+  check('264 ecran : plus un modele de volet', kind(CV('projector_screen', 'closed', 0)), 'cov_shutter');
   // Racing simulator.
   const RS = (st, extra = {}) => build({ appliance_type: 'console', console_layout: 'racing_sim', state_entity: 'switch.sim', ...extra }, { 'switch.sim': S(st), 'sensor.sim_w': S(st === 'on' ? 140 : 0, { unit_of_measurement: 'W' }) }).html;
   check('264 simulateur : dessine', kind(RS('on')), 'con_racing_sim');
@@ -17376,9 +17399,9 @@ if (RECORD) writeFileSync(process.env.HAC_RECORD, JSON.stringify(RECORD));
   const kindOf = (h) => (/\bnt-k-(\w+)/.exec(machineCls(h)) || [, null])[1];
   const ed = (cfg) => markup(newEditor(cfg));
   const tool = (l, plug, w, extra = {}) => render({ appliance_type: 'workshop_tool', tool_layout: l, state_entity: 'switch.t', power_entity: 'sensor.t_w', ...extra }, { 'switch.t': S(plug), 'sensor.t_w': W(w) });
-  const NEW = ['planer', 'band_saw', 'scroll_saw', 'bench_grinder', 'belt_grinder', 'press', 'welder', 'plasma_cutter', 'battery_charger'];
-  check('264 atelier : neuf nouveaux dessins', NEW.map((l) => kindOf(tool(l, 'on', 2000))).join(' '), NEW.map((l) => `tool_${l}`).join(' '));
-  check('264 atelier : chacun sa forme', new Set(NEW.map((l) => svg(tool(l, 'on', 2000)))).size, 9);
+  const NEW = ['planer', 'band_saw', 'scroll_saw', 'bench_grinder', 'belt_grinder', 'press', 'welder', 'plasma_cutter'];
+  check('264 atelier : huit nouveaux dessins', NEW.map((l) => kindOf(tool(l, 'on', 2000))).join(' '), NEW.map((l) => `tool_${l}`).join(' '));
+  check('264 atelier : chacun sa forme', new Set(NEW.map((l) => svg(tool(l, 'on', 2000)))).size, 8);
   check('264 atelier : au travail et pret different', NEW.every((l) => svg(tool(l, 'on', 2000)) !== svg(tool(l, 'on', 0))), true);
   check('264 atelier : eteint et pret different', NEW.filter((l) => !['planer', 'band_saw', 'scroll_saw', 'bench_grinder', 'belt_grinder', 'press'].includes(l)).every((l) => svg(tool(l, 'on', 0)) !== svg(tool(l, 'off', 0))), true);
   check('264 atelier : pas de trou', NEW.every((l) => [tool(l, 'on', 2000), tool(l, 'on', 0), tool(l, 'off', 0)].every((h) => !/\$\{|NaN|undefined/.test(svg(h)))), true);
@@ -17391,19 +17414,14 @@ if (RECORD) writeFileSync(process.env.HAC_RECORD, JSON.stringify(RECORD));
   check('264 atelier : une scie a chantourner a 30 W tourne', stateLine(tool('scroll_saw', 'on', 30)), 'Running');
   check('264 atelier : le seuil de la carte prime', stateLine(tool('welder', 'on', 40, { power_on_threshold: 25 })), 'Welding');
   check('264 atelier : les anciens outils gardent 20 W', stateLine(tool('table_saw', 'on', 25)), 'Running');
-  // The battery charger.
-  check('264 chargeur : eteint, en charge, chargee', [stateLine(tool('battery_charger', 'off', 0)), stateLine(tool('battery_charger', 'on', 60)), stateLine(tool('battery_charger', 'on', 2))].join('|'), 'Off|Charging|Charged');
-  check('264 chargeur : la lumiere clignote en charge, fixe une fois chargee', [/class="nta-blink"/.test(svg(tool('battery_charger', 'on', 60))), /class="nta-blink"/.test(svg(tool('battery_charger', 'on', 2))), svg(tool('battery_charger', 'on', 2)).includes('#69f0ae')].join(' '), 'true false true');
-  check('264 chargeur : la jauge se remplit en charge', /nta-bar4/.test(svg(tool('battery_charger', 'on', 60))), true);
-  check('264 chargeur : bleu canard par defaut', svg(tool('battery_charger', 'on', 2)).includes('stop-color="#4fc3c7"'), true);
-  check('264 chargeur : jaune, rouge, vert pomme', [['yellow', '#ffd84d'], ['red', '#ef4b55'], ['lime', '#d4e86a']].every(([c, x]) => svg(tool('battery_charger', 'on', 2, { battery_color: c })).includes(`stop-color="${x}"`)), true);
-  check('264 chargeur : la couleur de la cuve ne le change pas', svg(tool('battery_charger', 'on', 2, { tank_color: 'yellow' })).includes('stop-color="#4fc3c7"'), true);
-  check('264 chargeur : la couleur de batterie ne change pas un compresseur', svg(tool('compressor', 'on', 2, { battery_color: 'yellow' })).includes('stop-color="#e53935"'), true);
-  check('264 chargeur : pas un chargeur de voiture', kindOf(render({ state_entity: 'switch.chargeur_batterie_voiture' }, { 'switch.chargeur_batterie_voiture': S('on') })), 'mob_charger');
+  // The tool battery charger is no workshop tool any more: a battery
+  // charger's target (HACF #264).
+  check('264 atelier : plus de chargeur de batterie parmi les outils', kindOf(tool('battery_charger', 'on', 60)), 'tool_compressor');
+  check('264 atelier : la couleur de batterie ne change pas un compresseur', svg(tool('compressor', 'on', 2, { battery_color: 'yellow' })).includes('stop-color="#e53935"'), true);
   // By their name.
   const auto = (id, name) => kindOf(render({ state_entity: id, name }, { [id]: S('on') }));
-  check('264 atelier : reconnus par leur nom', [auto('switch.raboteuse'), auto('switch.prise', 'Scie à ruban'), auto('switch.dekupiersage'), auto('switch.touret'), auto('switch.prise', 'Meuleuse à bande'), auto('switch.presse_hydraulique'), auto('switch.prise', 'Schwei\u00dfger\u00e4t'), auto('switch.prise', 'Découpeur plasma'), auto('switch.chargeur_makita')].join(' '),
-    'tool_planer tool_band_saw tool_scroll_saw tool_bench_grinder tool_belt_grinder tool_press tool_welder tool_plasma_cutter tool_battery_charger');
+  check('264 atelier : reconnus par leur nom', [auto('switch.raboteuse'), auto('switch.prise', 'Scie à ruban'), auto('switch.dekupiersage'), auto('switch.touret'), auto('switch.prise', 'Meuleuse à bande'), auto('switch.presse_hydraulique'), auto('switch.prise', 'Schwei\u00dfger\u00e4t'), auto('switch.prise', 'Découpeur plasma')].join(' '),
+    'tool_planer tool_band_saw tool_scroll_saw tool_bench_grinder tool_belt_grinder tool_press tool_welder tool_plasma_cutter');
   check('264 atelier : en anglais, allemand, espagnol, italien, neerlandais', [auto('switch.jointer_planer'), auto('switch.bandsage'), auto('switch.prise', 'Soldadora'), auto('switch.prise', 'Sega a nastro'), auto('switch.prise', 'Lasapparaat')].join(' '),
     'tool_planer tool_band_saw tool_welder tool_band_saw tool_welder');
   const loose = (name) => kindOf(render({ appliance_type: 'workshop_tool', state_entity: 'switch.p', name }, { 'switch.p': S('on') }));
@@ -17412,11 +17430,60 @@ if (RECORD) writeFileSync(process.env.HAC_RECORD, JSON.stringify(RECORD));
   check('264 atelier : une tele plasma reste une tele', auto('switch.tele_plasma') === 'tool_plasma_cutter', false);
   check('264 atelier : un presse-agrumes reste en cuisine', auto('switch.presse_agrumes') === 'tool_press', false);
   // The editor.
-  const ec = ed({ appliance_type: 'workshop_tool', tool_layout: 'battery_charger', state_entity: 'switch.c' });
-  check('264 atelier : editeur, les neuf outils', NEW.every((l) => ec.includes(`value="${l}"`)), true);
-  check('264 chargeur : editeur, la couleur', ['"battery_color"', 'value="teal"', 'value="yellow"', 'value="lime"'].every((f) => ec.includes(f)), true);
-  check('264 chargeur : pas de couleur de batterie pour un touret', /battery_color/.test(ed({ appliance_type: 'workshop_tool', tool_layout: 'bench_grinder', state_entity: 'switch.c' })), false);
-  check('264 chargeur : reconnu par sa couleur seule', /^tool_/.test(kindOf(render({ state_entity: 'switch.x', battery_color: 'red' }, { 'switch.x': S('on') })) || ''), true);
+  const ec = ed({ appliance_type: 'workshop_tool', tool_layout: 'planer', state_entity: 'switch.c' });
+  check('264 atelier : editeur, les huit outils', NEW.every((l) => ec.includes(`value="${l}"`)), true);
+  check('264 atelier : editeur, plus de chargeur', ec.includes('value="battery_charger"'), false);
+  check('264 atelier : editeur, plus de couleur de batterie', /battery_color/.test(ec), false);
+}
+
+// A power tool's battery on its charger (HACF #264): a battery charger's
+// target, the pack in its maker's colour, its gauge on its own front.
+{
+  const S = (v, a = {}) => ({ state: String(v), attributes: a });
+  const W = (v) => S(v, { unit_of_measurement: 'W', device_class: 'power' });
+  const svg = (h) => (h.match(/<svg class="nt-svg"[\s\S]*?<\/svg>/) || [''])[0];
+  const kindOf = (h) => (/\bnt-k-(\w+)/.exec(machineCls(h)) || [, null])[1];
+  const ed = (cfg) => markup(newEditor(cfg));
+  const TC = { appliance_type: 'mobility', mobility_layout: 'charger', charger_target: 'tool', state_entity: 'switch.c', power_entity: 'sensor.c_w' };
+  const chg = (plug, w, extra = {}) => render({ ...TC, ...extra }, { 'switch.c': S(plug), 'sensor.c_w': W(w) });
+  check('264 chargeur d outil : dessine', kindOf(chg('on', 60)), 'mob_charger');
+  check('264 chargeur d outil : debranche, en charge, chargee', [stateLine(chg('off', 0)), stateLine(chg('on', 60)), stateLine(chg('on', 2))].join('|'), 'Unplugged|Charging|Charged');
+  check('264 chargeur d outil : en francais', stateLine(chg('on', 2, { language: 'fr' })), 'Charg\u00e9e');
+  check('264 chargeur d outil : le seuil du chargeur, 15 W', [stateLine(chg('on', 14)), stateLine(chg('on', 16))].join('|'), 'Charged|Charging');
+  check('264 chargeur d outil : la lumiere clignote en charge, fixe une fois chargee', [/class="nta-blink"/.test(svg(chg('on', 60))), /class="nta-blink"/.test(svg(chg('on', 2))), /fill="#69f0ae"/.test(svg(chg('on', 2)))].join(' '), 'true false true');
+  check('264 chargeur d outil : debranche, voyant eteint', /fill="#69f0ae"|fill="#ff5252"/.test(svg(chg('off', 0))), false);
+  check('264 chargeur d outil : la jauge se remplit en charge', /class="nta-bar4"/.test(svg(chg('on', 60))), true);
+  check('264 chargeur d outil : ni pinces ni cables', /fill="#d42f2f"|class="nta-feed/.test(svg(chg('on', 60))), false);
+  check('264 chargeur d outil : ni voyants de mode', /r="1.05" fill="#fff4d6"/.test(svg(chg('on', 60, { charger_modes: ['moto'] }))), false);
+  check('264 chargeur d outil : en charge et chargee different', svg(chg('on', 60)) !== svg(chg('on', 2)), true);
+  check('264 chargeur d outil : bleu canard par defaut', svg(chg('on', 2)).includes('stop-color="#4fc3c7"'), true);
+  for (const [c, x] of [['blue', '#4a86d4'], ['green', '#53b06a'], ['lime', '#d4e86a'], ['yellow', '#ffd84d'], ['red', '#ef4b55'], ['orange', '#ffa04d']])
+    check(`264 chargeur d outil : ${c}`, svg(chg('on', 2, { battery_color: c })).includes(`stop-color="${x}"`) && !svg(chg('on', 2, { battery_color: c })).includes('stop-color="#4fc3c7"'), true);
+  check('264 chargeur d outil : la couleur de la carte ne repeint pas la batterie', svg(chg('on', 2, { battery_color: 'red', illustration_color: 'blue' })).includes('stop-color="#ef4b55"'), true);
+  // The gauge sits on the pack's front, not past its edge.
+  const inside = (h) => {
+    const b = /class="mob-pack" x="([\d.]+)" y="[\d.]+" width="([\d.]+)"/.exec(svg(h)), g = /class="mob-pack-gauge" x="([\d.]+)" y="[\d.]+" width="([\d.]+)"/.exec(svg(h));
+    const bars = [...svg(h).matchAll(/<rect x="([\d.]+)" y="59.3" width="([\d.]+)"/g)].map((m) => [+m[1], +m[1] + +m[2]]);
+    return !!b && !!g && bars.length === 4 && +g[1] >= +b[1] && +g[1] + +g[2] <= +b[1] + +b[2] && bars.every(([x0, x1]) => x0 >= +g[1] && x1 <= +g[1] + +g[2]);
+  };
+  check('264 chargeur d outil : la jauge dans le boitier de la batterie', inside(chg('on', 60)) && inside(chg('on', 2)), true);
+  check('264 chargeur d outil : le niveau de la batterie sur sa jauge', (svg(render({ ...TC, battery_entity: 'sensor.b' }, { 'switch.c': S('on'), 'sensor.c_w': W(60), 'sensor.b': S(50, { unit_of_measurement: '%' }) })).match(/fill="#69f0ae"/g) || []).length >= 2, true);
+  check('264 chargeur d outil : aucun gabarit oublie', [chg('off', 0), chg('on', 60), chg('on', 2), render({ ...TC, power_entity: undefined }, { 'switch.c': S('on') })].every((h) => !/\$\{|NaN|undefined/.test(svg(h))), true);
+  check('264 chargeur d outil : la voiture reste une voiture', /stroke="#0d47a1"/.test(render({ ...TC, charger_target: 'car' }, { 'switch.c': S('on'), 'sensor.c_w': W(60) })), true);
+  // By its name: a tool's charger, not a car's.
+  const auto = (id, name) => { const h = render({ state_entity: id, name }, { [id]: S('on') }); return `${kindOf(h)}${/class="mob-pack"/.test(svg(h)) ? ':tool' : ''}`; };
+  check('264 chargeur d outil : reconnu par son nom', [auto('switch.chargeur_makita'), auto('switch.prise', 'Chargeur batterie outil'), auto('switch.dewalt_charger'), auto('switch.prise', 'Milwaukee charger'), auto('switch.ryobi_ladegeraet'), auto('switch.prise', 'Akku Ladeger\u00e4t'), auto('switch.bosch_professional_charger'), auto('switch.prise', 'Cargador de bater\u00eda de herramientas')].join(' '),
+    'mob_charger:tool mob_charger:tool mob_charger:tool mob_charger:tool mob_charger:tool mob_charger:tool mob_charger:tool mob_charger:tool');
+  check('264 chargeur d outil : un chargeur de voiture reste une batterie', auto('switch.chargeur_batterie_voiture'), 'mob_charger');
+  check('264 chargeur d outil : un Bosch C7 charge une voiture', auto('switch.bosch_c7_battery_charger'), 'mob_charger');
+  check('264 chargeur d outil : un CTEK reste un CTEK', auto('switch.ctek_mxs'), 'mob_charger');
+  check('264 chargeur d outil : reconnu par sa couleur seule', auto('switch.x_plug').startsWith('mob_') ? 'x' : kindOf(render({ state_entity: 'switch.x', battery_color: 'red' }, { 'switch.x': S('on') })) + (/class="mob-pack"/.test(svg(render({ state_entity: 'switch.x', battery_color: 'red' }, { 'switch.x': S('on') }))) ? ':tool' : ''), 'mob_charger:tool');
+  check('264 chargeur d outil : la cible choisie prime sur le nom', /class="mob-pack"/.test(svg(render({ appliance_type: 'mobility', mobility_layout: 'charger', charger_target: 'battery', state_entity: 'switch.chargeur_makita' }, { 'switch.chargeur_makita': S('on') }))), false);
+  // The editor.
+  const e1 = ed({ ...TC });
+  check('264 chargeur d outil : editeur, la cible et la couleur', ['value="tool"', '"battery_color"', 'value="teal"', 'value="lime"'].every((f) => e1.includes(f)), true);
+  check('264 chargeur d outil : editeur, ni couleur de vehicule ni voyants', /"vehicle_color"|data-check="charger_modes"/.test(e1), false);
+  check('264 chargeur d outil : editeur, pas de couleur de batterie pour une voiture', /"battery_color"/.test(ed({ ...TC, charger_target: 'car' })), false);
 }
 
 report();
