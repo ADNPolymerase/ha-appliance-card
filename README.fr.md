@@ -2269,7 +2269,7 @@ type: custom:ha-appliance-card
 appliance_type: foot_massager
 state_entity: input_boolean.foot_massager
 toggle_entity: script.foot_massager_power
-intensity_entity: input_select.foot_massager_kneading
+intensity_entity: input_select.foot_massager_level
 air_entity: input_select.foot_massager_air
 heat_entity: input_boolean.foot_massager_heat
 massage_duration: 15
