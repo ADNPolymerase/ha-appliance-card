@@ -2,13 +2,14 @@
 // The lamp drawing and its CSS, loaded by the card the first time it shows one.
 export default function defineDrawing(deps) {
 // A page still running the card of an earlier release: an arrow to reload.
-if (!deps || deps.__v !== "5.22.0") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
-let { ARC_BUTTONS, ARC_COLORS, BATTERY_LAYOUTS, BBQ_LAYOUTS, BLANKET_COLORS, CAMERA_LAYOUTS, CHARGER_MODES, CO2_ALERT, CO2_COLORS, CO2_WARN, CONVECTOR_LAYOUTS, DIFFUSER_LAYOUTS, DOOR_TRANS_S, EV_FLOW_DEFAULT, FT_FLAVORS, GAS_COLORS, HRV_LAYOUTS, LAMP_LAYOUTS, LAMP_SPOTS, LAMP_WARM, LAPTOP_COLORS, MAILBOX_LAYOUTS, MAILBOX_MAX_LETTERS, MB3_PAL, MOWER_COLORS, MW_DISHES, NETATMO_COLORS, NET_LAYOUTS, OVEN_DISHES, RACK_TRANS_S, ROBOT_FLOORS, ROBOT_LAYOUTS, SCREEN_LAYOUTS, SCREEN_LIT, SCREEN_TABLETS, SHADE_COLORS, SHELTER_COLORS, SOFA_COLORS, SOLAR_LAYOUTS, STAIR_MATERIALS, T, TANK_COLORS, TOASTER_LAYOUTS, TOOL_PACK_COLORS, TREE_PALETTES, TV_LIFT_LAYOUTS, VACUUM_COLORS, VEHICLE_COLORS, co2LevelOf, cvF, esc, ntPhotoArea, ntTint, numberOrNull, t, thsColor, zoneColumns } = deps;
+if (!deps || deps.__v !== "5.23.0") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
+let { ARC_BUTTONS, ARC_COLORS, BATTERY_LAYOUTS, BBQ_LAYOUTS, BLANKET_COLORS, CAMERA_LAYOUTS, CHARGER_MODES, CO2_ALERT, CO2_COLORS, CO2_WARN, CONVECTOR_LAYOUTS, DIFFUSER_LAYOUTS, DOOR_TRANS_S, EV_FLOW_DEFAULT, FT_FLAVORS, GAS_COLORS, HRV_LAYOUTS, LAMP_LAYOUTS, LAMP_SPOTS, LAMP_WARM, LAPTOP_COLORS, MAILBOX_LAYOUTS, MAILBOX_MAX_LETTERS, MB3_PAL, MOWER_COLORS, MW_DISHES, NETATMO_COLORS, NET_LAYOUTS, OVEN_DISHES, RACK_TRANS_S, ROBOT_FLOORS, ROBOT_LAYOUTS, SCREEN_LAYOUTS, SCREEN_LIT, SCREEN_TABLETS, SHADE_COLORS, SHELTER_COLORS, SOFA_COLORS, SOLAR_LAYOUTS, STAIR_MATERIALS, T, TANK_COLORS, TOASTER_LAYOUTS, TOOL_PACK_COLORS, TREE_PALETTES, TV_LIFT_LAYOUTS, VACUUM_COLORS, VEHICLE_COLORS, co2LevelOf, cvF, esc, hueFinishOf, ntPhotoArea, ntTint, numberOrNull, t, thsColor, zoneColumns } = deps;
 // A soft shadow on the floor, blurred so it reads as the object standing on
 // the floor rather than a grey plate laid under it. footPath takes the outline
 // of the footprint itself, for an appliance drawn in three-quarter view.
 const shdBlur = (id, b) => `<filter id="${id}" x="-40%" y="-200%" width="180%" height="500%"><feGaussianBlur stdDeviation="${b}"/></filter>`;
 const softShadow = (cx, cy, rx, ry, op = .26, b = 1.6) => { const id = `shd-${cx}-${cy}-${rx}`.replace(/\./g, "_"); return `${shdBlur(id, b)}<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#000" opacity="${op}" filter="url(#${id})"/>`; };
+const HUE_FINISH = { white: ["#cdd4da", "#ffffff", "#b9c2ca", "#aab3bb"], black: ["#1d2023", "#4c535a", "#121416", "#0c0d0f"], gold: ["#a97c22", "#f6dc93", "#8d6418", "#7a5714"], silver: ["#848d96", "#f1f4f6", "#737c85", "#69727b"] };
 // The lamp, drawn in the light's colour: its halo, the cone it throws, and
 // segments that change hue when an effect runs.
 const lpHalo = (id) => `<radialGradient id="lp-${id}" cx=".5" cy=".5" r=".5"><stop offset="0" class="lp-stop"/><stop offset="1" class="lp-stop" stop-opacity="0"/></radialGradient>`;
@@ -552,6 +553,207 @@ ${lpGrass()}
 <path d="M44.6 29 V44 M51.4 29 V44" stroke="#2b3036" stroke-width=".9"/>
 <path d="M36 29 Q48 20 60 29 Z" fill="#2b3036"/>
 <rect x="46.6" y="20.4" width="2.8" height="3" rx="1" fill="#2b3036"/>`;
+// The A60 bulb: a wide milky cap over a white tapered body, upright.
+LAMP_SVGS.hue_bulb = () => `<defs>${lpHalo("haH")}${lpBeam("haW")}${lpMetal("haM")}${lpHueBody("haB", ["#d3d9de", "#ffffff", "#bcc5cc"])}
+<radialGradient id="lp-haG" cx=".5" cy=".62" r=".7"><stop offset="0" stop-color="#fff"/><stop offset=".35" class="lp-stop" stop-opacity=".75"/><stop offset="1" class="lp-stop"/></radialGradient></defs>
+<circle class="lp-halo" cx="48" cy="34" r="40" fill="url(#lp-haH)"/>
+<path d="M26.6 32 C24 22 26.4 11.4 36 10 Q48 8.4 60 10 C69.6 11.4 72 22 69.4 32 Z" fill="#fff"/>
+<path d="M26.6 32 C24 22 26.4 11.4 36 10 Q48 8.4 60 10 C69.6 11.4 72 22 69.4 32 Z" fill="url(#lp-haG)" stroke="#c5ccd3" stroke-width=".5"/>
+<path d="M31 24 C31 17.6 33.4 14.6 38.6 13.6" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".75"/>
+<path d="M26.6 32 Q48 34.4 69.4 32 C67.4 45 59 51 58 66 Q57.8 69.4 55 69.4 H41 Q38.2 69.4 38 66 C37 51 28.6 45 26.6 32 Z" fill="url(#lp-haB)" stroke="#b9c2ca" stroke-width=".5"/>
+<path class="lp-wash" d="M26.6 32 Q48 34.4 69.4 32 C68 41 63.6 46 61 52 H35 C32.4 46 28 41 26.6 32 Z" fill="url(#lp-haW)"/>
+<text x="48" y="57" font-size="7.4" font-weight="300" letter-spacing=".5" text-anchor="middle" fill="#8f9aa4" ${NT_FONT}>hue</text>
+<path d="M39.4 69.4 H56.6 L56 83 Q55.8 85 53.6 85.4 H42.4 Q40.2 85 40 83 Z" fill="url(#lp-haM)"/>
+<path d="M39.2 73 L56.8 71.4 M39.4 77 L56.6 75.4 M39.8 81 L56.4 79.4" stroke="#7c858f" stroke-width="1.1"/>
+<path d="M43.6 85.4 H52.4 L50.4 89 H45.6 Z" fill="#3a4047"/>`;
+// Hue Go: a milky half sphere that glows all through, leaning on its side.
+LAMP_SVGS.hue_go = () => `<defs>${lpHalo("hgH")}
+<radialGradient id="lp-hgS" cx=".5" cy=".1" r=".95"><stop offset="0" stop-color="#fff"/><stop offset=".3" class="lp-stop" stop-opacity=".72"/><stop offset="1" class="lp-stop"/></radialGradient>
+<radialGradient id="lp-hgF" cx=".5" cy=".5" r=".58"><stop offset="0" stop-color="#fff"/><stop offset=".4" class="lp-stop" stop-opacity=".45"/><stop offset="1" class="lp-stop" stop-opacity=".9"/></radialGradient>
+<linearGradient id="lp-hgD" x1="0" y1="0" x2=".2" y2="1"><stop offset=".35" stop-color="#1b2430" stop-opacity="0"/><stop offset="1" stop-color="#1b2430" stop-opacity=".3"/></linearGradient></defs>
+<circle class="lp-halo" cx="48" cy="50" r="46" fill="url(#lp-hgH)"/>
+${lpHueTable()}
+<ellipse class="lp-wash lp-lit" cx="50" cy="87" rx="38" ry="2.4" opacity=".6"/>
+${softShadow(52, 86.2, 19, 2, 0.3)}
+<g transform="translate(51 53) rotate(-40)">
+<path d="M-32 0 C-32 18 -18 32.6 0 32.6 C18 32.6 32 18 32 0 Z" fill="#fff"/>
+<path d="M-32 0 C-32 18 -18 32.6 0 32.6 C18 32.6 32 18 32 0 Z" fill="url(#lp-hgS)"/>
+<path d="M-32 0 C-32 18 -18 32.6 0 32.6 C18 32.6 32 18 32 0 Z" fill="url(#lp-hgD)"/>
+<ellipse rx="32" ry="17" fill="#fff" stroke="#e3e8ec" stroke-width="1.4"/>
+<ellipse rx="30.4" ry="15.6" fill="url(#lp-hgF)"/>
+<path d="M-25 -6.4 Q-14 -13.2 2 -13.4" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".7"/></g>`;
+// Hue Go as a cordless table lamp: a shade, a stem with its grip, a foot.
+LAMP_SVGS.hue_go_table = (c) => {
+  const f = HUE_FINISH[hueFinishOf("hue_go_table", c.shade)];
+  return `<defs>${lpHalo("htH")}${lpBeam("htB")}${lpHueBody("htM", f)}</defs>
+<circle class="lp-halo" cx="48" cy="42" r="36" fill="url(#lp-htH)"/>
+<path class="lp-beam" d="M29 37 L14 86 H82 L67 37 Z" fill="url(#lp-htB)"/>
+${lpHueTable()}
+<ellipse class="lp-wash lp-lit" cx="48" cy="86.6" rx="32" ry="1.8" opacity=".7"/>
+${softShadow(48, 86.2, 17, 1.8, 0.3)}
+<path d="M30.6 82.6 Q30.6 79.6 48 79.4 Q65.4 79.6 65.4 82.6 Q63 86.4 48 86.4 Q33 86.4 30.6 82.6 Z" fill="url(#lp-htM)" stroke="${f[3]}" stroke-width=".5"/>
+<ellipse class="lp-wash lp-lit" cx="48" cy="81.4" rx="15" ry="1.5" opacity=".6"/>
+<rect x="46.2" y="36" width="3.6" height="45" fill="url(#lp-htM)" stroke="${f[3]}" stroke-width=".3"/>
+<rect x="45.2" y="44" width="5.6" height="14" rx="1" fill="#8d9f98"/><rect x="46.2" y="44" width="1.4" height="14" fill="#b4c3bd"/>
+<path d="M35.4 9 Q48 6.6 60.6 9 L68 34.4 Q48 38.4 28 34.4 Z" fill="url(#lp-htM)" stroke="${f[3]}" stroke-width=".5"/>
+<ellipse cx="48" cy="9" rx="12.6" ry="1.7" fill="${f[1]}" opacity=".75"/>
+<path d="M28 34.4 Q48 38.4 68 34.4 L68.5 36.9 Q48 41.4 27.5 36.9 Z" class="lp-lit" stroke="#fff" stroke-opacity=".6" stroke-width=".4"/>`;
+};
+// Hue Bloom: a dish leaning on its foot, its face washing the wall.
+LAMP_SVGS.hue_bloom = (c) => {
+  const f = HUE_FINISH[hueFinishOf("hue_bloom", c.shade)];
+  return `<defs>${lpHalo("hbH")}${lpHueBody("hbM", f)}<linearGradient id="lp-hbS" x1="0" y1=".2" x2="1" y2=".7"><stop offset="0" stop-color="${f[0]}"/><stop offset=".3" stop-color="${f[1]}"/><stop offset=".75" stop-color="${f[2]}"/><stop offset="1" stop-color="${f[3]}"/></linearGradient>
+<radialGradient id="lp-hbF" cx=".5" cy=".5" r=".55"><stop offset="0" stop-color="#fff"/><stop offset=".3" class="lp-stop" stop-opacity=".45"/><stop offset=".62" class="lp-stop"/><stop offset="1" class="lp-stop"/></radialGradient></defs>
+<circle class="lp-halo" cx="60" cy="36" r="36" fill="url(#lp-hbH)"/>
+${lpHueTable()}
+<path d="M28 84.4 C20 86 13 82 3 84.8" fill="none" stroke="${f[3]}" stroke-width="1.2"/>
+${softShadow(52, 86, 24, 1.9, 0.32)}
+<path d="M32.4 66 L23.6 83.4 Q22.8 85.2 25.4 85.8 Q34.6 87.2 43 85.8 Q45.2 85.4 46 83.6 L50 78 Z" fill="url(#lp-hbS)" stroke="${f[3]}" stroke-width=".5" stroke-linejoin="round"/>
+<path d="M23.4 84 Q34 87 45.4 84.4" fill="none" stroke="${f[3]}" stroke-opacity=".7" stroke-width=".6"/>
+<g transform="translate(55 58) rotate(39)">
+<path d="M-34 0 C-34 12 -20 24 0 24 C20 24 34 12 34 0 Z" fill="url(#lp-hbM)" stroke="${f[3]}" stroke-width=".5"/>
+<ellipse rx="34" ry="16.4" fill="${f[1]}" stroke="${f[3]}" stroke-width=".6"/>
+<ellipse rx="31.6" ry="14.8" fill="#fff"/><ellipse rx="31.6" ry="14.8" fill="url(#lp-hbF)"/>
+<ellipse rx="24.4" ry="11" fill="none" stroke="#000" stroke-opacity=".16" stroke-width="1.6"/>
+<ellipse rx="23.4" ry="10.4" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width=".7"/></g>`;
+};
+// Hue Iris: a clear glass globe under a wide ring, on a stem inside it.
+LAMP_SVGS.hue_iris = (c) => {
+  const f = HUE_FINISH[hueFinishOf("hue_iris", c.shade)];
+  return `<defs>${lpHalo("hiH")}${lpHueBody("hiM", f)}
+<radialGradient id="lp-hiF" cx=".5" cy=".5" r=".55"><stop offset="0" stop-color="#fff"/><stop offset=".45" class="lp-stop" stop-opacity=".55"/><stop offset="1" class="lp-stop"/></radialGradient>
+<linearGradient id="lp-hiG" x1="0" x2="1"><stop offset="0" stop-color="${f[2]}" stop-opacity=".42"/><stop offset=".45" stop-color="${f[1]}" stop-opacity=".16"/><stop offset="1" stop-color="${f[2]}" stop-opacity=".46"/></linearGradient></defs>
+<circle class="lp-halo" cx="57" cy="32" r="38" fill="url(#lp-hiH)"/>
+${lpHueTable()}
+<path d="M34 84.4 C24 86.4 16 80.6 3 84.4" fill="none" stroke="#2b3036" stroke-width="1.3"/>
+${softShadow(46, 86, 20, 1.9, 0.3)}
+<g transform="translate(51 46) rotate(23)">
+<path d="M-33 4 C-33 24 -19 38.4 0 38.4 C19 38.4 33 24 33 4 Z" fill="url(#lp-hiG)"/>
+<path class="lp-wash lp-lit" d="M-33 4 C-33 24 -19 38.4 0 38.4 C19 38.4 33 24 33 4 Z" opacity=".42"/>
+<path d="M-2.6 8 H2.6 L3 29 Q4.4 34 8 36.4 Q0 39.4 -8 36.4 Q-4.4 34 -3 29 Z" fill="url(#lp-hiM)" stroke="${f[3]}" stroke-width=".4"/>
+<path d="M-33 4 C-33 24 -19 38.4 0 38.4 C19 38.4 33 24 33 4" fill="none" stroke="${f[3]}" stroke-opacity=".75" stroke-width=".8"/>
+<path d="M-27 14 C-25 24 -18 31 -10 34" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" opacity=".75"/>
+<path d="M27.6 14 C26.6 18.6 24.6 22.6 22 25.6" fill="none" stroke="#fff" stroke-width="1.2" stroke-linecap="round" opacity=".5"/>
+<path d="M-30.6 -14 L-33.4 3 C-30 11.6 -16 16.4 0 16.4 C16 16.4 30 11.6 33.4 3 L30.6 -14 Z" fill="url(#lp-hiM)" stroke="${f[3]}" stroke-width=".5"/>
+<ellipse cy="-14" rx="30.6" ry="13" fill="#fff" stroke="${f[0]}" stroke-width="1.2"/>
+<ellipse cy="-14" rx="28.6" ry="11.6" fill="url(#lp-hiF)"/>
+<ellipse cy="-14" rx="18.6" ry="7.6" fill="none" stroke="#000" stroke-opacity=".14" stroke-width=".9"/></g>`;
+};
+// Hue Play: two bars standing either side of the TV, washing the wall.
+LAMP_SVGS.hue_play = (c) => {
+  const f = HUE_FINISH[hueFinishOf("hue_play", c.shade)];
+  const bar = (x, d) => `${softShadow(x, 76.2, 5.6, 1.2, 0.35)}
+<path d="M${x - 5} 75 H${x + 5} L${x + 4} 77 H${x - 4} Z" fill="${f[3]}"/>
+<rect class="lp-seg lp-lit" x="${x + (d < 0 ? -4.4 : 1.8)}" y="38" width="2.6" height="36" rx="1.3"/>
+<rect x="${x - 3}" y="37" width="6" height="38.6" rx="2.4" fill="url(#lp-hpM)" stroke="${f[3]}" stroke-width=".4"/>`;
+  return `<defs>${lpHalo("hpH")}${lpHueBody("hpM", f)}
+<linearGradient id="lp-hpT" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2e3b52"/><stop offset=".5" stop-color="#161b24"/><stop offset="1" stop-color="#0d1016"/></linearGradient></defs>
+<g class="lp-seg"><ellipse class="lp-halo" cx="22" cy="40" rx="22" ry="44" fill="url(#lp-hpH)"/></g>
+<g class="lp-seg"><ellipse class="lp-halo" cx="74" cy="40" rx="22" ry="44" fill="url(#lp-hpH)"/></g>
+<rect x="2" y="77" width="92" height="3.6" rx="1" fill="#a87b4f"/><rect x="5" y="80.6" width="86" height="11" fill="#8d6640"/><path d="M33.6 80.6 V91.6 M62.4 80.6 V91.6" stroke="#6f4f30" stroke-width=".8"/><rect x="9" y="91.6" width="3" height="4" fill="#5a3f26"/><rect x="84" y="91.6" width="3" height="4" fill="#5a3f26"/>
+<g class="lp-seg"><ellipse class="lp-wash lp-lit" cx="14" cy="77.6" rx="13" ry="1.4"/><ellipse class="lp-wash lp-lit" cx="82" cy="77.6" rx="13" ry="1.4"/></g>
+<path d="M44 70 H52 L53 75 H43 Z" fill="#23272c"/><rect x="36" y="75" width="24" height="2" rx="1" fill="#2b3036"/>
+<rect x="22" y="35" width="52" height="36" rx="1.6" fill="#15181c"/><rect x="23.2" y="36.2" width="49.6" height="33.2" rx=".8" fill="url(#lp-hpT)"/>
+<path d="M23.2 36.2 H47 L34 69.4 H23.2 Z" fill="#fff" opacity=".06"/>
+${bar(14, -1)}${bar(82, 1)}`;
+};
+// Hue Twilight: the bedside lamp, a tapered body on a wooden foot under a
+// tilted cap, lighting the book and glowing on the wall behind.
+LAMP_SVGS.hue_twilight = (c) => {
+  const f = HUE_FINISH[hueFinishOf("hue_twilight", c.shade)];
+  return `<defs>${lpHalo("hwH")}${lpHueBody("hwM", f)}
+<linearGradient id="lp-hwB" x1="0" y1="0" x2=".35" y2="1"><stop offset="0" class="lp-stop" stop-opacity=".95"/><stop offset="1" class="lp-stop" stop-opacity="0"/></linearGradient>
+<linearGradient id="lp-hwW" x1="0" x2="1"><stop offset="0" stop-color="#a8703f"/><stop offset=".4" stop-color="#d9a56e"/><stop offset="1" stop-color="#98622f"/></linearGradient>
+<radialGradient id="lp-hwF" cx=".5" cy=".45" r=".6"><stop offset="0" stop-color="#fff"/><stop offset="1" class="lp-stop"/></radialGradient></defs>
+<ellipse class="lp-halo" cx="36" cy="54" rx="36" ry="40" fill="url(#lp-hwH)"/>
+<circle class="lp-halo" cx="58" cy="42" r="30" fill="url(#lp-hwH)"/>
+<path class="lp-beam" d="M40 42 L48 86 H92 L66 33 Z" fill="url(#lp-hwB)"/>
+${lpHueTable()}
+<rect x="66" y="82.6" width="20" height="3.4" rx=".8" fill="#8e2f2f"/><rect x="67" y="83.3" width="18.4" height="2" fill="#f1ead9"/>
+${softShadow(42, 86.2, 17, 1.8, 0.3)}
+<path d="M36.6 36 H50.4 C51 54 54.4 66 56.4 80.6 H30.6 C32.6 66 36 54 36.6 36 Z" fill="url(#lp-hwM)" stroke="${f[3]}" stroke-width=".5"/>
+<path d="M30.5 80.6 H56.5 L57 85.2 Q57 86.2 56 86.2 H31 Q30 86.2 30 85.2 Z" fill="url(#lp-hwW)"/>
+<g transform="translate(48 34) rotate(-16)">
+<path d="M-23 6 C-24 -6 -17.4 -24.6 -2 -25 C13.4 -25.4 23 -9 23 6 Z" fill="url(#lp-hwM)" stroke="${f[3]}" stroke-width=".5"/>
+<ellipse cy="6" rx="23" ry="7.4" fill="${f[2]}"/>
+<ellipse cy="6.4" rx="21.4" ry="6.3" fill="url(#lp-hwF)"/></g>`;
+};
+// Hue Calla: a short black post along the path, its milky lens near the top.
+LAMP_SVGS.hue_calla = () => `<defs>${lpHalo("hcH")}${lpHueBody("hcM", ["#1a1c1f", "#50575e", "#0f1113"])}
+<linearGradient id="lp-hcL" x1="0" x2="1"><stop offset="0" class="lp-stop"/><stop offset=".42" stop-color="#fff"/><stop offset="1" class="lp-stop"/></linearGradient>
+<radialGradient id="lp-hcP" cx=".5" cy=".5" r=".5"><stop offset="0" class="lp-stop" stop-opacity=".85"/><stop offset="1" class="lp-stop" stop-opacity="0"/></radialGradient></defs>
+${lpGrass()}
+<path d="M54 94 C56 88 82 84 92 84.4 L96 88 V94 Z" fill="#b8b2a6"/><ellipse cx="70" cy="90" rx="5.4" ry="1.5" fill="#cfc9bd"/><ellipse cx="84" cy="87.4" rx="4.4" ry="1.2" fill="#cfc9bd"/>
+<ellipse class="lp-wash" cx="46" cy="88" rx="46" ry="9" fill="url(#lp-hcP)"/>
+<ellipse class="lp-halo" cx="44" cy="33" rx="40" ry="28" fill="url(#lp-hcH)"/>
+${softShadow(44, 88, 15, 2, 0.32)}
+<path d="M30 42 H58 V86 Q44 90.4 30 86 Z" fill="url(#lp-hcM)"/>
+<path d="M30.6 25 H57.4 V42 Q44 46.4 30.6 42 Z" fill="url(#lp-hcL)"/>
+<path d="M30 41.6 Q44 46 58 41.6 V43.6 Q44 48 30 43.6 Z" fill="#0f1113"/>
+<path d="M30 18.6 H58 V25 Q44 29.4 30 25 Z" fill="url(#lp-hcM)"/>
+<ellipse cx="44" cy="18.6" rx="14" ry="3.4" fill="#3b4147"/><ellipse cx="44" cy="18.4" rx="12.4" ry="2.7" fill="#2a2e33"/>
+<path d="M26 89 l1.4 -8 l1.6 8 M60 89 l1.6 -9 l1.4 9" fill="none" stroke="#4f7d33" stroke-width="1.2" stroke-linejoin="round"/>`;
+// Hue Lily: a black spot with its hood, on a spike, lighting tall grasses.
+LAMP_SVGS.hue_lily = () => {
+  const blades = [[58, 88, 46, 20], [62, 88, 56, 10], [66, 88, 66, 4], [70, 88, 76, 10], [74, 88, 86, 18], [56, 88, 40, 36], [76, 88, 92, 34], [64, 88, 61, 22], [69, 88, 72, 24], [72, 88, 81, 40], [60, 88, 50, 44]];
+  const blade = ([x, y, tx, ty], cls, col) => { const mx = x + (tx - x) * 0.18, my = ty + (y - ty) * 0.35; return `<path${cls} d="M${x - 1.6} ${y} Q${(mx - 1.6).toFixed(1)} ${my.toFixed(1)} ${tx} ${ty} Q${(mx + 1.8).toFixed(1)} ${my.toFixed(1)} ${x + 1.6} ${y} Z"${col}/>`; };
+  return `<defs>${lpHalo("hlH")}${lpHueBody("hlM", ["#24272b", "#5c646c", "#121416"])}
+<radialGradient id="lp-hlB" gradientUnits="userSpaceOnUse" cx="36" cy="60" r="62"><stop offset="0" class="lp-stop" stop-opacity=".95"/><stop offset=".9" class="lp-stop" stop-opacity="0"/></radialGradient>
+<linearGradient id="lp-hlW" x1="0" y1="1" x2="0" y2="0"><stop offset="0" class="lp-stop" stop-opacity="1"/><stop offset="1" class="lp-stop" stop-opacity=".35"/></linearGradient></defs>
+<path class="lp-beam" d="M31 55 L41 65 L96 34 V-6 H66 Z" fill="url(#lp-hlB)"/>
+${blades.map((b, i) => blade(b, "", ` fill="${["#3f7030", "#548a3e", "#2f5a26"][i % 3]}"`)).join("")}
+<g class="lp-wash">${blades.map((b) => blade(b, "", ` fill="url(#lp-hlW)"`)).join("")}</g>
+${lpGrass()}
+<path d="M20.6 78 H25.4 L24.4 92 L23 96 L21.6 92 Z" fill="#1d2023"/>
+<path d="M18.6 70 Q18 79.4 23 79.4 Q28 79.4 27.4 70" fill="none" stroke="#33383d" stroke-width="2.6"/>
+<g transform="translate(23 69) rotate(45)"><rect x="-7.4" y="-11" width="14.8" height="23" rx="2.2" fill="url(#lp-hlM)"/>
+<path d="M-7.4 3 H7.4 M-7.4 6 H7.4 M-7.4 9 H7.4" stroke="#0f1113" stroke-width=".7"/>
+<path d="M-7.8 -10 L-8.4 -18 Q0 -13.6 8.4 -14 L7.8 -10 Z" fill="#1a1c1f"/>
+<ellipse cy="-11" rx="7.4" ry="2.8" fill="#0f1113"/><ellipse class="lp-lit" cy="-11" rx="6" ry="2.1"/></g>
+<circle cx="23" cy="70" r="1.7" fill="#0f1113"/>
+<circle class="lp-halo" cx="31" cy="61" r="13" fill="url(#lp-hlH)"/>`;
+};
+// Hue Welcome and Discover: the big floodlight on the house wall, a black
+// block and a wide tilted slab, its whole face a grooved milky panel. Its
+// light is diffuse: a soft glow all around, no beam, and lit, the grooves
+// melt into the panel.
+LAMP_SVGS.hue_welcome = (c) => {
+  const at = (u, v) => { const l = [32.5 - 8 * v, 12.6 + 41.6 * v], r = [85 - 15.6 * v, 23 + 36.4 * v]; return `${(l[0] + (r[0] - l[0]) * u).toFixed(1)} ${(l[1] + (r[1] - l[1]) * u).toFixed(1)}`; };
+  const groove = (k) => `<path d="M${at(k, k)} L${at(1 - k, k)} L${at(1 - k, 1 - k)} L${at(k, 1 - k)} Z" fill="none" stroke="#4a4f55" stroke-opacity=".14" stroke-width=".5" stroke-linejoin="round"/>`;
+  return `<defs>
+<radialGradient id="lp-hvB" cx=".5" cy=".5" r=".5"><stop offset="0" class="lp-stop" stop-opacity=".9"/><stop offset=".35" class="lp-stop" stop-opacity=".55"/><stop offset=".7" class="lp-stop" stop-opacity=".16"/><stop offset="1" class="lp-stop" stop-opacity="0"/></radialGradient>
+<linearGradient id="lp-hvK" x1="0" x2="1"><stop offset="0" stop-color="#1a1c1f"/><stop offset=".3" stop-color="#3a4046"/><stop offset=".42" stop-color="#24282c"/><stop offset="1" stop-color="#16181a"/></linearGradient>
+<linearGradient id="lp-hvS" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="#565e66"/><stop offset=".2" stop-color="#2a2e33"/><stop offset="1" stop-color="#121416"/></linearGradient>
+<radialGradient id="lp-hvF" cx=".5" cy=".5" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".92"/><stop offset=".7" stop-color="#fff" stop-opacity=".62"/><stop offset="1" stop-color="#fff" stop-opacity=".35"/></radialGradient></defs>
+<ellipse class="lp-halo" cx="49" cy="56" rx="47" ry="46" fill="url(#lp-hvB)"/>
+<ellipse class="lp-beam" cx="50" cy="48" rx="46" ry="54" fill="url(#lp-hvB)"/>
+<path d="M12 25.6 Q12 23 14.6 22.8 L25 22 V60 L14.4 60.4 Q12 60.4 12 58 Z" fill="#2f3439"/><path d="M25 22 L46 24 V58.6 Q46 60.6 44 60.8 L25 62.4 Z" fill="url(#lp-hvK)"/><path d="M14.4 60.4 L25 60 L46 59.4 L44 61.4 L24 63 Z" fill="#0f1113"/>
+<path d="M29.6 9.4 Q30.4 8.4 32 8.7 L83.6 19 Q87 19.8 86.2 22.8 L71.4 59.4 Q70.6 61.4 68.2 61.2 L22.4 56.4 Q18.6 55.8 19.4 52.2 L27.8 12.4 Q28.2 10.4 29.6 9.4 Z" fill="url(#lp-hvS)"/>
+<path d="M34.6 12.8 L83 22.2 Q85.2 22.8 84.4 24.8 L70.6 57.8 Q69.8 59.6 67.8 59.4 L26.6 55.2 Q24.2 54.8 24.6 52.4 L32 14.6 Q32.5 12.4 34.6 12.8 Z" class="lp-lit"/>
+<path d="M34.6 12.8 L83 22.2 Q85.2 22.8 84.4 24.8 L70.6 57.8 Q69.8 59.6 67.8 59.4 L26.6 55.2 Q24.2 54.8 24.6 52.4 L32 14.6 Q32.5 12.4 34.6 12.8 Z" fill="url(#lp-hvF)"/>
+<ellipse class="lp-beam" cx="54" cy="36" rx="42" ry="34" fill="url(#lp-hvB)" style="mix-blend-mode:screen"/>
+${c.mode === "on" ? "" : [0.06, 0.12, 0.18, 0.24, 0.3, 0.36, 0.42].map(groove).join("")}`;
+};
+// Hue Being: the round ceiling light seen from below, a lit slot around its
+// rim, a wide milky ring under it and a plain disc in the middle.
+LAMP_SVGS.hue_being = (c) => {
+  const f = HUE_FINISH[hueFinishOf("hue_being", c.shade)];
+  const band = (y0, y1, rx, ry) => `M${48 - rx} ${y0} A${rx} ${ry} 0 0 1 ${48 + rx} ${y0} V${y1} A${rx} ${ry} 0 0 1 ${48 - rx} ${y1} Z`;
+  return `<defs>${lpHueBody("hyM", f)}
+<radialGradient id="lp-hyH" cx=".5" cy=".5" r=".5"><stop offset=".35" class="lp-stop" stop-opacity=".85"/><stop offset=".7" class="lp-stop" stop-opacity=".22"/><stop offset="1" class="lp-stop" stop-opacity="0"/></radialGradient>
+<radialGradient id="lp-hyF" cx=".5" cy=".5" r=".5"><stop offset=".5" stop-color="#fff"/><stop offset=".8" stop-color="#fff" stop-opacity=".7"/><stop offset="1" stop-color="#fff" stop-opacity=".15"/></radialGradient>
+<linearGradient id="lp-hyL" x1="0" x2="1"><stop offset="0" class="lp-stop"/><stop offset=".45" stop-color="#fff"/><stop offset="1" class="lp-stop"/></linearGradient></defs>
+<ellipse class="lp-halo" cx="48" cy="34" rx="48" ry="34" fill="url(#lp-hyH)"/>
+<ellipse class="lp-wash" cx="48" cy="60" rx="46" ry="40" fill="url(#lp-hyH)"/>
+<ellipse cx="48" cy="26" rx="33" ry="8.6" fill="#1b1f24" opacity=".35"/>
+<path d="${band(29, 36, 41.4, 14.2)}" fill="url(#lp-hyM)" stroke="${f[3]}" stroke-width=".4"/>
+<path d="${band(34.2, 40, 39.6, 13.6)}" fill="url(#lp-hyL)"/>
+<path d="${band(38.8, 43.6, 42, 14.4)}" fill="url(#lp-hyM)" stroke="${f[3]}" stroke-width=".4"/>
+<ellipse cx="48" cy="43.6" rx="42" ry="14.4" fill="url(#lp-hyM)" stroke="${f[3]}" stroke-width=".5"/>
+<ellipse class="lp-lit" cx="48" cy="43.9" rx="39" ry="12.8"/><ellipse cx="48" cy="43.9" rx="39" ry="12.8" fill="url(#lp-hyF)"/>
+<ellipse cx="48" cy="44.6" rx="22.6" ry="7" fill="#000" opacity=".12"/>
+<ellipse cx="48" cy="44" rx="22" ry="6.7" fill="url(#lp-hyM)" stroke="${f[3]}" stroke-opacity=".6" stroke-width=".4"/>`;
+};
 // Stairs (#144) in 3/4, as seen from below: five wooden steps climbing away
 // to the right along the wall on their left. Each riser faces us, each tread
 // is seen from above, the stairs' right side is the darker wood.
@@ -593,6 +795,9 @@ ${Array.from({ length: 16 }, (_, i) => `<path d="M${3 + i * 6} 85 l1.2 -3.6 l1.2
 // One small twinkling bulb on a wire, with its own hue for effects.
 const lpTwBulb = (x, y, i, r = 1.8) => `<g class="lp-seg lp-tw" style="filter:hue-rotate(${(i * 47) % 360}deg)"><circle class="lp-halo" cx="${x.toFixed(1)}" cy="${(y + 3).toFixed(1)}" r="${(r * 3.2).toFixed(1)}" fill="url(#lp-wH)"/>
 <ellipse class="lp-lit" cx="${x.toFixed(1)}" cy="${(y + 2.6).toFixed(1)}" rx="${r}" ry="${(r * 1.4).toFixed(1)}"/></g>`;
+const lpHueBody = (id, f) => `<linearGradient id="lp-${id}" x1="0" x2="1"><stop offset="0" stop-color="${f[0]}"/><stop offset=".4" stop-color="${f[1]}"/><stop offset="1" stop-color="${f[2]}"/></linearGradient>`;
+// The oak top the table lamps stand on.
+const lpHueTable = () => `<rect x="5" y="86" width="86" height="4.4" rx="1.2" fill="#a87b4f"/><rect x="5" y="86" width="86" height="1.2" rx=".6" fill="#c99a6b"/>`;
 function lampHtml(cls, c) {
   const layout = LAMP_LAYOUTS.includes(c.layout) ? c.layout : "bulb";
   const flags = ["lp", `lp-l-${layout}`, `lp-m-${c.mode || "unav"}`, c.fx ? "lp-fx" : "", c.motion ? "lp-motion" : ""].filter(Boolean).join(" ");
@@ -603,6 +808,7 @@ function lampHtml(cls, c) {
         <div class="machine ${cls} ${flags}" style="--lc:rgb(${rgb.join(",")});--lb:${level.toFixed(2)}"><svg class="lp-svg" viewBox="0 -6 96 108">${LAMP_SVGS[layout](c)}</svg></div>`;
 }
 
+const NT_FONT = `font-family="Roboto, 'Segoe UI', Helvetica, Arial, sans-serif"`;
 // Your own photo for the types drawn in HTML (HACF #165): the photo in the
 // same box as ntPhoto's, cut to its crop, what moves drawn over it in SVG.
 function photoSvg(ph, over) {

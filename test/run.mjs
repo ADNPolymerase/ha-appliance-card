@@ -12030,7 +12030,7 @@ check('borne : ni un statut reconnu', evMode(evR('SuspendedEVSE', { power_entity
   check('lampe : lampadaire 3 spots', shape('light.lampadaire_3_spots'), 'floor_tree');
   check('lampe : stehlampe 3 flammig', shape('light.stehlampe_3_flammig'), 'floor_tree');
   // #153 : colonne LED facon Hue Signe, sur pied ou de table.
-  for (const [e, l] of [['light.hue_signe_salon', 'light_bar'], ['light.signe_gradient_floor', 'light_bar'], ['light.colonne_led_salon', 'light_bar'], ['light.lichtsaule_wohnzimmer', 'light_bar'], ['light.corner_floor_lamp', 'light_bar'], ['light.hue_signe_table', 'light_bar_table'], ['light.colonne_led_buffet', 'light_bar_table'], ['light.hue_play_light_bar', 'light_bar_table']]) check(`lampe : ${e} (#153)`, shape(e), l);
+  for (const [e, l] of [['light.hue_signe_salon', 'light_bar'], ['light.signe_gradient_floor', 'light_bar'], ['light.colonne_led_salon', 'light_bar'], ['light.lichtsaule_wohnzimmer', 'light_bar'], ['light.corner_floor_lamp', 'light_bar'], ['light.hue_signe_table', 'light_bar_table'], ['light.colonne_led_buffet', 'light_bar_table'], ['light.hue_play_light_bar', 'hue_play']]) check(`lampe : ${e} (#153)`, shape(e), l);
   check('lampe : un ruban gradient reste un ruban (#153)', shape('light.gradient_strip'), 'strip');
   check('lampe : un tonneau-bar reste un bar (#153)', shape('light.barrel_bar'), 'barrel_bar');
   for (const l of ['light_bar', 'light_bar_table']) {
@@ -12039,6 +12039,23 @@ check('borne : ni un statut reconnu', evMode(evR('SuspendedEVSE', { power_entity
     check(`lampe : ${l} segments qui suivent l effet (#153)`, (h.match(/class="lp-seg lp-lit" x=/g) || []).length, l === 'light_bar' ? 12 : 6);
   }
   check('lampe : colonne de table sur un buffet (#153)', /#8d6640/.test(lamp('on', {}, { lamp_layout: 'light_bar_table' })) && !/#8d6640/.test(lamp('on', {}, { lamp_layout: 'light_bar' })), true);
+  // Les Hue classiques, par leur nom ou le modele que donne le pont.
+  for (const [e, l] of [['light.hue_go_salon', 'hue_go'], ['light.hue_go_portable_table_lamp', 'hue_go_table'], ['light.hue_bloom_2', 'hue_bloom'], ['light.hue_iris', 'hue_iris'], ['light.hue_play_gauche', 'hue_play'], ['light.hue_twilight_chevet', 'hue_twilight'], ['light.hue_calla_allee', 'hue_calla'], ['light.hue_lily_jardin', 'hue_lily'], ['light.hue_welcome_terrasse', 'hue_welcome'], ['light.hue_discover', 'hue_welcome'], ['light.hue_being_salon', 'hue_being'], ['light.wellbeing', 'bulb'],
+    ['light.hue_play_gradient_lightstrip', 'strip'], ['light.chambre_iris', 'bulb'], ['light.chambre_lily', 'bulb'], ['light.google_go', 'bulb'], ['light.hue_gouter', 'bulb'], ['light.hue_signe', 'light_bar']]) check(`lampe Hue : ${e}`, shape(e), l);
+  check('lampe Hue : un grand projecteur par son modele', shape('light.spot_barbecue', { model: 'Hue outdoor wall 1743630P7' }), 'hue_welcome');
+  check('lampe Hue : une autre applique Hue reste une applique', shape('light.entree', { model: 'Hue outdoor wall 1743130P7' }), 'wall');
+  check('lampe Hue : plafonnier par son modele', shape('light.salon', { model: 'Hue ambiance ceiling' }), 'hue_being');
+  check('lampe Hue : un plafonnier ordinaire le reste', shape('light.plafonnier'), 'ceiling');
+  check('lampe Hue : un nom d appareil suffit', shape('light.salon', { friendly_name: 'Hue white lamp' }), 'hue_bulb');
+  for (const l of ['hue_bulb', 'hue_go', 'hue_go_table', 'hue_bloom', 'hue_iris', 'hue_play', 'hue_twilight', 'hue_calla', 'hue_lily', 'hue_welcome', 'hue_being']) {
+    for (const s of ['on', 'off']) { const h = lamp(s, {}, { lamp_layout: l }); check(`lampe Hue : dessin ${l} ${s}`, h.includes(`lp-l-${l} `) && /<svg class="lp-svg"[^>]*>[\s\S]*<\/svg>/.test(h) && !/undefined|NaN/.test(h), true); }
+    const ids = [...lamp('on', {}, { lamp_layout: l }).matchAll(/url\(#(lp-[^)]+)\)/g)].map((m) => m[1]);
+    check(`lampe Hue : ${l} sans degrade manquant`, ids.length > 0 && ids.every((i) => lamp('on', {}, { lamp_layout: l }).includes(`id="${i}"`)), true);
+  }
+  const fin = (l, c) => lamp('on', {}, { lamp_layout: l, ...(c ? { shade_color: c } : {}) });
+  check('lampe Hue : Bloom blanc, ou noir', [/#aab3bb/.test(fin('hue_bloom')), /#0c0d0f/.test(fin('hue_bloom', 'black')), /#0c0d0f/.test(fin('hue_bloom'))].join(), [true, true, false].join());
+  check('lampe Hue : Play noir, ou blanc', [/#0c0d0f/.test(fin('hue_play')), /#0c0d0f/.test(fin('hue_play', 'white'))].join(), [true, false].join());
+  check('lampe Hue : Iris dore, pas la Bloom', [/#7a5714/.test(fin('hue_iris', 'gold')), /#7a5714/.test(fin('hue_bloom', 'gold'))].join(), [true, false].join());
   check('lampe : un lampadaire reste un arc', shape('light.lampadaire_salon'), 'floor');
   check('lampe : une suspension par defaut', beams(lamp('on', {}, { lamp_layout: 'pendant' })), 1);
   check('lampe : un bouton marche', actionBtns(lamp('on')).length, 1);
@@ -17487,6 +17504,8 @@ if (RECORD) writeFileSync(process.env.HAC_RECORD, JSON.stringify(RECORD));
   check('264 suspension : noire, blanche, grise', [['black', '#4f565d'], ['white', '#b5bdc4'], ['grey', '#aeb5bb']].every(([c, x]) => L({ shade_color: c }).includes(`stop-color="${x}"`) && !L({ shade_color: c }).includes('stop-color="#5fa98f"')), true);
   check('264 suspension : eteinte, garde sa couleur', L({ shade_color: 'black' }, 'off').includes('stop-color="#4f565d"'), true);
   check('264 suspension : editeur', ['"shade_color"', 'value="black"', 'value="white"'].every((f) => ed({ appliance_type: 'lamp', lamp_layout: 'pendant', state_entity: 'light.s' }).includes(f)), true);
+  check('lampe Hue : couleur dans l editeur', ['"shade_color"', 'value="gold"'].every((f) => ed({ appliance_type: 'lamp', lamp_layout: 'hue_iris', state_entity: 'light.s' }).includes(f)) && !/"shade_color"/.test(ed({ appliance_type: 'lamp', lamp_layout: 'hue_go', state_entity: 'light.s' })), true);
+  check('lampe Hue : noms dans le menu', ['Philips Hue E27', 'Philips Hue Go Table', 'Philips Hue Lily'].every((n) => ed({ appliance_type: 'lamp', state_entity: 'light.s' }).includes(n)), true);
   check('264 suspension : pas pour une ampoule', /shade_color/.test(ed({ appliance_type: 'lamp', lamp_layout: 'bulb', state_entity: 'light.s' })), false);
   check('264 suspension : une lampe par sa couleur d abat-jour', /class="machine [^"]*\blp lp-l-/.test(render({ state_entity: 'switch.x', shade_color: 'black' }, { 'switch.x': S('on') })), true);
 }

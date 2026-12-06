@@ -2148,7 +2148,7 @@ class ApplianceCardEditor extends HTMLElement {
           + this._row("wood_scale", "temperature_scale", { placeholder: "1" }) : ""}
         ${this._type === "lamp" ? this._row("section_screen_layout", "lamp_layout", {
           type: "select",
-          options: [{ value: "auto", label: t(hass, "unit_auto") }].concat(LAMP_LAYOUTS.map((v) => ({ value: v, label: t(hass, `layout_lamp_${v}`) }))),
+          options: [{ value: "auto", label: t(hass, "unit_auto") }].concat(LAMP_LAYOUTS.map((v) => ({ value: v, label: HUE_NAMES[v] || t(hass, `layout_lamp_${v}`) }))),
         }) + (LAMP_SPOT_ROWS.includes(lampLayoutOf(this._config, stateObj(hass, this._config.state_entity))) ? this._row("lamp_spots", "spots", {
           type: "select",
           options: [{ value: "auto", label: t(hass, "unit_auto") }].concat(LAMP_SPOTS.map((v) => ({ value: String(v), label: String(v) }))),
@@ -2163,6 +2163,10 @@ class ApplianceCardEditor extends HTMLElement {
           type: "select",
           value: SHADE_COLORS[this._config.shade_color] ? this._config.shade_color : "green",
           options: Object.keys(SHADE_COLORS).map((v) => ({ value: v, label: t(hass, colorKey(v)) })),
+        }) : "") + (HUE_FINISHES[lampLayoutOf(this._config, stateObj(hass, this._config.state_entity))] ? this._row("fingerbot_color", "shade_color", {
+          type: "select",
+          value: hueFinishOf(lampLayoutOf(this._config, stateObj(hass, this._config.state_entity)), this._config.shade_color),
+          options: HUE_FINISHES[lampLayoutOf(this._config, stateObj(hass, this._config.state_entity))].map((v) => ({ value: v, label: t(hass, colorKey(v)) })),
         }) : "") + (lampLayoutOf(this._config, stateObj(hass, this._config.state_entity)) === "barrel_bar" ? this._row("curtain_color", "curtain_color", {
           type: "select",
           options: CURTAIN_COLORS.map((v) => ({ value: v, label: t(hass, `color_${v}`) })),
