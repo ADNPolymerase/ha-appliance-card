@@ -2,7 +2,7 @@
 // The lamp drawing and its CSS, loaded by the card the first time it shows one.
 export default function defineDrawing(deps) {
 // A page still running the card of an earlier release: an arrow to reload.
-if (!deps || deps.__v !== "5.24.0") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
+if (!deps || deps.__v !== "5.25.0") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
 let { ARC_BUTTONS, ARC_COLORS, BATTERY_LAYOUTS, BBQ_LAYOUTS, BLANKET_COLORS, CAMERA_LAYOUTS, CHARGER_MODES, CO2_ALERT, CO2_COLORS, CO2_WARN, CONVECTOR_LAYOUTS, DIFFUSER_LAYOUTS, DOOR_TRANS_S, EV_FLOW_DEFAULT, FT_FLAVORS, GAS_COLORS, HRV_LAYOUTS, LAMP_LAYOUTS, LAMP_SPOTS, LAMP_WARM, LAPTOP_COLORS, MAILBOX_LAYOUTS, MAILBOX_MAX_LETTERS, MB3_PAL, MOWER_COLORS, MW_DISHES, NETATMO_COLORS, NET_LAYOUTS, OVEN_DISHES, RACK_TRANS_S, ROBOT_FLOORS, ROBOT_LAYOUTS, SCREEN_LAYOUTS, SCREEN_LIT, SCREEN_TABLETS, SHADE_COLORS, SHELTER_COLORS, SOFA_COLORS, SOLAR_LAYOUTS, STAIR_MATERIALS, T, TANK_COLORS, TOASTER_LAYOUTS, TOOL_PACK_COLORS, TREE_PALETTES, TV_LIFT_LAYOUTS, VACUUM_COLORS, VEHICLE_COLORS, co2LevelOf, cvF, esc, hueFinishOf, ntPhotoArea, ntTint, numberOrNull, photoH, t, thsColor, zoneColumns } = deps;
 // A soft shadow on the floor, blurred so it reads as the object standing on
 // the floor rather than a grey plate laid under it. footPath takes the outline
@@ -254,6 +254,27 @@ ${softShadow(48, 76.6, 40, 3.2, 0.3)}
 <rect x="18" y="59" width="60" height="11" fill="url(#lp-cF)"/>
 <g>${Array.from({ length: 11 }, (_, i) => `<rect class="lp-seg lp-lit" x="${(14.4 + i * 6.2).toFixed(1)}" y="70" width="5.2" height="1.6" rx=".8"/>`).join("")}</g>`;
   },
+  // A TV on its floating wooden board, a strip run under the board, lighting
+  // the wall and the floor below it (#161).
+  strip_tv: () => `<defs>${lpHalo("tvH")}
+<linearGradient id="lp-tvW" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9a6c43"/><stop offset="1" stop-color="#75502f"/></linearGradient>
+<linearGradient id="lp-tvG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#39414b"/><stop offset=".5" stop-color="#1c2128"/><stop offset="1" stop-color="#11151a"/></linearGradient></defs>
+<rect x="0" y="4" width="96" height="78" rx="3" class="lp-wall"/>
+<rect x="0" y="82" width="96" height="14" class="lp-ceiling"/>
+${softShadow(48, 84.6, 38, 2.2, 0.16)}
+<ellipse class="lp-halo" cx="48" cy="75" rx="52" ry="17" fill="url(#lp-tvH)"/>
+<ellipse class="lp-halo" cx="48" cy="88" rx="46" ry="8" fill="url(#lp-tvH)"/>
+<g class="lp-wash">${Array.from({ length: 11 }, (_, i) => `<ellipse class="lp-seg lp-lit" cx="${(17 + i * 6.2).toFixed(1)}" cy="75" rx="10" ry="3" opacity=".2"/>`).join("")}</g>
+<path d="M32 55 L28.6 60.4 M64 55 L67.4 60.4" stroke="#6d7680" stroke-width="2" stroke-linecap="round"/>
+<rect x="21" y="24" width="54" height="32.6" rx="1.8" fill="#7b848e"/><rect x="21.7" y="24.7" width="52.6" height="31.2" rx="1.3" fill="#14181c"/>
+<rect x="22.8" y="25.8" width="50.4" height="28.6" rx=".7" fill="url(#lp-tvG)"/>
+<path d="M22.8 25.8 H46 L34 54.4 H22.8 Z" fill="#fff" opacity=".06"/>
+<rect x="9" y="60" width="78" height="12" rx="1.2" fill="url(#lp-tvW)"/>
+<rect x="8" y="59.6" width="80" height="2.2" rx=".9" fill="#b58357"/>
+<path d="M35 62.4 V71.4 M61 62.4 V71.4" stroke="#5a3d23" stroke-width=".7"/>
+<path d="M12 66 Q18 64.8 24 66 T33 66 M38 68.6 Q45 67.4 51 68.6 T59 68.4 M64 65.6 Q70 64.6 76 65.8 T84 65.6" fill="none" stroke="#5a3d23" stroke-width=".4" opacity=".55"/>
+<path d="M9 71.2 H87" stroke="#4a311c" stroke-width="1" opacity=".7"/>
+<g>${Array.from({ length: 12 }, (_, i) => `<rect class="lp-seg lp-lit" x="${(10.8 + i * 6.2).toFixed(1)}" y="72" width="6.25" height="1.6" rx=".3"/>`).join("")}</g>`,
   // Wooden slats on a wall, a strip running up behind each one's edge.
   strip_slats: () => `<defs><linearGradient id="lp-vG" x1="0" x2="1"><stop offset="0" class="lp-stop" stop-opacity="0"/><stop offset=".5" class="lp-stop" stop-opacity=".95"/><stop offset="1" class="lp-stop" stop-opacity="0"/></linearGradient>
 <linearGradient id="lp-vW" x1="0" x2="1"><stop offset="0" stop-color="#b98757"/><stop offset=".5" stop-color="#d2a271"/><stop offset="1" stop-color="#8d6640"/></linearGradient></defs>
