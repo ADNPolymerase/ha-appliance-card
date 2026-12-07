@@ -3046,16 +3046,16 @@ function boilerWithThermo(svg, d) {
 // Your own photo for the types drawn in HTML (HACF #165): the photo in the
 // same box as ntPhoto's, cut to its crop, what moves drawn over it in SVG.
 function photoSvg(ph, over) {
-  const href = esc(ph.href);
+  const href = esc(ph.href), H = photoH(ph);
   let img;
-  if (!ph.crop) img = `<image href="${href}" x="0" y="-10" width="120" height="135" preserveAspectRatio="xMidYMid slice"/>`;
+  if (!ph.crop) img = `<image href="${href}" x="0" y="-10" width="120" height="${H}" preserveAspectRatio="xMidYMid slice"/>`;
   else {
     const [cx, cy, cw, ch] = ph.crop, f = (n) => +n.toFixed(2);
-    img = `<image href="${href}" x="${f(-cx / cw * 120)}" y="${f(-10 - cy / ch * 135)}" width="${f(12000 / cw)}" height="${f(13500 / ch)}" preserveAspectRatio="none"/>`;
+    img = `<image href="${href}" x="${f(-cx / cw * 120)}" y="${f(-10 - cy / ch * H)}" width="${f(12000 / cw)}" height="${f(H * 100 / ch)}" preserveAspectRatio="none"/>`;
   }
-  return `<svg class="ph-svg" viewBox="0 -10 120 135" style="position: absolute; left: 0; top: 0; width: 100%; height: 100%"><defs><clipPath id="php-c"><rect x="0" y="-10" width="120" height="135" rx="7"/></clipPath></defs>
-<g clip-path="url(#php-c)"><rect x="0" y="-10" width="120" height="135" fill="#808080" opacity=".18"/><g class="ph-img">${img}</g>${over}</g>
-<rect x=".3" y="-9.7" width="119.4" height="134.4" rx="7" fill="none" stroke="#000" stroke-opacity=".14" stroke-width=".6"/></svg>`;
+  return `<svg class="ph-svg" viewBox="0 -10 120 ${H}" style="position: absolute; left: 0; top: 0; width: 100%; height: 100%"><defs><clipPath id="php-c"><rect x="0" y="-10" width="120" height="${H}" rx="7"/></clipPath></defs>
+<g clip-path="url(#php-c)"><rect x="0" y="-10" width="120" height="${H}" fill="#808080" opacity=".18"/><g class="ph-img">${img}</g>${over}</g>
+<rect x=".3" y="-9.7" width="119.4" height="${+(H - .6).toFixed(2)}" rx="7" fill="none" stroke="#000" stroke-opacity=".14" stroke-width=".6"/></svg>`;
 }
 // A washer's or a dryer's porthole on its photo, taken door shut and off: the
 // area holds the glass. Running, the drum is drawn in it, steel and
@@ -3065,7 +3065,7 @@ function photoSvg(ph, over) {
 // the door open, without the glass.
 function laundryPhotoHtml(type, ctx) {
   const ph = ctx.photo, a = ph.areas[0], f = (n) => +n.toFixed(2);
-  const x0 = a[0] * 1.2, y0 = -10 + a[1] * 1.35, w = a[2] * 1.2, h = a[3] * 1.35, cx = f(x0 + w / 2), cy = f(y0 + h / 2), rx = f(w / 2), ry = f(h / 2);
+  const x0 = a[0] * 1.2, y0 = -10 + a[1] * photoH(ph) / 100, w = a[2] * 1.2, h = a[3] * photoH(ph) / 100, cx = f(x0 + w / 2), cy = f(y0 + h / 2), rx = f(w / 2), ry = f(h / 2);
   const run = !!ctx.spinning, dry = type === "dryer" || !!ctx.drying, spin = !!ctx.spinCycle, open = !!ctx.doorOpen;
   const E = (k, extra) => `<ellipse cx="${cx}" cy="${cy}" rx="${f(rx * k)}" ry="${f(ry * k)}" ${extra}/>`;
   // The drum: steel, darker towards its back, rings of holes.
@@ -3123,7 +3123,7 @@ function laundryPhotoHtml(type, ctx) {
   })();
   const flags = [run ? "spinning" : "", dry ? "drying" : "", spin ? "spin-cycle" : "", open ? "open" : ""].filter(Boolean).join(" ");
   return `
-        <div class="machine ph-machine ${flags}">${photoSvg(ph, seal + over + door)}</div>`;
+        <div class="machine ph-machine ${flags}${photoBoxClass(ph)}"${photoBoxStyle(ph)}>${photoSvg(ph, seal + over + door)}</div>`;
 }
 // A screen on its photo, taken off: the area is its glass, and the picture
 // it shows goes there, lit, with a little glow round it.
@@ -3136,13 +3136,13 @@ function lampPhotoHtml(cls, c, ph) {
   const level = c.pct === null || c.pct === undefined ? 1 : 0.25 + 0.75 * Math.min(100, Math.max(0, c.pct)) / 100;
   let over = "";
   if (on) {
-    const spots = ph.areas.map((a) => ({ cx: f((a[0] + a[2] / 2) * 1.2), cy: f(-10 + (a[1] + a[3] / 2) * 1.35), r: f(Math.max(a[2] * 1.2, a[3] * 1.35) / 2) }));
+    const spots = ph.areas.map((a) => ({ cx: f((a[0] + a[2] / 2) * 1.2), cy: f(-10 + (a[1] + a[3] / 2) * photoH(ph) / 100), r: f(Math.max(a[2] * 1.2, a[3] * photoH(ph) / 100) / 2) }));
     const s0 = spots[0];
     over = `<defs><radialGradient id="lpp-w" cx="${s0.cx}" cy="${f(s0.cy - 12)}" r="80" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${col}" stop-opacity=".5"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></radialGradient>${spots.map((p, i) => `<radialGradient id="lpp-g${i}" cx="${p.cx}" cy="${p.cy}" r="${f(p.r * 3)}" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${col}" stop-opacity=".9"/><stop offset=".45" stop-color="${col}" stop-opacity=".35"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></radialGradient><radialGradient id="lpp-c${i}" cx="${p.cx}" cy="${p.cy}" r="${f(p.r * 1.05)}" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="${col}"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></radialGradient>`).join("")}</defs>
 <g class="lpp-glow" opacity="${level.toFixed(2)}"><rect x="0" y="-10" width="120" height="135" fill="url(#lpp-w)" style="mix-blend-mode: screen"/>${spots.map((p, i) => `<rect x="0" y="-10" width="120" height="135" fill="url(#lpp-g${i})" style="mix-blend-mode: screen"/><rect x="0" y="-10" width="120" height="135" fill="url(#lpp-g${i})" style="mix-blend-mode: screen"/><circle cx="${p.cx}" cy="${p.cy}" r="${f(p.r * 1.05)}" fill="url(#lpp-c${i})"/>`).join("")}</g>`;
   }
   return `
-        <div class="machine ${cls} ph-machine lp-photo lp-m-${mode}">${photoSvg(ph, over)}</div>`;
+        <div class="machine ${cls} ph-machine lp-photo lp-m-${mode}${photoBoxClass(ph)}"${photoBoxStyle(ph)}>${photoSvg(ph, over)}</div>`;
 }
 function screenPhotoHtml(cls, sc, ph) {
   const mode = sc.mode || "off", lit = SCREEN_LIT.includes(mode), a = ph.areas[0];
@@ -3152,5 +3152,5 @@ function screenPhotoHtml(cls, sc, ph) {
       : sc.cover ? `<img class="scr-cover" src="${esc(sc.cover)}" alt="">`
         : screenPictureHtml(sc.image);
   return `
-        <div class="machine ${cls} ph-machine mode-${mode}${lit ? " scr-lit" : ""}">${photoSvg(ph, "")}<div class="scr-glass" style="left: ${a[0]}%; top: ${a[1]}%; width: ${a[2]}%; height: ${a[3]}%; background: ${lit ? "#000" : "transparent"}${lit ? "; box-shadow: 0 0 8px rgba(150, 190, 255, .45)" : ""}"><div class="scr-pic">${lit ? picture : ""}</div>${mode === "locked" ? '<div class="scr-lock"></div>' : ""}</div></div>`;
+        <div class="machine ${cls} ph-machine mode-${mode}${lit ? " scr-lit" : ""}${photoBoxClass(ph)}"${photoBoxStyle(ph)}>${photoSvg(ph, "")}<div class="scr-glass" style="left: ${a[0]}%; top: ${a[1]}%; width: ${a[2]}%; height: ${a[3]}%; background: ${lit ? "#000" : "transparent"}${lit ? "; box-shadow: 0 0 8px rgba(150, 190, 255, .45)" : ""}"><div class="scr-pic">${lit ? picture : ""}</div>${mode === "locked" ? '<div class="scr-lock"></div>' : ""}</div></div>`;
 }

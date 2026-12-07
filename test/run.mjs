@@ -16375,6 +16375,23 @@ if (RECORD) writeFileSync(process.env.HAC_RECORD, JSON.stringify(RECORD));
   check('photo portail : un battant charniere a droite', /<g transform="translate\(108 0\)"><g transform="scale\(0\.1 1\)">/.test(PD({ door_style: 'gate', gate_side: 'right', illustration_area: [10, 30, 80, 40] })), true);
   check('photo porte coulissante : glisse de cote', /translate\(-[\d.]+ 0\)/.test(PD({ door_style: 'sliding_glass' })), true);
   check('photo porte : bris de vitre, la vitre se fend', /stroke="#fff" stroke-width=".7" fill="none"/.test(build({ appliance_type: 'detector', state_entity: 'binary_sensor.d', illustration_image: '/local/d.jpg', glass_break_entity: 'binary_sensor.g' }, { 'binary_sensor.d': { state: 'off', attributes: { device_class: 'door' } }, 'binary_sensor.g': { state: 'on', attributes: {} } }).html), true);
+  // The shape of the photo, and a second one taken open (HACF #268).
+  check('photo format : 8:9 sans reglage', /class="nt-svg" viewBox="0 -10 120 135"/.test(PD({})) && !/\bph-wide\b"/.test(PD({})), true);
+  for (const [v, h, w] of [['16/9', '67.5', 192], ['16:9', '67.5', 192], [2, '60', 216], ['5/2', '48', 240]]) {
+    const o = PD({ illustration_image_ratio: v });
+    check(`photo format ${v} : le cadre`, o.includes(`viewBox="0 -10 120 ${h}"`) && o.includes(`--ph-w: ${w}px`), true);
+  }
+  for (const v of [969, 'abc', 0, -2, '1/0', .5]) check(`photo format ${v} : reste 8:9`, /viewBox="0 -10 120 135"/.test(PD({ illustration_image_ratio: v })), true);
+  check('photo format : la zone suit', /<rect x="12" y="10.25" width="96" height="27"\/>/.test(PD({ illustration_image_ratio: '16/9', illustration_area: [10, 30, 80, 40] })), true);
+  check('photo format : volet', /viewBox="0 -10 120 90"/.test(PH({ illustration_image: '/local/v.jpg', illustration_image_ratio: '4/3' })), true);
+  check('photo format : recadrage', /x="-24" y="-30.63" width="240" height="165" preserve|x="-24" y="-26.88" width="240" height="135" preserve/.test(PH({ illustration_image: '/local/v.jpg', illustration_image_ratio: '16/9', illustration_image_crop: [10, 12.5, 50, 50] })), true);
+  const G2 = (more, st, ago) => PD({ door_style: 'sliding_gate', illustration_area: [10, 30, 80, 40], illustration_image_open: '/local/o.jpg', ...more }, st, ago);
+  check('photo ouverte : fermee, invisible', /<g opacity="0"><image href="\/local\/o\.jpg"/.test(G2({}, 'off')), true);
+  check('photo ouverte : ouverte, montree', /<g opacity="1"><image href="\/local\/o\.jpg"/.test(G2({}, 'on')), true);
+  check('photo ouverte : plus de grille dessinee', /fill="none" stroke="#33393f" stroke-width="1.6"/.test(G2({}, 'on')), false);
+  check('photo ouverte : le vrai portail glisse', /translate\(-96\.96 0\)/.test(G2({}, 'on')), true);
+  check('photo ouverte : a droite', /translate\(96\.96 0\)/.test(G2({ gate_side: 'right' }, 'on')), true);
+  for (const ds of ['wood', 'glass', 'external', 'sliding_wood', 'pocket', 'garage', 'gate', 'sliding_gate']) for (const v of ['off', 'on']) check(`photo ouverte ${ds} ${v} : ni NaN ni undefined`, /NaN|undefined/.test(G2({ door_style: ds, illustration_image_ratio: '16/9' }, v, .4)), false);
   for (const ds of ['wood', 'glass', 'external', 'sliding_wood', 'pocket', 'garage', 'gate', 'sliding_gate']) for (const v of ['off', 'on']) {
     check(`photo porte ${ds} ${v} : ni NaN ni undefined`, /NaN|undefined/.test(PD({ door_style: ds }, v, .4)), false);
     check(`portail dessin ${ds} ${v} : ni NaN ni undefined`, /NaN|undefined/.test(DS(ds, v)), false);

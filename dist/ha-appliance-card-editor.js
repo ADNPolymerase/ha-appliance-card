@@ -3,7 +3,7 @@
 export default function defineEditor(deps) {
 // A page still running the card of an earlier release, the files of this one
 // on the server: its helpers are not these, so say to reload the page.
-if (!deps || deps.__v !== "5.23.0") {
+if (!deps || deps.__v !== "5.24.0") {
   if (!customElements.get("ha-appliance-card-editor")) customElements.define("ha-appliance-card-editor", class extends HTMLElement {
     setConfig() {}
     connectedCallback() {
@@ -13,7 +13,7 @@ if (!deps || deps.__v !== "5.23.0") {
   });
   return;
 }
-let { t, onLanguageLoaded, LANGUAGE_NAMES, localizedHass, activationOf, TH_LAYOUTS, EV_POWER_THRESHOLD, stateObj, parseValueMap, stringifyValueMap, alertsArray, entityEntries, LIST_OTHER, ENTITY_LISTS, listCandidates, defaultCardName, stripDeviceName, domainOf, INFO_MAX, autoSuggest, APPLIANCE_TYPES, STATE_DOMAINS, SCREEN_ONLY_FIELDS, PRINT_PARTS, illustrationSizeOf, illustrationBackdropOf, fontScaleOf, compactModeOf, TYPE_GROUPS, caps, detectApplianceType, SCREEN_STANDBY_W, SCREEN_LAYOUTS, TV_LIFT_LAYOUTS, SCREEN_IMAGES, screenLayoutOf, screenIsTablet, HD_HEAT_W, PLUG_THRESHOLDS, ZONE_POWER_W, PLUG_SOURCE_TYPES, plugSourceOf, DW_DRY_MIN, WASH_HEAT_W, WASH_SPIN_W, DRYER_HEAT_W, ST_READY_C, NET_LAYOUTS, SWITCH_PORTS, NET_BAYS, NET_BUSY_MBIT, NET_TEMP_ALERT, ROUTER_STYLES, netLayoutOf, ROBOT_LAYOUTS, ROBOT_STATIONS, ROBOT_BOX_COLORS, ROBOT_FLOORS, ROBOT_SERVICES, STICK_AWAY_W, robotLayoutOf, PRINTER_STYLES, printerStyleOf, POOL_PRESSURE_ALERT, WINTER_TYPES, SOLAR_LAYOUTS, BATTERY_LAYOUTS, BATTERY_IDLE_W, DIFFUSER_LAYOUTS, illustrationTapOf, UNIT_FILTERS, fieldUnits, unitFilterAccepts, HRV_LAYOUTS, hrvLayoutOf, CAMERA_LAYOUTS, cameraLayoutOf, MAILBOX_LAYOUTS, MAILBOX_SIDES, mailboxLayoutOf, MAILBOX_COLORS_3D, SOFA_COLOR_NAMES, SHADE_COLORS, LAMP_LAYOUTS, HUE_NAMES, HUE_FINISHES, hueFinishOf, LAMP_SPOTS, LAMP_SPOT_ROWS, CURTAIN_COLORS, lampColorOf, lampLayoutOf, STAIR_MATERIAL_NAMES, FD_COUNTS, CONSOLE_LAYOUTS, IRRIGATION_LAYOUTS, TAP_MODELS, TAP_WALLS, LITTER_LAYOUTS, DETECTOR_LAYOUTS, DETECTOR_MODELS, DOOR_STYLES, gateLeavesOf, gateSideOf, WINDOW_STYLES, FRAME_COLORS, FINGERBOT_LAYOUTS, VALVE_LAYOUTS, RACK_LAYOUTS, STRIP_LAYOUTS, STRIP_ORIENTATIONS, STRIP_MAX, FP_LAYOUTS, FP_COOK_W, GAS_LAYOUTS, GAS_COLORS, GAS_LOW, GAS_CRITICAL, gasLayoutOf, BBQ_LAYOUTS, BLANKET_LAYOUTS, BLANKET_COLORS, blanketLayoutOf, blanketDual, TOOL_LAYOUTS, toolLayoutOf, WD_LAYOUTS, WD_COOL_W, WD_CARB_W, VALVE_HANDLE_COLORS, VALVE_FLUIDS, FINGERBOT_COLORS, GRILL_LAYOUTS, SPEAKER_LAYOUTS, STREAMER_LAYOUTS, THS_LAYOUTS, thsLayoutOf, MOBILITY_LAYOUTS, PUMP_LAYOUTS, CIRC_MODELS, FLOOR_LAYOUTS, NT_ONLY_FIELDS, OPT_LINES, METER_LAYOUTS, meterLayoutOf, irrigationLayoutOf, fpLayoutOf, stripLayoutOf, detectorLayoutOf, doorStyleOf, speakerLayoutOf, consoleLayoutOf, mobilityLayoutOf, TREE_PALETTES, TREE_PRESENTS, pumpLayoutOf, CHARGER_TARGETS, chargerTargetOf, VEHICLE_COLOR_NAMES, CHARGER_MODES, SPK_COLORS, CO2_WARN, CO2_ALERT, NETATMO_COLORS, COVER_LAYOUTS, CURTAIN_OPENINGS, curtainOpeningOf, COVER_COLORS, FABRIC_COLORS, coverLayoutOf, PHOTO_TYPES, photoAreaFor, photoUrlOf, photoBoxOf, PHOTO_AREAS_MAX, photoAreasOf, photoAreasValue, photoCoverCrop, photoShrink, ARC_COLORS, ARC_BUTTONS, FT_LAYOUTS, FT_LAYOUT_NAMES, FT_FLAVORS, TANK_COLORS, TOOL_PACK_COLORS, VACUUM_COLORS, COLLECTOR_STYLES, UPS_BATTERY_LOW, HISTORY_HOURS, BODY_COLORS, esc, MOWER_STYLES, MOWER_COLORS, mowerStyleOf, SHELTER_STYLES, SHELTER_COLORS, LAPTOP_COLORS, LAPTOP_STYLES, drawn, LINES_LAYOUTS, stateFreeSource } = deps;
+let { t, onLanguageLoaded, LANGUAGE_NAMES, localizedHass, activationOf, TH_LAYOUTS, EV_POWER_THRESHOLD, stateObj, parseValueMap, stringifyValueMap, alertsArray, entityEntries, LIST_OTHER, ENTITY_LISTS, listCandidates, defaultCardName, stripDeviceName, domainOf, INFO_MAX, autoSuggest, APPLIANCE_TYPES, STATE_DOMAINS, SCREEN_ONLY_FIELDS, PRINT_PARTS, illustrationSizeOf, illustrationBackdropOf, fontScaleOf, compactModeOf, TYPE_GROUPS, caps, detectApplianceType, SCREEN_STANDBY_W, SCREEN_LAYOUTS, TV_LIFT_LAYOUTS, SCREEN_IMAGES, screenLayoutOf, screenIsTablet, HD_HEAT_W, PLUG_THRESHOLDS, ZONE_POWER_W, PLUG_SOURCE_TYPES, plugSourceOf, DW_DRY_MIN, WASH_HEAT_W, WASH_SPIN_W, DRYER_HEAT_W, ST_READY_C, NET_LAYOUTS, SWITCH_PORTS, NET_BAYS, NET_BUSY_MBIT, NET_TEMP_ALERT, ROUTER_STYLES, netLayoutOf, ROBOT_LAYOUTS, ROBOT_STATIONS, ROBOT_BOX_COLORS, ROBOT_FLOORS, ROBOT_SERVICES, STICK_AWAY_W, robotLayoutOf, PRINTER_STYLES, printerStyleOf, POOL_PRESSURE_ALERT, WINTER_TYPES, SOLAR_LAYOUTS, BATTERY_LAYOUTS, BATTERY_IDLE_W, DIFFUSER_LAYOUTS, illustrationTapOf, UNIT_FILTERS, fieldUnits, unitFilterAccepts, HRV_LAYOUTS, hrvLayoutOf, CAMERA_LAYOUTS, cameraLayoutOf, MAILBOX_LAYOUTS, MAILBOX_SIDES, mailboxLayoutOf, MAILBOX_COLORS_3D, SOFA_COLOR_NAMES, SHADE_COLORS, LAMP_LAYOUTS, HUE_NAMES, HUE_FINISHES, hueFinishOf, LAMP_SPOTS, LAMP_SPOT_ROWS, CURTAIN_COLORS, lampColorOf, lampLayoutOf, STAIR_MATERIAL_NAMES, FD_COUNTS, CONSOLE_LAYOUTS, IRRIGATION_LAYOUTS, TAP_MODELS, TAP_WALLS, LITTER_LAYOUTS, DETECTOR_LAYOUTS, DETECTOR_MODELS, DOOR_STYLES, gateLeavesOf, gateSideOf, WINDOW_STYLES, FRAME_COLORS, FINGERBOT_LAYOUTS, VALVE_LAYOUTS, RACK_LAYOUTS, STRIP_LAYOUTS, STRIP_ORIENTATIONS, STRIP_MAX, FP_LAYOUTS, FP_COOK_W, GAS_LAYOUTS, GAS_COLORS, GAS_LOW, GAS_CRITICAL, gasLayoutOf, BBQ_LAYOUTS, BLANKET_LAYOUTS, BLANKET_COLORS, blanketLayoutOf, blanketDual, TOOL_LAYOUTS, toolLayoutOf, WD_LAYOUTS, WD_COOL_W, WD_CARB_W, VALVE_HANDLE_COLORS, VALVE_FLUIDS, FINGERBOT_COLORS, GRILL_LAYOUTS, SPEAKER_LAYOUTS, STREAMER_LAYOUTS, THS_LAYOUTS, thsLayoutOf, MOBILITY_LAYOUTS, PUMP_LAYOUTS, CIRC_MODELS, FLOOR_LAYOUTS, NT_ONLY_FIELDS, OPT_LINES, METER_LAYOUTS, meterLayoutOf, irrigationLayoutOf, fpLayoutOf, stripLayoutOf, detectorLayoutOf, doorStyleOf, speakerLayoutOf, consoleLayoutOf, mobilityLayoutOf, TREE_PALETTES, TREE_PRESENTS, pumpLayoutOf, CHARGER_TARGETS, chargerTargetOf, VEHICLE_COLOR_NAMES, CHARGER_MODES, SPK_COLORS, CO2_WARN, CO2_ALERT, NETATMO_COLORS, COVER_LAYOUTS, CURTAIN_OPENINGS, curtainOpeningOf, COVER_COLORS, FABRIC_COLORS, coverLayoutOf, PHOTO_TYPES, PHOTO_RATIOS, photoRatioOf, photoRatioValue, photoSize, photoAreaFor, photoUrlOf, photoBoxOf, PHOTO_AREAS_MAX, photoAreasOf, photoAreasValue, photoCoverCrop, photoShrink, ARC_COLORS, ARC_BUTTONS, FT_LAYOUTS, FT_LAYOUT_NAMES, FT_FLAVORS, TANK_COLORS, TOOL_PACK_COLORS, VACUUM_COLORS, COLLECTOR_STYLES, UPS_BATTERY_LOW, HISTORY_HOURS, BODY_COLORS, esc, MOWER_STYLES, MOWER_COLORS, mowerStyleOf, SHELTER_STYLES, SHELTER_COLORS, LAPTOP_COLORS, LAPTOP_STYLES, drawn, LINES_LAYOUTS, stateFreeSource } = deps;
 // ---------------------------------------------------------------------------
 // Editor
 // ---------------------------------------------------------------------------
@@ -838,7 +838,7 @@ class ApplianceCardEditor extends HTMLElement {
     // ends it.
     if (this._wizard === undefined) this._wizard = !config.appliance_type && !config.state_entity && Object.keys(config).every((k) => k === "type" || k === "state_entity");
     if (this._wizard && this._config.appliance_type && this._config.appliance_type !== "auto") this._wizard = false;
-    const form = [this._wizard, !!this._config.state_entity, this._wizOther, this._wizSkip, compactModeOf(this._config.compact), this._plug(), !!this._config.speed_power_custom, photoUrlOf(this._config.illustration_image), this._config.door_style || "", this._config.gate_leaves || "",
+    const form = [this._wizard, !!this._config.state_entity, this._wizOther, this._wizSkip, compactModeOf(this._config.compact), this._plug(), !!this._config.speed_power_custom, photoUrlOf(this._config.illustration_image), photoRatioOf(this._config.illustration_image_ratio), photoUrlOf(this._config.illustration_image_open), this._config.door_style || "", this._config.gate_leaves || "",
       ...Object.keys(this._config).filter((k) => /_layout$/.test(k)).sort().map((k) => `${k}=${this._config[k]}`)].join("|");
     if (this._form !== form) {
       this._form = form;
@@ -1189,7 +1189,17 @@ class ApplianceCardEditor extends HTMLElement {
       <div class="ph-frame"><img class="ph-img" alt="" draggable="false" src="${esc(href)}" /></div>
       <div class="ph-tools"><ha-icon icon="mdi:magnify-minus-outline"></ha-icon><input type="range" class="ph-zoom" min="1" max="4" step="0.01" value="1" /><ha-icon icon="mdi:magnify-plus-outline"></ha-icon>
         ${this._type === "cover" ? `<button type="button" class="ph-btn ph-add" title="${esc(t(hass, "photo_add_area"))}"><ha-icon icon="mdi:selection-ellipse-arrow-inside"></ha-icon><span>${esc(t(hass, "photo_add_area"))}</span></button>` : ""}
-        <button type="button" class="ph-btn ph-reset" title="${esc(t(hass, "photo_reset"))}"><ha-icon icon="mdi:restore"></ha-icon></button></div>` : ""}`;
+        <button type="button" class="ph-btn ph-reset" title="${esc(t(hass, "photo_reset"))}"><ha-icon icon="mdi:restore"></ha-icon></button></div>
+      <label>${esc(t(hass, "photo_shape"))}</label>
+      <select class="ph-shape"></select>${this._type === "detector" ? `
+      <label>${esc(t(hass, "photo_open"))}</label>
+      <div class="ph-bar">
+        <input type="text" class="ph-url2" value="${esc(typeof cfg.illustration_image_open === "string" ? cfg.illustration_image_open : photoUrlOf(cfg.illustration_image_open))}" placeholder="/local/photo.jpg" />
+        <button type="button" class="ph-btn ph-up2" title="${esc(t(hass, "photo_upload"))}"><ha-icon icon="mdi:image-plus"></ha-icon><span>${esc(t(hass, "photo_upload"))}</span></button>
+        ${photoUrlOf(cfg.illustration_image_open) ? `<button type="button" class="ph-btn ph-del2" title="${esc(t(hass, "photo_remove"))}"><ha-icon icon="mdi:delete-outline"></ha-icon></button>` : ""}
+        <input type="file" accept="image/*" class="ph-file2" hidden />
+      </div>
+      <div class="ph-hint">${esc(t(hass, "photo_open_hint"))}</div>` : ""}` : ""}`;
     const $ = (s) => slot.querySelector(s), msg = $(".ph-msg");
     const commit = (patch) => {
       const next = { ...this._config, ...patch };
@@ -1202,28 +1212,48 @@ class ApplianceCardEditor extends HTMLElement {
       commit({ illustration_image: v || undefined, illustration_image_crop: undefined, ...(v ? {} : { illustration_area: undefined }) });
     });
     $(".ph-up").addEventListener("click", () => $(".ph-file").click());
-    $(".ph-file").addEventListener("change", async (ev) => {
+    const send = async (ev, done) => {
       const file = ev.target.files && ev.target.files[0];
       if (!file) return;
       msg.textContent = t(hass, "photo_uploading");
       try {
+        const small = await photoShrink(file);
         const fd = new FormData();
-        fd.append("file", await photoShrink(file));
+        fd.append("file", small);
         const resp = await this._hass.fetchWithAuth("/api/image/upload", { method: "POST", body: fd });
         if (resp.status !== 200) throw new Error(String(resp.status));
         const img = await resp.json();
         msg.textContent = "";
-        commit({ illustration_image: `/api/image/serve/${img.id}/original`, illustration_image_crop: undefined });
+        done(`/api/image/serve/${img.id}/original`, await photoSize(small));
       } catch (e) {
         msg.textContent = `${t(hass, "photo_error")} (${e && e.message ? e.message : e})`;
       }
-    });
+    };
+    // A photo taken across keeps its own shape (HACF #268).
+    $(".ph-file").addEventListener("change", (ev) => send(ev, (url, size) => commit({ illustration_image: url, illustration_image_crop: undefined, illustration_image_ratio: size ? photoRatioValue(size[0] / size[1]) : undefined })));
     if (!href) return;
-    $(".ph-del").addEventListener("click", () => commit({ illustration_image: undefined, illustration_image_crop: undefined, illustration_area: undefined }));
+    $(".ph-del").addEventListener("click", () => commit({ illustration_image: undefined, illustration_image_crop: undefined, illustration_image_ratio: undefined, illustration_image_open: undefined, illustration_area: undefined }));
+    if ($(".ph-url2")) {
+      $(".ph-url2").addEventListener("change", (ev) => commit({ illustration_image_open: ev.target.value.trim() || undefined }));
+      $(".ph-up2").addEventListener("click", () => $(".ph-file2").click());
+      $(".ph-file2").addEventListener("change", (ev) => send(ev, (url) => commit({ illustration_image_open: url })));
+      if ($(".ph-del2")) $(".ph-del2").addEventListener("click", () => commit({ illustration_image_open: undefined }));
+    }
     const frame = $(".ph-frame"), img = $(".ph-img"), zoom = $(".ph-zoom");
     const areas0 = photoAreasOf(cfg.illustration_area);
     const st = { crop: photoBoxOf(cfg.illustration_image_crop), areas: areas0.length ? areas0 : [photoAreaFor(this._type)], base: null };
     const r1 = (n) => Math.round(n * 10) / 10;
+    // The shape of the box: the drawing's, a few others, the photo's own.
+    const aspect = photoRatioOf(cfg.illustration_image_ratio), shape = $(".ph-shape");
+    frame.style.aspectRatio = String(aspect);
+    const fillShape = (own) => {
+      const list = PHOTO_RATIOS.map((v) => [v, v.replace("/", ":"), photoRatioOf(v)]);
+      if (own && !list.some((x) => Math.abs(x[2] - photoRatioOf(own)) < .03)) list.push([String(own), `Photo (${own})`, photoRatioOf(own)]);
+      if (!list.some((x) => Math.abs(x[2] - aspect) < .03)) list.push([String(cfg.illustration_image_ratio), String(cfg.illustration_image_ratio), aspect]);
+      shape.innerHTML = list.map(([v, l, r]) => `<option value="${esc(v)}"${Math.abs(r - aspect) < .03 ? " selected" : ""}>${esc(l)}</option>`).join("");
+    };
+    fillShape();
+    shape.addEventListener("change", () => commit({ illustration_image_ratio: shape.value === PHOTO_RATIOS[0] ? undefined : shape.value, illustration_image_crop: undefined }));
     // One dashed frame per area, its corners to resize it and, when there is
     // more than one, a cross to take it away.
     const drawAreas = () => {
@@ -1258,7 +1288,8 @@ class ApplianceCardEditor extends HTMLElement {
       st.crop = z === 1 && !st.crop ? null : [Math.max(0, Math.min(100 - nw, mx - nw / 2)), Math.max(0, Math.min(100 - nh, my - nh / 2)), nw, nh];
     };
     img.addEventListener("load", () => {
-      st.base = photoCoverCrop(img.naturalWidth, img.naturalHeight);
+      st.base = photoCoverCrop(img.naturalWidth, img.naturalHeight, aspect);
+      fillShape(photoRatioValue(img.naturalWidth / img.naturalHeight));
       // A crop saved for another photo, or another shape, is put back in.
       if (st.crop) setZoom(st.base[2] / st.crop[2]);
       paint();
@@ -1768,6 +1799,7 @@ class ApplianceCardEditor extends HTMLElement {
         .ph-btn ha-icon { --mdc-icon-size: 18px; }
         .ph-msg:empty { display: none; }
         .ph-msg { font-size: .9em; color: var(--secondary-text-color, #767676); margin: 4px 0; }
+        .ph-shape { width: 100%; padding: 8px 10px; margin-bottom: 8px; border-radius: 4px; border: 1px solid var(--divider-color, #ccc); background: var(--card-background-color, white); color: var(--primary-text-color, #1c1c1c); font: inherit; }
         .ph-hint { font-size: .9em; color: var(--secondary-text-color, #767676); margin: 8px 0 4px; }
         .ph-frame { position: relative; width: min(100%, 300px); aspect-ratio: 120 / 135; margin: 6px auto; overflow: hidden; border-radius: 10px;
           background: repeating-conic-gradient(#8882 0% 25%, transparent 0% 50%) 0 0 / 16px 16px; touch-action: none; cursor: grab; user-select: none; }

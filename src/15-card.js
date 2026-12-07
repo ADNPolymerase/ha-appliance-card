@@ -4768,6 +4768,8 @@ class ApplianceCard extends HTMLElement {
            the full height, so a robot without its station keeps its floor
            level with one that has it, side by side (#61). */
         .pic-frame { min-height: ${Math.round(116 * illustrationSizeOf(cfg.illustration_size))}px; display: flex; flex-direction: column; justify-content: flex-end; }
+        .machine.ph-wide { width: var(--ph-w); height: calc(var(--ph-w) / var(--ph-r)); }
+        .machine.ph-wide > svg { width: 100%; height: 100%; }
         .pic-frame > .machine { margin-left: auto; margin-right: auto; }
         ${backdropCss(illustrationBackdropOf(cfg.illustration_backdrop), color)}
         ${cfg.winter_snowfall === false ? ".nt-fl,.pl-fl,.pb-fl,.rbt-snow{display:none!important}" : ""}
@@ -4949,6 +4951,7 @@ class ApplianceCard extends HTMLElement {
         .cmp-hide .cmp-icons.right { justify-self: end; }
         .cmp-side .cmp-wrap { display: flex; gap: 12px; align-items: center; }
         .cmp-side .cmp-pic { flex-shrink: 0; cursor: pointer; }
+        .cmp-side .machine.ph-wide { --ph-w: 128px !important; }
         .cmp-side .machine { zoom: ${Math.round(0.75 * illustrationSizeOf(cfg.illustration_size) * 1000) / 1000}; margin: 0; }
         /* A narrow card has no room for the name and its buttons side by
            side: the buttons go under the name rather than over it. The name

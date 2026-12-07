@@ -2,12 +2,15 @@
 // The laundry drawing and its CSS, loaded by the card the first time it shows one.
 export default function defineDrawing(deps) {
 // A page still running the card of an earlier release: an arrow to reload.
-if (!deps || deps.__v !== "5.23.0") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
-let { ARC_BUTTONS, ARC_COLORS, BATTERY_LAYOUTS, BBQ_LAYOUTS, BLANKET_COLORS, CAMERA_LAYOUTS, CHARGER_MODES, CO2_ALERT, CO2_COLORS, CO2_WARN, CONVECTOR_LAYOUTS, DIFFUSER_LAYOUTS, DOOR_TRANS_S, EV_FLOW_DEFAULT, FT_FLAVORS, GAS_COLORS, HRV_LAYOUTS, LAMP_LAYOUTS, LAMP_SPOTS, LAMP_WARM, LAPTOP_COLORS, MAILBOX_LAYOUTS, MAILBOX_MAX_LETTERS, MB3_PAL, MOWER_COLORS, MW_DISHES, NETATMO_COLORS, NET_LAYOUTS, OVEN_DISHES, RACK_TRANS_S, ROBOT_FLOORS, ROBOT_LAYOUTS, SCREEN_LAYOUTS, SCREEN_LIT, SCREEN_TABLETS, SHADE_COLORS, SHELTER_COLORS, SOFA_COLORS, SOLAR_LAYOUTS, STAIR_MATERIALS, T, TANK_COLORS, TOASTER_LAYOUTS, TOOL_PACK_COLORS, TREE_PALETTES, TV_LIFT_LAYOUTS, VACUUM_COLORS, VEHICLE_COLORS, co2LevelOf, cvF, esc, hueFinishOf, ntPhotoArea, ntTint, numberOrNull, t, thsColor, zoneColumns } = deps;
+if (!deps || deps.__v !== "5.24.0") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
+let { ARC_BUTTONS, ARC_COLORS, BATTERY_LAYOUTS, BBQ_LAYOUTS, BLANKET_COLORS, CAMERA_LAYOUTS, CHARGER_MODES, CO2_ALERT, CO2_COLORS, CO2_WARN, CONVECTOR_LAYOUTS, DIFFUSER_LAYOUTS, DOOR_TRANS_S, EV_FLOW_DEFAULT, FT_FLAVORS, GAS_COLORS, HRV_LAYOUTS, LAMP_LAYOUTS, LAMP_SPOTS, LAMP_WARM, LAPTOP_COLORS, MAILBOX_LAYOUTS, MAILBOX_MAX_LETTERS, MB3_PAL, MOWER_COLORS, MW_DISHES, NETATMO_COLORS, NET_LAYOUTS, OVEN_DISHES, RACK_TRANS_S, ROBOT_FLOORS, ROBOT_LAYOUTS, SCREEN_LAYOUTS, SCREEN_LIT, SCREEN_TABLETS, SHADE_COLORS, SHELTER_COLORS, SOFA_COLORS, SOLAR_LAYOUTS, STAIR_MATERIALS, T, TANK_COLORS, TOASTER_LAYOUTS, TOOL_PACK_COLORS, TREE_PALETTES, TV_LIFT_LAYOUTS, VACUUM_COLORS, VEHICLE_COLORS, co2LevelOf, cvF, esc, hueFinishOf, ntPhotoArea, ntTint, numberOrNull, photoH, t, thsColor, zoneColumns } = deps;
 const NT_FONT = `font-family="Roboto, 'Segoe UI', Helvetica, Arial, sans-serif"`;
 // The text of a display fits its width: a long reading is drawn smaller.
 const ntFit = (text, width, fs) => Math.min(fs, (width - 3) / Math.max(1, String(text || "").length * .6));
 
+// How wide the drawing is then, in px: as tall as the others, 240 px at most.
+const photoBoxStyle = (ph) => photoH(ph) >= 134.9 ? "" : ` style="--ph-w: ${Math.round(Math.min(240, 108 * 120 / ph.h))}px; --ph-r: ${+(120 / ph.h).toFixed(4)}"`;
+const photoBoxClass = (ph) => photoH(ph) >= 134.9 ? "" : " ph-wide";
 // Shared by the washer, the dryer, the oven and the microwave.
 const AP_CSS = `
         svg.ap-svg { position: absolute; left: 0; top: 0; width: 96px; height: 108px; overflow: visible; }
@@ -88,16 +91,16 @@ ${door}
 // Your own photo for the types drawn in HTML (HACF #165): the photo in the
 // same box as ntPhoto's, cut to its crop, what moves drawn over it in SVG.
 function photoSvg(ph, over) {
-  const href = esc(ph.href);
+  const href = esc(ph.href), H = photoH(ph);
   let img;
-  if (!ph.crop) img = `<image href="${href}" x="0" y="-10" width="120" height="135" preserveAspectRatio="xMidYMid slice"/>`;
+  if (!ph.crop) img = `<image href="${href}" x="0" y="-10" width="120" height="${H}" preserveAspectRatio="xMidYMid slice"/>`;
   else {
     const [cx, cy, cw, ch] = ph.crop, f = (n) => +n.toFixed(2);
-    img = `<image href="${href}" x="${f(-cx / cw * 120)}" y="${f(-10 - cy / ch * 135)}" width="${f(12000 / cw)}" height="${f(13500 / ch)}" preserveAspectRatio="none"/>`;
+    img = `<image href="${href}" x="${f(-cx / cw * 120)}" y="${f(-10 - cy / ch * H)}" width="${f(12000 / cw)}" height="${f(H * 100 / ch)}" preserveAspectRatio="none"/>`;
   }
-  return `<svg class="ph-svg" viewBox="0 -10 120 135" style="position: absolute; left: 0; top: 0; width: 100%; height: 100%"><defs><clipPath id="php-c"><rect x="0" y="-10" width="120" height="135" rx="7"/></clipPath></defs>
-<g clip-path="url(#php-c)"><rect x="0" y="-10" width="120" height="135" fill="#808080" opacity=".18"/><g class="ph-img">${img}</g>${over}</g>
-<rect x=".3" y="-9.7" width="119.4" height="134.4" rx="7" fill="none" stroke="#000" stroke-opacity=".14" stroke-width=".6"/></svg>`;
+  return `<svg class="ph-svg" viewBox="0 -10 120 ${H}" style="position: absolute; left: 0; top: 0; width: 100%; height: 100%"><defs><clipPath id="php-c"><rect x="0" y="-10" width="120" height="${H}" rx="7"/></clipPath></defs>
+<g clip-path="url(#php-c)"><rect x="0" y="-10" width="120" height="${H}" fill="#808080" opacity=".18"/><g class="ph-img">${img}</g>${over}</g>
+<rect x=".3" y="-9.7" width="119.4" height="${+(H - .6).toFixed(2)}" rx="7" fill="none" stroke="#000" stroke-opacity=".14" stroke-width=".6"/></svg>`;
 }
 // A washer's or a dryer's porthole on its photo, taken door shut and off: the
 // area holds the glass. Running, the drum is drawn in it, steel and
@@ -107,7 +110,7 @@ function photoSvg(ph, over) {
 // the door open, without the glass.
 function laundryPhotoHtml(type, ctx) {
   const ph = ctx.photo, a = ph.areas[0], f = (n) => +n.toFixed(2);
-  const x0 = a[0] * 1.2, y0 = -10 + a[1] * 1.35, w = a[2] * 1.2, h = a[3] * 1.35, cx = f(x0 + w / 2), cy = f(y0 + h / 2), rx = f(w / 2), ry = f(h / 2);
+  const x0 = a[0] * 1.2, y0 = -10 + a[1] * photoH(ph) / 100, w = a[2] * 1.2, h = a[3] * photoH(ph) / 100, cx = f(x0 + w / 2), cy = f(y0 + h / 2), rx = f(w / 2), ry = f(h / 2);
   const run = !!ctx.spinning, dry = type === "dryer" || !!ctx.drying, spin = !!ctx.spinCycle, open = !!ctx.doorOpen;
   const E = (k, extra) => `<ellipse cx="${cx}" cy="${cy}" rx="${f(rx * k)}" ry="${f(ry * k)}" ${extra}/>`;
   // The drum: steel, darker towards its back, rings of holes.
@@ -165,7 +168,7 @@ function laundryPhotoHtml(type, ctx) {
   })();
   const flags = [run ? "spinning" : "", dry ? "drying" : "", spin ? "spin-cycle" : "", open ? "open" : ""].filter(Boolean).join(" ");
   return `
-        <div class="machine ph-machine ${flags}">${photoSvg(ph, seal + over + door)}</div>`;
+        <div class="machine ph-machine ${flags}${photoBoxClass(ph)}"${photoBoxStyle(ph)}>${photoSvg(ph, seal + over + door)}</div>`;
 }
 
 return {

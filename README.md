@@ -1825,7 +1825,9 @@ power_entity: sensor.table_saw_plug_power
 | `cover_wall` | cover | `false` draws the cover without the wall, the facade or the terrace behind it, straight on the card's background. Default `true`. |
 | `cover_drag` | cover | A shutter, a blind, venetian slats, an awning or a curtain that takes a position can be dragged on its drawing: up and down, or across for a curtain; let go, the cover goes there (#155). `false` turns it off. Not on a pergola. |
 | `illustration_image` | cover, detector, washer, dryer, screen, lamp | Your own photo in place of the drawing: a path such as `/local/shutter.jpg` (a file in `/config/www/`), a web address, or a photo uploaded from the editor (*Upload a photo*, stored by Home Assistant). Take it from the front, the cover open, the door shut, the garage door or gate open (it is drawn over the photo, as the shutter's apron is), the washer off with its door shut, the screen off, the lamp off. |
+| `illustration_image_open` | detector (door, window, gate, garage) | A second photo, taken open, the other one being taken shut: your own gate, cut from the first at `illustration_area`, slides, swings or rises over the second, in place of the drawn one. Take both from the same place, framed the same. |
 | `illustration_image_crop` | cover, detector, washer, dryer, screen, lamp | The part of the photo shown, `[x, y, width, height]` in % of the photo, shaped like the drawing. Left out, the photo fills the drawing from its middle. The editor writes it as you drag and zoom the photo. |
+| `illustration_image_ratio` | cover, detector, washer, dryer, screen, lamp | The shape of the photo, width over height: `8/9` (the drawing's, the default), `1/1`, `4/3`, `16/9`, `5/2`, or a number like `1.9`, up to `3.2`. A photo taken across, of a gate for instance, then shows whole, up to 240 px wide. The editor takes the photo's own when you upload it. |
 | `illustration_area` | cover, detector, washer, dryer, screen, lamp | Where it moves over the photo, `[x, y, width, height]` in % of the drawing: the window, for a cover's apron, fabric or slats to come down in it to its position; the door, window, garage door or gate, which opens there as the real one does (swinging, sliding, rising; a garage door or a gate is drawn there, closing and opening over the photo); the porthole, where the drum is drawn and turns while it runs; the screen, where its picture shows; the bulb of a lamp, where its light glows in its colour, dimmed with it, and washes the whole photo. Up to four, as a list of lists: a window seen from inside, one per pane, keeps its middle post in front of the shutter. The editor writes it as you move the dashed frames (*Add an area* splits the first one in two). |
 | `light_entity` | speaker | The LED strip over a record player (`speaker_layout: turntable`): the turntable is drawn on a tray pulled out of its cupboard, the strip lighting the niche in its colour. A line and a button. |
 | `light_entity` | cover | The light under a pergola: while it is on, a glow comes down from under the beams and lights the terrace, in the bulb's colour; under an adjustable bed, it lights the floor. A line and a button. |
@@ -2096,6 +2098,20 @@ illustration_area: [[10, 6, 38.5, 73], [55.4, 6, 35.3, 73]]
 ```
 
 <img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/photo-cover.gif" alt="Your own photos: a shutter, a garage door, a gate, a washer and a TV">
+
+Your own gate sliding, with two photos taken from the same place, in their own shape:
+
+```yaml
+type: custom:ha-appliance-card
+appliance_type: detector
+state_entity: binary_sensor.gate
+door_style: sliding_gate
+gate_side: right
+illustration_image: /local/gate_shut.jpg
+illustration_image_open: /local/gate_open.jpg
+illustration_image_ratio: 5/2
+illustration_area: [14, 20, 74, 62]
+```
 
 The same goes for a door, window, garage door or gate contact (`appliance_type: detector`, the photo taken shut, except a garage door or a gate: take it open, the door or gate is drawn over it), a washer or dryer (the dashed frame on its porthole, the drum drawn in it, turning while it runs, its door drawn swung open when it is) and a screen (the frame on its glass, its picture showing there).
 

@@ -5270,7 +5270,7 @@ function coverDragValue(d, x, y) {
   const clamp = (v) => Math.max(0, Math.min(100, Math.round(v)));
   let box = null;
   if (d.photo) {
-    const bs = (d.photo.areas || []).map(ntPhotoArea);
+    const bs = (d.photo.areas || []).map((a) => ntPhotoArea(a, photoH(d.photo)));
     if (!bs.length) return null;
     box = { x0: Math.min(...bs.map((b) => b.x0)), y0: Math.min(...bs.map((b) => b.y0)), x1: Math.max(...bs.map((b) => b.x1)), y1: Math.max(...bs.map((b) => b.y1)) };
   }
@@ -5863,6 +5863,30 @@ ${c.heat ? fpSteam(60, 10) : ""}`;
 // in that area to its position, over the window of the photo.
 const PHOTO_TYPES = ["cover", "detector", "washer", "dryer", "screen", "lamp"];
 const PHOTO_ASPECT = 120 / 135;
+// The shape of the box (HACF #268): 8/9, the drawing's, or wider, for a gate
+// or a window taken across: illustration_image_ratio "16/9", "16:9" or 1.78.
+// Its height in the drawing's units, for a width of 120.
+const PHOTO_RATIOS = ["8/9", "1/1", "4/3", "16/9", "5/2"];
+function photoRatioOf(v) {
+  const m = String(v === undefined || v === null ? "" : v).trim().match(/^(\d+(?:\.\d+)?)(?:\s*[/:x]\s*(\d+(?:\.\d+)?))?$/);
+  const r = m ? Number(m[1]) / Number(m[2] || 1) : PHOTO_ASPECT;
+  // "16:9" read as base 60 by an older YAML reader is 969: not a shape.
+  if (!Number.isFinite(r) || r <= 0 || r > 12) return PHOTO_ASPECT;
+  return r <= PHOTO_ASPECT + .02 ? PHOTO_ASPECT : Math.min(3.2, r);
+}
+// A photo's own shape as written in the configuration; none when the
+// drawing's does.
+function photoRatioValue(r) {
+  const k = photoRatioOf(Math.round(r * 100) / 100);
+  return k === PHOTO_ASPECT ? undefined : PHOTO_RATIOS.find((v) => Math.abs(photoRatioOf(v) - k) < .03) || Math.round(k * 100) / 100;
+}
+async function photoSize(file) {
+  try { const bmp = await createImageBitmap(file); return bmp.height > 0 ? [bmp.width, bmp.height] : null; } catch (e) { return null; }
+}
+const photoH = (ph) => (ph && ph.h) || 135;
+// How wide the drawing is then, in px: as tall as the others, 240 px at most.
+const photoBoxStyle = (ph) => photoH(ph) >= 134.9 ? "" : ` style="--ph-w: ${Math.round(Math.min(240, 108 * 120 / ph.h))}px; --ph-r: ${+(120 / ph.h).toFixed(4)}"`;
+const photoBoxClass = (ph) => photoH(ph) >= 134.9 ? "" : " ph-wide";
 const PHOTO_AREA = [20, 18, 60, 64];
 // Where the movement plays until it is set: the window, the door, the
 // porthole, the screen, about where they sit on a photo taken from the front.
@@ -5906,12 +5930,15 @@ function photoOf(cfg, type) {
   const href = photoUrlOf(cfg && cfg.illustration_image);
   if (!href) return null;
   const areas = photoAreasOf(cfg.illustration_area);
-  return { href, crop: photoBoxOf(cfg.illustration_image_crop), areas: areas.length ? areas : [photoAreaFor(type)] };
+  const ph = { href, crop: photoBoxOf(cfg.illustration_image_crop), areas: areas.length ? areas : [photoAreaFor(type)], h: Math.round(120 / photoRatioOf(cfg.illustration_image_ratio) * 100) / 100 };
+  // A door's or a gate's second photo, taken open (HACF #268).
+  if (type === "detector") ph.open = photoUrlOf(cfg.illustration_image_open);
+  return ph;
 }
 // The largest part of a photo of that size that fills the drawing's box, in
 // the middle: the crop at no zoom.
-function photoCoverCrop(nw, nh) {
-  const r = nw > 0 && nh > 0 ? (nw / nh) / PHOTO_ASPECT : 1;
+function photoCoverCrop(nw, nh, aspect = PHOTO_ASPECT) {
+  const r = nw > 0 && nh > 0 ? (nw / nh) / aspect : 1;
   return r >= 1 ? [(100 - 100 / r) / 2, 0, 100 / r, 100] : [0, (100 - 100 * r) / 2, 100, 100 * r];
 }
 // A phone photo made lighter before it is sent: 1600 px on its long side at
@@ -5934,13 +5961,13 @@ async function photoShrink(file, max = 1600) {
 }
 // The picture in the drawing's box, cut to its crop, else filling it.
 function ntPhotoImage(ph, other) {
-  const href = esc(other || ph.href);
-  if (!ph.crop) return `<image href="${href}" x="0" y="-10" width="120" height="135" preserveAspectRatio="xMidYMid slice"/>`;
+  const href = esc(other || ph.href), H = photoH(ph);
+  if (!ph.crop) return `<image href="${href}" x="0" y="-10" width="120" height="${H}" preserveAspectRatio="xMidYMid slice"/>`;
   const [cx, cy, cw, ch] = ph.crop;
-  return `<image href="${href}" x="${cvF(-cx / cw * 120)}" y="${cvF(-10 - cy / ch * 135)}" width="${cvF(12000 / cw)}" height="${cvF(13500 / ch)}" preserveAspectRatio="none"/>`;
+  return `<image href="${href}" x="${cvF(-cx / cw * 120)}" y="${cvF(-10 - cy / ch * H)}" width="${cvF(12000 / cw)}" height="${cvF(H * 100 / ch)}" preserveAspectRatio="none"/>`;
 }
 // The area in the box's own units.
-const ntPhotoArea = (a) => ({ x0: cvF(a[0] * 1.2), y0: cvF(-10 + a[1] * 1.35), x1: cvF((a[0] + a[2]) * 1.2), y1: cvF(-10 + (a[1] + a[3]) * 1.35) });
+const ntPhotoArea = (a, H = 135) => ({ x0: cvF(a[0] * 1.2), y0: cvF(-10 + a[1] * H / 100), x1: cvF((a[0] + a[2]) * 1.2), y1: cvF(-10 + (a[1] + a[3]) * H / 100) });
 // A cover over its photo, by its drawing.
 function ntPhotoCover(c, b) {
   const arrow = (x) => c.noArrow ? "" : cvArrow(x);
@@ -6000,7 +6027,12 @@ function ntPhotoDetector(c, b) {
   // What shows once the leaf has gone: the room, dark, its floor lighter
   // towards the front; for a window the view through it, brighter, as air;
   // for a gate what lies beyond it, taken from the photo just above it.
-  const behind = c.window
+  // Two photos (HACF #268), shut and open: what moves is cut from the one
+  // taken shut, a gate too, and the one taken open shows behind it.
+  const ph = c.photo, two = !!ph.open;
+  const behind = ph.open
+    ? `<g opacity="${F}">${c.trans ? `<animate attributeName="opacity" values="${1 - F};${F}" ${swing}/>` : ""}${ntPhotoImage(ph, ph.open)}</g>${F || c.trans ? `<g clip-path="url(#${cl})">${ntPhotoImage(ph, ph.open)}</g>` : ""}`
+    : c.window
     ? `<g clip-path="url(#${cl})">${img}<rect x="${x0}" y="${y0}" width="${n2(w)}" height="${n2(h)}" fill="#fff" opacity=".18"/></g>`
     : outside
       ? ""
@@ -6018,7 +6050,15 @@ function ntPhotoDetector(c, b) {
     return `<g>${o}</g>`;
   };
   let leaf;
-  if (style === "garage") {
+  // Over its open photo the leaf leaves nothing behind.
+  if (two && style === "garage") leaf = move(0, -h, leafOf(x0, x1, .1), cl);
+  else if (two && style === "sliding_gate") leaf = move((c.gateSide === "right" ? 1 : -1) * w * 1.01, 0, leafOf(x0, x1, 0), cl);
+  else if (two && (style === "double" || (style === "gate" && c.gateLeaves === 2))) {
+    const mx = x0 + w / 2;
+    leaf = squash(x0, leafOf(x0, mx), 1) + squash(x1, leafOf(mx, x1), 1);
+  } else if (two && style === "gate") leaf = squash(c.gateSide === "right" ? x1 : x0, leafOf(x0, x1), 1);
+  else if (two && !/^(pocket|sliding)/.test(style)) leaf = squash(x0, leafOf(x0, x1), 1);
+  else if (style === "garage") {
     // A sectional door drawn in the opening, its panels and their grooves,
     // a seal along the bottom; it rises into the ceiling.
     const gc = c.frame === "white" ? "#eef1f3" : "#3d444b", n = 5;
@@ -6029,7 +6069,7 @@ function ntPhotoDetector(c, b) {
     leaf = move(0, -h, `<g>${p}</g>`, cl);
   }
   else if (style === "pocket") leaf = move(-w, 0, leafOf(x0, x1, 0), cl);
-  else if (style === "sliding" || style === "sliding_glass" || style === "sliding_wood") leaf = move(-w * .92, 0, leafOf(x0, x1, .12), wide);
+  else if (style === "sliding" || style === "sliding_glass" || style === "sliding_wood") leaf = two ? move(-w * 1.01, 0, leafOf(x0, x1, .12), cl) : move(-w * .92, 0, leafOf(x0, x1, .12), wide);
   else if (style === "double") {
     const mx = x0 + w / 2;
     leaf = squash(x0, leafOf(x0, mx)) + squash(x1, leafOf(mx, x1));
@@ -6039,6 +6079,8 @@ function ntPhotoDetector(c, b) {
     leaf = squash(x0, bars(x0, mx), .88) + squash(x1, bars(mx, x1), .88);
   } else if (style === "gate") leaf = squash(c.gateSide === "right" ? x1 : x0, bars(x0, x1), .9);
   else leaf = squash(x0, leafOf(x0, x1));
+  // Shut and still, the photo is enough: no seam round the leaf.
+  if (two && !F && !c.trans && !c.vib) leaf = "";
   // Shaken: the leaf trembles. Broken: the glass cracks.
   const shake = c.vib ? `<animateTransform attributeName="transform" type="translate" values="0 0;.6 0;-.6 0;.4 0;0 0" dur=".25s" repeatCount="indefinite"/>` : "";
   const cx = x0 + w * .55, cy = y0 + h * .4;
@@ -6052,10 +6094,10 @@ const ntPhotoCoverArrow = (c) => { const dir = cvDir(c); if (c.kind === "cov_cur
 const NT_PHOTO_OVERLAYS = { cov: [ntPhotoCover, ntPhotoCoverArrow], det: [ntPhotoDetector, () => ""] };
 // The photo, its rounded corners, and the movement over it.
 function ntPhoto(d) {
-  const ph = d.photo, cp = ntId(), over = NT_PHOTO_OVERLAYS[String(d.kind || "").split("_")[0]];
-  return `<defs><clipPath id="${cp}"><rect x="0" y="-10" width="120" height="135" rx="7"/></clipPath></defs>
-<g clip-path="url(#${cp})"><rect x="0" y="-10" width="120" height="135" fill="#808080" opacity=".18"/><g class="ph-img">${ntPhotoImage(ph)}</g>${over ? ph.areas.map((a) => over[0]({ ...d, noArrow: true }, ntPhotoArea(a))).join("") + over[1](d) : ""}</g>
-<rect x=".3" y="-9.7" width="119.4" height="134.4" rx="7" fill="none" stroke="#000" stroke-opacity=".14" stroke-width=".6"/>`;
+  const ph = d.photo, H = photoH(ph), cp = ntId(), over = NT_PHOTO_OVERLAYS[String(d.kind || "").split("_")[0]];
+  return `<defs><clipPath id="${cp}"><rect x="0" y="-10" width="120" height="${H}" rx="7"/></clipPath></defs>
+<g clip-path="url(#${cp})"><rect x="0" y="-10" width="120" height="${H}" fill="#808080" opacity=".18"/><g class="ph-img">${ntPhotoImage(ph)}</g>${over ? ph.areas.map((a) => over[0]({ ...d, noArrow: true }, ntPhotoArea(a, H))).join("") + over[1](d) : ""}</g>
+<rect x=".3" y="-9.7" width="119.4" height="${+(H - .6).toFixed(2)}" rx="7" fill="none" stroke="#000" stroke-opacity=".14" stroke-width=".6"/>`;
 }
 // A power strip (HACF): each socket on, off or offline, and what it draws;
 // the strip in use while one of them draws something.
@@ -8586,7 +8628,7 @@ function ntWinter(d, body) {
 function ntSvg(d) {
   ntN = 0;
   const draw = NT_DRAW[d && d.kind] || ntLinky;
-  if (d && d.photo) return `<svg class="nt-svg" viewBox="0 -10 120 135">${ntPhoto(d)}</svg>`;
+  if (d && d.photo) return `<svg class="nt-svg" viewBox="0 -10 120 ${photoH(d.photo)}">${ntPhoto(d)}</svg>`;
   const body = d && d.winter ? ntWinter(d, draw(d)) : draw(d || {});
   // A speaker sold in the colour asked is drawn in it, and not tinted.
   let tint = d && d.tint && NT_TINTED.test(d.kind || "") ? d.tint : "";
@@ -8603,7 +8645,7 @@ function ntSvg(d) {
 function ntHtml(cls, d) {
   const flags = ["nt", `nt-k-${(d && d.kind) || "none"}`, d && /^(irr|lit|det|spk)_/.test(d.kind) ? "nt-c7" : "", d && d.on ? "nt-on" : "", d && d.unav ? "nt-unav" : "", d && d.photo ? "nt-photo" : "", d && d.vertical ? "nt-up" : ""].filter(Boolean).join(" ");
   return `
-        <div class="machine ${cls} ${flags}">${ntSvg(d)}</div>`;
+        <div class="machine ${cls} ${flags}${d && d.photo ? photoBoxClass(d.photo) : ""}"${d && d.photo ? photoBoxStyle(d.photo) : ""}>${ntSvg(d)}</div>`;
 }
 
 // The new drawings' motion: nothing moves until the machine runs (nt-on),

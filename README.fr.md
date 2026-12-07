@@ -1827,7 +1827,9 @@ power_entity: sensor.prise_scie_puissance
 | `cover_wall` | volet | `false` dessine le volet ou le store sans le mur, la façade ou la terrasse derrière, directement sur le fond de la carte. Défaut `true`. |
 | `cover_drag` | volet | Un volet, un store, des lames, un store banne ou un rideau qui accepte une position se glisse sur son dessin : de haut en bas, ou de côté pour un rideau ; relâché, il part à cette position (#155). `false` le désactive. Pas sur une pergola. |
 | `illustration_image` | volet, détecteur, lave-linge, sèche-linge, écran, lampe | Votre photo à la place du dessin : un chemin comme `/local/volet.jpg` (un fichier de `/config/www/`), une adresse web, ou une photo importée depuis l'éditeur (*Importer une photo*, gardée par Home Assistant). Prenez-la de face, volet ouvert, porte fermée, porte de garage ou portail ouvert (ils sont dessinés par-dessus la photo, comme le tablier du volet), lave-linge éteint porte fermée, écran éteint, lampe éteinte. |
+| `illustration_image_open` | détecteur (porte, fenêtre, portail, garage) | Une deuxième photo, prise ouverte, l'autre étant prise fermée : votre propre portail, coupé dans la première à `illustration_area`, glisse, pivote ou remonte devant la deuxième, à la place de celui qui est dessiné. Prenez les deux du même endroit, avec le même cadrage. |
 | `illustration_image_crop` | volet, détecteur, lave-linge, sèche-linge, écran, lampe | La partie de la photo affichée, `[x, y, largeur, hauteur]` en % de la photo, au format du dessin. Sans cette option, la photo remplit le dessin depuis son milieu. L'éditeur l'écrit quand vous faites glisser et zoomez la photo. |
+| `illustration_image_ratio` | volet, détecteur, lave-linge, sèche-linge, écran, lampe | Le format de la photo, largeur sur hauteur : `8/9` (celui du dessin, par défaut), `1/1`, `4/3`, `16/9`, `5/2`, ou un nombre comme `1.9`, jusqu'à `3.2`. Une photo prise en largeur, un portail par exemple, se voit alors en entier, sur 240 px de large au plus. L'éditeur prend celui de la photo quand vous l'importez. |
 | `illustration_area` | volet, détecteur, lave-linge, sèche-linge, écran, lampe | L'endroit où ça bouge sur la photo, `[x, y, largeur, hauteur]` en % du dessin : la fenêtre, pour que le tablier, la toile ou les lames d'un volet y descendent selon la position ; la porte, la fenêtre, la porte de garage ou le portail, qui s'y ouvre comme le vrai (battant, coulissant, qui remonte ; une porte de garage ou un portail y est dessiné, qui se ferme et s'ouvre sur la photo) ; le hublot, où le tambour est dessiné et tourne pendant le cycle ; l'écran, où s'affiche son image ; l'ampoule d'une lampe, où sa lumière brille à sa couleur, baisse avec elle et éclaire toute la photo. Jusqu'à quatre, en liste de listes : une fenêtre vue de l'intérieur, une zone par vantail, garde son montant central devant le volet. L'éditeur l'écrit quand vous déplacez les cadres en pointillés (*Ajouter une zone* coupe le premier en deux). |
 | `light_entity` | enceinte | Le ruban LED au-dessus d'une platine vinyle (`speaker_layout: turntable`) : la platine est dessinée sur un plateau tiré de son meuble, le ruban éclairant la niche dans sa couleur. Une ligne et un bouton. |
 | `light_entity` | volet | La lumière sous une pergola : allumée, un halo descend de sous les poutres et éclaire la terrasse, à la couleur de l'ampoule ; sous un lit électrique, elle éclaire le sol. Une ligne et un bouton. |
@@ -2099,6 +2101,20 @@ illustration_area: [[10, 6, 38.5, 73], [55.4, 6, 35.3, 73]]
 ```
 
 <img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/photo-cover.fr.gif" alt="Vos photos : un volet, une porte de garage, un portail, un lave-linge et une télé">
+
+Votre propre portail qui coulisse, avec deux photos prises du même endroit, dans leur format :
+
+```yaml
+type: custom:ha-appliance-card
+appliance_type: detector
+state_entity: binary_sensor.portail
+door_style: sliding_gate
+gate_side: right
+illustration_image: /local/portail_ferme.jpg
+illustration_image_open: /local/portail_ouvert.jpg
+illustration_image_ratio: 5/2
+illustration_area: [14, 20, 74, 62]
+```
 
 Le principe est le même pour un contact de porte, de fenêtre, de porte de garage ou de portail (`appliance_type: detector`, photo prise fermée, sauf la porte de garage et le portail : prenez-les ouverts, ils sont dessinés par-dessus), un lave-linge ou un sèche-linge (le cadre sur le hublot, le tambour dessiné dedans, qui tourne pendant le cycle, et la porte dessinée ouverte quand elle l'est) et un écran (le cadre sur la dalle, son image s'y affiche).
 
