@@ -2,7 +2,7 @@
 // The nt drawing and its CSS, loaded by the card the first time it shows one.
 export default function defineDrawing(deps) {
 // A page still running the card of an earlier release: an arrow to reload.
-if (!deps || deps.__v !== "5.25.0") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
+if (!deps || deps.__v !== "5.26.0") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
 let { ARC_BUTTONS, ARC_COLORS, BATTERY_LAYOUTS, BBQ_LAYOUTS, BLANKET_COLORS, CAMERA_LAYOUTS, CHARGER_MODES, CO2_ALERT, CO2_COLORS, CO2_WARN, CONVECTOR_LAYOUTS, DIFFUSER_LAYOUTS, DOOR_TRANS_S, EV_FLOW_DEFAULT, FT_FLAVORS, GAS_COLORS, HRV_LAYOUTS, LAMP_LAYOUTS, LAMP_SPOTS, LAMP_WARM, LAPTOP_COLORS, MAILBOX_LAYOUTS, MAILBOX_MAX_LETTERS, MB3_PAL, MOWER_COLORS, MW_DISHES, NETATMO_COLORS, NET_LAYOUTS, OVEN_DISHES, RACK_TRANS_S, ROBOT_FLOORS, ROBOT_LAYOUTS, SCREEN_LAYOUTS, SCREEN_LIT, SCREEN_TABLETS, SHADE_COLORS, SHELTER_COLORS, SOFA_COLORS, SOLAR_LAYOUTS, STAIR_MATERIALS, T, TANK_COLORS, TOASTER_LAYOUTS, TOOL_PACK_COLORS, TREE_PALETTES, TV_LIFT_LAYOUTS, VACUUM_COLORS, VEHICLE_COLORS, co2LevelOf, cvF, esc, hueFinishOf, ntPhotoArea, ntTint, numberOrNull, photoH, t, thsColor, zoneColumns } = deps;
 // A soft shadow on the floor, blurred so it reads as the object standing on
 // the floor rather than a grey plate laid under it. footPath takes the outline
@@ -2072,8 +2072,15 @@ ${sonosTop(c, 60, 29, .7, light ? "#8f8e89" : "#c7ccd1")}${spkLed(c, 60, 101, 1)
 <path d="M41 42 V94" stroke="#fff" stroke-width="2" opacity="${light ? .6 : .1}" stroke-linecap="round"/>
 ${c.st === "paused" ? spkPause(60, 66, light ? "#6f6e69" : "#fff") : ""}${c.muted ? spkMute(70, 22) : ""}`;
 }
-// The television and the low cabinet a soundbar sits on.
-function spkTvCabinet(tv, sc, cb, ct) {
+// The television and the low cabinet a soundbar sits on; without the
+// television (#162), a sideboard on its legs.
+function spkTvCabinet(c, tv, sc, cb, ct) {
+  if (c.tv === false) return `${spkNotes(60, 30)}
+${ntWaves(60, 54, "var(--primary-color, #03a9f4)", 54)}
+${spkBoxShadow(6, 112, 96, 11)}
+<path d="M103 94 H107 L106 101 H104.4 Z" fill="#2b2118"/><path d="M11 106 H16 L14.4 112.4 H12.4 Z M92 106 H97 L95.6 112.4 H93.6 Z" fill="#3a2c20"/>
+${ntRoundBox(6, 70, 96, 37, 11, 2, `url(#${cb})`, "#5d4430", `url(#${ct})`)}
+<path d="M38 72.4 V105 M70 72.4 V105" stroke="#5d4430" stroke-width=".8"/><path d="M34.4 84 V92 M41.6 84 V92 M73.6 84 V92" stroke="#e0d2bf" stroke-width="1.1" stroke-linecap="round"/>`;
   return `${ntPatch(60, 30, 66, 46, "#e9edf0")}
 <rect x="10" y="-2" width="100" height="58" rx="2.6" fill="url(#${tv})"/>
 <rect x="13" y="1" width="94" height="52" rx="1.2" fill="url(#${sc})"/>
@@ -2086,6 +2093,31 @@ ${ntRoundBox(6, 94, 96, 24, 11, 2, `url(#${cb})`, "#5d4430", `url(#${ct})`)}
 }
 const spkTvDefs = (tv, sc, cb, ct) => `${ntV(tv, "#2b3036", "#121518")}${ntV(cb, "#a98a66", "#7a5f42")}${ntV(ct, "#c9ab84", "#a98a66")}
 <linearGradient id="${sc}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3a5878"/><stop offset=".6" stop-color="#1d3047"/><stop offset="1" stop-color="#0f1c2b"/></linearGradient>`;
+// A subwoofer on the floor beside the cabinet (#162), its cone pumping while
+// it plays.
+function spkSub(c, p, light, floor) {
+  const f = ntId(), s = ntId(), h = ntId(), cone = ntId();
+  const y = floor - 39;
+  return `<defs>${ntV(f, p[1], p[2])}${ntV(s, p[2], p[4])}${spkHoles(h, light ? "#a9a8a3" : "#08090a", 1.5, .38)}
+<radialGradient id="${cone}" cx=".42" cy=".38" r=".7"><stop offset="0" stop-color="#4a4f55"/><stop offset="1" stop-color="#16181b"/></radialGradient></defs>
+${spkBoxShadow(86, floor, 23, 7)}<path d="M88 ${floor - 2} h4 v1.8 h-4 Z M103 ${floor - 2} h4 v1.8 h-4 Z" fill="#0b0d0f"/>
+${ntRoundBox(86, y, 23, 37.4, 7, 2.6, `url(#${f})`, `url(#${s})`, p[3])}
+<rect x="87.8" y="${y + 1.8}" width="19.4" height="33.8" rx="1.8" fill="url(#${h})"/>
+${hfCone(97.5, y + 21.4, 8, !!c.on, cone)}
+<path d="M92.5 ${y + 6.4} H102.5" stroke="${light ? "#a9a8a3" : "#5d646b"}" stroke-width="1.2" stroke-linecap="round"/>`;
+}
+// A soundbar's scene: the bar on its cabinet, under its television or not, a
+// subwoofer beside it or not.
+function spkBarScene(c, p, light, cabinet, bar, muteX) {
+  const tv = c.tv !== false, dy = tv ? 0 : -24;
+  const scene = `${cabinet}
+${dy ? `<g transform="translate(0 ${dy})">${bar}</g>` : bar}
+${c.st === "paused" ? (tv ? spkPause(60, 28) : spkPause(60, 30, "#8f98a2")) : ""}${c.muted ? spkMute(muteX, 62 + dy) : ""}`;
+  if (!c.sub) return scene;
+  // Smaller, the pair without its television is drawn a little higher.
+  const floor = tv ? 118 : 102, k = .76;
+  return `<g transform="translate(-3.4 ${cvF(floor - (tv ? 118 : 112) * k)}) scale(${k})">${scene}</g>${spkSub(c, p, light, floor)}`;
+}
 // A soundbar (Sonos Arc, Beam) on a low cabinet under the television: a long
 // rounded bar, perforated all along, its light on top.
 function ntSpkBar(c) {
@@ -2093,12 +2125,10 @@ function ntSpkBar(c) {
   const b = ntId(), tv = ntId(), cb = ntId(), ct = ntId(), sc = ntId(), h = ntId(), sd = ntId();
   const light = c.color === "white";
   return `<defs>${spkTvDefs(tv, sc, cb, ct)}${ntV(b, p[0], p[2])}${ntV(sd, p[2], p[4])}${spkHoles(h, light ? "#a9a8a3" : "#08090a", 1.6, .42)}</defs>
-${spkTvCabinet(tv, sc, cb, ct)}
-<g transform="translate(3 7)">${spkBoxShadow(10, 84, 92, 5, .32)}
+${spkBarScene(c, p, light, spkTvCabinet(c, tv, sc, cb, ct), `<g transform="translate(3 7)">${spkBoxShadow(10, 84, 92, 5, .32)}
 ${ntRoundBox(10, 71, 92, 13, 5, 6, `url(#${b})`, `url(#${sd})`, p[3])}
 <path d="M14 74.4 H98 Q100.6 74.4 100.6 78 Q100.6 82 96 82 H16 Q11.4 82 11.4 78 Q11.4 74.4 14 74.4 Z" fill="url(#${h})"/>
-${spkLed(c, 58, 68.6, .8)}</g>
-${c.st === "paused" ? spkPause(60, 28) : ""}${c.muted ? spkMute(92, 62) : ""}`;
+${spkLed(c, 58, 68.6, .8)}</g>`, 92)}`;
 }
 // A Bose Smart Soundbar on the same cabinet and seen like it: a slim bar
 // wrapped in its metal grille, the glass on top with its light bar.
@@ -2108,13 +2138,11 @@ function ntSpkBoseBar(c) {
   const light = c.color === "white" || c.color === "silver";
   return `<defs>${spkTvDefs(tv, sc, cb, ct)}${ntV(b, p[0], p[2])}${ntV(sd, p[2], p[4])}${spkHoles(h, light ? "#7d848b" : "#050607", 1.3, .36)}${ntBlur(g, 1.2)}
 <linearGradient id="${gl}" x1="0" x2="1"><stop offset="0" stop-color="#0b0d0f"/><stop offset=".3" stop-color="#3a3f45"/><stop offset=".42" stop-color="#0b0d0f"/><stop offset="1" stop-color="#16191c"/></linearGradient></defs>
-${spkTvCabinet(tv, sc, cb, ct)}
-<g transform="translate(2 8)">${spkBoxShadow(12, 83, 90, 4, .32)}
+${spkBarScene(c, p, light, spkTvCabinet(c, tv, sc, cb, ct), `<g transform="translate(2 8)">${spkBoxShadow(12, 83, 90, 4, .32)}
 ${ntRoundBox(12, 73, 90, 10, 4, 2.4, `url(#${b})`, `url(#${sd})`, `url(#${gl})`)}
 <path d="M12 74.6 H102 V80.6 Q102 83 99.6 83 H14.4 Q12 83 12 80.6 Z" fill="url(#${h})"/>
 ${c.on ? `<path class="nta-glow" d="M52 71 H68" stroke="#fff" stroke-width="1.2" stroke-linecap="round" filter="url(#${g})"/><path d="M53 71 H67" stroke="#fff" stroke-width=".6" stroke-linecap="round"/>` : ""}
-${spkLogo(57, 81, light ? "#5d646b" : "#9aa1a8", 2.8)}</g>
-${c.st === "paused" ? spkPause(60, 28) : ""}${c.muted ? spkMute(92, 62) : ""}`;
+${spkLogo(57, 81, light ? "#5d646b" : "#9aa1a8", 2.8)}</g>`, 92)}`;
 }
 // A Bose Wave SoundTouch in three-quarter view: the wide unit, its grilles
 // either side of the black glass with the display and the CD slot, on its
@@ -2413,14 +2441,12 @@ function ntSpkRay(c) {
   const b = ntId(), tv = ntId(), cb = ntId(), ct = ntId(), sc = ntId(), h = ntId(), sd = ntId();
   const light = c.color === "white";
   return `<defs>${spkTvDefs(tv, sc, cb, ct)}${ntV(b, p[0], p[2])}${ntV(sd, p[2], p[4])}${spkHoles(h, light ? "#a9a8a3" : "#08090a", 1.4, .38)}</defs>
-${spkTvCabinet(tv, sc, cb, ct)}
-<g transform="translate(-2 7)">${spkBoxShadow(32, 84, 54, 4, .32)}
+${spkBarScene(c, p, light, spkTvCabinet(c, tv, sc, cb, ct), `<g transform="translate(-2 7)">${spkBoxShadow(32, 84, 54, 4, .32)}
 ${ntRoundBox(32, 72, 54, 12, 4, 5, `url(#${b})`, `url(#${sd})`, p[3])}
 <path d="M37 73.4 H81 Q84.6 73.4 84.6 77 V79.6 H33.4 V77 Q33.4 73.4 37 73.4 Z" fill="url(#${h})"/>
 <path d="M33.6 80 H84.4 Q83 82.8 81 82.8 H37 Q35 82.8 33.6 80 Z" fill="${p[2]}" opacity=".6"/>
 <text x="59" y="82.4" text-anchor="middle" font-size="1.8" font-weight="700" letter-spacing=".6" fill="${light ? "#a9a8a3" : "#5d646b"}" ${NT_FONT}>SONOS</text>
-${spkLed(c, 74, 70, .65)}</g>
-${c.st === "paused" ? spkPause(60, 28) : ""}${c.muted ? spkMute(80, 62) : ""}`;
+${spkLed(c, 74, 70, .65)}</g>`, 80)}`;
 }
 // A flat square box seen from above at an angle: a Sonos Amp with the dish of
 // its top, a Sonos Port with a plain one, a Bose Music Amplifier with glass.

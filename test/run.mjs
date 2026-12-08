@@ -13675,6 +13675,20 @@ function tvT(w) { return { 'switch.tv': { state: 'on', attributes: {} }, 'sensor
   const ed = (cfg) => markup(newEditor(cfg));
   check('editeur arrosage : le modele et la pluie', ['"irrigation_layout"', 'data-toggle="rain_delay_entity"'].every((f) => ed({ appliance_type: 'irrigation', state_entity: 'switch.i' }).includes(f)), true);
   check('editeur litiere : le tiroir', ed({ appliance_type: 'litter_box', state_entity: 'sensor.l' }).includes('data-toggle="waste_drawer_entity"'), true);
+  {
+    const bar = (l, x = {}, st = 'playing', at = {}) => svgOf(SPK(st, at, { speaker_layout: l, ...x }));
+    const tv = (h) => /<rect x="13" y="1" width="94"/.test(h), sub = (h) => /<rect x="87\.8"/.test(h);
+    for (const l of ['soundbar', 'bose_soundbar', 'sonos_ray']) {
+      check(`162 ${l} : la tele et pas de caisson par defaut`, [tv(bar(l)), sub(bar(l))].join(), 'true,false');
+      check(`162 ${l} : sans tele`, [tv(bar(l, { soundbar_tv: false })), sub(bar(l, { soundbar_tv: false }))].join(), 'false,false');
+      check(`162 ${l} : sans tele, avec caisson`, [tv(bar(l, { soundbar_tv: false, soundbar_sub: true })), sub(bar(l, { soundbar_tv: false, soundbar_sub: true }))].join(), 'false,true');
+      check(`162 ${l} : tele et caisson`, [tv(bar(l, { soundbar_sub: true })), sub(bar(l, { soundbar_sub: true }))].join(), 'true,true');
+      check(`162 ${l} : rien d oublie`, /undefined|NaN/.test(['playing', 'paused', 'off', 'idle'].map((st) => bar(l, { soundbar_tv: false, soundbar_sub: true, speaker_color: 'white' }, st, { is_volume_muted: true })).join('')), false);
+    }
+    check('162 : une autre enceinte n a pas de caisson', bar('sonos_one', { soundbar_sub: true }) === bar('sonos_one'), true);
+    const f = (l) => ['soundbar_tv', 'soundbar_sub'].filter((k) => ed({ appliance_type: 'speaker', state_entity: 'media_player.m', speaker_layout: l }).includes(`"${k}"`)).length;
+    check('162 : les cases dans l editeur, pour une barre seulement', [f('soundbar'), f('bose_soundbar'), f('sonos_ray'), f('sonos_one')].join(), '2,2,2,0');
+  }
   check('editeur enceinte : le modele', ed({ appliance_type: 'speaker', state_entity: 'media_player.m' }).includes('"speaker_layout"'), true);
   check('editeur enceinte : la couleur', ['"speaker_color"', 'value="yellow"', 'value="sonos_era300"', 'value="bose_wave"'].every((f) => ed({ appliance_type: 'speaker', state_entity: 'media_player.m' }).includes(f)), true);
 }
