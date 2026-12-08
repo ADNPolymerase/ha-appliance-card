@@ -766,9 +766,11 @@ function stateFreeSource(config) {
   // the gas left (#154, #156).
   const hasProbeSource = config && config.appliance_type === "bbq_thermometer" && !!(config.probe_entity || config.probe_2_entity);
   const hasGasSource = config && config.appliance_type === "gas_cylinder" && !!(config.level_entity || config.remaining_entity);
+  // A blood pressure monitor read from its pressure alone (#163).
+  const hasBpSource = config && config.appliance_type === "blood_pressure" && !!(config.systolic_entity || config.diastolic_entity);
   // A heated blanket read from its level alone (#157).
   const hasBlanketSource = config && config.appliance_type === "heated_blanket" && !!(config.heat_level_entity || config.zone_2_entity);
   return !!(hasFridgeSource || hasFeederSource || hasChargerSource || hasScreenSource || hasPoolSource
-    || hasSolarSource || hasBatterySource || hasUpsSource || hasNtSource || hasStripSource || hasMailboxSource || hasProbeSource || hasGasSource || hasBlanketSource);
+    || hasSolarSource || hasBatterySource || hasUpsSource || hasNtSource || hasStripSource || hasMailboxSource || hasProbeSource || hasGasSource || hasBpSource || hasBlanketSource);
 }
 

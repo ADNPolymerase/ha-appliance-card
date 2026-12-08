@@ -17714,4 +17714,63 @@ if (RECORD) writeFileSync(process.env.HAC_RECORD, JSON.stringify(RECORD));
   check('158 : la rangee de boutons passe a la ligne', /\.actions-row \{ display: flex; flex-wrap: wrap;/.test(readFileSync(join(HERE, '..', 'dist', 'ha-appliance-card.js'), 'utf8')), true);
 }
 
+// =============================================================================
+// A blood pressure monitor (#163)
+// =============================================================================
+{
+  const s = (state, a = {}, ago = 300) => ({ state: String(state), attributes: a, last_changed: new Date(Date.now() - ago * 1000).toISOString() });
+  const mm = { unit_of_measurement: 'mmHg' };
+  const kindOf = (h) => (h.match(/class="machine [^"]*\bnt-k-([a-z0-9_]+)/) || [])[1];
+  const svgOf = (h) => (/<svg class="nt-svg"[\s\S]*?<\/svg>/.exec(h) || [''])[0];
+  const base = { 'sensor.sys': s(118, mm), 'sensor.dia': s(78, mm), 'sensor.pul': s(72, { unit_of_measurement: 'bpm' }), 'sensor.st': s('IDLE'), 'sensor.irr': s('Normal'), 'sensor.bat': s(86, { unit_of_measurement: '%' }) };
+  const C = { appliance_type: 'blood_pressure', systolic_entity: 'sensor.sys', diastolic_entity: 'sensor.dia', pulse_entity: 'sensor.pul' };
+  const bp = (cfg = {}, extra = {}) => render({ ...C, ...cfg }, { ...base, ...extra });
+  const h0 = bp();
+  check('163 : sans entite d etat', /Error|undefined|NaN/.test(h0), false);
+  check('163 : mesure, avec son heure', /^Measured \d{1,2}:\d{2}/.test(stateLine(h0)), true);
+  check('163 : tension et pouls en lignes', [/Blood pressure<\/span><span>118\/78\smmHg/.test(h0), /Pulse<\/span><span>72\sbpm/.test(h0)].join(' '), 'true true');
+  check('163 : les trois dessins', ['cuff', 'tube', 'monitor'].map((l) => kindOf(bp({ bp_layout: l }))).join(' '), 'bp_cuff bp_tube bp_monitor');
+  check('163 : les chiffres sur le dessin', [svgOf(bp({ bp_layout: 'cuff' })).includes('>118/78<'), />118</.test(svgOf(bp({ bp_layout: 'tube' }))), />78</.test(svgOf(bp({ bp_layout: 'tube' })))].join(' '), 'true true true');
+  check('163 : rien ne bouge au repos', ['cuff', 'tube', 'monitor'].some((l) => /<animate/.test(svgOf(bp({ bp_layout: l, status_entity: 'sensor.st' })))), false);
+  const run = (l) => bp({ bp_layout: l, status_entity: 'sensor.st' }, { 'sensor.st': s('MEASURING') });
+  check('163 : mesure en cours', stateLine(run('cuff')), 'Measuring');
+  check('163 : mesure en cours, anime, sans chiffre invente', ['cuff', 'tube', 'monitor'].map((l) => `${/<animate/.test(svgOf(run(l)))} ${/>118/.test(svgOf(run(l)))}`).join(' '), 'true false true false true false');
+  check('163 : les etats du BP2', ['TRIPLE-MEAS', 'TRIPLE-PAUSE', 'RESULT', 'TRIPLE-RESULT', 'IDLE', 'Disconnected', 'Measurement complete'].map((w) => /Measuring/.test(stateLine(bp({ status_entity: 'sensor.st' }, { 'sensor.st': s(w) })))).join(' '), 'true true false false false false false');
+  const irr = bp({ irregular_entity: 'sensor.irr' }, { 'sensor.irr': s('Detected') });
+  check('163 : rythme irregulier', [/Irregular heartbeat<\/span><span>Detected/.test(irr), /Irregular heartbeat<\/span><span>Not detected/.test(bp({ irregular_entity: 'sensor.irr' })), /#ffa726/.test(svgOf(irr)), /#ffa726/.test(svgOf(h0))].join(' '), 'true true true false');
+  const one = render({ appliance_type: 'blood_pressure', state_entity: 'sensor.bp' }, { 'sensor.bp': s('125/82') });
+  check('163 : un seul capteur 125/82', /Blood pressure<\/span><span>125\/82\smmHg/.test(one), true);
+  check('163 : un capteur systolique seul', /Blood pressure<\/span><span>131\/--\smmHg/.test(render({ appliance_type: 'blood_pressure', state_entity: 'sensor.x' }, { 'sensor.x': s(131, mm) })), true);
+  check('163 : en kPa', [/15\.7\/10\.4\skPa/.test(bp({}, { 'sensor.sys': s(15.73, { unit_of_measurement: 'kPa' }), 'sensor.dia': s(10.4, { unit_of_measurement: 'kPa' }) }))].join(' '), 'true');
+  const told = bp({ last_measurement_entity: 'sensor.when' }, { 'sensor.when': s('2026-01-03 07:30:00') });
+  check('163 : l heure de l integration', /^Measured .*0?1.*07:30|^Measured .*03.*07:30|^Measured .*7:30/.test(stateLine(told)), true);
+  check('163 : une heure illisible reste une ligne', /Last measurement<\/span><span[^>]*>this.morning/i.test(bp({ last_measurement_entity: 'sensor.when' }, { 'sensor.when': s('this morning') })), true);
+  const none = { 'sensor.sys': s('unknown', mm), 'sensor.dia': s('unknown', mm), 'sensor.pul': s('unknown') };
+  const dead = { 'sensor.sys': s('unavailable'), 'sensor.dia': s('unavailable'), 'sensor.pul': s('unavailable') };
+  check('163 : jamais mesure, hors ligne', [stateLine(bp({}, none)), stateLine(bp({}, dead)), /nt-unav/.test(machineCls(bp({}, dead)))].join(' | '), 'No measurement yet | Offline true'.replace(' true', ' | true'));
+  // The monitor asleep: the last measurement comes from the history.
+  const HR = (id, n) => [{ s: { 'sensor.sys': '124', 'sensor.dia': '81', 'sensor.pul': '68' }[id], lu: n - 90000 }, { s: 'unavailable', lu: n - 80000 }, { s: { 'sensor.sys': '124', 'sensor.dia': '81', 'sensor.pul': '68' }[id], lu: n - 500 }, { s: 'unavailable', lu: n - 400 }];
+  const kept = withHistory(C, { ...base, ...dead }, (m) => { const n = Date.now() / 1000; return Promise.resolve(Object.fromEntries(m.entity_ids.map((id) => [id, HR(id, n)]))); });
+  await settle();
+  await settle();
+  const keptH = markup(kept.card), asked = kept.calls.length;
+  check('163 : eteint, la derniere mesure reste', [/124\/81\smmHg/.test(keptH), /68\sbpm/.test(keptH), /nt-unav/.test(machineCls(keptH)), asked].join(' '), 'true true false 1');
+  check('163 : son heure, pas celle du reveil', /^Measured \d\d\/\d\d, /.test(stateLine(keptH)), true);
+  // The history: both pressures, over weeks, also while the monitor sleeps.
+  check('163 : historique sur 7 jours', /Last 7 days/.test(bp({ show_history: true })), true);
+  check('163 : historique meme eteint', /Last 7 days/.test(bp({ show_history: true }, dead)), true);
+  check('163 : historique, les heures choisies', /Last 12 h/.test(bp({ show_history: true, history_hours: 12 })), true);
+
+  const auto = (id, st = '118', a = mm) => kindOf(render({ state_entity: id }, { [id]: s(st, a) }));
+  check('163 : reconnu par son nom', ['sensor.blood_pressure', 'sensor.viatom_bp2_systolic', 'sensor.tensiometre', 'sensor.blutdruck_systolisch', 'sensor.presion_arterial', 'sensor.bloeddruk'].map((id) => /^bp_/.test(auto(id))).join(' '), 'true true true true true true');
+  check('163 : le dessin selon la marque', [auto('sensor.viatom_bp2_systolic'), auto('sensor.withings_systolic_blood_pressure'), auto('sensor.omron_blood_pressure')].join(' '), 'bp_cuff bp_tube bp_monitor');
+  check('163 : une pression d eau n en est pas une', /^bp_/.test(auto('sensor.water_pressure', '2', { unit_of_measurement: 'bar' })), false);
+  check('163 : les couleurs', new Set(['white', 'grey', 'black', 'red'].map((x) => svgOf(bp({ bp_layout: 'cuff', illustration_color: x })).replace(/nt\d+/g, ''))).size, 4);
+  const ed = markup(newEditor({ ...C }));
+  check('163 : editeur', ['systolic_entity', 'diastolic_entity', 'pulse_entity', 'status_entity', 'last_measurement_entity', 'irregular_entity', 'mean_pressure_entity', 'pulse_pressure_entity', 'user_entity', 'connection_entity', 'battery_entity', 'signal_entity', 'bp_layout'].filter((f) => !ed.includes(f)).join(' '), '');
+  check('163 : en francais', /^Mesuré /.test(stateLine(bp({ language: 'fr' }))), true);
+  for (const k of ['${', 'NaN', 'undefined']) check(`163 : pas de ${k}`, [h0, irr, one, run('tube'), bp({}, dead), bp({ bp_layout: 'monitor' }, none)].some((h) => svgOf(h).includes(k)), false);
+  for (const f of ['README.md', 'README.fr.md']) check(`163 : ${f}`, /`blood_pressure`/.test(readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')), true);
+}
+
 report();

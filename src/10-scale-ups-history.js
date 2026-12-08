@@ -83,6 +83,8 @@ const HISTORY_SOURCES = {
 
 function historyEntityOf(hass, cfg, type) {
   if (cfg.history_entity) return cfg.history_entity;
+  // A blood pressure monitor's, offline most of the day (#163).
+  if (type === "blood_pressure") return cfg.systolic_entity || cfg.state_entity || null;
   // A washer, a dryer or a dishwasher with an energy meter alone still has
   // its days to show as bars (#79).
   const field = (HISTORY_SOURCES[type] || []).concat(["power_entity", "temperature_entity", "state_entity"], HISTORY_BAR_TYPES.includes(type) ? ["energy_entity"] : [])
@@ -273,21 +275,28 @@ function historyChart(h) {
   if (!Array.isArray(values)) return null;
   const nums = values.filter((v) => v !== null);
   if (!nums.length || !Number.isFinite(h.min)) return null;
-  const lo = h.min;
-  const hi = h.max;
+  // A second curve on the same scale: the diastolic pressure under the
+  // systolic one (#163).
+  const second = h.second && Array.isArray(h.second.values) && Number.isFinite(h.second.min) ? h.second : null;
+  const lo = second ? Math.min(h.min, second.min) : h.min;
+  const hi = second ? Math.max(h.max, second.max) : h.max;
   const span = hi - lo > 1e-9 ? hi - lo : 1;
   const base = hi - lo > 1e-9 ? lo : lo - 0.5;
-  const n = values.length - 1;
-  const runs = [];
-  let run = [];
-  values.forEach((v, i) => {
-    if (v === null) { if (run.length) runs.push(run); run = []; return; }
-    run.push([Math.round((i / n) * 10000) / 100, Math.round((28 - ((v - base) / span) * 24) * 100) / 100]);
-  });
-  if (run.length) runs.push(run);
+  const runsOf = (vals) => {
+    const n = Math.max(1, vals.length - 1);
+    const runs = [];
+    let run = [];
+    vals.forEach((v, i) => {
+      if (v === null) { if (run.length) runs.push(run); run = []; return; }
+      run.push([Math.round((i / n) * 10000) / 100, Math.round((28 - ((v - base) / span) * 24) * 100) / 100]);
+    });
+    if (run.length) runs.push(run);
+    return runs;
+  };
   const pts = (r) => r.map(([x, y]) => `${x},${y}`).join(" ");
-  const areas = runs.filter((r) => r.length > 1).map((r) => `<polygon class="h-area" points="${r[0][0]},32 ${pts(r)} ${r[r.length - 1][0]},32"/>`).join("");
-  const lines = runs.map((r) => `<polyline class="h-line" points="${pts(r)}"/>`).join("");
+  const runs = runsOf(values);
+  const areas = second ? "" : runs.filter((r) => r.length > 1).map((r) => `<polygon class="h-area" points="${r[0][0]},32 ${pts(r)} ${r[r.length - 1][0]},32"/>`).join("");
+  const lines = runs.map((r) => `<polyline class="h-line" points="${pts(r)}"/>`).join("") + (second ? runsOf(second.values).map((r) => `<polyline class="h-line h-second" points="${pts(r)}"/>`).join("") : "");
   return { svg: `<svg viewBox="0 0 100 32" preserveAspectRatio="none">${areas}${lines}</svg>`, min: lo, max: hi, runs: runs.length };
 }
 

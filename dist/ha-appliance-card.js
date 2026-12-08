@@ -1,5 +1,5 @@
 // Built by tools/build.mjs from the files of src/: edit those, not this file.
-const CARD_VERSION = "5.26.0";
+const CARD_VERSION = "5.27.0";
 
 console.info(
   "%c HA-APPLIANCE-CARD %c v" + CARD_VERSION + " ",
@@ -13,6 +13,7 @@ console.info(
 
 const T = {
   en: {
+    type_blood_pressure: "Blood pressure monitor", bp_measuring: "Measuring", bp_measured: "Measured", bp_none: "No measurement yet", bp_pressure: "Blood pressure", bp_sys: "Systolic (SYS)", bp_dia: "Diastolic (DIA)", bp_pulse: "Pulse", bp_irregular: "Irregular heartbeat", bp_irr_yes: "Detected", bp_irr_no: "Not detected", bp_map: "Mean arterial pressure", bp_pp: "Pulse pressure", bp_status: "Monitor status", bp_time: "Last measurement", bp_user: "User", bp_bluetooth: "Bluetooth connection", layout_bp_cuff: "All-in-one cuff", layout_bp_tube: "Cuff with a tube", layout_bp_monitor: "Monitor, hose and cuff",
     type_foot_massager: "Foot massager", fm_massaging: "Massaging", fm_done: "Massage finished", fm_kneading: "Massage", fm_air: "Air compression", fm_heat: "Heat", fm_time_left: "Time left", fm_duration: "Massage duration", fm_duration_fixed: "Duration without an entity (min)", fm_low: "Low", fm_medium: "Medium", fm_high: "High", fm_on: "On", fm_off: "Off",
     heated_blanket: "Heated blanket", layout_hb_bed: "On a bed", layout_hb_throw: "Throw", hb_color: "Blanket colour", hb_c_cream: "Cream", hb_c_grey: "Grey", hb_c_navy: "Navy", hb_c_red: "Burgundy", hb_c_sage: "Sage", hb_c_white: "White", hb_level: "Heat level", hb_level_2: "Heat level, second side", hb_zone_2: "Second side", hb_zone_left: "Left side", hb_zone_right: "Right side", hb_auto_off: "Auto-off in", hb_auto_off_2: "Auto-off in, second side", hb_controls: "Heat level buttons on the card", hb_off: "Off", hb_on: "On", hb_heating: "Heating", hb_warm: "Keeping warm",
     pg_large_temperature: "Large temperature on the drawing",
@@ -2897,6 +2898,7 @@ const TYPE_AUTO_PATTERNS = {
     super_smoke_entity: /(^|[._])smoke$|super.?smoke|smoke.?(mode|plus)/i,
     keep_warm_entity: /keep.?warm/i,
   },
+  blood_pressure: { systolic_entity: /systol|sistol|skurcz|szisztol|buyuk|\u6536\u7f29|\u6536\u7e2e|\u0441\u0438\u0441\u0442\u043e\u043b/i, diastolic_entity: /d[iy]astol|rozkurcz|diasztol|kucuk|\u8212\u5f20|\u8212\u5f35|\u0434\u0438\u0430\u0441\u0442\u043e\u043b/i, pulse_entity: /heart.?(rate|pulse)|pulse(?!.?press)|pouls|herzfreq|(^|[._])puls($|[._])|frequenza|frecuencia|hartslag|nabiz|bpm$/i, pulse_pressure_entity: /pulse.?press|pression.?pulse/i, mean_pressure_entity: /mean.?art|(^|[._])map($|[._])|arterielle.?moyenne/i, irregular_entity: /irregul|arr[hy]+th|afib|(^|[._])ihb($|[._])/i, status_entity: /device.?state|(^|[._])(status|state)$|etat/i, last_measurement_entity: /last.?meas|measure(ment)?.?(time|date)|derniere.?mesure|letzte.?mess|(^|[._])time$|timestamp/i, connection_entity: /ble.?conn|connect/i, user_entity: /(^|[._])user(_?id|_?name)?$|utilisateur|benutzer/i, battery_entity: /batter/i, signal_entity: /rssi|signal/i },
   foot_massager: { heat_entity: /heat|warm|chauff|heiz|warme|calor|calore|warmte|varme|ciepl/i, intensity_entity: /knead|intens|shiatsu|petriss|knet|amas|impast|kneed|level|niveau|stufe/i, air_entity: /(^|[._])air|compress|pressure|luft|aria|lucht/i, remaining_time_entity: /remain|restant|left|verbleib|restante|rimanente|resterend/i, duration_entity: /duration|dur[e\u00e9]e|dauer|duracion|durata|duur|(^|[._])time(r)?($|[._])|minut/i },
   smart_toilet: { seat_heat_entity: /seat|siege|sitz|asiento|sedile|zitting/i, lid_entity: /lid|abattant|couvercle|deckel|tapa|coperchio|deksel/i, presence_entity: /presen|occup|motion|person|radar/i },
   heated_blanket: { heat_level_entity: /level|niveau|stufe|nivel|livello|setting|heat.?set/i, remaining_time_entity: /timer|remain|auto.?off|shut.?off|restant|minuterie/i, current_temperature_entity: /temp/i },
@@ -3789,6 +3791,8 @@ const TYPE_CAPS = {
   heated_blanket: {},
   // A shower toilet (HACF #264).
   smart_toilet: {},
+  // A blood pressure monitor (#163), read only.
+  blood_pressure: { readOnly: true },
   // A shiatsu foot massager (#158), often on an IR remote with no feedback.
   foot_massager: {},
   // A propane cylinder and a BBQ thermometer (#154, #156), read only.
@@ -3928,6 +3932,7 @@ const STATE_DOMAINS = {
   console: ["media_player", "sensor", "switch", "binary_sensor", "device_tracker", "input_boolean"],
   streamer: ["media_player", "remote", "switch", "binary_sensor", "input_boolean", "sensor"],
   climate_sensor: ["sensor", "number", "input_number"],
+  blood_pressure: ["sensor", "binary_sensor", "number", "input_number", "input_text"],
   foot_massager: ["switch", "input_boolean", "binary_sensor", "sensor", "select", "input_select", "fan", "script"],
   smart_toilet: ["switch", "select", "input_select", "sensor", "binary_sensor", "input_boolean", "climate"],
   heated_blanket: ["switch", "climate", "number", "input_number", "select", "input_select", "input_boolean", "light", "fan", "sensor", "binary_sensor"],
@@ -4059,7 +4064,7 @@ const TYPE_GROUPS = [
   ["air", ["air_conditioner", "dehumidifier", "humidifier", "air_purifier", "fan", "diffuser", "hrv", "climate_sensor"]],
   ["media", ["screen", "speaker", "console", "streamer"]],
   ["security", ["camera", "detector", "cover", "valve", "mailbox"]],
-  ["care", ["robot", "canister_vacuum", "hair_dryer", "scale", "smart_toilet", "foot_massager"]],
+  ["care", ["robot", "canister_vacuum", "hair_dryer", "scale", "smart_toilet", "foot_massager", "blood_pressure"]],
   ["outdoor", ["pool_pump", "spa", "sauna", "irrigation", "water_pump", "gas_cylinder"]],
   ["lighting", ["lamp", "christmas_tree"]],
   ["workshop", ["workshop_tool", "printer_3d", "filament_dryer", "power_strip", "fingerbot"]],
@@ -6359,7 +6364,7 @@ const STAIR_MATERIAL_NAMES = Object.keys(STAIR_MATERIALS);
 // sauna, an aquarium, a Linky meter and a Christmas tree. Drawn in SVG on a 120 x 135 field; what
 // moves moves only on a machine carrying nt-on, staggered through --d0, and
 // the robot's cable and the sump's float follow their SMIL animations.
-const NT_TYPES = ["foot_massager", "smart_toilet", "heated_blanket", "gas_cylinder", "bbq_thermometer", "workshop_tool", "steamer", "canister_vacuum", "water_dispenser", "power_strip", "food_processor", "frozen_treat", "drying_rack", "valve", "fingerbot", "cover", "pellet_grill", "water_pump", "floor_heating", "spa", "sauna", "aquarium", "meter", "christmas_tree", "mobility", "irrigation", "litter_box", "detector", "speaker", "console", "streamer", "climate_sensor", "storage_tank", "fresh_water_station", "solar_thermal", "wood_stove", "humidifier", "filament_dryer", "gas_fireplace"];
+const NT_TYPES = ["blood_pressure", "foot_massager", "smart_toilet", "heated_blanket", "gas_cylinder", "bbq_thermometer", "workshop_tool", "steamer", "canister_vacuum", "water_dispenser", "power_strip", "food_processor", "frozen_treat", "drying_rack", "valve", "fingerbot", "cover", "pellet_grill", "water_pump", "floor_heating", "spa", "sauna", "aquarium", "meter", "christmas_tree", "mobility", "irrigation", "litter_box", "detector", "speaker", "console", "streamer", "climate_sensor", "storage_tank", "fresh_water_station", "solar_thermal", "wood_stove", "humidifier", "filament_dryer", "gas_fireplace"];
 // How many spools a filament dryer holds (#93).
 const FD_COUNTS = [1, 2, 4];
 const FD_COLORS = ["#43a047", "#fb8c00", "#8e24aa", "#eceff1"];
@@ -6454,6 +6459,42 @@ function blanketLayoutOf(cfg, st) {
 }
 // Two sides heated apart: a second state or a second level.
 const blanketDual = (cfg) => !!(cfg.zone_2_entity || cfg.heat_level_2_entity);
+// A blood pressure monitor (#163): its systolic and diastolic pressure and
+// its pulse, each from a sensor of its own, or the pressure as one "118/88"
+// (Viatom BP2); every maker alike. The last measurement stays on its screen
+// when the monitor sleeps and its sensors go offline with it.
+// How far back its last measurement is looked for: 30 days.
+const BP_HISTORY_MS = 30 * 24 * 3600 * 1000;
+const BP_LAYOUTS = ["cuff", "tube", "monitor"];
+const BP_NAME_RE = /blood.?press|systol|diastol|sphygmo|tensiom|(tension|pression).?arter|blutdruck|(presion|pressao|tensao).?arter|pressione.?(arter|sangu)|sfigmo|misuratore.?(di.?)?pression|bloeddruk|blodtry|cisnieni(e|a).?(krwi|tetn)|cisnieniom|krevni.?tlak|tlakom|vernyom|tansiyon|viatom|checkme.?bp|(^|[^a-z])bp2[aw]?([^a-z0-9]|$)|bpm.?(connect|core|vision)|omron.?(evolv|hem|bp|m[0-9])|\u8840\u538b|\u8840\u58d3|\u0442\u043e\u043d\u043e\u043c\u0435\u0442\u0440|\u0430\u0440\u0442\u0435\u0440\u0438\u0430\u043b/;
+function bpLayoutOf(cfg, st) {
+  if (BP_LAYOUTS.includes(cfg.bp_layout)) return cfg.bp_layout;
+  const hay = stripAccents(`${cfg.state_entity || ""} ${cfg.systolic_entity || ""} ${cfg.name || ""} ${stHay(st)}`).toLowerCase();
+  if (/withings|bpm.?(connect|core|vision)|qardio/.test(hay)) return "tube";
+  if (/viatom|checkme|bp2|evolv|airbp|all.?in.?one/.test(hay)) return "cuff";
+  return "monitor";
+}
+// The entities its measurement is read from.
+const bpIds = (cfg) => [...new Set([cfg.state_entity, cfg.systolic_entity, cfg.diastolic_entity, cfg.pulse_entity].filter(Boolean))];
+const bpOffline = (v) => ["", "none"].includes(String(v).trim().toLowerCase()) || HA_OFFLINE_STATES.includes(String(v).trim().toLowerCase());
+// An entity's last value in its history rows, and when it took it: the
+// offline rows between two equal readings are only the monitor sleeping.
+function bpLastRow(rows) {
+  let out = null;
+  for (let i = (rows || []).length - 1; i >= 0; i--) {
+    const r = rows[i], s = String(r.s !== undefined ? r.s : r.state);
+    if (bpOffline(s)) continue;
+    const at = r.lc !== undefined || r.lu !== undefined ? 1000 * (r.lc !== undefined ? r.lc : r.lu) : Date.parse(r.last_changed || r.last_updated);
+    if (out && out.s !== s) break;
+    out = { s, at };
+  }
+  return out;
+}
+const bpPair = (raw) => { const m = /^\s*(\d+(?:[.,]\d+)?)\s*\/\s*(\d+(?:[.,]\d+)?)/.exec(String(raw)); return m ? [1, 2].map((i) => Number(m[i].replace(",", "."))) : null; };
+const BP_BUSY_RE = /measur|triple.?(meas|pause)|inflat|deflat|(^|[^a-z])(busy|running|active)([^a-z]|$)|mesur(e|ant|es)|gonfl|messung|messen|misten|midiendo|misura|meten|a.?medir|mater|maler|pomiar|mereni|meres|olcul|\u6d4b\u91cf|\u6e2c\u91cf|\u0438\u0437\u043c\u0435\u0440/;
+const BP_IRR_RE = /^(on|true|yes|1|detected|irregular|abnormal|afib|possible.?afib|ihb)$/;
+// A date an integration writes as it likes: ISO, or "2026-12-08 07:30:00".
+const bpDate = (v) => { const d = Date.parse(String(v).trim().replace(/^(\d{4}-\d\d-\d\d) (\d)/, "$1T$2")); return isFinite(d) && /\d{4}/.test(String(v)) ? d : NaN; };
 // A shiatsu foot massager (#158): a box with two foot wells, rollers that
 // knead the soles, air bags that squeeze the sides, heat under the feet.
 // Often driven from an IR remote with no feedback at all: its state then
@@ -6714,6 +6755,7 @@ const FLOOR_LAYOUTS = ["water", "electric"];
 const SPK_RADIO_URI_RE = /^(x-rincon-mp3radio|x-sonosapi-stream|x-sonosapi-radio|x-sonosapi-hls)|^radio[:/]/i;
 const HUMIDIFIER_ONLY_FIELDS = ["mist_level_entity", "low_water_entity", "tank_lifted_entity", "night_light_entity"];
 const NT_ONLY_FIELDS = {
+  blood_pressure: ["bp_layout", "systolic_entity", "diastolic_entity", "irregular_entity", "mean_pressure_entity", "pulse_pressure_entity", "last_measurement_entity"],
   foot_massager: ["heat_entity", "intensity_entity", "air_entity", "duration_entity", "massage_duration"],
   smart_toilet: ["seat_heat_entity", "lid_entity", "presence_entity"],
   heated_blanket: ["blanket_layout", "blanket_color", "heat_level_entity", "zone_2_entity", "heat_level_2_entity", "remaining_time_2_entity", "blanket_controls"],
@@ -6833,6 +6875,7 @@ const NT_NAME_RES = [
   ["storage_tank", /pufferspeicher|(^|[^a-z])puffer|buffer.?tank|ballon.?tampon|thermal.?store|schichtspeicher|serbatoio.?(inerziale|di.?accumulo)|deposito.?de.?inercia|buffertank|zbiornik.?buforowy/],
   ["solar_thermal", /solar.?therm|solarthermie|solaire.?thermique|thermique.?solaire|kollektor|collector.?temp|capteur.?solaire|solar.?pump|solarpumpe|solar.?collector/],
   ["pellet_grill", /traeger|timberline|ironwood|woodridge|pit.?boss|prime.?polaris|recteq|rec.?tec.?grill|camp.?chef|woodwind|z.?grills|green.?mountain.?grill|(^|[^a-z])gmg([^a-z]|$)|grilla|pifire|smokefire|searwood|pellet.?(grill|smoker)|grill.?a.?pellet|(barbecue|fumoir).?(a.?)?granul/],
+  ["blood_pressure", BP_NAME_RE],
   ["foot_massager", FM_NAME_RE],
   ["smart_toilet", TOILET_NAME_RE],
   ["heated_blanket", BLANKET_NAME_RE],
@@ -7992,6 +8035,67 @@ function blanketZoneOf(hass, id, levelId, watts, threshold) {
   if (on && heating === null) heating = watts !== null && isFinite(threshold) ? watts >= threshold : true;
   return { known: true, on, heating: on && !!heating, level, climate: dom === "climate" && !dead ? s : null };
 }
+function bpReadOf(hass, cfg, st, own) {
+  const lines = [], kept = cfg.__bp_last || {};
+  // An entity's value, live, or the one it last had.
+  const get = (id) => {
+    const s = id ? stateObj(hass, id) : null;
+    if (s && !bpOffline(s.state)) return { raw: String(s.state).trim(), at: Date.parse(s.last_changed), live: true };
+    return id && kept[id] ? { raw: kept[id].s, at: kept[id].at, live: false } : null;
+  };
+  const at = [];
+  const num = (g) => { if (!g) return null; const p = bpPair(g.raw); const v = p ? p[0] : numberOrNull(g.raw); if (v !== null && isFinite(g.at)) at.push(g.at); return v; };
+  const g0 = get(cfg.state_entity), a0 = (st && st.attributes) || {};
+  const pair = [get(cfg.systolic_entity), g0].map((g) => (g ? bpPair(g.raw) : null)).find(Boolean) || null;
+  const u0 = String(a0.unit_of_measurement || "").trim().toLowerCase();
+  const lone = !cfg.systolic_entity && g0 && (u0 === "" || /mmhg|kpa/.test(u0)) ? num(g0) : pair && g0 && bpPair(g0.raw) ? num(g0) : null;
+  const attr = (...ks) => ks.map((k) => numberOrNull(a0[k])).find((v) => v !== null) ?? null;
+  const sys = num(get(cfg.systolic_entity)) ?? (pair ? pair[0] : null) ?? lone ?? attr("systolic", "sys");
+  const dia = num(cfg.diastolic_entity === cfg.systolic_entity ? null : get(cfg.diastolic_entity)) ?? (pair ? pair[1] : null) ?? attr("diastolic", "dia");
+  const pul = num(get(cfg.pulse_entity)) ?? attr("pulse", "heart_rate", "bpm");
+  const have = sys !== null || dia !== null;
+  const pid = cfg.systolic_entity || cfg.state_entity;
+  const kpa = /kpa/i.test(unitOf(hass, pid) || ""), unit = kpa ? "kPa" : "mmHg";
+  const fig = (v) => (v === null ? "--" : kpa ? (Math.round(v * 10) / 10).toFixed(1) : String(Math.round(v)));
+  // What the monitor is doing: its own status, else a state that is a word.
+  const busyOf = (id) => {
+    const s = id ? stateObj(hass, id) : null;
+    if (!s || bpOffline(s.state)) return false;
+    const w = stripAccents(String(s.state)).trim().toLowerCase();
+    return ["binary_sensor", "switch", "input_boolean"].includes(domainOf(id)) ? w === "on" : BP_BUSY_RE.test(w) && !/measured|complete|finish|done|result|idle|termin|fertig|beendet|not.?meas/.test(w);
+  };
+  const busy = busyOf(cfg.status_entity) || (!!g0 && g0.live && numberOrNull(g0.raw) === null && !bpPair(g0.raw) && busyOf(cfg.state_entity));
+  // When it was taken: the integration's own time, else its readings' change.
+  const ts = cfg.last_measurement_entity ? stateObj(hass, cfg.last_measurement_entity) : null;
+  const told = ts && !bpOffline(ts.state) ? bpDate(ts.state) : NaN;
+  const when = isFinite(told) ? told : at.length ? Math.max(...at) : NaN;
+  if (have) lines.push({ key: "bp_pressure", icon: "mdi:heart-pulse", label: t(hass, "bp_pressure"), value: keepTogether(`${fig(sys)}/${fig(dia)} ${unit}`), entity: pid || cfg.diastolic_entity });
+  if (pul !== null) lines.push({ key: "bp_pulse", icon: "mdi:heart", label: t(hass, "bp_pulse"), value: keepTogether(`${Math.round(pul)} bpm`), entity: cfg.pulse_entity || cfg.state_entity });
+  const is = cfg.irregular_entity ? stateObj(hass, cfg.irregular_entity) : null;
+  const irr = !!is && BP_IRR_RE.test(stripAccents(String(is.state)).trim().toLowerCase());
+  if (is && !bpOffline(is.state)) lines.push({ key: "bp_irregular", icon: irr ? "mdi:heart-broken" : "mdi:heart-outline", label: t(hass, "bp_irregular"), value: t(hass, irr ? "bp_irr_yes" : "bp_irr_no"), entity: cfg.irregular_entity, caution: irr });
+  const add = (key, icon, label, id, more) => { const l = ntLine(hass, cfg, key, icon, label, id); if (l) lines.push({ ...l, ...more }); };
+  add("bp_map", "mdi:heart-half-full", "bp_map", cfg.mean_pressure_entity);
+  add("bp_pp", "mdi:heart-flash", "bp_pp", cfg.pulse_pressure_entity);
+  // A time no one could read as a date is shown as it comes.
+  if (ts && !bpOffline(ts.state) && !isFinite(told)) add("bp_time", "mdi:clock-outline", "bp_time", cfg.last_measurement_entity);
+  add("bp_user", "mdi:account", "bp_user", cfg.user_entity);
+  const bv = cfg.battery_entity ? numericState(hass, cfg.battery_entity) : null, bLow = bv !== null && bv <= 20;
+  add("bp_battery", bLow ? "mdi:battery-alert-variant-outline" : "mdi:battery", "section_battery", cfg.battery_entity, { caution: bLow });
+  const cs = cfg.connection_entity ? stateObj(hass, cfg.connection_entity) : null;
+  if (cs) {
+    const w = String(cs.state).trim().toLowerCase(), up = NT_ON.includes(w) || ["connected", "home", "online"].includes(w);
+    lines.push({ key: "bp_connection", icon: up ? "mdi:bluetooth-connect" : "mdi:bluetooth-off", label: t(hass, "bp_bluetooth"), value: t(hass, up ? "connected" : "disconnected"), entity: cfg.connection_entity, dim: !up });
+  }
+  add("bp_signal", "mdi:bluetooth", "section_signal", cfg.signal_entity);
+  const draw = { kind: `bp_${bpLayoutOf(cfg, st)}`, sys: have ? fig(sys) : "", dia: have ? fig(dia) : "", pul: pul === null ? "" : String(Math.round(pul)),
+    at: isFinite(when) ? feedTime(hass, when) : "", unit, on: busy, irr, low: bLow };
+  const done = (m, k, col, d) => { const o = own(m, k, col, d); o.lines = lines; return o; };
+  if (busy) return done("run", "bp_measuring", NT_COLORS.run, draw);
+  if (have || pul !== null) { const o = done("measured", "bp_measured", irr ? "#fb8c00" : NT_COLORS.lit, draw); return isFinite(when) ? { ...o, label: `${o.label} ${feedTime(hass, when)}` } : o; }
+  const alive = bpIds(cfg).concat(cfg.status_entity || []).some((id) => { const s = stateObj(hass, id); return s && String(s.state).toLowerCase() !== "unavailable"; });
+  return alive ? done("none", "bp_none", NT_COLORS.idle, draw) : done("unav", "ev_offline", NT_COLORS.unav, { ...draw, unav: true });
+}
 // One reading of the new types: the mode, the state line, its colour, the
 // lines under it and what the drawing needs.
 function ntReadOf(type, hass, cfg, st, watts, threshold) {
@@ -8054,6 +8158,7 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
     if (mode === "warm") return withSlider(own("warm", "hb_warm", "#fb8c00", draw));
     return withSlider(own("off", "hb_off", NT_COLORS.off, draw));
   }
+  if (type === "blood_pressure") return bpReadOf(hass, cfg, st, own);
   if (type === "foot_massager") {
     // A shiatsu foot massager (#158): on or off from its own switch, a helper
     // or a plug; its kneading, its air and its heat each from an optional
@@ -9654,6 +9759,8 @@ const HISTORY_SOURCES = {
 
 function historyEntityOf(hass, cfg, type) {
   if (cfg.history_entity) return cfg.history_entity;
+  // A blood pressure monitor's, offline most of the day (#163).
+  if (type === "blood_pressure") return cfg.systolic_entity || cfg.state_entity || null;
   // A washer, a dryer or a dishwasher with an energy meter alone still has
   // its days to show as bars (#79).
   const field = (HISTORY_SOURCES[type] || []).concat(["power_entity", "temperature_entity", "state_entity"], HISTORY_BAR_TYPES.includes(type) ? ["energy_entity"] : [])
@@ -9844,21 +9951,28 @@ function historyChart(h) {
   if (!Array.isArray(values)) return null;
   const nums = values.filter((v) => v !== null);
   if (!nums.length || !Number.isFinite(h.min)) return null;
-  const lo = h.min;
-  const hi = h.max;
+  // A second curve on the same scale: the diastolic pressure under the
+  // systolic one (#163).
+  const second = h.second && Array.isArray(h.second.values) && Number.isFinite(h.second.min) ? h.second : null;
+  const lo = second ? Math.min(h.min, second.min) : h.min;
+  const hi = second ? Math.max(h.max, second.max) : h.max;
   const span = hi - lo > 1e-9 ? hi - lo : 1;
   const base = hi - lo > 1e-9 ? lo : lo - 0.5;
-  const n = values.length - 1;
-  const runs = [];
-  let run = [];
-  values.forEach((v, i) => {
-    if (v === null) { if (run.length) runs.push(run); run = []; return; }
-    run.push([Math.round((i / n) * 10000) / 100, Math.round((28 - ((v - base) / span) * 24) * 100) / 100]);
-  });
-  if (run.length) runs.push(run);
+  const runsOf = (vals) => {
+    const n = Math.max(1, vals.length - 1);
+    const runs = [];
+    let run = [];
+    vals.forEach((v, i) => {
+      if (v === null) { if (run.length) runs.push(run); run = []; return; }
+      run.push([Math.round((i / n) * 10000) / 100, Math.round((28 - ((v - base) / span) * 24) * 100) / 100]);
+    });
+    if (run.length) runs.push(run);
+    return runs;
+  };
   const pts = (r) => r.map(([x, y]) => `${x},${y}`).join(" ");
-  const areas = runs.filter((r) => r.length > 1).map((r) => `<polygon class="h-area" points="${r[0][0]},32 ${pts(r)} ${r[r.length - 1][0]},32"/>`).join("");
-  const lines = runs.map((r) => `<polyline class="h-line" points="${pts(r)}"/>`).join("");
+  const runs = runsOf(values);
+  const areas = second ? "" : runs.filter((r) => r.length > 1).map((r) => `<polygon class="h-area" points="${r[0][0]},32 ${pts(r)} ${r[r.length - 1][0]},32"/>`).join("");
+  const lines = runs.map((r) => `<polyline class="h-line" points="${pts(r)}"/>`).join("") + (second ? runsOf(second.values).map((r) => `<polyline class="h-line h-second" points="${pts(r)}"/>`).join("") : "");
   return { svg: `<svg viewBox="0 0 100 32" preserveAspectRatio="none">${areas}${lines}</svg>`, min: lo, max: hi, runs: runs.length };
 }
 
@@ -10431,10 +10545,12 @@ function stateFreeSource(config) {
   // the gas left (#154, #156).
   const hasProbeSource = config && config.appliance_type === "bbq_thermometer" && !!(config.probe_entity || config.probe_2_entity);
   const hasGasSource = config && config.appliance_type === "gas_cylinder" && !!(config.level_entity || config.remaining_entity);
+  // A blood pressure monitor read from its pressure alone (#163).
+  const hasBpSource = config && config.appliance_type === "blood_pressure" && !!(config.systolic_entity || config.diastolic_entity);
   // A heated blanket read from its level alone (#157).
   const hasBlanketSource = config && config.appliance_type === "heated_blanket" && !!(config.heat_level_entity || config.zone_2_entity);
   return !!(hasFridgeSource || hasFeederSource || hasChargerSource || hasScreenSource || hasPoolSource
-    || hasSolarSource || hasBatterySource || hasUpsSource || hasNtSource || hasStripSource || hasMailboxSource || hasProbeSource || hasGasSource || hasBlanketSource);
+    || hasSolarSource || hasBatterySource || hasUpsSource || hasNtSource || hasStripSource || hasMailboxSource || hasProbeSource || hasGasSource || hasBpSource || hasBlanketSource);
 }
 
 // An entity id, as found in the card's lists.
@@ -11011,15 +11127,42 @@ class ApplianceCard extends HTMLElement {
       : stateRunsOpen(rows, (raw) => todayNormFor(td.type, raw, cfg.state_map, /^(climate|water_heater)\./.test(td.entity)), td.from);
   }
 
+  // A blood pressure monitor goes offline between two measurements, its
+  // sensors with it (#163): what they last read comes from Home Assistant's
+  // history, looked up at most every half hour. Nothing is kept in the browser.
+  _bpKept(cfg) {
+    const hass = this._hass;
+    const ids = bpIds(cfg).filter((id) => { const s = stateObj(hass, id); return !s || bpOffline(s.state); });
+    if (!ids.length) return null;
+    const key = ids.join("|"), now = Date.now();
+    if (!this._inert && hass && typeof hass.callWS === "function" && !(this._bpKey === key && now - this._bpAt < 30 * 60000)) {
+      this._bpKey = key;
+      this._bpAt = now;
+      let req = null;
+      try {
+        req = hass.callWS({ type: "history/history_during_period", start_time: new Date(now - BP_HISTORY_MS).toISOString(), end_time: new Date(now).toISOString(),
+          entity_ids: ids, include_start_time_state: true, significant_changes_only: false, minimal_response: true, no_attributes: true });
+      } catch (e) { /* no recorder: the monitor reads offline */ }
+      if (req) Promise.resolve(req).then((res) => {
+        if (this._bpKey !== key) return;
+        const found = {};
+        ids.forEach((id) => { const r = bpLastRow(res && res[id]); if (r) found[id] = r; });
+        this._bpFound = { ...(this._bpFound || {}), ...found };
+        this._render();
+      }, () => {});
+    }
+    return this._bpFound || null;
+  }
+
   // Reads the history once the curve is unfolded, then keeps it five
   // minutes: a dashboard left open does not ask the recorder at every render.
   // Up to two days the raw history; past that Home Assistant's statistics, or
   // the raw history again for a sensor that keeps none; a washer's, a dryer's
   // or a dishwasher's days as bars.
-  _lookUpHistory(entity, hours, bars) {
+  _lookUpHistory(entity, hours, bars, second) {
     const hass = this._hass;
     if (this._inert || !hass || typeof hass.callWS !== "function" || !entity) return;
-    const key = `${entity}|${hours}|${bars ? JSON.stringify(bars) : ""}`;
+    const key = `${entity}|${hours}|${bars ? JSON.stringify(bars) : ""}${second ? `|${second}` : ""}`;
     const now = Date.now();
     if (this._history && this._history.key === key && now - this._history.at < HISTORY_REFRESH_MS) return;
     if (this._historyPending === key) return;
@@ -11049,13 +11192,13 @@ class ApplianceCard extends HTMLElement {
           runs, covered: runs ? rowTime(stateRows[0]) - 1000 : Infinity, threshold: bars.threshold,
         });
       });
-    } else if (hours <= HISTORY_RAW_HOURS) {
-      job = raw(entity, from).then((rows) => historyValues(rows, from, now));
     } else {
       const byDay = hours > 24 * 14;
       const start = byDay ? historyDays(Math.ceil(hours / 24), now)[0] : Math.floor(from / 3600000) * 3600000;
-      job = stats(entity, start, byDay ? "day" : "hour", ["mean", "min", "max", "state"])
-        .then((rows) => historyStatValues(rows, start, now, (byDay ? 24 : 1) * 3600000) || raw(entity, from).then((r) => historyValues(r, from, now)));
+      const curve = (id) => (hours <= HISTORY_RAW_HOURS ? raw(id, from).then((rows) => historyValues(rows, from, now))
+        : stats(id, start, byDay ? "day" : "hour", ["mean", "min", "max", "state"])
+          .then((rows) => historyStatValues(rows, start, now, (byDay ? 24 : 1) * 3600000) || raw(id, from).then((r) => historyValues(r, from, now))));
+      job = second ? Promise.all([curve(entity), curve(second)]).then(([v, s]) => ({ ...v, second: s })) : curve(entity);
     }
     job.then((v) => {
       if (this._historyPending !== key) return;
@@ -14520,7 +14663,9 @@ class ApplianceCard extends HTMLElement {
       // A cover dragged on its drawing (#155) is drawn where the finger is.
       const dragP = applianceType === "cover" && this._covDrag ? this._covDrag.p : null;
       // A BBQ probe's target slider opened from its line (#156).
-      const ntCfg = ["bbq_thermometer", "heated_blanket"].includes(applianceType) && this._lineSlide ? { ...cfg, __bbq_slide: this._lineSlide } : cfg;
+      let ntCfg = ["bbq_thermometer", "heated_blanket"].includes(applianceType) && this._lineSlide ? { ...cfg, __bbq_slide: this._lineSlide } : cfg;
+      const bpLast = applianceType === "blood_pressure" ? this._bpKept(cfg) : null;
+      if (bpLast) ntCfg = { ...ntCfg, __bp_last: bpLast };
       const r = ntReadOf(applianceType, hass, dragP !== null && dragP !== undefined ? { ...ntCfg, __cover_drag_p: dragP } : ntCfg, st, watts, isFinite(threshold) ? threshold : 10);
       if (!cfg.state_show_raw || r.mode === "unav") stateLabel = r.label;
       color = r.color;
@@ -15260,6 +15405,7 @@ class ApplianceCard extends HTMLElement {
         .history { margin-top: 6px; position: relative; height: 56px; padding-right: 52px; }
         .history svg { width: 100%; height: 100%; display: block; overflow: visible; }
         .history .h-line { fill: none; stroke: var(--h-color, var(--primary-color)); stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; }
+        .history .h-line.h-second { opacity: 0.55; }
         .history .h-area { fill: var(--h-color, var(--primary-color)); opacity: 0.12; }
         .history .h-max, .history .h-min { position: absolute; right: 0; font-size: 0.75em; color: var(--secondary-text-color); pointer-events: none; }
         .history .h-max { top: -2px; }
@@ -15564,7 +15710,10 @@ class ApplianceCard extends HTMLElement {
     let historyHtml = "";
     const historyEntity = cfg.show_history ? historyEntityOf(hass, cfg, applianceType) : null;
     if (historyEntity) {
-      const periods = historyPeriodsOf(cfg);
+      // A blood pressure is followed over weeks, its two figures together (#163).
+      const bpHist = applianceType === "blood_pressure";
+      const hSecond = bpHist && !cfg.history_entity && cfg.diastolic_entity && cfg.diastolic_entity !== historyEntity ? cfg.diastolic_entity : "";
+      const periods = historyPeriodsOf(bpHist && !cfg.history_periods && !cfg.history_hours ? { history_periods: "7d, 30d, 90d" } : cfg);
       const hours = periods.includes(this._historyHours) ? this._historyHours : periods.includes(historyHoursOf(cfg)) ? historyHoursOf(cfg) : periods[0];
       const open = !!this._historyOpen;
       let body = "";
@@ -15578,8 +15727,8 @@ class ApplianceCard extends HTMLElement {
           state: cfg.state_entity && !powerDerived ? cfg.state_entity : null, stateMap: cfg.state_map || null,
           type: applianceType, threshold: isFinite(threshold) ? threshold : 10,
         } : null;
-        this._lookUpHistory(historyEntity, hours, bars);
-        const hkey = `${historyEntity}|${hours}|${bars ? JSON.stringify(bars) : ""}`;
+        this._lookUpHistory(historyEntity, hours, bars, hSecond);
+        const hkey = `${historyEntity}|${hours}|${bars ? JSON.stringify(bars) : ""}${hSecond ? `|${hSecond}` : ""}`;
         const h = this._history && this._history.key === hkey ? this._history : null;
         const chips = periods.length > 1 ? `<div class="h-periods">${periods.map((p) => `<span class="h-chip${p === hours ? " on" : ""}" data-history-hours="${p}" role="button">${esc(historyChip(hass, p))}</span>`).join("")}</div>` : "";
         const chart = h ? historyChart(h) : null;
@@ -16149,7 +16298,7 @@ function loadEditor() {
   if (customElements.get("ha-appliance-card-editor")) return Promise.resolve();
   if (!editorLoading) {
     editorLoading = import(assetUrl("ha-appliance-card-editor.js"))
-      .then((m) => m.default({ __v: CARD_VERSION, t, onLanguageLoaded, LANGUAGE_NAMES, localizedHass, activationOf, TH_LAYOUTS, EV_POWER_THRESHOLD, stateObj, parseValueMap, stringifyValueMap, alertsArray, entityEntries, LIST_OTHER, ENTITY_LISTS, listCandidates, defaultCardName, stripDeviceName, domainOf, INFO_MAX, autoSuggest, APPLIANCE_TYPES, STATE_DOMAINS, SCREEN_ONLY_FIELDS, PRINT_PARTS, illustrationSizeOf, illustrationBackdropOf, fontScaleOf, compactModeOf, TYPE_GROUPS, caps, detectApplianceType, SCREEN_STANDBY_W, SCREEN_LAYOUTS, TV_LIFT_LAYOUTS, SCREEN_IMAGES, screenLayoutOf, screenIsTablet, HD_HEAT_W, PLUG_THRESHOLDS, ZONE_POWER_W, PLUG_SOURCE_TYPES, plugSourceOf, DW_DRY_MIN, WASH_HEAT_W, WASH_SPIN_W, DRYER_HEAT_W, ST_READY_C, NET_LAYOUTS, SWITCH_PORTS, NET_BAYS, NET_BUSY_MBIT, NET_TEMP_ALERT, ROUTER_STYLES, netLayoutOf, ROBOT_LAYOUTS, ROBOT_STATIONS, ROBOT_BOX_COLORS, ROBOT_FLOORS, ROBOT_SERVICES, STICK_AWAY_W, robotLayoutOf, PRINTER_STYLES, printerStyleOf, POOL_PRESSURE_ALERT, WINTER_TYPES, SOLAR_LAYOUTS, BATTERY_LAYOUTS, BATTERY_IDLE_W, DIFFUSER_LAYOUTS, illustrationTapOf, UNIT_FILTERS, fieldUnits, unitFilterAccepts, HRV_LAYOUTS, hrvLayoutOf, CAMERA_LAYOUTS, cameraLayoutOf, MAILBOX_LAYOUTS, MAILBOX_SIDES, mailboxLayoutOf, MAILBOX_COLORS_3D, SOFA_COLOR_NAMES, SHADE_COLORS, LAMP_LAYOUTS, HUE_NAMES, HUE_FINISHES, hueFinishOf, LAMP_SPOTS, LAMP_SPOT_ROWS, CURTAIN_COLORS, lampColorOf, lampLayoutOf, STAIR_MATERIAL_NAMES, FD_COUNTS, CONSOLE_LAYOUTS, IRRIGATION_LAYOUTS, TAP_MODELS, TAP_WALLS, LITTER_LAYOUTS, DETECTOR_LAYOUTS, DETECTOR_MODELS, DOOR_STYLES, gateLeavesOf, gateSideOf, WINDOW_STYLES, FRAME_COLORS, FINGERBOT_LAYOUTS, VALVE_LAYOUTS, RACK_LAYOUTS, STRIP_LAYOUTS, STRIP_ORIENTATIONS, STRIP_MAX, FP_LAYOUTS, FP_COOK_W, GAS_LAYOUTS, GAS_COLORS, GAS_LOW, GAS_CRITICAL, gasLayoutOf, BBQ_LAYOUTS, BLANKET_LAYOUTS, BLANKET_COLORS, blanketLayoutOf, blanketDual, TOOL_LAYOUTS, toolLayoutOf, WD_LAYOUTS, WD_COOL_W, WD_CARB_W, VALVE_HANDLE_COLORS, VALVE_FLUIDS, FINGERBOT_COLORS, GRILL_LAYOUTS, SPEAKER_BARS, SPEAKER_LAYOUTS, STREAMER_LAYOUTS, THS_LAYOUTS, thsLayoutOf, MOBILITY_LAYOUTS, PUMP_LAYOUTS, CIRC_MODELS, FLOOR_LAYOUTS, NT_ONLY_FIELDS, OPT_LINES, METER_LAYOUTS, meterLayoutOf, irrigationLayoutOf, fpLayoutOf, stripLayoutOf, detectorLayoutOf, doorStyleOf, speakerLayoutOf, consoleLayoutOf, mobilityLayoutOf, TREE_PALETTES, TREE_PRESENTS, pumpLayoutOf, CHARGER_TARGETS, chargerTargetOf, VEHICLE_COLOR_NAMES, CHARGER_MODES, SPK_COLORS, CO2_WARN, CO2_ALERT, NETATMO_COLORS, COVER_LAYOUTS, CURTAIN_OPENINGS, curtainOpeningOf, COVER_COLORS, FABRIC_COLORS, coverLayoutOf, PHOTO_TYPES, PHOTO_RATIOS, photoRatioOf, photoRatioValue, photoSize, photoAreaFor, photoUrlOf, photoBoxOf, PHOTO_AREAS_MAX, photoAreasOf, photoAreasValue, photoCoverCrop, photoShrink, ARC_COLORS, ARC_BUTTONS, FT_LAYOUTS, FT_LAYOUT_NAMES, FT_FLAVORS, TANK_COLORS, TOOL_PACK_COLORS, VACUUM_COLORS, COLLECTOR_STYLES, UPS_BATTERY_LOW, HISTORY_HOURS, BODY_COLORS, esc, MOWER_STYLES, MOWER_COLORS, mowerStyleOf, SHELTER_STYLES, SHELTER_COLORS, LAPTOP_COLORS, LAPTOP_STYLES, drawn, LINES_LAYOUTS, stateFreeSource }))
+      .then((m) => m.default({ __v: CARD_VERSION, t, onLanguageLoaded, LANGUAGE_NAMES, localizedHass, activationOf, TH_LAYOUTS, EV_POWER_THRESHOLD, stateObj, parseValueMap, stringifyValueMap, alertsArray, entityEntries, LIST_OTHER, ENTITY_LISTS, listCandidates, defaultCardName, stripDeviceName, domainOf, INFO_MAX, autoSuggest, APPLIANCE_TYPES, STATE_DOMAINS, SCREEN_ONLY_FIELDS, PRINT_PARTS, illustrationSizeOf, illustrationBackdropOf, fontScaleOf, compactModeOf, TYPE_GROUPS, caps, detectApplianceType, SCREEN_STANDBY_W, SCREEN_LAYOUTS, TV_LIFT_LAYOUTS, SCREEN_IMAGES, screenLayoutOf, screenIsTablet, HD_HEAT_W, PLUG_THRESHOLDS, ZONE_POWER_W, PLUG_SOURCE_TYPES, plugSourceOf, DW_DRY_MIN, WASH_HEAT_W, WASH_SPIN_W, DRYER_HEAT_W, ST_READY_C, NET_LAYOUTS, SWITCH_PORTS, NET_BAYS, NET_BUSY_MBIT, NET_TEMP_ALERT, ROUTER_STYLES, netLayoutOf, ROBOT_LAYOUTS, ROBOT_STATIONS, ROBOT_BOX_COLORS, ROBOT_FLOORS, ROBOT_SERVICES, STICK_AWAY_W, robotLayoutOf, PRINTER_STYLES, printerStyleOf, POOL_PRESSURE_ALERT, WINTER_TYPES, SOLAR_LAYOUTS, BATTERY_LAYOUTS, BATTERY_IDLE_W, DIFFUSER_LAYOUTS, illustrationTapOf, UNIT_FILTERS, fieldUnits, unitFilterAccepts, HRV_LAYOUTS, hrvLayoutOf, CAMERA_LAYOUTS, cameraLayoutOf, MAILBOX_LAYOUTS, MAILBOX_SIDES, mailboxLayoutOf, MAILBOX_COLORS_3D, SOFA_COLOR_NAMES, SHADE_COLORS, LAMP_LAYOUTS, HUE_NAMES, HUE_FINISHES, hueFinishOf, LAMP_SPOTS, LAMP_SPOT_ROWS, CURTAIN_COLORS, lampColorOf, lampLayoutOf, STAIR_MATERIAL_NAMES, FD_COUNTS, CONSOLE_LAYOUTS, IRRIGATION_LAYOUTS, TAP_MODELS, TAP_WALLS, LITTER_LAYOUTS, DETECTOR_LAYOUTS, DETECTOR_MODELS, DOOR_STYLES, gateLeavesOf, gateSideOf, WINDOW_STYLES, FRAME_COLORS, FINGERBOT_LAYOUTS, VALVE_LAYOUTS, RACK_LAYOUTS, STRIP_LAYOUTS, STRIP_ORIENTATIONS, STRIP_MAX, FP_LAYOUTS, FP_COOK_W, GAS_LAYOUTS, GAS_COLORS, GAS_LOW, GAS_CRITICAL, gasLayoutOf, BBQ_LAYOUTS, BLANKET_LAYOUTS, BLANKET_COLORS, blanketLayoutOf, blanketDual, BP_LAYOUTS, TOOL_LAYOUTS, toolLayoutOf, WD_LAYOUTS, WD_COOL_W, WD_CARB_W, VALVE_HANDLE_COLORS, VALVE_FLUIDS, FINGERBOT_COLORS, GRILL_LAYOUTS, SPEAKER_BARS, SPEAKER_LAYOUTS, STREAMER_LAYOUTS, THS_LAYOUTS, thsLayoutOf, MOBILITY_LAYOUTS, PUMP_LAYOUTS, CIRC_MODELS, FLOOR_LAYOUTS, NT_ONLY_FIELDS, OPT_LINES, METER_LAYOUTS, meterLayoutOf, irrigationLayoutOf, fpLayoutOf, stripLayoutOf, detectorLayoutOf, doorStyleOf, speakerLayoutOf, consoleLayoutOf, mobilityLayoutOf, TREE_PALETTES, TREE_PRESENTS, pumpLayoutOf, CHARGER_TARGETS, chargerTargetOf, VEHICLE_COLOR_NAMES, CHARGER_MODES, SPK_COLORS, CO2_WARN, CO2_ALERT, NETATMO_COLORS, COVER_LAYOUTS, CURTAIN_OPENINGS, curtainOpeningOf, COVER_COLORS, FABRIC_COLORS, coverLayoutOf, PHOTO_TYPES, PHOTO_RATIOS, photoRatioOf, photoRatioValue, photoSize, photoAreaFor, photoUrlOf, photoBoxOf, PHOTO_AREAS_MAX, photoAreasOf, photoAreasValue, photoCoverCrop, photoShrink, ARC_COLORS, ARC_BUTTONS, FT_LAYOUTS, FT_LAYOUT_NAMES, FT_FLAVORS, TANK_COLORS, TOOL_PACK_COLORS, VACUUM_COLORS, COLLECTOR_STYLES, UPS_BATTERY_LOW, HISTORY_HOURS, BODY_COLORS, esc, MOWER_STYLES, MOWER_COLORS, mowerStyleOf, SHELTER_STYLES, SHELTER_COLORS, LAPTOP_COLORS, LAPTOP_STYLES, drawn, LINES_LAYOUTS, stateFreeSource }))
       .catch((err) => {
         editorLoading = null;
         throw err;

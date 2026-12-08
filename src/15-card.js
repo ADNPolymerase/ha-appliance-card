@@ -572,15 +572,42 @@ class ApplianceCard extends HTMLElement {
       : stateRunsOpen(rows, (raw) => todayNormFor(td.type, raw, cfg.state_map, /^(climate|water_heater)\./.test(td.entity)), td.from);
   }
 
+  // A blood pressure monitor goes offline between two measurements, its
+  // sensors with it (#163): what they last read comes from Home Assistant's
+  // history, looked up at most every half hour. Nothing is kept in the browser.
+  _bpKept(cfg) {
+    const hass = this._hass;
+    const ids = bpIds(cfg).filter((id) => { const s = stateObj(hass, id); return !s || bpOffline(s.state); });
+    if (!ids.length) return null;
+    const key = ids.join("|"), now = Date.now();
+    if (!this._inert && hass && typeof hass.callWS === "function" && !(this._bpKey === key && now - this._bpAt < 30 * 60000)) {
+      this._bpKey = key;
+      this._bpAt = now;
+      let req = null;
+      try {
+        req = hass.callWS({ type: "history/history_during_period", start_time: new Date(now - BP_HISTORY_MS).toISOString(), end_time: new Date(now).toISOString(),
+          entity_ids: ids, include_start_time_state: true, significant_changes_only: false, minimal_response: true, no_attributes: true });
+      } catch (e) { /* no recorder: the monitor reads offline */ }
+      if (req) Promise.resolve(req).then((res) => {
+        if (this._bpKey !== key) return;
+        const found = {};
+        ids.forEach((id) => { const r = bpLastRow(res && res[id]); if (r) found[id] = r; });
+        this._bpFound = { ...(this._bpFound || {}), ...found };
+        this._render();
+      }, () => {});
+    }
+    return this._bpFound || null;
+  }
+
   // Reads the history once the curve is unfolded, then keeps it five
   // minutes: a dashboard left open does not ask the recorder at every render.
   // Up to two days the raw history; past that Home Assistant's statistics, or
   // the raw history again for a sensor that keeps none; a washer's, a dryer's
   // or a dishwasher's days as bars.
-  _lookUpHistory(entity, hours, bars) {
+  _lookUpHistory(entity, hours, bars, second) {
     const hass = this._hass;
     if (this._inert || !hass || typeof hass.callWS !== "function" || !entity) return;
-    const key = `${entity}|${hours}|${bars ? JSON.stringify(bars) : ""}`;
+    const key = `${entity}|${hours}|${bars ? JSON.stringify(bars) : ""}${second ? `|${second}` : ""}`;
     const now = Date.now();
     if (this._history && this._history.key === key && now - this._history.at < HISTORY_REFRESH_MS) return;
     if (this._historyPending === key) return;
@@ -610,13 +637,13 @@ class ApplianceCard extends HTMLElement {
           runs, covered: runs ? rowTime(stateRows[0]) - 1000 : Infinity, threshold: bars.threshold,
         });
       });
-    } else if (hours <= HISTORY_RAW_HOURS) {
-      job = raw(entity, from).then((rows) => historyValues(rows, from, now));
     } else {
       const byDay = hours > 24 * 14;
       const start = byDay ? historyDays(Math.ceil(hours / 24), now)[0] : Math.floor(from / 3600000) * 3600000;
-      job = stats(entity, start, byDay ? "day" : "hour", ["mean", "min", "max", "state"])
-        .then((rows) => historyStatValues(rows, start, now, (byDay ? 24 : 1) * 3600000) || raw(entity, from).then((r) => historyValues(r, from, now)));
+      const curve = (id) => (hours <= HISTORY_RAW_HOURS ? raw(id, from).then((rows) => historyValues(rows, from, now))
+        : stats(id, start, byDay ? "day" : "hour", ["mean", "min", "max", "state"])
+          .then((rows) => historyStatValues(rows, start, now, (byDay ? 24 : 1) * 3600000) || raw(id, from).then((r) => historyValues(r, from, now))));
+      job = second ? Promise.all([curve(entity), curve(second)]).then(([v, s]) => ({ ...v, second: s })) : curve(entity);
     }
     job.then((v) => {
       if (this._historyPending !== key) return;
@@ -4081,7 +4108,9 @@ class ApplianceCard extends HTMLElement {
       // A cover dragged on its drawing (#155) is drawn where the finger is.
       const dragP = applianceType === "cover" && this._covDrag ? this._covDrag.p : null;
       // A BBQ probe's target slider opened from its line (#156).
-      const ntCfg = ["bbq_thermometer", "heated_blanket"].includes(applianceType) && this._lineSlide ? { ...cfg, __bbq_slide: this._lineSlide } : cfg;
+      let ntCfg = ["bbq_thermometer", "heated_blanket"].includes(applianceType) && this._lineSlide ? { ...cfg, __bbq_slide: this._lineSlide } : cfg;
+      const bpLast = applianceType === "blood_pressure" ? this._bpKept(cfg) : null;
+      if (bpLast) ntCfg = { ...ntCfg, __bp_last: bpLast };
       const r = ntReadOf(applianceType, hass, dragP !== null && dragP !== undefined ? { ...ntCfg, __cover_drag_p: dragP } : ntCfg, st, watts, isFinite(threshold) ? threshold : 10);
       if (!cfg.state_show_raw || r.mode === "unav") stateLabel = r.label;
       color = r.color;
@@ -4821,6 +4850,7 @@ class ApplianceCard extends HTMLElement {
         .history { margin-top: 6px; position: relative; height: 56px; padding-right: 52px; }
         .history svg { width: 100%; height: 100%; display: block; overflow: visible; }
         .history .h-line { fill: none; stroke: var(--h-color, var(--primary-color)); stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; }
+        .history .h-line.h-second { opacity: 0.55; }
         .history .h-area { fill: var(--h-color, var(--primary-color)); opacity: 0.12; }
         .history .h-max, .history .h-min { position: absolute; right: 0; font-size: 0.75em; color: var(--secondary-text-color); pointer-events: none; }
         .history .h-max { top: -2px; }
@@ -5125,7 +5155,10 @@ class ApplianceCard extends HTMLElement {
     let historyHtml = "";
     const historyEntity = cfg.show_history ? historyEntityOf(hass, cfg, applianceType) : null;
     if (historyEntity) {
-      const periods = historyPeriodsOf(cfg);
+      // A blood pressure is followed over weeks, its two figures together (#163).
+      const bpHist = applianceType === "blood_pressure";
+      const hSecond = bpHist && !cfg.history_entity && cfg.diastolic_entity && cfg.diastolic_entity !== historyEntity ? cfg.diastolic_entity : "";
+      const periods = historyPeriodsOf(bpHist && !cfg.history_periods && !cfg.history_hours ? { history_periods: "7d, 30d, 90d" } : cfg);
       const hours = periods.includes(this._historyHours) ? this._historyHours : periods.includes(historyHoursOf(cfg)) ? historyHoursOf(cfg) : periods[0];
       const open = !!this._historyOpen;
       let body = "";
@@ -5139,8 +5172,8 @@ class ApplianceCard extends HTMLElement {
           state: cfg.state_entity && !powerDerived ? cfg.state_entity : null, stateMap: cfg.state_map || null,
           type: applianceType, threshold: isFinite(threshold) ? threshold : 10,
         } : null;
-        this._lookUpHistory(historyEntity, hours, bars);
-        const hkey = `${historyEntity}|${hours}|${bars ? JSON.stringify(bars) : ""}`;
+        this._lookUpHistory(historyEntity, hours, bars, hSecond);
+        const hkey = `${historyEntity}|${hours}|${bars ? JSON.stringify(bars) : ""}${hSecond ? `|${hSecond}` : ""}`;
         const h = this._history && this._history.key === hkey ? this._history : null;
         const chips = periods.length > 1 ? `<div class="h-periods">${periods.map((p) => `<span class="h-chip${p === hours ? " on" : ""}" data-history-hours="${p}" role="button">${esc(historyChip(hass, p))}</span>`).join("")}</div>` : "";
         const chart = h ? historyChart(h) : null;

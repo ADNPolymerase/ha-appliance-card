@@ -3,7 +3,7 @@
 // sauna, an aquarium, a Linky meter and a Christmas tree. Drawn in SVG on a 120 x 135 field; what
 // moves moves only on a machine carrying nt-on, staggered through --d0, and
 // the robot's cable and the sump's float follow their SMIL animations.
-const NT_TYPES = ["foot_massager", "smart_toilet", "heated_blanket", "gas_cylinder", "bbq_thermometer", "workshop_tool", "steamer", "canister_vacuum", "water_dispenser", "power_strip", "food_processor", "frozen_treat", "drying_rack", "valve", "fingerbot", "cover", "pellet_grill", "water_pump", "floor_heating", "spa", "sauna", "aquarium", "meter", "christmas_tree", "mobility", "irrigation", "litter_box", "detector", "speaker", "console", "streamer", "climate_sensor", "storage_tank", "fresh_water_station", "solar_thermal", "wood_stove", "humidifier", "filament_dryer", "gas_fireplace"];
+const NT_TYPES = ["blood_pressure", "foot_massager", "smart_toilet", "heated_blanket", "gas_cylinder", "bbq_thermometer", "workshop_tool", "steamer", "canister_vacuum", "water_dispenser", "power_strip", "food_processor", "frozen_treat", "drying_rack", "valve", "fingerbot", "cover", "pellet_grill", "water_pump", "floor_heating", "spa", "sauna", "aquarium", "meter", "christmas_tree", "mobility", "irrigation", "litter_box", "detector", "speaker", "console", "streamer", "climate_sensor", "storage_tank", "fresh_water_station", "solar_thermal", "wood_stove", "humidifier", "filament_dryer", "gas_fireplace"];
 // How many spools a filament dryer holds (#93).
 const FD_COUNTS = [1, 2, 4];
 const FD_COLORS = ["#43a047", "#fb8c00", "#8e24aa", "#eceff1"];
@@ -101,6 +101,42 @@ function blanketLayoutOf(cfg, st) {
 }
 // Two sides heated apart: a second state or a second level.
 const blanketDual = (cfg) => !!(cfg.zone_2_entity || cfg.heat_level_2_entity);
+// A blood pressure monitor (#163): its systolic and diastolic pressure and
+// its pulse, each from a sensor of its own, or the pressure as one "118/88"
+// (Viatom BP2); every maker alike. The last measurement stays on its screen
+// when the monitor sleeps and its sensors go offline with it.
+// How far back its last measurement is looked for: 30 days.
+const BP_HISTORY_MS = 30 * 24 * 3600 * 1000;
+const BP_LAYOUTS = ["cuff", "tube", "monitor"];
+const BP_NAME_RE = /blood.?press|systol|diastol|sphygmo|tensiom|(tension|pression).?arter|blutdruck|(presion|pressao|tensao).?arter|pressione.?(arter|sangu)|sfigmo|misuratore.?(di.?)?pression|bloeddruk|blodtry|cisnieni(e|a).?(krwi|tetn)|cisnieniom|krevni.?tlak|tlakom|vernyom|tansiyon|viatom|checkme.?bp|(^|[^a-z])bp2[aw]?([^a-z0-9]|$)|bpm.?(connect|core|vision)|omron.?(evolv|hem|bp|m[0-9])|\u8840\u538b|\u8840\u58d3|\u0442\u043e\u043d\u043e\u043c\u0435\u0442\u0440|\u0430\u0440\u0442\u0435\u0440\u0438\u0430\u043b/;
+function bpLayoutOf(cfg, st) {
+  if (BP_LAYOUTS.includes(cfg.bp_layout)) return cfg.bp_layout;
+  const hay = stripAccents(`${cfg.state_entity || ""} ${cfg.systolic_entity || ""} ${cfg.name || ""} ${stHay(st)}`).toLowerCase();
+  if (/withings|bpm.?(connect|core|vision)|qardio/.test(hay)) return "tube";
+  if (/viatom|checkme|bp2|evolv|airbp|all.?in.?one/.test(hay)) return "cuff";
+  return "monitor";
+}
+// The entities its measurement is read from.
+const bpIds = (cfg) => [...new Set([cfg.state_entity, cfg.systolic_entity, cfg.diastolic_entity, cfg.pulse_entity].filter(Boolean))];
+const bpOffline = (v) => ["", "none"].includes(String(v).trim().toLowerCase()) || HA_OFFLINE_STATES.includes(String(v).trim().toLowerCase());
+// An entity's last value in its history rows, and when it took it: the
+// offline rows between two equal readings are only the monitor sleeping.
+function bpLastRow(rows) {
+  let out = null;
+  for (let i = (rows || []).length - 1; i >= 0; i--) {
+    const r = rows[i], s = String(r.s !== undefined ? r.s : r.state);
+    if (bpOffline(s)) continue;
+    const at = r.lc !== undefined || r.lu !== undefined ? 1000 * (r.lc !== undefined ? r.lc : r.lu) : Date.parse(r.last_changed || r.last_updated);
+    if (out && out.s !== s) break;
+    out = { s, at };
+  }
+  return out;
+}
+const bpPair = (raw) => { const m = /^\s*(\d+(?:[.,]\d+)?)\s*\/\s*(\d+(?:[.,]\d+)?)/.exec(String(raw)); return m ? [1, 2].map((i) => Number(m[i].replace(",", "."))) : null; };
+const BP_BUSY_RE = /measur|triple.?(meas|pause)|inflat|deflat|(^|[^a-z])(busy|running|active)([^a-z]|$)|mesur(e|ant|es)|gonfl|messung|messen|misten|midiendo|misura|meten|a.?medir|mater|maler|pomiar|mereni|meres|olcul|\u6d4b\u91cf|\u6e2c\u91cf|\u0438\u0437\u043c\u0435\u0440/;
+const BP_IRR_RE = /^(on|true|yes|1|detected|irregular|abnormal|afib|possible.?afib|ihb)$/;
+// A date an integration writes as it likes: ISO, or "2026-12-08 07:30:00".
+const bpDate = (v) => { const d = Date.parse(String(v).trim().replace(/^(\d{4}-\d\d-\d\d) (\d)/, "$1T$2")); return isFinite(d) && /\d{4}/.test(String(v)) ? d : NaN; };
 // A shiatsu foot massager (#158): a box with two foot wells, rollers that
 // knead the soles, air bags that squeeze the sides, heat under the feet.
 // Often driven from an IR remote with no feedback at all: its state then
@@ -361,6 +397,7 @@ const FLOOR_LAYOUTS = ["water", "electric"];
 const SPK_RADIO_URI_RE = /^(x-rincon-mp3radio|x-sonosapi-stream|x-sonosapi-radio|x-sonosapi-hls)|^radio[:/]/i;
 const HUMIDIFIER_ONLY_FIELDS = ["mist_level_entity", "low_water_entity", "tank_lifted_entity", "night_light_entity"];
 const NT_ONLY_FIELDS = {
+  blood_pressure: ["bp_layout", "systolic_entity", "diastolic_entity", "irregular_entity", "mean_pressure_entity", "pulse_pressure_entity", "last_measurement_entity"],
   foot_massager: ["heat_entity", "intensity_entity", "air_entity", "duration_entity", "massage_duration"],
   smart_toilet: ["seat_heat_entity", "lid_entity", "presence_entity"],
   heated_blanket: ["blanket_layout", "blanket_color", "heat_level_entity", "zone_2_entity", "heat_level_2_entity", "remaining_time_2_entity", "blanket_controls"],
@@ -480,6 +517,7 @@ const NT_NAME_RES = [
   ["storage_tank", /pufferspeicher|(^|[^a-z])puffer|buffer.?tank|ballon.?tampon|thermal.?store|schichtspeicher|serbatoio.?(inerziale|di.?accumulo)|deposito.?de.?inercia|buffertank|zbiornik.?buforowy/],
   ["solar_thermal", /solar.?therm|solarthermie|solaire.?thermique|thermique.?solaire|kollektor|collector.?temp|capteur.?solaire|solar.?pump|solarpumpe|solar.?collector/],
   ["pellet_grill", /traeger|timberline|ironwood|woodridge|pit.?boss|prime.?polaris|recteq|rec.?tec.?grill|camp.?chef|woodwind|z.?grills|green.?mountain.?grill|(^|[^a-z])gmg([^a-z]|$)|grilla|pifire|smokefire|searwood|pellet.?(grill|smoker)|grill.?a.?pellet|(barbecue|fumoir).?(a.?)?granul/],
+  ["blood_pressure", BP_NAME_RE],
   ["foot_massager", FM_NAME_RE],
   ["smart_toilet", TOILET_NAME_RE],
   ["heated_blanket", BLANKET_NAME_RE],
@@ -7927,6 +7965,7 @@ function seg7(text, x, y, h, on, off, cls = "") {
   let out = "", cx = x;
   for (const ch of String(text)) {
     if (ch === ":") { out += `<circle cx="${F(cx + t)}" cy="${F(y + h * .32)}" r="${F(t * .6)}" fill="${on}"/><circle cx="${F(cx + t)}" cy="${F(y + h * .7)}" r="${F(t * .6)}" fill="${on}"/>`; cx += t * 3; continue; }
+    if (ch === ".") { out += `<circle cx="${F(cx)}" cy="${F(y + h - t / 2)}" r="${F(t * .6)}" fill="${on}"/>`; cx += t * 1.6; continue; }
     if (ch === " ") { cx += w + t * 1.6; continue; }
     const lit = SEG7[ch] || "";
     const S = { a: [cx + t * .7, y, w - t * 1.4, t], g: [cx + t * .7, y + h / 2 - t / 2, w - t * 1.4, t], d: [cx + t * .7, y + h - t, w - t * 1.4, t],
@@ -8554,7 +8593,88 @@ ${warm}${roller(50.6, 25, 4, 1, 0)}${roller(57.6, 30, 5, 1.15, .5)}${bag(mx < 0 
   const wells = well(-1) + well(1);
   return `<defs>${shell}</defs>${ntKeep(`<defs>${defs}</defs>`)}${body}${panel}${ntKeep(wells)}${rise}`;
 }
-const NT_DRAW = { foot: ntFootMassager, cov_bed: ntCovBed, cov_recliner: ntCovRecliner, cov_desk: ntCovDesk, pond: ntPond, toilet: ntToilet, spk_turntable: ntSpkTurntable, spk_hifi: ntSpkHifi, spk_dab_radio: ntSpkDab, spk_clock_radio: ntSpkClockRadio, spk_cd_player: ntSpkCd, spk_cassette_deck: ntSpkCassette, str_bluray: strBluray, str_dvd: strDvd, str_vhs: strVhs, con_racing_sim: conRacingSim, blanket: ntBlanket, gas: ntGasCylinder, bbq: ntBbq, tool_compressor: ntToolCompressor, tool_drill_press: ntToolDrillPress, tool_table_saw: ntToolTableSaw, tool_miter_saw: ntToolMiterSaw, tool_cnc: ntToolCnc, tool_lathe: ntToolLathe, tool_router_table: ntToolRouterTable, tool_dust_extractor: ntToolDustExtractor, tool_sandblaster: ntToolSandblaster, tool_planer: ntToolPlaner, tool_band_saw: ntToolBandSaw, tool_scroll_saw: ntToolScrollSaw, tool_bench_grinder: ntToolBenchGrinder, tool_belt_grinder: ntToolBeltGrinder, tool_press: ntToolPress, tool_welder: ntToolWelder, tool_plasma_cutter: ntToolPlasma, steamer: ntSteamer, canister: ntCanister, spk_jukebox: (c) => ntJukebox({ on: c.st !== "off" && c.st !== undefined, playing: c.st === "playing" }), wd_under_sink: ntWdUnderSink, wd_column: ntWdColumn, con_pincab: (c) => arcPincab({ ...c, playing: c.st === "playing" }), con_arcade_bartop: (c) => arcBartop({ ...c, playing: c.st === "playing" }), con_arcade_upright: (c) => arcUpright({ ...c, playing: c.st === "playing" }), strip_shelly: ntStripShelly, strip_classic: ntStripClassic, strip_plug: ntStripPlug, gas_fireplace: ntGasFireplace, fp_tm31: ntFoodTm31, fp_tm6: ntFoodTm6, ft_creami: (c) => ftDraw(c, () => ftCreamiClassic(false)), ft_creami_bar: (c) => ftDraw(c, () => ftCreamiClassic(true)), ft_creami_deluxe: (c) => ftDraw(c, ftCreamiDeluxe), ft_creami_xl: (c) => ftDraw(c, ftCreamiXL), ft_creami_swirl: (c) => ftDraw(c, () => ftCreamiSwirl(false)), ft_creami_scoop_swirl: (c) => ftDraw(c, () => ftCreamiSwirl(true)), ft_slushi: (c) => ftDraw(c, ftSlushi), ft_slushi_duo: (c) => ftDraw(c, ftSlushiDuo), rack_box: ntRackBox, rack_accordion: ntRackAccordion, rack_frame: ntRackFrame, vlv_aqara: ntValveAqara, vlv_tuya: ntValveTuya,  fb_plus: ntFingerbot, fb_switchbot: ntFingerbot, fb_classic: ntFingerbot, ths_co2_eink: ntCo2Eink, ths_switchbot_co2: (c) => ntSbPro(c, true), ths_switchbot_pro: (c) => ntSbPro(c, false), ths_switchbot_meter: (c) => ntSbMeter(c, false), ths_switchbot_plus: (c) => ntSbMeter(c, true), ths_switchbot_outdoor: ntSbOutdoor, ths_co2_box: ntCo2Box, ths_co2_netatmo: (c) => ntCo2Netatmo(c, false), ths_co2_netatmo_module: (c) => ntCo2Netatmo(c, true), cov_shutter: ntCovShutter, cov_blind: ntCovBlind, cov_venetian: (c) => ntCovVenetian(c, false), cov_raffstore: (c) => ntCovVenetian(c, true), cov_pergola: ntCovPergola, cov_awning: ntCovAwning, cov_curtain: ntCovCurtain, pellet_grill: ntPelletGrill, ths_disc: ntThsDisc, ths_square: ntThsSquare, ths_cushion: ntThsCushion, ths_stick: ntThsStick, ths_lcd_stand: ntThsLcdStand, ths_lcd_probe: ntThsLcdProbe, ths_lcd_round: ntThsLcdRound, dryer: ntFilamentDryer, humidifier: ntHumidifier, circulator: ntCirculator, irr_sprinkler: ntIrrSprinkler, irr_tap: ntIrrTap, irr_drip: ntIrrDrip, irr_flowers: ntIrrFlowers, lit_globe: ntLitterGlobe, lit_box: ntLitterBox, det_smoke: ntDetSmoke, det_co: ntDetCo, det_leak: ntDetLeak, det_door: ntDetDoor, det_vibration: ntDetVibration, det_glass: ntDetGlass, spk_smart: ntSpkSmart, spk_homepod_mini: ntSpkMini, spk_sonos_one: ntSpkOne, spk_bookshelf: ntSpkShelf, spk_sonos_move: ntSpkMove, spk_soundbar: ntSpkBar, spk_echo_dot: ntSpkDot, spk_echo_dot_max: ntSpkDotMax, spk_nest_mini: ntSpkNest, spk_sonos_era100: ntSpkEra100, spk_sonos_era300: ntSpkEra300, spk_bose_wave: ntSpkWave, spk_bose_500: ntSpkBose500, spk_bose_soundlink: ntSpkFlex, spk_bose_soundbar: ntSpkBoseBar, spk_sonos_five: ntSpkFive, spk_sonos_play: ntSpkPlay, spk_sonos_roam: ntSpkRoam, spk_sonos_ray: ntSpkRay, spk_sonos_amp: ntSpkAmp, spk_sonos_port: ntSpkPort, spk_bose_ultra: ntSpkBoseUltra, spk_bose_portable: ntSpkBosePortable, spk_bose_amp: ntSpkBoseAmp, spk_focal_bird: ntSpkFocalBird, spk_focal_od6: ntSpkFocalOd6, spk_denon_avr: ntSpkDenon, spk_avr: ntSpkAvr, spk_wiim_amp: ntSpkWiim, spk_smart_clock: ntSpkClock, str_apple_tv: (c) => strZoom(strAppleTv(c), 54, 1.45), str_fire_tv_cube: strFireCube, str_fire_tv_stick: (c) => strStick(c, true), str_google_tv_streamer: strGoogleStreamer, str_chromecast: strChromecast, str_shield: strShield, str_shield_pro: strShieldPro, str_roku: strRoku, str_mi_box: strMiBox, str_freebox: strFreebox, str_decoder: strDecoder, str_box: strBox, str_stick: (c) => strStick(c, false), con_ps1: conPs1, con_ps2: conPs2, con_ps3: conPs3, con_ps4: (c) => conPs4(c, false), con_ps4_pro: (c) => conPs4(c, true), con_ps5: conPs5, con_xbox: conXbox, con_xbox_360: conX360, con_xbox_one: conXone, con_xbox_series_x: conXsx, con_xbox_series_s: conXss, con_switch: (c) => conSwitch(c, false), con_switch_2: (c) => conSwitch(c, true), con_switch_lite: conSwitchLite, con_ps_vita: conVita, con_nes: conNes, con_snes: conSnes, con_n64: conN64, con_gamecube: conGamecube, con_wii: conWii, con_megadrive: conMegadrive, tank: ntTank, fws: ntFresh, solth: ntSolarThermal, wood: ntWoodStove, mob_scooter: mobScooter, mob_offroad: mobOffroad, mob_ebike: mobEbike, mob_gyropode: mobGyropode, mob_motorcycle: mobMotorcycle, mob_charger: mobBatCharger, meter_clamp: ntMeterClamp, meter_box: ntMeterBox, meter_dome: ntMeterDome, meter_gas: ntGas, meter_water: ntWater, booster: ntBooster, sump: ntSump, pool: ntPoolRobot, floor: ntFloor, spa: ntSpa, sauna: ntSauna, aquarium: ntAquarium, linky: ntLinky, tree: ntTree };
+// The blood pressure monitors (#163): the Checkme BP2 and its kind, the
+// electronics on the cuff; the Withings BPM Connect, a tube beside its cuff;
+// and the one on a table, its hose and its cuff (Omron M7). The figures are
+// the last measurement's, at all times; while one is taken the cuff fills,
+// the bar climbs and the heart beats, without a figure being made up.
+const bpHeart = (x, y, s, fill, beat) => `<g transform="translate(${cvF(x)} ${cvF(y)})"><path d="M0 ${cvF(s * .46)} C${cvF(-s * .9)} ${cvF(-s * .12)} ${cvF(-s * .5)} ${cvF(-s * .62)} 0 ${cvF(-s * .2)} C${cvF(s * .5)} ${cvF(-s * .62)} ${cvF(s * .9)} ${cvF(-s * .12)} 0 ${cvF(s * .46)} Z" fill="${fill}">${beat ? `<animateTransform attributeName="transform" type="scale" values="1;1.28;1;1.16;1;1" keyTimes="0;.14;.3;.42;.6;1" dur=".95s" repeatCount="indefinite"/>` : ""}</path></g>`;
+// The bar that climbs while the cuff fills, lying or standing.
+const bpBar = (x, y, w, h, on, off) => { const up = h > w, r = cvF(Math.min(w, h) / 2);
+  return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${off}"/><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${on}">${up ? `<animate attributeName="height" values="0;${h};${h};0" keyTimes="0;.55;.62;1" dur="7s" repeatCount="indefinite"/><animate attributeName="y" values="${cvF(y + h)};${y};${y};${cvF(y + h)}" keyTimes="0;.55;.62;1" dur="7s" repeatCount="indefinite"/>` : `<animate attributeName="width" values="0;${w};${w};0" keyTimes="0;.55;.62;1" dur="7s" repeatCount="indefinite"/>`}</rect>`; };
+// An irregular heartbeat: a heart between two waves, in amber.
+const bpIrr = (x, y, s) => `<g>${bpHeart(x, y, s, "#ffa726")}<path d="M${cvF(x - s * .95)} ${cvF(y - s * .5)} q${cvF(-s * .4)} ${cvF(s * .5)} 0 ${s} M${cvF(x + s * .95)} ${cvF(y - s * .5)} q${cvF(s * .4)} ${cvF(s * .5)} 0 ${s}" stroke="#ffa726" stroke-width="${cvF(s * .2)}" fill="none" stroke-linecap="round"/></g>`;
+const bpLow = (x, y, col) => `<rect x="${x}" y="${y}" width="6" height="3.2" rx=".6" fill="none" stroke="${col}" stroke-width=".5"/><rect x="${cvF(x + 6.2)}" y="${cvF(y + 1)}" width=".7" height="1.2" fill="${col}"/><rect x="${cvF(x + .6)}" y="${cvF(y + .6)}" width="1.3" height="2" fill="${col}"/>`;
+const bpText = (x, y, fs, fill, txt, anchor = "start", more = "") => `<text x="${cvF(x)}" y="${cvF(y)}" font-size="${cvF(fs)}" fill="${fill}" text-anchor="${anchor}" ${NT_FONT} ${more}>${esc(txt)}</text>`;
+function ntBpCuff(c) {
+  const fab = ntId(), roll = ntId(), body = ntId(), cap = ntId(), glass = ntId();
+  const puff = (d) => c.on ? `<animateTransform attributeName="transform" type="translate" values="0 0;0 ${d};0 0" keyTimes="0;.55;1" dur="7s" repeatCount="indefinite"/>` : "";
+  const blue = "#c4eaff", dim = "#6fa3bf";
+  const top = `<g>${puff(-2.4)}<path d="M9 46 V22 Q9.4 11.6 18 11 H102 Q110.6 11.6 111 22 V46 Z" fill="url(#${roll})"/>
+<path d="M7.6 21 Q8.2 10.2 17.4 9.6 H102.6 Q111.8 10.2 112.4 21 Q111.4 30.6 102 31.2 H18 Q8.6 30.6 7.6 21 Z" fill="url(#${fab})" stroke="#3a3d42" stroke-width=".7"/>
+<path d="M10 21.4 Q10.8 28.4 18.4 29 H101.6 Q109.2 28.4 110 21.4" fill="none" stroke="#5a5e64" stroke-width=".5" stroke-dasharray="1.3 .9"/>
+<rect x="54.6" y="26" width="10.8" height="6" rx=".6" fill="#8e9297"/><path d="M54.6 27 H65.4" stroke="#b4b8bc" stroke-width=".4"/></g>`;
+  const low = `<g>${puff(2)}<path d="M9 70 H111 V91 Q110.6 98.4 103.4 98.8 H16.6 Q9.4 98.4 9 91 Z" fill="url(#${fab})" stroke="#3a3d42" stroke-width=".6"/>
+<path d="M12.4 80 V92 Q12.8 96 17 96.2 H103 Q107.2 96 107.6 92 V80" fill="none" stroke="#54585e" stroke-width=".5" stroke-dasharray="1.3 .9"/>
+${[84, 87, 90, 93].map((y) => `<path d="M16 ${y} H104" stroke="#fff" stroke-width=".3" opacity=".06"/>`).join("")}</g>`;
+  const num = c.sys ? `${c.sys}/${c.dia}` : "--/--";
+  const pf = c.pul && c.pul.length > 2 ? 14 : 17, hx = c.pul ? 99.4 - c.pul.length * pf * .57 : 108;
+  const face = c.on ? `${bpHeart(25, 53, 12, "#ff6b6b", true)}${bpBar(38, 49.6, 64, 6.4, blue, "#1b2a33")}`
+    : `${bpText(15.6, 60.4, Math.min(19, (hx - 20.6) / (num.length * .55)), blue, num, "start", `font-weight="700"`)}${c.pul ? `${bpHeart(hx, 54.6, 7.6, blue)}${bpText(104.4, 60.4, pf, blue, c.pul, "end", `font-weight="700"`)}` : ""}`;
+  const bar = `${bpText(16, 44, 3.9, dim, `SYS/DIA ${c.unit || ""}`)}${c.at && !c.on ? bpText(c.low ? 95 : 104.2, 44, Math.min(3.9, 34 / Math.max(1, c.at.length * .52)), dim, c.at, "end") : ""}${c.low ? bpLow(97.4, 40.8, "#ff6b6b") : ""}${c.irr ? bpIrr(62, 42.6, 4) : ""}`;
+  // In a colour: the shell takes it evenly, its edge of light and its metal
+  // ends left as they are.
+  const dk = !!c.tint && c.tint !== "white";
+  return `<defs>${dk ? ntV(body, "#b2b2b2", "#8a8a8a") : ntV(body, "#ffffff", "#e2e2e2")}</defs>
+${ntKeep(`<defs><linearGradient id="${cap}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8ebee"/><stop offset=".5" stop-color="#a9afb6"/><stop offset="1" stop-color="#d3d7db"/></linearGradient>${ntV(fab, "#303338", "#1a1c1f")}${ntV(roll, "#222529", "#111214")}${ntV(glass, "#1c2026", "#0a0c0f")}</defs>${ntShadow(60, 99, 60)}${top}${low}<rect x="3" y="34.6" width="114" height="48" rx="4.6" fill="url(#${cap})"/>`)}
+<rect x="8" y="34" width="104" height="49.2" rx="3.6" fill="url(#${body})"/><path d="M11 34.5 H109" stroke="#ffffff" stroke-width=".6" opacity=".9"/><path d="M10 82.6 H110" stroke="${dk ? "#8a8a8a" : "#b0b0b0"}" stroke-width=".7" opacity=".7"/>
+${ntKeep(`<rect x="11" y="37" width="98" height="28.6" rx="3.4" fill="url(#${glass})" stroke="#000" stroke-width=".5"/><path d="M14 38 H106" stroke="#fff" stroke-width=".4" opacity=".12"/>${bar}${face}
+<circle cx="75.6" cy="74.4" r="4.6" fill="#fbfcfd" stroke="#aeb4ba" stroke-width=".6"/><path d="M73.4 72.6 H77.8 M73.4 74.4 H77.8 M73.4 76.2 H77.8" stroke="#3b4046" stroke-width=".7" stroke-linecap="round"/>
+<rect x="84" y="69.8" width="23" height="9.2" rx="4.6" fill="#22366f"/>${bpText(95.5, 75.9, 4, "#dfe6ff", "START", "middle")}`)}`;
+}
+function ntBpTube(c) {
+  const fab = ntId(), inn = ntId(), pat = ntId(), tube = ntId(), flap = ntId();
+  const dark = ["black", "red", "grey"].includes(c.tint), ink = dark ? "#f3f6f8" : "#2f3943", faint = dark ? "#d5dade" : "#7b858f", rail = dark ? "#ffffff30" : "#00000018";
+  const puff = c.on ? `<animateTransform attributeName="transform" type="scale" values="1 1;1.035 1.02;1 1" keyTimes="0;.55;1" dur="7s" repeatCount="indefinite"/>` : "";
+  const wall = "M40 22 A35 9 0 0 0 110 22 V89 A35 9 0 0 1 40 89 Z", fold = "M84 44 Q84.6 35.6 92 33.6 Q106 30.6 111.4 20.4 L112.4 87 Q106 94.6 91.4 97.8 Q84 99 84 91.4 Z";
+  const cuff = `<g transform="translate(75 60)"><g>${puff}<g transform="translate(-75 -60)">
+<path d="M58 12 q-1 -7 4.4 -7.4 q5.4 -.2 5 5.4" fill="none" stroke="#5d6166" stroke-width="1.5"/>
+<ellipse cx="75" cy="22" rx="35" ry="9" fill="url(#${inn})"/><path d="${wall}" fill="url(#${fab})"/><path d="${wall}" fill="url(#${pat})"/>
+<path d="M40 22 A35 9 0 0 0 110 22" fill="none" stroke="#6c7076" stroke-width="1.6"/><path d="M40 22 A35 9 0 0 1 110 22" fill="none" stroke="#80848a" stroke-width="1"/>
+<path d="M40 25.4 A35 9 0 0 0 84 33.9" fill="none" stroke="#c2c5c9" stroke-width=".4" stroke-dasharray="1.2 .9" opacity=".8"/>
+<path d="M81 44 Q81.6 36 89 34 V97.4 Q81 99 81 92 Z" fill="#000" opacity=".16"/><path d="${fold}" fill="url(#${flap})"/><path d="${fold}" fill="url(#${pat})"/><path d="${fold}" fill="none" stroke="#75797f" stroke-width="1.3"/>
+<path d="M86.4 45 Q87 38 93 36.2 M86.4 45 V91 Q86.6 95.4 91 94.8" fill="none" stroke="#c9ccd0" stroke-width=".4" stroke-dasharray="1.2 .9"/></g></g></g>`;
+  const row = (lab, v, y, fs) => `${bpText(28, y - fs * .86, 4, faint, lab, "middle", `letter-spacing=".5"`)}${bpText(28, y, v.length > 3 ? fs * .78 : fs, ink, v, "middle", `font-weight="700"`)}`;
+  const face = c.on ? `${bpHeart(28, 26, 12, "#e5484d", true)}${bpBar(25, 40, 6, 34, "#43a047", rail)}`
+    : `${row("SYS", c.sys || "--", 31, 14.6)}${row("DIA", c.dia || "--", 52.6, 14.6)}${c.irr ? bpIrr(28, 59.4, 4.4) : bpHeart(28, 59.4, 4.6, "#e5484d")}${bpText(28, 73.4, 11.4, ink, c.pul || "--", "middle", `font-weight="700"`)}`;
+  return `<defs><linearGradient id="${tube}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${dark ? "#8a8a8a" : "#dcdcdc"}"/><stop offset=".22" stop-color="${dark ? "#b8b8b8" : "#ffffff"}"/><stop offset=".72" stop-color="${dark ? "#a6a6a6" : "#f4f4f4"}"/><stop offset="1" stop-color="${dark ? "#808080" : "#c6c6c6"}"/></linearGradient></defs>
+${ntKeep(`<defs><linearGradient id="${fab}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#74787e"/><stop offset=".45" stop-color="#9a9ea4"/><stop offset="1" stop-color="#7c8086"/></linearGradient><linearGradient id="${flap}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#a0a4aa"/><stop offset="1" stop-color="#7f8389"/></linearGradient>${ntV(inn, "#54585d", "#83878d")}<pattern id="${pat}" width="2.2" height="2.2" patternUnits="userSpaceOnUse" patternTransform="rotate(28)"><path d="M0 .5 H1.2 M1 1.6 H2.2" stroke="#fff" stroke-width=".3" opacity=".22"/><path d="M.3 1.1 H1.4" stroke="#000" stroke-width=".3" opacity=".16"/></pattern></defs>${ntShadow(62, 99, 58)}${cuff}<path d="M46 20 V97 Q52 92 52 60 Q52 30 46 20 Z" fill="#000" opacity=".16"/>`)}
+<rect x="9" y="2" width="38" height="98" rx="10" fill="url(#${tube})" stroke="${dark ? "#808080" : "#b6b6b6"}" stroke-width=".5"/><ellipse cx="28" cy="6.4" rx="15.6" ry="3" fill="#ffffff" opacity=".8"/>
+${ntKeep(`${face}<circle cx="28" cy="88.6" r="6" fill="${rail}" stroke="${faint}" stroke-width=".6"/><rect x="25.4" y="${c.on ? 76.6 : 78.2}" width="5.2" height="1.3" rx=".6" fill="${c.irr ? "#ffa726" : c.low ? "#ef5350" : "#43a047"}">${c.on ? `<animate attributeName="opacity" values="1;.25;1" dur="1.2s" repeatCount="indefinite"/>` : ""}</rect>${c.low ? bpLow(24.6, 10, "#ef5350") : ""}`)}`;
+}
+function ntBpMonitor(c) {
+  const fab = ntId(), face = ntId(), base = ntId(), lcd = ntId(), key = ntId();
+  const ink = "#182024", off = "#18202412", lab = "#39454a";
+  const puff = c.on ? `<animateTransform attributeName="transform" type="scale" values="1 1;1.03 1.08;1 1" keyTimes="0;.55;1" dur="7s" repeatCount="indefinite"/>` : "";
+  const cuff = `<path d="M70 32 C44 12 8 18 4.6 46 Q3.6 58 8 62" fill="none" stroke="#17191c" stroke-width="4"/><path d="M70 31 C44 11 8.8 17 5.4 45" fill="none" stroke="#4b5057" stroke-width=".9" opacity=".8"/>
+<g transform="translate(88 22)"><g>${puff}<g transform="translate(-88 -22)"><rect x="62" y="0" width="53" height="42" rx="7" fill="url(#${fab})" stroke="#3c4149" stroke-width=".7"/>
+<ellipse cx="66.6" cy="21" rx="7.4" ry="20.6" fill="#15181c" stroke="#3c4149" stroke-width=".7"/><path d="M66.6 4 q4.6 17 0 34 q-4.4 -15 -.6 -27 q2.4 9 .4 18" fill="none" stroke="#4c525b" stroke-width="1"/>
+<path d="M79 4.4 H108 Q111 4.6 111 7.6 V34.4 Q111 37.4 108 37.6 H79" fill="none" stroke="#5a616b" stroke-width=".5" stroke-dasharray="1.4 1"/>
+<path d="M92 10 H106 M92 13.4 H102" stroke="#cdd3da" stroke-width="1.3" stroke-linecap="round"/><path d="M85.4 8 V31 M83 28.4 L85.4 31.4 L87.8 28.4" fill="none" stroke="#cdd3da" stroke-width=".9" stroke-linecap="round" stroke-linejoin="round"/></g></g></g>`;
+  const dig = (v, y, h) => { const txt = String(v); const t = h * .13, pitch = h * .52 + t * 1.6; const dots = (txt.match(/\./g) || []).length; const body = txt.padStart(3 + dots, " "); const w = (body.length - dots) * pitch + dots * t * 1.6; return seg7(body, 75 - w, y, h, ink, off); };
+  const rowL = (y, a, b) => `${bpText(15, y, 5, lab, a, "start", `font-weight="700"`)}${b ? bpText(15, y + 4.2, 3.3, lab, b) : ""}`;
+  const screen = c.on ? `${rowL(53, "SYS", c.unit)}${rowL(68, "DIA", c.unit)}${bpHeart(58, 58, 15, "#c62828", true)}${bpBar(34, 48, 5, 34, ink, "#18202420")}`
+    : `${rowL(53, "SYS", c.unit)}${rowL(68.6, "DIA", c.unit)}${rowL(82, "PULSE", "")}${dig(c.sys || "---", 46.4, 13.6)}${dig(c.dia || "---", 62, 13.6)}${dig(c.pul || "---", 77.8, 8.4)}${c.at ? bpText(42, 49.4, Math.min(3.4, 13 / Math.max(1, c.at.length * .52)), lab, c.at, "end") : ""}${c.irr ? bpIrr(38, 66.4, 5) : ""}${c.low ? bpLow(34, 56, "#c62828") : ""}${bpHeart(42, 81, 4.4, "#c62828")}`;
+  const btn = (x, y, d) => `<circle cx="${x}" cy="${y}" r="4.4" fill="url(#${key})" stroke="#5a616a" stroke-width=".5"/><path d="${d}" fill="none" stroke="#d9dee3" stroke-width=".8" stroke-linecap="round" stroke-linejoin="round"/>`;
+  return `<defs>${ntV(face, "#3a3f46", "#22262b")}${ntV(base, "#f6f6f6", "#d2d2d2")}</defs>
+${ntKeep(`<defs>${ntV(fab, "#2c3139", "#171a1f")}${ntV(lcd, "#e3eae7", "#bccac4")}${ntV(key, "#30353c", "#1c2025")}</defs>${ntShadow(60, 101, 60)}${cuff}`)}
+<path d="M5 78 H115 V90 Q115 102 103 102 H17 Q5 102 5 90 Z" fill="url(#${base})"/><path d="M9 99 Q60 103.4 111 99" fill="none" stroke="#aeaeae" stroke-width=".6"/>
+<rect x="4.6" y="39" width="110.8" height="53" rx="11" fill="url(#${face})" stroke="#4c525a" stroke-width=".7"/><path d="M14 40.2 H106" stroke="#6d747c" stroke-width=".7" opacity=".8"/>
+${ntKeep(`<rect x="10.4" y="43.4" width="68" height="44" rx="4" fill="#0e1013"/><rect x="11.8" y="44.8" width="65.2" height="41.2" rx="3" fill="url(#${lcd})"/>${screen}
+${btn(89, 50.6, "M89 47.6 V53.6 L91 51.8 L87.2 49.2 M89 47.6 L91 49.4 L87.2 52")}${btn(103, 50.6, "M100.8 48.8 H105.2 M100.8 50.6 H105.2 M100.8 52.4 H103.6")}${btn(89, 62.4, "M90 60.4 L87.8 62.4 L90 64.4")}${btn(103, 62.4, "M102 60.4 L104.2 62.4 L102 64.4")}
+<rect x="83.4" y="71.4" width="25.4" height="14" rx="5" fill="url(#${key})" stroke="#5a616a" stroke-width=".6"/>${bpText(96.1, 77.4, 4.2, "#eef1f4", "START", "middle", `font-weight="700"`)}<path d="M88.4 78.8 H103.8" stroke="#29b6c6" stroke-width=".7"/>${bpText(96.1, 83.2, 4.2, "#eef1f4", "STOP", "middle", `font-weight="700"`)}`)}`;
+}
+const NT_DRAW = { bp_cuff: ntBpCuff, bp_tube: ntBpTube, bp_monitor: ntBpMonitor, foot: ntFootMassager, cov_bed: ntCovBed, cov_recliner: ntCovRecliner, cov_desk: ntCovDesk, pond: ntPond, toilet: ntToilet, spk_turntable: ntSpkTurntable, spk_hifi: ntSpkHifi, spk_dab_radio: ntSpkDab, spk_clock_radio: ntSpkClockRadio, spk_cd_player: ntSpkCd, spk_cassette_deck: ntSpkCassette, str_bluray: strBluray, str_dvd: strDvd, str_vhs: strVhs, con_racing_sim: conRacingSim, blanket: ntBlanket, gas: ntGasCylinder, bbq: ntBbq, tool_compressor: ntToolCompressor, tool_drill_press: ntToolDrillPress, tool_table_saw: ntToolTableSaw, tool_miter_saw: ntToolMiterSaw, tool_cnc: ntToolCnc, tool_lathe: ntToolLathe, tool_router_table: ntToolRouterTable, tool_dust_extractor: ntToolDustExtractor, tool_sandblaster: ntToolSandblaster, tool_planer: ntToolPlaner, tool_band_saw: ntToolBandSaw, tool_scroll_saw: ntToolScrollSaw, tool_bench_grinder: ntToolBenchGrinder, tool_belt_grinder: ntToolBeltGrinder, tool_press: ntToolPress, tool_welder: ntToolWelder, tool_plasma_cutter: ntToolPlasma, steamer: ntSteamer, canister: ntCanister, spk_jukebox: (c) => ntJukebox({ on: c.st !== "off" && c.st !== undefined, playing: c.st === "playing" }), wd_under_sink: ntWdUnderSink, wd_column: ntWdColumn, con_pincab: (c) => arcPincab({ ...c, playing: c.st === "playing" }), con_arcade_bartop: (c) => arcBartop({ ...c, playing: c.st === "playing" }), con_arcade_upright: (c) => arcUpright({ ...c, playing: c.st === "playing" }), strip_shelly: ntStripShelly, strip_classic: ntStripClassic, strip_plug: ntStripPlug, gas_fireplace: ntGasFireplace, fp_tm31: ntFoodTm31, fp_tm6: ntFoodTm6, ft_creami: (c) => ftDraw(c, () => ftCreamiClassic(false)), ft_creami_bar: (c) => ftDraw(c, () => ftCreamiClassic(true)), ft_creami_deluxe: (c) => ftDraw(c, ftCreamiDeluxe), ft_creami_xl: (c) => ftDraw(c, ftCreamiXL), ft_creami_swirl: (c) => ftDraw(c, () => ftCreamiSwirl(false)), ft_creami_scoop_swirl: (c) => ftDraw(c, () => ftCreamiSwirl(true)), ft_slushi: (c) => ftDraw(c, ftSlushi), ft_slushi_duo: (c) => ftDraw(c, ftSlushiDuo), rack_box: ntRackBox, rack_accordion: ntRackAccordion, rack_frame: ntRackFrame, vlv_aqara: ntValveAqara, vlv_tuya: ntValveTuya,  fb_plus: ntFingerbot, fb_switchbot: ntFingerbot, fb_classic: ntFingerbot, ths_co2_eink: ntCo2Eink, ths_switchbot_co2: (c) => ntSbPro(c, true), ths_switchbot_pro: (c) => ntSbPro(c, false), ths_switchbot_meter: (c) => ntSbMeter(c, false), ths_switchbot_plus: (c) => ntSbMeter(c, true), ths_switchbot_outdoor: ntSbOutdoor, ths_co2_box: ntCo2Box, ths_co2_netatmo: (c) => ntCo2Netatmo(c, false), ths_co2_netatmo_module: (c) => ntCo2Netatmo(c, true), cov_shutter: ntCovShutter, cov_blind: ntCovBlind, cov_venetian: (c) => ntCovVenetian(c, false), cov_raffstore: (c) => ntCovVenetian(c, true), cov_pergola: ntCovPergola, cov_awning: ntCovAwning, cov_curtain: ntCovCurtain, pellet_grill: ntPelletGrill, ths_disc: ntThsDisc, ths_square: ntThsSquare, ths_cushion: ntThsCushion, ths_stick: ntThsStick, ths_lcd_stand: ntThsLcdStand, ths_lcd_probe: ntThsLcdProbe, ths_lcd_round: ntThsLcdRound, dryer: ntFilamentDryer, humidifier: ntHumidifier, circulator: ntCirculator, irr_sprinkler: ntIrrSprinkler, irr_tap: ntIrrTap, irr_drip: ntIrrDrip, irr_flowers: ntIrrFlowers, lit_globe: ntLitterGlobe, lit_box: ntLitterBox, det_smoke: ntDetSmoke, det_co: ntDetCo, det_leak: ntDetLeak, det_door: ntDetDoor, det_vibration: ntDetVibration, det_glass: ntDetGlass, spk_smart: ntSpkSmart, spk_homepod_mini: ntSpkMini, spk_sonos_one: ntSpkOne, spk_bookshelf: ntSpkShelf, spk_sonos_move: ntSpkMove, spk_soundbar: ntSpkBar, spk_echo_dot: ntSpkDot, spk_echo_dot_max: ntSpkDotMax, spk_nest_mini: ntSpkNest, spk_sonos_era100: ntSpkEra100, spk_sonos_era300: ntSpkEra300, spk_bose_wave: ntSpkWave, spk_bose_500: ntSpkBose500, spk_bose_soundlink: ntSpkFlex, spk_bose_soundbar: ntSpkBoseBar, spk_sonos_five: ntSpkFive, spk_sonos_play: ntSpkPlay, spk_sonos_roam: ntSpkRoam, spk_sonos_ray: ntSpkRay, spk_sonos_amp: ntSpkAmp, spk_sonos_port: ntSpkPort, spk_bose_ultra: ntSpkBoseUltra, spk_bose_portable: ntSpkBosePortable, spk_bose_amp: ntSpkBoseAmp, spk_focal_bird: ntSpkFocalBird, spk_focal_od6: ntSpkFocalOd6, spk_denon_avr: ntSpkDenon, spk_avr: ntSpkAvr, spk_wiim_amp: ntSpkWiim, spk_smart_clock: ntSpkClock, str_apple_tv: (c) => strZoom(strAppleTv(c), 54, 1.45), str_fire_tv_cube: strFireCube, str_fire_tv_stick: (c) => strStick(c, true), str_google_tv_streamer: strGoogleStreamer, str_chromecast: strChromecast, str_shield: strShield, str_shield_pro: strShieldPro, str_roku: strRoku, str_mi_box: strMiBox, str_freebox: strFreebox, str_decoder: strDecoder, str_box: strBox, str_stick: (c) => strStick(c, false), con_ps1: conPs1, con_ps2: conPs2, con_ps3: conPs3, con_ps4: (c) => conPs4(c, false), con_ps4_pro: (c) => conPs4(c, true), con_ps5: conPs5, con_xbox: conXbox, con_xbox_360: conX360, con_xbox_one: conXone, con_xbox_series_x: conXsx, con_xbox_series_s: conXss, con_switch: (c) => conSwitch(c, false), con_switch_2: (c) => conSwitch(c, true), con_switch_lite: conSwitchLite, con_ps_vita: conVita, con_nes: conNes, con_snes: conSnes, con_n64: conN64, con_gamecube: conGamecube, con_wii: conWii, con_megadrive: conMegadrive, tank: ntTank, fws: ntFresh, solth: ntSolarThermal, wood: ntWoodStove, mob_scooter: mobScooter, mob_offroad: mobOffroad, mob_ebike: mobEbike, mob_gyropode: mobGyropode, mob_motorcycle: mobMotorcycle, mob_charger: mobBatCharger, meter_clamp: ntMeterClamp, meter_box: ntMeterBox, meter_dome: ntMeterDome, meter_gas: ntGas, meter_water: ntWater, booster: ntBooster, sump: ntSump, pool: ntPoolRobot, floor: ntFloor, spa: ntSpa, sauna: ntSauna, aquarium: ntAquarium, linky: ntLinky, tree: ntTree };
 // The card's colour on a drawing made after a real product: its shell, the
 // greys, blacks and whites it is drawn in, takes the colour, lightest to
 // darkest as before; what has a colour of its own (a screen's glow, a
@@ -8573,7 +8693,7 @@ function ntHsl(hex) {
 const ntKeep = (s) => `<!--k-->${s}<!--/k-->`;
 // The drawings a tint applies to: appliances, not the scenes around them
 // (a sump's pit, a floor, a garden, a pool, a roof).
-const NT_TINTED = /^(strip_|con_(?!arcade|pincab|racing)|str_|spk_(?!jukebox)|lit_|det_|mob_|irr_tap$|dryer$|humidifier$|fws$|wood$|booster$|circulator$|pellet_grill$|wd_column$|foot$)/;
+const NT_TINTED = /^(strip_|con_(?!arcade|pincab|racing)|str_|spk_(?!jukebox)|lit_|det_|mob_|irr_tap$|dryer$|humidifier$|fws$|wood$|booster$|circulator$|pellet_grill$|wd_column$|foot$|bp_)/;
 function ntTint(svg, tint) {
   const T = NT_TINTS[tint];
   if (!T) return svg;
@@ -8899,6 +9019,67 @@ function blanketZoneOf(hass, id, levelId, watts, threshold) {
   if (on && heating === null) heating = watts !== null && isFinite(threshold) ? watts >= threshold : true;
   return { known: true, on, heating: on && !!heating, level, climate: dom === "climate" && !dead ? s : null };
 }
+function bpReadOf(hass, cfg, st, own) {
+  const lines = [], kept = cfg.__bp_last || {};
+  // An entity's value, live, or the one it last had.
+  const get = (id) => {
+    const s = id ? stateObj(hass, id) : null;
+    if (s && !bpOffline(s.state)) return { raw: String(s.state).trim(), at: Date.parse(s.last_changed), live: true };
+    return id && kept[id] ? { raw: kept[id].s, at: kept[id].at, live: false } : null;
+  };
+  const at = [];
+  const num = (g) => { if (!g) return null; const p = bpPair(g.raw); const v = p ? p[0] : numberOrNull(g.raw); if (v !== null && isFinite(g.at)) at.push(g.at); return v; };
+  const g0 = get(cfg.state_entity), a0 = (st && st.attributes) || {};
+  const pair = [get(cfg.systolic_entity), g0].map((g) => (g ? bpPair(g.raw) : null)).find(Boolean) || null;
+  const u0 = String(a0.unit_of_measurement || "").trim().toLowerCase();
+  const lone = !cfg.systolic_entity && g0 && (u0 === "" || /mmhg|kpa/.test(u0)) ? num(g0) : pair && g0 && bpPair(g0.raw) ? num(g0) : null;
+  const attr = (...ks) => ks.map((k) => numberOrNull(a0[k])).find((v) => v !== null) ?? null;
+  const sys = num(get(cfg.systolic_entity)) ?? (pair ? pair[0] : null) ?? lone ?? attr("systolic", "sys");
+  const dia = num(cfg.diastolic_entity === cfg.systolic_entity ? null : get(cfg.diastolic_entity)) ?? (pair ? pair[1] : null) ?? attr("diastolic", "dia");
+  const pul = num(get(cfg.pulse_entity)) ?? attr("pulse", "heart_rate", "bpm");
+  const have = sys !== null || dia !== null;
+  const pid = cfg.systolic_entity || cfg.state_entity;
+  const kpa = /kpa/i.test(unitOf(hass, pid) || ""), unit = kpa ? "kPa" : "mmHg";
+  const fig = (v) => (v === null ? "--" : kpa ? (Math.round(v * 10) / 10).toFixed(1) : String(Math.round(v)));
+  // What the monitor is doing: its own status, else a state that is a word.
+  const busyOf = (id) => {
+    const s = id ? stateObj(hass, id) : null;
+    if (!s || bpOffline(s.state)) return false;
+    const w = stripAccents(String(s.state)).trim().toLowerCase();
+    return ["binary_sensor", "switch", "input_boolean"].includes(domainOf(id)) ? w === "on" : BP_BUSY_RE.test(w) && !/measured|complete|finish|done|result|idle|termin|fertig|beendet|not.?meas/.test(w);
+  };
+  const busy = busyOf(cfg.status_entity) || (!!g0 && g0.live && numberOrNull(g0.raw) === null && !bpPair(g0.raw) && busyOf(cfg.state_entity));
+  // When it was taken: the integration's own time, else its readings' change.
+  const ts = cfg.last_measurement_entity ? stateObj(hass, cfg.last_measurement_entity) : null;
+  const told = ts && !bpOffline(ts.state) ? bpDate(ts.state) : NaN;
+  const when = isFinite(told) ? told : at.length ? Math.max(...at) : NaN;
+  if (have) lines.push({ key: "bp_pressure", icon: "mdi:heart-pulse", label: t(hass, "bp_pressure"), value: keepTogether(`${fig(sys)}/${fig(dia)} ${unit}`), entity: pid || cfg.diastolic_entity });
+  if (pul !== null) lines.push({ key: "bp_pulse", icon: "mdi:heart", label: t(hass, "bp_pulse"), value: keepTogether(`${Math.round(pul)} bpm`), entity: cfg.pulse_entity || cfg.state_entity });
+  const is = cfg.irregular_entity ? stateObj(hass, cfg.irregular_entity) : null;
+  const irr = !!is && BP_IRR_RE.test(stripAccents(String(is.state)).trim().toLowerCase());
+  if (is && !bpOffline(is.state)) lines.push({ key: "bp_irregular", icon: irr ? "mdi:heart-broken" : "mdi:heart-outline", label: t(hass, "bp_irregular"), value: t(hass, irr ? "bp_irr_yes" : "bp_irr_no"), entity: cfg.irregular_entity, caution: irr });
+  const add = (key, icon, label, id, more) => { const l = ntLine(hass, cfg, key, icon, label, id); if (l) lines.push({ ...l, ...more }); };
+  add("bp_map", "mdi:heart-half-full", "bp_map", cfg.mean_pressure_entity);
+  add("bp_pp", "mdi:heart-flash", "bp_pp", cfg.pulse_pressure_entity);
+  // A time no one could read as a date is shown as it comes.
+  if (ts && !bpOffline(ts.state) && !isFinite(told)) add("bp_time", "mdi:clock-outline", "bp_time", cfg.last_measurement_entity);
+  add("bp_user", "mdi:account", "bp_user", cfg.user_entity);
+  const bv = cfg.battery_entity ? numericState(hass, cfg.battery_entity) : null, bLow = bv !== null && bv <= 20;
+  add("bp_battery", bLow ? "mdi:battery-alert-variant-outline" : "mdi:battery", "section_battery", cfg.battery_entity, { caution: bLow });
+  const cs = cfg.connection_entity ? stateObj(hass, cfg.connection_entity) : null;
+  if (cs) {
+    const w = String(cs.state).trim().toLowerCase(), up = NT_ON.includes(w) || ["connected", "home", "online"].includes(w);
+    lines.push({ key: "bp_connection", icon: up ? "mdi:bluetooth-connect" : "mdi:bluetooth-off", label: t(hass, "bp_bluetooth"), value: t(hass, up ? "connected" : "disconnected"), entity: cfg.connection_entity, dim: !up });
+  }
+  add("bp_signal", "mdi:bluetooth", "section_signal", cfg.signal_entity);
+  const draw = { kind: `bp_${bpLayoutOf(cfg, st)}`, sys: have ? fig(sys) : "", dia: have ? fig(dia) : "", pul: pul === null ? "" : String(Math.round(pul)),
+    at: isFinite(when) ? feedTime(hass, when) : "", unit, on: busy, irr, low: bLow };
+  const done = (m, k, col, d) => { const o = own(m, k, col, d); o.lines = lines; return o; };
+  if (busy) return done("run", "bp_measuring", NT_COLORS.run, draw);
+  if (have || pul !== null) { const o = done("measured", "bp_measured", irr ? "#fb8c00" : NT_COLORS.lit, draw); return isFinite(when) ? { ...o, label: `${o.label} ${feedTime(hass, when)}` } : o; }
+  const alive = bpIds(cfg).concat(cfg.status_entity || []).some((id) => { const s = stateObj(hass, id); return s && String(s.state).toLowerCase() !== "unavailable"; });
+  return alive ? done("none", "bp_none", NT_COLORS.idle, draw) : done("unav", "ev_offline", NT_COLORS.unav, { ...draw, unav: true });
+}
 // One reading of the new types: the mode, the state line, its colour, the
 // lines under it and what the drawing needs.
 function ntReadOf(type, hass, cfg, st, watts, threshold) {
@@ -8961,6 +9142,7 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
     if (mode === "warm") return withSlider(own("warm", "hb_warm", "#fb8c00", draw));
     return withSlider(own("off", "hb_off", NT_COLORS.off, draw));
   }
+  if (type === "blood_pressure") return bpReadOf(hass, cfg, st, own);
   if (type === "foot_massager") {
     // A shiatsu foot massager (#158): on or off from its own switch, a helper
     // or a plug; its kneading, its air and its heat each from an optional
