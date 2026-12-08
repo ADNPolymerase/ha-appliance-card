@@ -17773,4 +17773,47 @@ if (RECORD) writeFileSync(process.env.HAC_RECORD, JSON.stringify(RECORD));
   for (const f of ['README.md', 'README.fr.md']) check(`163 : ${f}`, /`blood_pressure`/.test(readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')), true);
 }
 
+// =============================================================================
+// A subwoofer on its own (#164), and no raw key in the editor's menus (#165).
+{
+  const s = (state, attributes = {}) => ({ state, attributes });
+  const kindOf = (h) => (/nt-k-([\w-]+)/.exec(machineCls(h)) || [])[1];
+  const W = (w) => s(String(w), { unit_of_measurement: 'W', device_class: 'power' });
+  const sub = (cfg, states) => render({ appliance_type: 'speaker', speaker_layout: 'subwoofer', ...cfg }, states);
+  const running = (h) => / nt-on/.test(machineCls(h));
+  const seen = (h) => `${stateLine(h)} ${running(h)}`;
+  const plug = (st) => sub({ state_entity: 'switch.sub' }, { 'switch.sub': s(st) });
+  check('164 : dessine', kindOf(plug('on')), 'spk_subwoofer');
+  check('164 : prise seule', [plug('on'), plug('off'), plug('unavailable')].map(seen).join(' | '), 'On true | Off false | Offline false');
+  const met = (w, st = 'on') => sub({ state_entity: 'switch.sub', power_entity: 'sensor.w' }, { 'switch.sub': s(st), 'sensor.w': W(w) });
+  check('164 : prise et puissance', [met(24), met(1.2), met(0), met(0, 'off')].map(seen).join(' | '), 'Playing true | Idle false | Off false | Off false');
+  const bare = (w) => sub({ state_entity: 'sensor.w', power_entity: 'sensor.w' }, { 'sensor.w': W(w) });
+  check('164 : puissance seule', [bare(24), bare(1.2), bare(0)].map(seen).join(' | '), 'Playing true | Idle false | Off false');
+  const pow = (w) => sub({ power_entity: 'sensor.w' }, { 'sensor.w': W(w) });
+  check('164 : power_entity seule', [pow(24), pow(0)].map(seen).join(' | '), 'Playing true | Off false');
+  const mp = (st) => sub({ state_entity: 'media_player.sub' }, { 'media_player.sub': s(st) });
+  check('164 : lecteur', [mp('playing'), mp('on'), mp('paused')].map(seen).join(' | '), 'Playing true | On false | Paused false');
+  check('164 : une autre enceinte sur prise ne change pas', seen(render({ appliance_type: 'speaker', speaker_layout: 'bookshelf', state_entity: 'switch.x' }, { 'switch.x': s('on') })), 'On false');
+  const auto = (id) => kindOf(render({ state_entity: id }, { [id]: s('on') }));
+  check('164 : reconnu a son nom', ['switch.subwoofer', 'switch.caisson_de_basses', 'switch.tieftoner', 'switch.salon_caisson_basse'].map(auto).join(' '), Array(4).fill('spk_subwoofer').join(' '));
+  const model = (id) => kindOf(render({ appliance_type: 'speaker', state_entity: id }, { [id]: s('on') }));
+  check('164 : une barre de son avec caisson reste une barre', [model('media_player.soundbar_subwoofer'), model('media_player.sonos_sub')].join(' '), 'spk_soundbar spk_subwoofer');
+  const look = (x) => (/<svg class="nt-svg"[^]*?<\/svg>/.exec(sub({ state_entity: 'switch.sub', ...x }, { 'switch.sub': s('on') })) || [''])[0];
+  check('164 : couleurs', new Set(['black', 'white', 'silver'].map((c) => look({ speaker_color: c }))).size, 3);
+  check('164 : noir par defaut, switch ne dit pas blanc', look({}) === look({ speaker_color: 'black' }), true);
+  check('164 : blanc au nom', look({ name: 'Subwoofer wit' }) === look({ speaker_color: 'white' }), true);
+  const ctl = (id, st) => /mdi:(play|pause)"/.test(sub({ state_entity: id }, { [id]: s(st) }));
+  check('164 : pas de lecture sur une prise', [ctl('switch.sub', 'on'), ctl('media_player.sub', 'playing')].join(' '), 'false true');
+  check('164 : membrane', /class="nta-thump"/.test(look({})), true);
+  for (const k of ['${', 'NaN', 'undefined']) check(`164 : pas de ${k}`, look({}).includes(k), false);
+  check('164 : editeur', /<option value="subwoofer"[^>]*>Subwoofer</.test(markup(newEditor({ appliance_type: 'speaker', state_entity: 'switch.sub' }))), true);
+  for (const f of ['README.md', 'README.fr.md']) check(`164 : ${f}`, /`subwoofer`/.test(readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')), true);
+
+  // Every type and every model has a name: a key shown as such is a missing one.
+  const opts = (type, cfg = {}) => [...markup(newEditor({ appliance_type: type, state_entity: 'switch.x', ...cfg })).matchAll(/<option value="([^"]*)"[^>]*>([^<]*)</g)].map((m) => [m[1], m[2].trim()]);
+  const types = [...(markup(newEditor({ appliance_type: 'washer', state_entity: 'sensor.w' })).match(/<select data-field="appliance_type">([^]*?)<\/select>/) || [, ''])[1].matchAll(/<option value="([^"]*)"/g)].map((m) => m[1]);
+  check('165 : des types au menu', types.length > 60 && types.includes('heated_blanket'), true);
+  check('165 : aucune cle brute dans les menus', [...new Set(types.flatMap((ty) => opts(ty).filter(([, l]) => /^[a-z][a-z0-9]*(_[a-z0-9]+)+$/.test(l)).map(([, l]) => l)))].join(' '), '');
+}
+
 report();
