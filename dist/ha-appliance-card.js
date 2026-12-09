@@ -1,5 +1,5 @@
 // Built by tools/build.mjs from the files of src/: edit those, not this file.
-const CARD_VERSION = "5.28.0";
+const CARD_VERSION = "5.29.0";
 
 console.info(
   "%c HA-APPLIANCE-CARD %c v" + CARD_VERSION + " ",
@@ -199,7 +199,7 @@ const T = {
     type_drying_rack: "Wall drying rack", layout_rack_box: "Fold-down box", layout_rack_accordion: "Accordion under a shelf", layout_rack_frame: "Tilting wooden frame", rack_open: "Unfolded", rack_closed: "Folded",
     type_power_strip: "Power strip", layout_strip_shelly: "Shelly Power Strip", layout_strip_classic: "Classic power strip", layout_strip_plug: "Smart plug", mower_color: "Mower colour", tank_color: "Tank colour", layout_tool_planer: "Planer thicknesser", layout_tool_band_saw: "Band saw", layout_tool_scroll_saw: "Scroll saw", layout_tool_bench_grinder: "Bench grinder", layout_tool_belt_grinder: "Belt grinder", layout_tool_press: "Workshop press", layout_tool_welder: "Welder", layout_tool_plasma_cutter: "Plasma cutter", chg_target_tool: "Power tool battery", tool_welding: "Welding", tool_cutting: "Cutting", tool_grinding: "Grinding", tool_pressing: "Pressing", battery_color: "Battery colour", color_teal: "Teal", vacuum_color: "Vacuum cleaner colour", thermomix_color: "Thermomix colour", shade_color: "Shade colour", color_fir_green: "Fir green", color_lime: "Lime green", strip_on: "On", strip_off: "Off", strip_running: "In use", strip_usb: "USB ports", strip_orientation: "Orientation", strip_or_horizontal: "Horizontal", strip_or_vertical: "Vertical, names beside the sockets", section_outlets: "Sockets", outlets_count: "Number of sockets", outlet: "Socket", outlet_power: "Socket power", outlet_name: "Socket name",
     layout_hd_straightener: "Hair straightener", st_heating: "Heating", st_ready: "Ready", st_on_for: "On for", straightener_ready_temperature: "Ready from (\u00b0C)",
-    layout_spk_subwoofer: "Subwoofer", layout_spk_turntable: "Turntable", layout_spk_hifi: "Hi-fi system", layout_spk_dab_radio: "DAB+ radio", layout_spk_clock_radio: "Clock radio", layout_spk_cd_player: "CD player", layout_spk_cassette_deck: "Cassette deck", layout_str_bluray: "Blu-ray player", layout_str_dvd: "DVD player", layout_str_vhs: "VHS video recorder", proj_screen: "Motorised projector screen", tv_lift: "Motorised TV lift", layout_cov_bed: "Adjustable bed", layout_cov_recliner: "Power recliner", layout_cov_desk: "Sit-stand desk", cov_raising: "Raising", cov_lowering: "Lowering", cov_raised: "Raised", cov_flat: "Flat", cov_raised_at: "Raised {pct} %", cov_reclining: "Reclining", cov_sitting_up: "Sitting up", cov_reclined: "Reclined", cov_upright: "Upright", cov_reclined_at: "Reclined {pct} %", cov_standing: "Standing", cov_sitting: "Sitting", cov_height: "Height", cov_foot: "Foot section", cov_massage: "Massage", layout_pump_pond: "Pond pump", layout_mirror: "Smart mirror", mirror_weather: "Weather", type_smart_toilet: "Shower toilet", wc_washing: "Washing", wc_drying: "Drying", wc_lid_open: "Lid open", wc_seat_heat: "Heated seat", wc_lid: "Lid", wc_presence: "Presence", wc_night_light: "Night light", layout_con_racing_sim: "Racing simulator", layout_spk_jukebox: "Jukebox", layout_lamp_barrel_bar: "Barrel bar", bar_open: "Open", bar_closed: "Closed", curtain_color: "Curtain colour", color_beige: "Beige",
+    layout_spk_subwoofer: "Subwoofer", layout_spk_sonos_sub: "Sonos Sub", layout_spk_yamaha_sub: "Yamaha NS-SW700", layout_spk_turntable: "Turntable", layout_spk_hifi: "Hi-fi system", layout_spk_dab_radio: "DAB+ radio", layout_spk_clock_radio: "Clock radio", layout_spk_cd_player: "CD player", layout_spk_cassette_deck: "Cassette deck", layout_str_bluray: "Blu-ray player", layout_str_dvd: "DVD player", layout_str_vhs: "VHS video recorder", proj_screen: "Motorised projector screen", tv_lift: "Motorised TV lift", layout_cov_bed: "Adjustable bed", layout_cov_recliner: "Power recliner", layout_cov_desk: "Sit-stand desk", cov_raising: "Raising", cov_lowering: "Lowering", cov_raised: "Raised", cov_flat: "Flat", cov_raised_at: "Raised {pct} %", cov_reclining: "Reclining", cov_sitting_up: "Sitting up", cov_reclined: "Reclined", cov_upright: "Upright", cov_reclined_at: "Reclined {pct} %", cov_standing: "Standing", cov_sitting: "Sitting", cov_height: "Height", cov_foot: "Foot section", cov_massage: "Massage", layout_pump_pond: "Pond pump", layout_mirror: "Smart mirror", mirror_weather: "Weather", type_smart_toilet: "Shower toilet", wc_washing: "Washing", wc_drying: "Drying", wc_lid_open: "Lid open", wc_seat_heat: "Heated seat", wc_lid: "Lid", wc_presence: "Presence", wc_night_light: "Night light", layout_con_racing_sim: "Racing simulator", layout_spk_jukebox: "Jukebox", layout_lamp_barrel_bar: "Barrel bar", bar_open: "Open", bar_closed: "Closed", curtain_color: "Curtain colour", color_beige: "Beige",
     type_water_dispenser: "Water dispenser", layout_wd_under_sink: "Under the sink", layout_wd_column: "Standing column", wd_standby: "Standby", wd_cooling: "Cooling", wd_carbonating: "Carbonating", wd_dispensing_still: "Still water", wd_dispensing_cold: "Cold water", wd_dispensing_sparkling: "Sparkling water", wd_refilling: "Refilling", wd_dispensed: "Water dispensed", wd_co2: "CO\u2082", wd_maintenance: "Maintenance", wd_low: "Low", wd_due: "Due", wd_ok: "OK", wd_dispensing_entity: "Dispensing", wd_mode_entity: "Water selection", wd_refill_entity: "Tank refilling", cooling_threshold: "Cooling from (W)", carbonation_threshold: "Carbonating from (W)",
     layout_con_arcade_bartop: "Arcade bartop", layout_con_arcade_upright: "Arcade cabinet", layout_con_pincab: "Pinball cabinet (pincab)", arcade_color: "Frame colour", arcade_p1_color: "Player 1 colour", arcade_p2_color: "Player 2 colour", con_system: "System", con_game_image: "Game picture", color_purple: "Purple",
     strip_usb_on: "On", strip_usb_off: "Off",
@@ -6629,8 +6629,10 @@ const GRILL_LAYOUTS = ["timberline", "drum", "cart", "vertical"];
 const SPEAKER_BARS = ["soundbar", "bose_soundbar", "sonos_ray"];
 // A subwoofer by its name (#164); a soundbar sold with one stays a soundbar.
 const SUB_NAME_RE = /sub.?woofer|(^|[^a-z])woofer|caisson.?(de.?)?(basses?|graves?)|tieft(o|oe)ner|bassbox|melynyomo|altavoz.?de.?graves|diffusore.?(per.?)?bassi|\u4f4e\u97f3\u70ae|\u91cd\u4f4e\u97f3|\u0441\u0430\u0431\u0432\u0443\u0444\u0435\u0440/;
+// The models drawn as a subwoofer on its own: on a plug, on is in operation.
+const SUB_LAYOUTS = ["subwoofer", "sonos_sub", "yamaha_sub"];
 const isSubName = (hay) => SUB_NAME_RE.test(hay) && !/sound.?bar|barre.?de.?son|klangleiste/.test(hay);
-const SPEAKER_LAYOUTS = ["turntable", "hifi", "dab_radio", "clock_radio", "cd_player", "cassette_deck", "jukebox", "smart", "homepod_mini", "sonos_one", "sonos_era100", "sonos_era300", "sonos_move", "soundbar", "bose_wave", "bose_500", "bose_soundlink", "bose_soundbar", "bookshelf", "subwoofer", "echo_dot", "nest_mini", "sonos_five", "sonos_play", "sonos_roam", "sonos_ray", "sonos_amp", "sonos_port", "bose_ultra", "bose_portable", "bose_amp", "echo_dot_max", "focal_bird", "focal_od6", "denon_avr", "avr", "wiim_amp", "smart_clock"];
+const SPEAKER_LAYOUTS = ["turntable", "hifi", "dab_radio", "clock_radio", "cd_player", "cassette_deck", "jukebox", "smart", "homepod_mini", "sonos_one", "sonos_era100", "sonos_era300", "sonos_move", "soundbar", "bose_wave", "bose_500", "bose_soundlink", "bose_soundbar", "bookshelf", "subwoofer", "sonos_sub", "yamaha_sub", "echo_dot", "nest_mini", "sonos_five", "sonos_play", "sonos_roam", "sonos_ray", "sonos_amp", "sonos_port", "bose_ultra", "bose_portable", "bose_amp", "echo_dot_max", "focal_bird", "focal_od6", "denon_avr", "avr", "wiim_amp", "smart_clock"];
 // Streaming boxes (#97). The app a box is in: its colour and its mark, read
 // from the app's name or its package. A launcher is the home screen.
 const STR_APPS = [
@@ -7108,6 +7110,10 @@ function speakerLayoutOf(cfg, st) {
   // wall bracket, an AV receiver.
   if (/turn.?table|platine.?(vinyle|disque)|(^|[^a-z])vinyl|tourne.?disque|plattenspieler|giradischi|tocadiscos|platenspeler|gramophone/.test(hay)) return "turntable";
   if (/(^|[^a-z])juke.?box|rock.?ola|wurlitzer|seeburg/.test(hay)) return "jukebox";
+  // A Sonos Sub (its Mini is a cylinder, drawn as any subwoofer) and a
+  // Yamaha NS-SW700 (HACF #272), before any other subwoofer.
+  if (/sonos.?sub(?!.?mini)([^a-z]|$)/.test(hay)) return "sonos_sub";
+  if (/ns.?sw.?700|yamaha.{0,24}(sub|woofer|caisson)|(sub|woofer|caisson).{0,24}yamaha/.test(hay)) return "yamaha_sub";
   if (isSubName(hay) || /sonos.?sub([^a-z]|$)/.test(hay)) return "subwoofer";
   if (/lenovo.?smart.?clock|smart.?clock|lenovo.?clock/.test(hay)) return "smart_clock";
   // Hi-fi of HACF #264: a cassette deck, a CD player, a clock radio, a DAB+
@@ -8954,7 +8960,7 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
     const plugOff = metered && ((dead && !!cfg.state_entity) || ["off", "false", "0", "no"].includes(raw) || watts <= SCREEN_OFF_W);
     // A subwoofer has nothing to say what it plays (#164): on its plug, or
     // whatever powers it, on is in operation.
-    const subOn = layout === "subwoofer" && !metered && domainOf(cfg.state_entity) !== "media_player" && ["on", "true", "1"].includes(raw);
+    const subOn = SUB_LAYOUTS.includes(layout) && !metered && domainOf(cfg.state_entity) !== "media_player" && ["on", "true", "1"].includes(raw);
     const playing = metered ? !plugOff && watts >= threshold : raw === "playing" || raw === "buffering" || subOn || (!!med && med.playing);
     const paused = !metered && !playing && (raw === "paused" || (!!med && med.paused));
     const offish = metered ? plugOff : !playing && !paused && (dead || ["off", "standby", "unavailable"].includes(raw));
@@ -8996,7 +9002,7 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
     const ga = speakerAlarmsOf(hass, cfg, t);
     lines.push(...ga.lines);
     const res = playing ? out("playing", subOn && !(med && med.playing) ? "screen_on" : "spk_playing", NT_COLORS.run, draw) : paused ? out("paused", "spk_paused", NT_COLORS.idle, draw)
-      : offish ? out("off", layout === "subwoofer" ? "str_off" : "spk_off", NT_COLORS.off, draw) : out("idle", !metered && raw === "on" ? "screen_on" : "spk_idle", NT_COLORS.idle, draw);
+      : offish ? out("off", SUB_LAYOUTS.includes(layout) ? "str_off" : "spk_off", NT_COLORS.off, draw) : out("idle", !metered && raw === "on" ? "screen_on" : "spk_idle", NT_COLORS.idle, draw);
     return ga.sliders.length ? { ...res, sliders: ga.sliders } : res;
   }
   if (type === "mobility") {

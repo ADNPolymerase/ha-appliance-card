@@ -17797,7 +17797,7 @@ if (RECORD) writeFileSync(process.env.HAC_RECORD, JSON.stringify(RECORD));
   const auto = (id) => kindOf(render({ state_entity: id }, { [id]: s('on') }));
   check('164 : reconnu a son nom', ['switch.subwoofer', 'switch.caisson_de_basses', 'switch.tieftoner', 'switch.salon_caisson_basse'].map(auto).join(' '), Array(4).fill('spk_subwoofer').join(' '));
   const model = (id) => kindOf(render({ appliance_type: 'speaker', state_entity: id }, { [id]: s('on') }));
-  check('164 : une barre de son avec caisson reste une barre', [model('media_player.soundbar_subwoofer'), model('media_player.sonos_sub')].join(' '), 'spk_soundbar spk_subwoofer');
+  check('164 : une barre de son avec caisson reste une barre', [model('media_player.soundbar_subwoofer'), model('media_player.sonos_sub')].join(' '), 'spk_soundbar spk_sonos_sub');
   const look = (x) => (/<svg class="nt-svg"[^]*?<\/svg>/.exec(sub({ state_entity: 'switch.sub', ...x }, { 'switch.sub': s('on') })) || [''])[0];
   check('164 : couleurs', new Set(['black', 'white', 'silver'].map((c) => look({ speaker_color: c }))).size, 3);
   check('164 : noir par defaut, switch ne dit pas blanc', look({}) === look({ speaker_color: 'black' }), true);
@@ -17808,6 +17808,21 @@ if (RECORD) writeFileSync(process.env.HAC_RECORD, JSON.stringify(RECORD));
   for (const k of ['${', 'NaN', 'undefined']) check(`164 : pas de ${k}`, look({}).includes(k), false);
   check('164 : editeur', /<option value="subwoofer"[^>]*>Subwoofer</.test(markup(newEditor({ appliance_type: 'speaker', state_entity: 'switch.sub' }))), true);
   for (const f of ['README.md', 'README.fr.md']) check(`164 : ${f}`, /`subwoofer`/.test(readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')), true);
+
+  // A Sonos Sub and a Yamaha NS-SW700 (HACF #272).
+  for (const lay of ['sonos_sub', 'yamaha_sub']) {
+    const h = (st) => render({ appliance_type: 'speaker', speaker_layout: lay, state_entity: 'switch.sub' }, { 'switch.sub': s(st) });
+    check(`272 : ${lay} dessine`, kindOf(h('on')), `spk_${lay}`);
+    check(`272 : ${lay} sur prise`, [h('on'), h('off')].map(seen).join(' | '), 'On true | Off false');
+    check(`272 : ${lay} membrane`, /class="nta-thump"/.test(h('on')), true);
+    const svg = (x) => (/<svg class="nt-svg"[^]*?<\/svg>/.exec(render({ appliance_type: 'speaker', speaker_layout: lay, state_entity: 'switch.sub', ...x }, { 'switch.sub': s('on') })) || [''])[0];
+    check(`272 : ${lay} noir et blanc`, svg({ speaker_color: 'white' }) !== svg({ speaker_color: 'black' }), true);
+    for (const k of ['${', 'NaN', 'undefined']) check(`272 : ${lay} pas de ${k}`, svg({}).includes(k), false);
+    check(`272 : ${lay} editeur`, new RegExp(`<option value="${lay}"[^>]*>(Sonos Sub|Yamaha NS-SW700)<`).test(markup(newEditor({ appliance_type: 'speaker', state_entity: 'switch.sub' }))), true);
+    for (const f of ['README.md', 'README.fr.md']) check(`272 : ${lay} ${f}`, readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').includes(`\`${lay}\``), true);
+  }
+  check('272 : reconnus', ['media_player.sonos_sub', 'switch.sonos_sub_salon', 'switch.sonos_sub_mini', 'switch.yamaha_ns_sw700', 'switch.caisson_yamaha', 'switch.yamaha_receiver'].map(model).join(' '), 'spk_sonos_sub spk_sonos_sub spk_subwoofer spk_yamaha_sub spk_yamaha_sub ' + model('switch.yamaha_receiver'));
+  check('272 : un ampli Yamaha reste un ampli', model('switch.yamaha_receiver') === 'spk_yamaha_sub', false);
 
   // Every type and every model has a name: a key shown as such is a missing one.
   const opts = (type, cfg = {}) => [...markup(newEditor({ appliance_type: type, state_entity: 'switch.x', ...cfg })).matchAll(/<option value="([^"]*)"[^>]*>([^<]*)</g)].map((m) => [m[1], m[2].trim()]);
