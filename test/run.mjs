@@ -12013,6 +12013,12 @@ check('borne : ni un statut reconnu', evMode(evR('SuspendedEVSE', { power_entity
   check('lampe : spot haut bas', shape('light.spot_haut_bas_entree'), 'spot_updown');
   check('lampe : up down wall light', shape('light.porch_up_down'), 'spot_updown');
   check('lampe : spots encastres restent', shape('light.spots_salon'), 'spot');
+  // A gallery lantern (HACF #282).
+  check('282 : lanterne de galerie au nom', ['light.lanterne_galerie', 'light.gallery_light', 'light.coach_light_porch', 'light.applique_exterieure', 'light.lanterne'].map(shape).join(' '), 'wall_lantern wall_lantern wall_lantern wall wall');
+  check('282 : lanterne dessinee', /<svg class="lp-svg"[^>]*>[\s\S]*lp-gG[\s\S]*<\/svg>/.test(lamp('on', {}, { lamp_layout: 'wall_lantern' })), true);
+  for (const st of ['on', 'off']) check(`282 : lanterne ${st} ni NaN ni undefined`, /undefined|NaN|\$\{/.test(lamp(st, {}, { lamp_layout: 'wall_lantern' })), false);
+  check('282 : lanterne a l editeur', /<option value="wall_lantern"[^>]*>Gallery lantern</.test(markup(newEditor({ appliance_type: 'lamp', state_entity: 'light.x' }))), true);
+  for (const f of ['README.md', 'README.fr.md']) check(`282 : lanterne ${f}`, readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').includes('`wall_lantern`'), true);
   check('lampe : trail ne devient pas un rail', shape('light.trail_lamp'), 'bulb');
   for (const l of ['floor_tree', 'strip_cove', 'strip_plinth', 'strip_sofa', 'strip_tv', 'strip_baseboard', 'strip_slats', 'spot_track', 'spot_surface', 'spot_updown', 'garden_spot', 'flood', 'ceiling', 'ceiling_panel', 'ceiling_ring', 'bollard', 'string', 'curtain', 'icicle', 'festoon', 'squares']) {
     check(`lampe : dessin ${l}`, /<svg class="lp-svg"[^>]*>[\s\S]*<\/svg>/.test(lamp('on', {}, { lamp_layout: l })) && !/undefined|NaN/.test(lamp('on', {}, { lamp_layout: l })), true);
@@ -17853,6 +17859,9 @@ if (RECORD) writeFileSync(process.env.HAC_RECORD, JSON.stringify(RECORD));
     const ed = (lay) => { const e = newEditor({ appliance_type: 'cover', state_entity: 'cover.v', illustration_image: '/local/f.jpg', cover_layout: lay }), slot = { innerHTML: '', querySelector: () => null }; try { e._mountPhoto(slot); } catch (err) { /* the listeners need a DOM */ } return slot.innerHTML; };
     check('280 : editeur, seconde photo pour un volet', /class="ph-url2"/.test(ed('shutter')), true);
     check('280 : editeur, pas pour un rideau', /class="ph-url2"/.test(ed('curtain')), false);
+    const ed2 = (x) => { const e = newEditor({ appliance_type: 'cover', state_entity: 'cover.v', illustration_image: '/local/f.jpg', cover_layout: 'shutter', ...x }), slot = { innerHTML: '', querySelector: () => null }; try { e._mountPhoto(slot); } catch (err) { /* the listeners need a DOM */ } return slot.innerHTML; };
+    check('280 : consigne, une photo, inchangee', /With two photos/.test(ed2({})), false);
+    check('280 : consigne, deux photos, la premiere fermee', /With two photos, take this one with the shutter shut/.test(ed2({ illustration_image_open: '/local/o.jpg' })), true);
   }
 
   // Every type and every model has a name: a key shown as such is a missing one.

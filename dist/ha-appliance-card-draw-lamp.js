@@ -2,7 +2,7 @@
 // The lamp drawing and its CSS, loaded by the card the first time it shows one.
 export default function defineDrawing(deps) {
 // A page still running the card of an earlier release: an arrow to reload.
-if (!deps || deps.__v !== "5.30.0") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
+if (!deps || deps.__v !== "5.31.0") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
 let { ARC_BUTTONS, ARC_COLORS, BATTERY_LAYOUTS, BBQ_LAYOUTS, BLANKET_COLORS, CAMERA_LAYOUTS, CHARGER_MODES, CO2_ALERT, CO2_COLORS, CO2_WARN, CONVECTOR_LAYOUTS, DIFFUSER_LAYOUTS, DOOR_TRANS_S, EV_FLOW_DEFAULT, FT_FLAVORS, GAS_COLORS, HRV_LAYOUTS, LAMP_LAYOUTS, LAMP_SPOTS, LAMP_WARM, LAPTOP_COLORS, MAILBOX_LAYOUTS, MAILBOX_MAX_LETTERS, MB3_PAL, MOWER_COLORS, MW_DISHES, NETATMO_COLORS, NET_LAYOUTS, OVEN_DISHES, RACK_TRANS_S, ROBOT_FLOORS, ROBOT_LAYOUTS, SCREEN_LAYOUTS, SCREEN_LIT, SCREEN_TABLETS, SHADE_COLORS, SHELTER_COLORS, SOFA_COLORS, SOLAR_LAYOUTS, STAIR_MATERIALS, T, TANK_COLORS, TOASTER_LAYOUTS, TOOL_PACK_COLORS, TREE_PALETTES, TV_LIFT_LAYOUTS, VACUUM_COLORS, VEHICLE_COLORS, co2LevelOf, cvF, esc, hueFinishOf, ntPhotoArea, ntTint, numberOrNull, photoH, t, thsColor, zoneColumns } = deps;
 // A soft shadow on the floor, blurred so it reads as the object standing on
 // the floor rather than a grey plate laid under it. footPath takes the outline
@@ -342,6 +342,35 @@ ${[["24,58 36,37 48,58", 0], ["36,37 48,58 60,37", 1], ["48,58 60,37 72,58", 2],
 <rect x="46" y="28" width="20" height="34" fill="url(#lp-oG)" stroke="#2b3036" stroke-width="2"/>
 <path d="M56 28 V62 M46 45 H66" stroke="#2b3036" stroke-width="1.2"/>
 <path d="M44 62 H68 L64 68 H48 Z" fill="#2b3036"/>`,
+};
+// A gallery lantern (HACF #282): the classic black coach light on its wall,
+// six curved panes of glass under a pagoda roof and its finial, standing on
+// an arm that curls out of a scalloped plate, a knob under it.
+LAMP_SVGS.wall_lantern = () => {
+  const k = "#23272c", hi = "#4a525b";
+  return `<defs>${lpHalo("gH")}
+<radialGradient id="lp-gG" cx=".5" cy=".55" r=".62"><stop offset="0" stop-color="#fff"/><stop offset=".55" class="lp-stop" stop-opacity=".95"/><stop offset="1" class="lp-stop" stop-opacity=".55"/></radialGradient>
+<linearGradient id="lp-gP" x1="0" x2="1"><stop offset="0" stop-color="#3a4047"/><stop offset=".5" stop-color="#1b1e22"/><stop offset="1" stop-color="#0f1113"/></linearGradient></defs>
+<rect x="0" y="0" width="28" height="98" fill="#d7c6ad"/>
+<path d="M0 18 H28 M0 36 H28 M0 54 H28 M0 72 H28 M0 90 H28 M12 0 V18 M20 18 V36 M8 36 V54 M18 54 V72 M10 72 V90 M22 90 V98" stroke="#c2ae92" stroke-width=".8"/>
+<circle class="lp-halo" cx="60" cy="46" r="40" fill="url(#lp-gH)"/>
+<path d="M28 60 Q33 60 35 64 Q38 66 37 70 Q39 74 37 78 Q38 82 35 84 Q33 88 28 88 Z" fill="url(#lp-gP)"/>
+<path d="M30 64 Q34 66 34 74 Q34 82 30 84" fill="none" stroke="${hi}" stroke-width=".7"/>
+<path d="M36 75 H50 Q59 75 59.6 68" fill="none" stroke="${k}" stroke-width="3.2" stroke-linecap="round"/>
+<path d="M38 79 Q46 82 52 78" fill="none" stroke="${k}" stroke-width="1.6" stroke-linecap="round"/>
+<path d="M57.6 68 H62.4 V82 H57.6 Z" fill="${k}"/>
+<ellipse cx="60" cy="83" rx="3.6" ry="1.4" fill="${k}"/><ellipse cx="60" cy="87" rx="2.6" ry="3" fill="${k}"/><path d="M60 90 L58.6 94 Q60 96 61.4 94 Z" fill="${k}"/>
+<path d="M50 61 H70 L66.6 67 H53.4 Z" fill="${k}"/><path d="M50 61 H70" stroke="${hi}" stroke-width=".6"/>
+<path d="M45 31 Q43.2 46 49 61 H71 Q76.8 46 75 31 Z" fill="url(#lp-gG)"/>
+<path d="M45 31 Q43.2 46 49 61 L54 61 Q51 46 52.4 31 Z M75 31 Q76.8 46 71 61 L66 61 Q69 46 67.6 31 Z" fill="#000" opacity=".22"/>
+<ellipse class="lp-lit" cx="60" cy="48" rx="3.4" ry="5"/><path d="M58.4 53 H61.6 V57 H58.4 Z" fill="#c9c2b4"/>
+<path d="M45 31 Q43.2 46 49 61 M52.4 31 Q51 46 54 61 M67.6 31 Q69 46 66 61 M75 31 Q76.8 46 71 61" fill="none" stroke="${k}" stroke-width="1.6" stroke-linecap="round"/>
+<path d="M46 38 Q46.4 50 50 58" fill="none" stroke="#fff" stroke-width=".9" opacity=".55" stroke-linecap="round"/>
+<path d="M41 27 H79 V31.6 H41 Z" fill="${k}"/><path d="M41 27 H79" stroke="${hi}" stroke-width=".7"/><path d="M43 31.6 H77" stroke="#000" stroke-width="1" opacity=".35"/>
+<path d="M40 27 Q50 25.6 54.6 16.4 H65.4 Q70 25.6 80 27 Z" fill="${k}"/>
+<path d="M56 18 Q53 24 46 26.4 M64 18 Q67 24 74 26.4" fill="none" stroke="${hi}" stroke-width=".7"/>
+<path d="M55 14.2 H65 L65.4 16.6 H54.6 Z" fill="${k}"/>
+<circle cx="60" cy="11.6" r="2.4" fill="${k}"/><path d="M58.2 10.4 Q60 0 61.8 10.4 Z" fill="${k}"/>`;
 };
 // A spotlight on its spike in the grass, washing a shrub from below.
 LAMP_SVGS.garden_spot = () => `<defs>${lpHalo("zH")}

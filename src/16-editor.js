@@ -1187,7 +1187,7 @@ class ApplianceCardEditor extends HTMLElement {
         <input type="file" accept="image/*" class="ph-file" hidden />
       </div>
       <div class="ph-msg"></div>
-      ${href ? `<div class="ph-hint">${esc(t(hass, { detector: "photo_hint_door", washer: "photo_hint_laundry", dryer: "photo_hint_laundry", screen: "photo_hint_screen" }[this._type] || "photo_hint"))}</div>
+      ${href ? `<div class="ph-hint">${esc(t(hass, this._type === "cover" && photoUrlOf(cfg.illustration_image_open) ? "photo_hint_cover_two" : { detector: "photo_hint_door", washer: "photo_hint_laundry", dryer: "photo_hint_laundry", screen: "photo_hint_screen" }[this._type] || "photo_hint"))}</div>
       <div class="ph-frame"><img class="ph-img" alt="" draggable="false" src="${esc(href)}" /></div>
       <div class="ph-tools"><ha-icon icon="mdi:magnify-minus-outline"></ha-icon><input type="range" class="ph-zoom" min="1" max="4" step="0.01" value="1" /><ha-icon icon="mdi:magnify-plus-outline"></ha-icon>
         ${this._type === "cover" ? `<button type="button" class="ph-btn ph-add" title="${esc(t(hass, "photo_add_area"))}"><ha-icon icon="mdi:selection-ellipse-arrow-inside"></ha-icon><span>${esc(t(hass, "photo_add_area"))}</span></button>` : ""}

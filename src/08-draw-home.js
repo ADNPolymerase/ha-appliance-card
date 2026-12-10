@@ -1141,7 +1141,7 @@ const SHADE_COLORS = {
   green: ["#2f6b5a", "#5fa98f", "#245446"], black: ["#1f2327", "#4f565d", "#15181b"], white: ["#cfd5da", "#ffffff", "#b5bdc4"],
   grey: ["#6f777e", "#aeb5bb", "#555c63"], blue: ["#1d4c8f", "#4f8fd9", "#163b70"], yellow: ["#c99a00", "#ffd84d", "#9a7600"], red: ["#8e1f1f", "#d84343", "#6d1616"],
 };
-const LAMP_LAYOUTS = ["barrel_bar", "bulb", "bedside", "floor", "floor_tree", "light_bar", "light_bar_table", "torch", "pendant", "ceiling", "ceiling_panel", "ceiling_ring", "strip", "strip_cove", "strip_plinth", "strip_baseboard", "strip_slats", "strip_sofa", "strip_tv", "spot", "spot_track", "spot_surface", "spot_updown", "panels", "desk", "wall", "stair", "stair_under", "garden_spot", "garden_tree", "flood", "flood_pir", "bollard", "string", "curtain", "icicle", "festoon", "squares", "hue_bulb", "hue_go", "hue_go_table", "hue_bloom", "hue_iris", "hue_play", "hue_twilight", "hue_calla", "hue_lily", "hue_welcome", "hue_being"];
+const LAMP_LAYOUTS = ["barrel_bar", "bulb", "bedside", "floor", "floor_tree", "light_bar", "light_bar_table", "torch", "pendant", "ceiling", "ceiling_panel", "ceiling_ring", "strip", "strip_cove", "strip_plinth", "strip_baseboard", "strip_slats", "strip_sofa", "strip_tv", "spot", "spot_track", "spot_surface", "spot_updown", "panels", "desk", "wall", "wall_lantern", "stair", "stair_under", "garden_spot", "garden_tree", "flood", "flood_pir", "bollard", "string", "curtain", "icicle", "festoon", "squares", "hue_bulb", "hue_go", "hue_go_table", "hue_bloom", "hue_iris", "hue_play", "hue_twilight", "hue_calla", "hue_lily", "hue_welcome", "hue_being"];
 // The classic Philips Hue lamps, drawn after the real ones. Their finish:
 // white or black, a gold Iris, an aluminium Being. [side, light, side, edge].
 const HUE_LAYOUTS = ["hue_bulb", "hue_go", "hue_go_table", "hue_bloom", "hue_iris", "hue_play", "hue_twilight", "hue_calla", "hue_lily", "hue_welcome", "hue_being"];
@@ -1315,6 +1315,8 @@ function lampLayoutOf(cfg, st) {
   if (/ceiling|plafon|decke|techo|soffitto|sufit|stropni|mennyezet|taklamp|loftlamp/.test(hay)) {
     return /(^|[^a-z])ring([^a-z]|$)|ring.?(leuchte|lamp|light)|halo(?!gen)|anneau|anillo|anello/.test(hay) ? "ceiling_ring" : "ceiling";
   }
+  // A gallery lantern (HACF #282), the classic coach light.
+  if (/galerie|gallery|coach.?(light|lamp)|carriage.?(light|lamp)|lanterne.?(de.?)?(galerie|classique)|kutscherleuchte|farol/.test(hay)) return "wall_lantern";
   if (/applique|lantern|wandleuchte|aplique|outdoor|exterieur|garden|jardin|terrasse|porch|facade|(^|[^a-z])wall([^a-z]|$)/.test(hay)) return "wall";
   // The Hue bridge calls its bulbs "Hue white lamp" or "Hue color lamp".
   return /(^|[^a-z])hue ((white|colou?r|ambiance|essential|and|&) )*(lamp|bulb)/.test(hay) ? "hue_bulb" : "bulb";
@@ -1704,6 +1706,35 @@ function lpStairLit(c) {
   const { N } = LP_STAIR;
   return n === 1 ? [2] : Array.from({ length: n }, (_, k) => Math.round(k * (N - 1) / (n - 1)));
 }
+// A gallery lantern (HACF #282): the classic black coach light on its wall,
+// six curved panes of glass under a pagoda roof and its finial, standing on
+// an arm that curls out of a scalloped plate, a knob under it.
+LAMP_SVGS.wall_lantern = () => {
+  const k = "#23272c", hi = "#4a525b";
+  return `<defs>${lpHalo("gH")}
+<radialGradient id="lp-gG" cx=".5" cy=".55" r=".62"><stop offset="0" stop-color="#fff"/><stop offset=".55" class="lp-stop" stop-opacity=".95"/><stop offset="1" class="lp-stop" stop-opacity=".55"/></radialGradient>
+<linearGradient id="lp-gP" x1="0" x2="1"><stop offset="0" stop-color="#3a4047"/><stop offset=".5" stop-color="#1b1e22"/><stop offset="1" stop-color="#0f1113"/></linearGradient></defs>
+<rect x="0" y="0" width="28" height="98" fill="#d7c6ad"/>
+<path d="M0 18 H28 M0 36 H28 M0 54 H28 M0 72 H28 M0 90 H28 M12 0 V18 M20 18 V36 M8 36 V54 M18 54 V72 M10 72 V90 M22 90 V98" stroke="#c2ae92" stroke-width=".8"/>
+<circle class="lp-halo" cx="60" cy="46" r="40" fill="url(#lp-gH)"/>
+<path d="M28 60 Q33 60 35 64 Q38 66 37 70 Q39 74 37 78 Q38 82 35 84 Q33 88 28 88 Z" fill="url(#lp-gP)"/>
+<path d="M30 64 Q34 66 34 74 Q34 82 30 84" fill="none" stroke="${hi}" stroke-width=".7"/>
+<path d="M36 75 H50 Q59 75 59.6 68" fill="none" stroke="${k}" stroke-width="3.2" stroke-linecap="round"/>
+<path d="M38 79 Q46 82 52 78" fill="none" stroke="${k}" stroke-width="1.6" stroke-linecap="round"/>
+<path d="M57.6 68 H62.4 V82 H57.6 Z" fill="${k}"/>
+<ellipse cx="60" cy="83" rx="3.6" ry="1.4" fill="${k}"/><ellipse cx="60" cy="87" rx="2.6" ry="3" fill="${k}"/><path d="M60 90 L58.6 94 Q60 96 61.4 94 Z" fill="${k}"/>
+<path d="M50 61 H70 L66.6 67 H53.4 Z" fill="${k}"/><path d="M50 61 H70" stroke="${hi}" stroke-width=".6"/>
+<path d="M45 31 Q43.2 46 49 61 H71 Q76.8 46 75 31 Z" fill="url(#lp-gG)"/>
+<path d="M45 31 Q43.2 46 49 61 L54 61 Q51 46 52.4 31 Z M75 31 Q76.8 46 71 61 L66 61 Q69 46 67.6 31 Z" fill="#000" opacity=".22"/>
+<ellipse class="lp-lit" cx="60" cy="48" rx="3.4" ry="5"/><path d="M58.4 53 H61.6 V57 H58.4 Z" fill="#c9c2b4"/>
+<path d="M45 31 Q43.2 46 49 61 M52.4 31 Q51 46 54 61 M67.6 31 Q69 46 66 61 M75 31 Q76.8 46 71 61" fill="none" stroke="${k}" stroke-width="1.6" stroke-linecap="round"/>
+<path d="M46 38 Q46.4 50 50 58" fill="none" stroke="#fff" stroke-width=".9" opacity=".55" stroke-linecap="round"/>
+<path d="M41 27 H79 V31.6 H41 Z" fill="${k}"/><path d="M41 27 H79" stroke="${hi}" stroke-width=".7"/><path d="M43 31.6 H77" stroke="#000" stroke-width="1" opacity=".35"/>
+<path d="M40 27 Q50 25.6 54.6 16.4 H65.4 Q70 25.6 80 27 Z" fill="${k}"/>
+<path d="M56 18 Q53 24 46 26.4 M64 18 Q67 24 74 26.4" fill="none" stroke="${hi}" stroke-width=".7"/>
+<path d="M55 14.2 H65 L65.4 16.6 H54.6 Z" fill="${k}"/>
+<circle cx="60" cy="11.6" r="2.4" fill="${k}"/><path d="M58.2 10.4 Q60 0 61.8 10.4 Z" fill="${k}"/>`;
+};
 // A strip of lawn for the garden lights.
 const lpGrass = () => `<path d="M0 84 Q48 80 96 84 V94 H0 Z" fill="#6f9e4a"/>
 <path d="M0 86 Q48 82.4 96 86" fill="none" stroke="#8bbd5c" stroke-width="1"/>
