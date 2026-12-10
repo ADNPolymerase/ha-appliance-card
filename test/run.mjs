@@ -12019,6 +12019,13 @@ check('borne : ni un statut reconnu', evMode(evR('SuspendedEVSE', { power_entity
   for (const st of ['on', 'off']) check(`282 : lanterne ${st} ni NaN ni undefined`, /undefined|NaN|\$\{/.test(lamp(st, {}, { lamp_layout: 'wall_lantern' })), false);
   check('282 : lanterne a l editeur', /<option value="wall_lantern"[^>]*>Gallery lantern</.test(markup(newEditor({ appliance_type: 'lamp', state_entity: 'light.x' }))), true);
   for (const f of ['README.md', 'README.fr.md']) check(`282 : lanterne ${f}`, readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').includes('`wall_lantern`'), true);
+  // No square wall or floor behind a lamp, like all the others (#166).
+  for (const l of ['light_bar', 'light_bar_table', 'strip', 'strip_cove', 'strip_plinth', 'strip_baseboard', 'strip_slats', 'strip_sofa', 'strip_tv', 'spot_updown', 'string', 'icicle', 'squares']) {
+    const h = lamp('on', {}, { lamp_layout: l });
+    check(`166 : ${l} sans fond carre`, /class="lp-wall"/.test(h) || /<rect[^>]*height="(1[1-9]|[2-9]\d)"[^>]*class="lp-ceiling"/.test(h), false);
+  }
+  check('166 : le projecteur garde son mur', /class="lp-wall"/.test(lamp('on', {}, { lamp_layout: 'flood' })), true);
+  check('166 : le plafond des spots reste', /class="lp-ceiling"/.test(lamp('on', {}, { lamp_layout: 'spot' })), true);
   check('lampe : trail ne devient pas un rail', shape('light.trail_lamp'), 'bulb');
   for (const l of ['floor_tree', 'strip_cove', 'strip_plinth', 'strip_sofa', 'strip_tv', 'strip_baseboard', 'strip_slats', 'spot_track', 'spot_surface', 'spot_updown', 'garden_spot', 'flood', 'ceiling', 'ceiling_panel', 'ceiling_ring', 'bollard', 'string', 'curtain', 'icicle', 'festoon', 'squares']) {
     check(`lampe : dessin ${l}`, /<svg class="lp-svg"[^>]*>[\s\S]*<\/svg>/.test(lamp('on', {}, { lamp_layout: l })) && !/undefined|NaN/.test(lamp('on', {}, { lamp_layout: l })), true);
