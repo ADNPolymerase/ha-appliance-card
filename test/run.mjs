@@ -17824,6 +17824,37 @@ if (RECORD) writeFileSync(process.env.HAC_RECORD, JSON.stringify(RECORD));
   check('272 : reconnus', ['media_player.sonos_sub', 'switch.sonos_sub_salon', 'switch.sonos_sub_mini', 'switch.yamaha_ns_sw700', 'switch.caisson_yamaha', 'switch.yamaha_receiver'].map(model).join(' '), 'spk_sonos_sub spk_sonos_sub spk_subwoofer spk_yamaha_sub spk_yamaha_sub ' + model('switch.yamaha_receiver'));
   check('272 : un ampli Yamaha reste un ampli', model('switch.yamaha_receiver') === 'spk_yamaha_sub', false);
 
+  // A Focal Cub (HACF #280).
+  {
+    const h = (st, x = {}) => render({ appliance_type: 'speaker', speaker_layout: 'focal_cub', state_entity: 'switch.sub', ...x }, { 'switch.sub': s(st) });
+    const svg = (x) => (/<svg class="nt-svg"[^]*?<\/svg>/.exec(h('on', x)) || [''])[0];
+    check('280 : focal_cub dessine', kindOf(h('on')), 'spk_focal_cub');
+    check('280 : focal_cub sur prise', [h('on'), h('off')].map(seen).join(' | '), 'On true | Off false');
+    check('280 : focal_cub membrane', /class="nta-thump"/.test(h('on')), true);
+    check('280 : focal_cub noir et blanc', svg({ speaker_color: 'white' }) !== svg({ speaker_color: 'black' }), true);
+    for (const k of ['${', 'NaN', 'undefined']) check(`280 : focal_cub pas de ${k}`, svg({}).includes(k), false);
+    check('280 : focal_cub editeur', /<option value="focal_cub"[^>]*>Focal Cub</.test(markup(newEditor({ appliance_type: 'speaker', state_entity: 'switch.sub' }))), true);
+    for (const f of ['README.md', 'README.fr.md']) check(`280 : focal_cub ${f}`, readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').includes('`focal_cub`'), true);
+    check('280 : reconnus', ['switch.focal_cub', 'media_player.focal_cub_evo', 'switch.cub_focal', 'switch.focal_bird', 'switch.cuba'].map(model).join(' '), 'spk_focal_cub spk_focal_cub spk_focal_cub spk_focal_bird ' + model('switch.cuba'));
+  }
+  // A roller shutter over its own two photos, shut and open (HACF #280).
+  {
+    const V = (pos, more = {}, st = 'open') => render({ appliance_type: 'cover', state_entity: 'cover.v', illustration_image: '/local/f.jpg', illustration_image_open: '/local/o.jpg', illustration_area: [20, 20, 60, 70], ...more }, { 'cover.v': s(st, { current_position: pos, supported_features: 15 }) });
+    check('280 : volet, la photo ouverte au fond', /<g class="ph-img"><image href="\/local\/o\.jpg"/.test(V(50)), true);
+    check('280 : volet, le tablier coupe dans la photo fermee', /clip-path="url\([^)]*\)"><g transform="translate\(0 [-\d.]+\)"><image href="\/local\/f\.jpg"/.test(V(50)), true);
+    check('280 : volet, plus de lames dessinees', /stroke-width="[\d.]+"\/><path d="M24 /.test(V(50)), false);
+    const dy = (pos) => Number((/<g transform="translate\(0 ([-\d.]+)\)"><image href="\/local\/f\.jpg"/.exec(V(pos)) || [])[1]);
+    check('280 : volet ferme, la photo fermee en place', dy(0), 0);
+    check('280 : volet a moitie, le tablier remonte', dy(50) < 0 && dy(50) > dy(90), true);
+    check('280 : store aussi', /<g class="ph-img"><image href="\/local\/o\.jpg"/.test(V(50, { cover_layout: 'blind' })), true);
+    check('280 : venitien garde son dessin', /<g class="ph-img"><image href="\/local\/f\.jpg"/.test(V(50, { cover_layout: 'venetian' })), true);
+    check('280 : une seule photo, inchange', /<g class="ph-img"><image href="\/local\/f\.jpg"/.test(V(50, { illustration_image_open: undefined })), true);
+    for (const pos of [0, 37, 100]) check(`280 : volet ${pos} ni NaN ni undefined`, /NaN|undefined/.test(V(pos, {}, pos ? 'open' : 'closed')), false);
+    const ed = (lay) => { const e = newEditor({ appliance_type: 'cover', state_entity: 'cover.v', illustration_image: '/local/f.jpg', cover_layout: lay }), slot = { innerHTML: '', querySelector: () => null }; try { e._mountPhoto(slot); } catch (err) { /* the listeners need a DOM */ } return slot.innerHTML; };
+    check('280 : editeur, seconde photo pour un volet', /class="ph-url2"/.test(ed('shutter')), true);
+    check('280 : editeur, pas pour un rideau', /class="ph-url2"/.test(ed('curtain')), false);
+  }
+
   // Every type and every model has a name: a key shown as such is a missing one.
   const opts = (type, cfg = {}) => [...markup(newEditor({ appliance_type: type, state_entity: 'switch.x', ...cfg })).matchAll(/<option value="([^"]*)"[^>]*>([^<]*)</g)].map((m) => [m[1], m[2].trim()]);
   const types = [...(markup(newEditor({ appliance_type: 'washer', state_entity: 'sensor.w' })).match(/<select data-field="appliance_type">([^]*?)<\/select>/) || [, ''])[1].matchAll(/<option value="([^"]*)"/g)].map((m) => m[1]);

@@ -1193,7 +1193,7 @@ class ApplianceCardEditor extends HTMLElement {
         ${this._type === "cover" ? `<button type="button" class="ph-btn ph-add" title="${esc(t(hass, "photo_add_area"))}"><ha-icon icon="mdi:selection-ellipse-arrow-inside"></ha-icon><span>${esc(t(hass, "photo_add_area"))}</span></button>` : ""}
         <button type="button" class="ph-btn ph-reset" title="${esc(t(hass, "photo_reset"))}"><ha-icon icon="mdi:restore"></ha-icon></button></div>
       <label>${esc(t(hass, "photo_shape"))}</label>
-      <select class="ph-shape"></select>${this._type === "detector" ? `
+      <select class="ph-shape"></select>${this._type === "detector" || (this._type === "cover" && ["shutter", "blind"].includes(coverLayoutOf(cfg, stateObj(this._hass, cfg.state_entity)))) ? `
       <label>${esc(t(hass, "photo_open"))}</label>
       <div class="ph-bar">
         <input type="text" class="ph-url2" value="${esc(typeof cfg.illustration_image_open === "string" ? cfg.illustration_image_open : photoUrlOf(cfg.illustration_image_open))}" placeholder="/local/photo.jpg" />
@@ -1201,7 +1201,7 @@ class ApplianceCardEditor extends HTMLElement {
         ${photoUrlOf(cfg.illustration_image_open) ? `<button type="button" class="ph-btn ph-del2" title="${esc(t(hass, "photo_remove"))}"><ha-icon icon="mdi:delete-outline"></ha-icon></button>` : ""}
         <input type="file" accept="image/*" class="ph-file2" hidden />
       </div>
-      <div class="ph-hint">${esc(t(hass, "photo_open_hint"))}</div>` : ""}` : ""}`;
+      <div class="ph-hint">${esc(t(hass, this._type === "cover" ? "photo_open_hint_cover" : "photo_open_hint"))}</div>` : ""}` : ""}`;
     const $ = (s) => slot.querySelector(s), msg = $(".ph-msg");
     const commit = (patch) => {
       const next = { ...this._config, ...patch };
