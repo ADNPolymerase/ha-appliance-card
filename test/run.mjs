@@ -16166,6 +16166,41 @@ if (RECORD) writeFileSync(process.env.HAC_RECORD, JSON.stringify(RECORD));
   const vibOn = DV({ vibration_entity: 'binary_sensor.v' }, { 'binary_sensor.v': { state: 'on', attributes: {} } });
   check('vibration sur porte : etat Vibration, le battant tremble', /class="nta-vib"/.test(vibOn.html) && /Vibration/.test(vibOn.html), true);
   check('vibration sur fenetre fermee : elle reste fermee', /points="41 6 58.98 13/.test(DV({ window_style: 'double', vibration_entity: 'binary_sensor.v' }, { 'binary_sensor.v': { state: 'on', attributes: {} } }).html), false);
+  // The sensors drawn over a door's own photo (HACF #286).
+  {
+    const PH = { illustration_image: '/local/garage.jpg', illustration_area: [[20, 20, 60, 70]], door_style: 'garage', detector_layout: 'door' };
+    const v = (st) => ({ 'binary_sensor.vibration_garage': { state: st, attributes: {} } });
+    const P = (more, ents = {}, door = 'off') => build({ appliance_type: 'detector', state_entity: 'binary_sensor.d', ...PH, ...more }, { 'binary_sensor.d': { state: door, attributes: { device_class: 'door' } }, ...ents }).html;
+    const SONOFF = /width="14" height="38"/, AQV = /width="40" height="39"/;
+    const tx = (h) => [...h.matchAll(/<g transform="translate\((-?[\d.]+) -?[\d.]+\) scale\([\d.]+\)">/g)].map((m) => +m[1]);
+    // Where the magnet (66 in the drawing) and the body (81) really sit.
+    const at = (h) => [...h.matchAll(/<g transform="translate\((-?[\d.]+) -?[\d.]+\) scale\(([\d.]+)\)">/g)].map((m, i) => +m[1] + (i ? 81 : 66) * +m[2]);
+    check('286 : rien sur la photo par defaut', SONOFF.test(P({})) || AQV.test(P({ vibration_entity: 'binary_sensor.vibration_garage' }, v('off'))), false);
+    const r = P({ photo_contact: 'right', detector_model: 'sonoff' }), l = P({ photo_contact: 'left', detector_model: 'sonoff' });
+    check('286 : contact dessine sur la photo', SONOFF.test(r) && /garage\.jpg/.test(r), true);
+    check('286 : a droite, le boitier a droite de l aimant', at(r).length === 2 && at(r)[1] > at(r)[0], true);
+    check('286 : a gauche, le boitier a gauche de l aimant', at(l).length === 2 && at(l)[1] < at(l)[0], true);
+    check('286 : ouverte, l aimant s efface', /<g opacity="0"><g class=""><g transform/.test(P({ photo_contact: 'right' }, {}, 'on')), true);
+    check('286 : ouverte, le voyant clignote', /nta-blinkfast/.test(P({ photo_contact: 'right', detector_model: 'sonoff' }, {}, 'on')), true);
+    check('286 : vibration sans capteur de vibration, rien', AQV.test(P({ photo_vibration: 'top_left' })), false);
+    const vb = P({ photo_vibration: 'bottom_left', vibration_entity: 'binary_sensor.vibration_garage' }, v('off'));
+    check('286 : capteur de vibration dans son coin', AQV.test(vb) && !/class="nt-run"/.test(vb), true);
+    const vOn = P({ photo_vibration: 'bottom_left', vibration_entity: 'binary_sensor.vibration_garage' }, v('on'));
+    check('286 : vibration, il tremble et lance ses traits', /class="nt-run"/.test(vOn) && /class="nta-vib">\s*<rect x="43"/.test(vOn), true);
+    const cx = (c) => tx(P({ photo_vibration: c, vibration_entity: 'binary_sensor.vibration_garage' }, v('off')))[0];
+    check('286 : coin gauche a gauche du coin droit', cx('top_left') < cx('top_right') && cx('bottom_left') < cx('bottom_right'), true);
+    const ty = (c) => +/<g transform="translate\(-?[\d.]+ (-?[\d.]+)\) scale/.exec(P({ photo_vibration: c, vibration_entity: 'binary_sensor.vibration_garage' }, v('off')))[1];
+    check('286 : coin du haut au-dessus du bas', ty('top_left') < ty('bottom_left'), true);
+    check('286 : les traits collent aux flancs du module', /class="nt-run"><path[^>]*d="M37\.5 /.test(vOn) && /d="M85\.5 /.test(vOn) && !/d="M30 46/.test(vOn), true);
+    check('286 : Tuya lu dans le nom', /width="56" height="20"/.test(P({ photo_vibration: 'top_right', vibration_entity: 'binary_sensor.vibration_tuya' }, { 'binary_sensor.vibration_tuya': { state: 'off', attributes: {} } })), true);
+    check('286 : ni NaN ni undefined', /undefined|NaN/.test(P({ photo_contact: 'left', photo_vibration: 'top_right', vibration_entity: 'binary_sensor.vibration_garage' }, v('on'), 'on')), false);
+    check('286 : sans photo, rien de plus', SONOFF.test(build({ appliance_type: 'detector', state_entity: 'binary_sensor.d', detector_layout: 'door', photo_contact: 'right' }, { 'binary_sensor.d': { state: 'off', attributes: { device_class: 'door' } } }).html), true);
+    const ed = (more) => markup(newEditor({ appliance_type: 'detector', state_entity: 'binary_sensor.d', detector_layout: 'door', ...more }));
+    check('286 : editeur, pas de reglage sans photo', /Contact drawn on the photo/.test(ed({})), false);
+    check('286 : editeur, contact avec photo', /Contact drawn on the photo/.test(ed({ illustration_image: '/local/g.jpg' })) && !/Vibration sensor drawn on the photo/.test(ed({ illustration_image: '/local/g.jpg' })), true);
+    check('286 : editeur, vibration avec son capteur', /Vibration sensor drawn on the photo/.test(ed({ illustration_image: '/local/g.jpg', vibration_entity: 'binary_sensor.v' })) && /Bottom right/.test(ed({ illustration_image: '/local/g.jpg', vibration_entity: 'binary_sensor.v' })), true);
+    for (const f of ['README.md', 'README.fr.md']) check(`286 : ${f}`, /`photo_contact`[\s\S]*`photo_vibration`/.test(readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')), true);
+  }
   const gbOn = DV({ window_style: 'casement', glass_break_entity: 'binary_sensor.g' }, { 'binary_sensor.g': { state: 'on', attributes: {} } });
   check('bris de vitre sur fenetre : la vitre se fend', /M36 46 L26 34/.test(gbOn.html), true);
   check('bris de vitre au repos : pas de fissure, mais sa ligne', !/M36 46 L26 34/.test(DV({ glass_break_entity: 'binary_sensor.g' }, { 'binary_sensor.g': { state: 'off', attributes: {} } }).html), true);

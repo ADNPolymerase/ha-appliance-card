@@ -2077,7 +2077,15 @@ class ApplianceCardEditor extends HTMLElement {
           type: "select",
           value: this._config.frame_color || "auto",
           options: [{ value: "auto", label: t(hass, "unit_auto") }].concat(FRAME_COLORS.map((v) => ({ value: v, label: t(hass, `frame_${v}`) }))),
-        }) : ""}
+        }) + (photoUrlOf(this._config.illustration_image) ? this._row("det_photo_contact", "photo_contact", {
+          type: "select",
+          value: photoContactOf(this._config) || "none",
+          options: ["none", ...PHOTO_CONTACT_SIDES].map((v) => ({ value: v, label: t(hass, `photo_pos_${v}`) })),
+        }) + (this._config.vibration_entity ? this._row("det_photo_vibration", "photo_vibration", {
+          type: "select",
+          value: photoVibrationOf(this._config) || "none",
+          options: ["none", ...PHOTO_CORNERS].map((v) => ({ value: v, label: t(hass, `photo_pos_${v}`) })),
+        }) : "") : "") : ""}
         ${this._type === "irrigation" && irrigationLayoutOf(this._config, stateObj(hass, this._config.state_entity)) === "tap" ? this._row("irr_model", "tap_model", {
           type: "select",
           options: [{ value: "auto", label: t(hass, "unit_auto") }].concat(TAP_MODELS.map((v) => ({ value: v, label: t(hass, `irr_model_${v}`) }))),
@@ -2677,6 +2685,7 @@ class ApplianceCardEditor extends HTMLElement {
         if (field === "door_style" && value === "wood") delete this._config.door_style;
         if (field === "gate_leaves") { if (value === "1") delete this._config.gate_leaves; else this._config.gate_leaves = 2; }
         if (field === "gate_side" && value === "left") delete this._config.gate_side;
+        if (["photo_contact", "photo_vibration"].includes(field) && value === "none") delete this._config[field];
         if (["window_style", "frame_color", "arcade_color", "arcade_p1_color", "arcade_p2_color", "mower_color"].includes(field) && value === "auto") delete this._config[field];
         // No background is the default and is not written.
         if (field === "illustration_backdrop" && !illustrationBackdropOf(value)) delete this._config.illustration_backdrop;

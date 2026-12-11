@@ -26,6 +26,12 @@ const DOOR_STYLES = ["wood", "glass_top", "glass", "external", "external_glass",
 // where a sliding gate goes).
 const gateLeavesOf = (cfg) => (Number(cfg.gate_leaves) === 2 ? 2 : 1);
 const gateSideOf = (cfg) => (cfg.gate_side === "right" ? "right" : "left");
+// Over a door's own photo, its contact drawn on the left or right edge, and
+// its vibration sensor in a corner (HACF #286). Neither by default.
+const PHOTO_CONTACT_SIDES = ["left", "right"];
+const PHOTO_CORNERS = ["top_left", "top_right", "bottom_left", "bottom_right"];
+const photoContactOf = (cfg) => (PHOTO_CONTACT_SIDES.includes(cfg.photo_contact) ? cfg.photo_contact : "");
+const photoVibrationOf = (cfg) => (PHOTO_CORNERS.includes(cfg.photo_vibration) ? cfg.photo_vibration : "");
 // The window a contact sits on (HACF #176): one sash, two, a sliding window
 // or a small one; and the colour of its frame, white or anthracite.
 const WINDOW_STYLES = ["casement", "double", "sliding", "small", "tilt"];
@@ -415,7 +421,7 @@ const NT_ONLY_FIELDS = {
   mobility: ["mobility_layout", "battery_color"],
   irrigation: ["irrigation_layout", "zone_entity", "rain_delay_entity", "soil_moisture_entity", "next_run_entity", "tap_model", "tap_wall", "watering_duration_entity"],
   litter_box: ["litter_layout", "waste_drawer_entity", "litter_level_entity", "pet_weight_entity", "visits_entity", "cat_present_entity", "last_use_entity"],
-  detector: ["detector_layout", "detector_model", "door_style", "window_style", "frame_color", "vibration_entity", "glass_break_entity", "co_level_entity", "co_entity", "tamper_entity"],
+  detector: ["detector_layout", "detector_model", "door_style", "window_style", "frame_color", "photo_contact", "photo_vibration", "vibration_entity", "glass_break_entity", "co_level_entity", "co_entity", "tamper_entity"],
   valve: ["valve_layout", "valve_fluid", "valve_handle_color", "leak_entity"],
   drying_rack: ["rack_layout", "rack_color"],
   power_strip: ["strip_layout", "strip_orientation", "outlets", "usb_entity"],
@@ -2838,6 +2844,37 @@ ${ntWaves(60, 66, "#e53935", 36)}</g>`;
 // sensor and its light blinks blue.
 // How long a door takes to swing, slide or rise after its contact changed.
 const DOOR_TRANS_S = 1.4;
+// Each contact model: its magnet, drawn at the shut position, then its body
+// (the door drawing, and over a photo, HACF #286).
+function detContactParts(model, open, bd) {
+  return {
+    // Sonoff SNZB-04P: a tall body, its light at the top, a pairing slot.
+    sonoff: [`<rect x="62" y="33" width="8" height="24" rx="2" fill="url(#${bd})" stroke="#aeb8c1" stroke-width=".5"/>`, `<rect x="74" y="26" width="14" height="38" rx="3" fill="url(#${bd})" stroke="#aeb8c1" stroke-width=".6"/>
+<path d="M76 29 Q81 27.6 86 29" stroke="#fff" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+<circle class="${open ? "nta-blinkfast" : ""}" cx="81" cy="33" r="1.2" fill="${open ? "#29b6f6" : "#cfd6dc"}"/>
+<rect x="78.4" y="58" width="5.2" height="2" rx="1" fill="#d5dbe0"/>`],
+    // Aqara: a slim stick and a small magnet, the light hidden under the shell.
+    aqara: [`<rect x="63" y="38" width="6" height="14" rx="1.6" fill="url(#${bd})" stroke="#aeb8c1" stroke-width=".5"/>`, `<rect x="76" y="30" width="10" height="30" rx="2.4" fill="url(#${bd})" stroke="#aeb8c1" stroke-width=".6"/>
+<path d="M77.6 32.4 Q81 31.4 84.4 32.4" stroke="#fff" stroke-width="1" fill="none" stroke-linecap="round"/>
+<circle class="${open ? "nta-blinkfast" : ""}" cx="81" cy="35" r=".9" fill="${open ? "#29b6f6" : "#e3e7eb"}"/>`],
+    // Philips Hue Secure: a softer, rounder body with its name on it.
+    hue: [`<rect x="62" y="34" width="9" height="22" rx="4" fill="url(#${bd})" stroke="#aeb8c1" stroke-width=".5"/>`, `<rect x="73.5" y="25" width="15" height="40" rx="6.5" fill="url(#${bd})" stroke="#aeb8c1" stroke-width=".6"/>
+<path d="M76 29 Q81 27 86 29" stroke="#fff" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+<text x="81" y="58" font-size="4" font-weight="700" text-anchor="middle" fill="#b9c1c8" ${NT_FONT}>hue</text>
+<circle class="${open ? "nta-blinkfast" : ""}" cx="81" cy="33" r="1" fill="${open ? "#29b6f6" : "#dfe4e8"}"/>`],
+    // Third Reality 3RDS17BZ: a wide, short block with one big rounded corner,
+    // a narrow magnet as tall as it, a short mark on each where they meet.
+    thirdreality: [`<rect x="63" y="33" width="6" height="24" rx="1.2" fill="url(#${bd})" stroke="#aeb8c1" stroke-width=".5"/>
+<path d="M67.6 42 V48" stroke="#c3cbd2" stroke-width=".7" stroke-linecap="round"/>`, `<path d="M74.5 33 H82 A7 7 0 0 1 89 40 V55.5 A1.5 1.5 0 0 1 87.5 57 H74.5 A1.5 1.5 0 0 1 73 55.5 V34.5 A1.5 1.5 0 0 1 74.5 33 Z" fill="url(#${bd})" stroke="#aeb8c1" stroke-width=".6"/>
+<path d="M75 35 H81.5" stroke="#fff" stroke-width="1" stroke-linecap="round"/>
+<path d="M74.8 42 V48" stroke="#c3cbd2" stroke-width=".7" stroke-linecap="round"/>`],
+    // IKEA PARASOLL: a long slim stick, rounded at both ends, its light a
+    // short slot near the top; the magnet a slimmer stick with the same slot.
+    ikea: [`<rect x="62" y="27" width="8" height="36" rx="4" fill="url(#${bd})" stroke="#aeb8c1" stroke-width=".5"/>
+<path d="M64.6 35 H67.4" stroke="#d5dbe0" stroke-width="1" stroke-linecap="round"/>`, `<rect x="75" y="25" width="12" height="42" rx="5.5" fill="url(#${bd})" stroke="#aeb8c1" stroke-width=".6"/>
+<path class="${open ? "nta-blinkfast" : ""}" d="M78.6 34 H83.4" stroke="${open ? "#29b6f6" : "#b9c1c8"}" stroke-width="1.2" stroke-linecap="round"/>`],
+}[model] || ["", ""];
+}
 function ntDetDoor(c) {
   const wd = ntId(), fr = ntId(), bd = ntId(), dk = ntId();
   // A pulled-off sensor is an alarm, not an open door.
@@ -3032,34 +3069,7 @@ ${move(mdx, 0, moving, cl)}`;
         + R(62, 60, 66, 64, `fill="#c9ccd0" stroke="#8e949a" stroke-width=".5"`);
     }
   }
-  // Each model: its magnet, drawn at the shut position, then its body.
-  const parts = {
-    // Sonoff SNZB-04P: a tall body, its light at the top, a pairing slot.
-    sonoff: [`<rect x="62" y="33" width="8" height="24" rx="2" fill="url(#${bd})" stroke="#aeb8c1" stroke-width=".5"/>`, `<rect x="74" y="26" width="14" height="38" rx="3" fill="url(#${bd})" stroke="#aeb8c1" stroke-width=".6"/>
-<path d="M76 29 Q81 27.6 86 29" stroke="#fff" stroke-width="1.2" fill="none" stroke-linecap="round"/>
-<circle class="${open ? "nta-blinkfast" : ""}" cx="81" cy="33" r="1.2" fill="${open ? "#29b6f6" : "#cfd6dc"}"/>
-<rect x="78.4" y="58" width="5.2" height="2" rx="1" fill="#d5dbe0"/>`],
-    // Aqara: a slim stick and a small magnet, the light hidden under the shell.
-    aqara: [`<rect x="63" y="38" width="6" height="14" rx="1.6" fill="url(#${bd})" stroke="#aeb8c1" stroke-width=".5"/>`, `<rect x="76" y="30" width="10" height="30" rx="2.4" fill="url(#${bd})" stroke="#aeb8c1" stroke-width=".6"/>
-<path d="M77.6 32.4 Q81 31.4 84.4 32.4" stroke="#fff" stroke-width="1" fill="none" stroke-linecap="round"/>
-<circle class="${open ? "nta-blinkfast" : ""}" cx="81" cy="35" r=".9" fill="${open ? "#29b6f6" : "#e3e7eb"}"/>`],
-    // Philips Hue Secure: a softer, rounder body with its name on it.
-    hue: [`<rect x="62" y="34" width="9" height="22" rx="4" fill="url(#${bd})" stroke="#aeb8c1" stroke-width=".5"/>`, `<rect x="73.5" y="25" width="15" height="40" rx="6.5" fill="url(#${bd})" stroke="#aeb8c1" stroke-width=".6"/>
-<path d="M76 29 Q81 27 86 29" stroke="#fff" stroke-width="1.3" fill="none" stroke-linecap="round"/>
-<text x="81" y="58" font-size="4" font-weight="700" text-anchor="middle" fill="#b9c1c8" ${NT_FONT}>hue</text>
-<circle class="${open ? "nta-blinkfast" : ""}" cx="81" cy="33" r="1" fill="${open ? "#29b6f6" : "#dfe4e8"}"/>`],
-    // Third Reality 3RDS17BZ: a wide, short block with one big rounded corner,
-    // a narrow magnet as tall as it, a short mark on each where they meet.
-    thirdreality: [`<rect x="63" y="33" width="6" height="24" rx="1.2" fill="url(#${bd})" stroke="#aeb8c1" stroke-width=".5"/>
-<path d="M67.6 42 V48" stroke="#c3cbd2" stroke-width=".7" stroke-linecap="round"/>`, `<path d="M74.5 33 H82 A7 7 0 0 1 89 40 V55.5 A1.5 1.5 0 0 1 87.5 57 H74.5 A1.5 1.5 0 0 1 73 55.5 V34.5 A1.5 1.5 0 0 1 74.5 33 Z" fill="url(#${bd})" stroke="#aeb8c1" stroke-width=".6"/>
-<path d="M75 35 H81.5" stroke="#fff" stroke-width="1" stroke-linecap="round"/>
-<path d="M74.8 42 V48" stroke="#c3cbd2" stroke-width=".7" stroke-linecap="round"/>`],
-    // IKEA PARASOLL: a long slim stick, rounded at both ends, its light a
-    // short slot near the top; the magnet a slimmer stick with the same slot.
-    ikea: [`<rect x="62" y="27" width="8" height="36" rx="4" fill="url(#${bd})" stroke="#aeb8c1" stroke-width=".5"/>
-<path d="M64.6 35 H67.4" stroke="#d5dbe0" stroke-width="1" stroke-linecap="round"/>`, `<rect x="75" y="25" width="12" height="42" rx="5.5" fill="url(#${bd})" stroke="#aeb8c1" stroke-width=".6"/>
-<path class="${open ? "nta-blinkfast" : ""}" d="M78.6 34 H83.4" stroke="${open ? "#29b6f6" : "#b9c1c8"}" stroke-width="1.2" stroke-linecap="round"/>`],
-}[c.model] || ["", ""];
+  const parts = detContactParts(c.model, open, bd);
   return `<defs>${ntV(wd, "#d8b48a", "#b48759")}${anth ? ntV(fr, "#5a626a", "#3a4148") : c.frame || c.window ? ntV(fr, "#ffffff", "#e3e7ea") : ntV(fr, "#fbf8f2", "#e8e1d4")}${ntV(bd, "#ffffff", "#dfe4e8")}
 ${ntV(ex, "#4d555d", "#2b3136")}${ntV(al, "#7d858d", "#5b636b")}<clipPath id="${cl}"><rect x="0" y="0" width="120" height="120"/></clipPath><clipPath id="${pk}"><rect x="10" y="0" width="110" height="120"/></clipPath><clipPath id="${gs}"><rect x="-40" y="0" width="112" height="120"/></clipPath><clipPath id="${gc}"><rect x="10" y="6" width="62" height="106"/></clipPath>
 <linearGradient id="${sk}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d8eefa"/><stop offset=".58" stop-color="#b5dcf0"/><stop offset=".59" stop-color="#93c47f"/><stop offset="1" stop-color="#6a9f58"/></linearGradient>
@@ -3075,30 +3085,38 @@ ${c.vib ? [0, 1, 2].map((i) => `<path class="nta-beacon ntd${i + 1}" d="M${6 - i
 ${c.tamper ? `<path d="M86 36 l5 -4 M88 42 l6 -1 M85 48 l5 3" stroke="#e53935" stroke-width="1.4" stroke-linecap="round"/>` : ""}
 ${open ? ntWaves(81, 46, "#ef6c00", 20) : ""}`;
 }
+// A vibration sensor's body (Aqara or Tuya), and the lines it throws out
+// while shaken: on its sill, and over a photo (HACF #286).
+function detVibDevice(model, on, low, bd, sd, foot = true) {
+  return `${model === "tuya" ? `${foot ? ntFoot("32 86 90 86 92 83 34 83", .28) : ""}
+<rect x="34" y="66" width="56" height="18" rx="6" fill="url(#${sd})"/>
+<rect x="32" y="64" width="56" height="20" rx="6" fill="url(#${bd})" stroke="#aab4bd" stroke-width=".6"/>
+<path d="M38 67.4 Q60 65 82 67.4" stroke="#fff" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+${detLed({ on: false, low: low }, 40, 75, 1.3)}
+${on ? `<circle class="nta-blinkfast" cx="40" cy="75" r="1.5" fill="#29b6f6"/>` : ""}
+<rect x="70" y="73" width="10" height="3" rx="1.5" fill="#d5dbe0"/>`
+    : `${foot ? ntFoot("40 86 84 86 86 83 42 83", .28) : ""}
+<rect x="43" y="46" width="40" height="38" rx="9" fill="url(#${sd})"/>
+<rect x="40" y="45" width="40" height="39" rx="9" fill="url(#${bd})" stroke="#aab4bd" stroke-width=".6"/>
+<path d="M46 50 Q58 46.4 72 50" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+<circle cx="70" cy="74" r="1.1" fill="#b5bec6"/>
+${detLed({ on: false, low: low }, 50, 74, 1.4)}
+${on ? `<circle class="nta-blinkfast" cx="50" cy="74" r="1.6" fill="#29b6f6"/>` : ""}`}`;
+}
+function detVibLines() {
+  return [0, 1, 2].map((i) => `<path class="nta-beacon ntd${i + 1}" d="M${30 - i * 6} ${46 - i * 3} q-${3 + i * 2} ${9 + i * 3} 0 ${18 + i * 6}" fill="none" stroke="#ef6c00" stroke-width="1.8" stroke-linecap="round"/><path class="nta-beacon ntd${i + 1}" d="M${90 + i * 6} ${46 - i * 3} q${3 + i * 2} ${9 + i * 3} 0 ${18 + i * 6}" fill="none" stroke="#ef6c00" stroke-width="1.8" stroke-linecap="round"/>`).join("");
+}
 // A vibration sensor stuck on a window sill or a washing machine (Aqara):
 // shaken, it trembles and lines run out on both sides.
 function ntDetVibration(c) {
   const sf = ntId(), bd = ntId(), sd = ntId();
-  const lines = [0, 1, 2].map((i) => `<path class="nta-beacon ntd${i + 1}" d="M${30 - i * 6} ${46 - i * 3} q-${3 + i * 2} ${9 + i * 3} 0 ${18 + i * 6}" fill="none" stroke="#ef6c00" stroke-width="1.8" stroke-linecap="round"/><path class="nta-beacon ntd${i + 1}" d="M${90 + i * 6} ${46 - i * 3} q${3 + i * 2} ${9 + i * 3} 0 ${18 + i * 6}" fill="none" stroke="#ef6c00" stroke-width="1.8" stroke-linecap="round"/>`).join("");
+  const lines = detVibLines();
   return `<defs>${ntV(sf, "#d2b38c", "#a98258")}${ntV(bd, "#ffffff", "#dde3e8")}${ntV(sd, "#c9d1d8", "#a3aeb8")}</defs>
 <polygon points="0 84 120 84 120 112 0 112" fill="url(#${sf})"/><path d="M0 84 H120" stroke="#f0dcc0" stroke-width="1.2"/>
 ${[14, 38, 66, 92].map((x) => `<path d="M${x} 90 q8 3 16 0" stroke="#9a7350" stroke-width=".6" fill="none" opacity=".6"/>`).join("")}
 ${c.on ? `<g class="nt-run">${lines}</g>` : ""}
 <g class="${c.on ? "nta-vib" : ""}">
-${c.model === "tuya" ? `${ntFoot("32 86 90 86 92 83 34 83", .28)}
-<rect x="34" y="66" width="56" height="18" rx="6" fill="url(#${sd})"/>
-<rect x="32" y="64" width="56" height="20" rx="6" fill="url(#${bd})" stroke="#aab4bd" stroke-width=".6"/>
-<path d="M38 67.4 Q60 65 82 67.4" stroke="#fff" stroke-width="1.4" fill="none" stroke-linecap="round"/>
-${detLed({ on: false, low: c.low }, 40, 75, 1.3)}
-${c.on ? `<circle class="nta-blinkfast" cx="40" cy="75" r="1.5" fill="#29b6f6"/>` : ""}
-<rect x="70" y="73" width="10" height="3" rx="1.5" fill="#d5dbe0"/>`
-    : `${ntFoot("40 86 84 86 86 83 42 83", .28)}
-<rect x="43" y="46" width="40" height="38" rx="9" fill="url(#${sd})"/>
-<rect x="40" y="45" width="40" height="39" rx="9" fill="url(#${bd})" stroke="#aab4bd" stroke-width=".6"/>
-<path d="M46 50 Q58 46.4 72 50" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round"/>
-<circle cx="70" cy="74" r="1.1" fill="#b5bec6"/>
-${detLed({ on: false, low: c.low }, 50, 74, 1.4)}
-${c.on ? `<circle class="nta-blinkfast" cx="50" cy="74" r="1.6" fill="#29b6f6"/>` : ""}`}</g>`;
+${detVibDevice(c.model, c.on, c.low, bd, sd)}</g>`;
 }
 // A glass break detector on the window frame. On alarm the pane cracks from
 // the point of impact and the room glows red.
@@ -6313,15 +6331,55 @@ function ntPhotoDetector(c, b) {
   return `<defs><clipPath id="${cl}"><rect x="${x0}" y="${y0}" width="${n2(w)}" height="${n2(h)}"/></clipPath><clipPath id="${wide}"><rect x="${n2(x0 - w)}" y="${y0}" width="${n2(w * 2)}" height="${n2(h)}"/></clipPath><clipPath id="${wideR}"><rect x="${x0}" y="${y0}" width="${n2(w * 2)}" height="${n2(h)}"/></clipPath>${ntV(dk, "#2b3036", "#14171a")}</defs>
 ${behind}<g>${shake}${leaf}</g>${crack}`;
 }
+// The sensors themselves over a door's photo (HACF #286), drawn once over
+// the first area: the contact on its left or right edge, the body on the
+// frame and the magnet on the leaf, gone once it opens; the vibration sensor
+// in a corner, shaking with its lines out while it detects.
+// The vibration lines of the sensor drawn on a photo hug its two sides.
+function photoVibLines(cx, cy, hw, hh) {
+  const n2 = (v) => +v.toFixed(2);
+  return [0, 1, 2].map((i) => {
+    const g = 3 + i * 4, hy = hh * .6 + i * 2.5, b = 2 + i * 1.5;
+    return [-1, 1].map((s) => `<path class="nta-beacon ntd${i + 1}" d="M${n2(cx + s * (hw + g))} ${n2(cy - hy)} q${n2(s * b)} ${n2(hy)} 0 ${n2(2 * hy)}" fill="none" stroke="#ef6c00" stroke-width="1.8" stroke-linecap="round"/>`).join("");
+  }).join("");
+}
+function ntPhotoDetectorSensors(c, areas) {
+  const b = areas && areas[0];
+  if (!b || c.kind !== "det_door" || (!c.pContact && !c.pVib)) return "";
+  const { x0, y0, x1, y1 } = b, w = x1 - x0, h = y1 - y0, n2 = (v) => +v.toFixed(2);
+  const lim = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+  const bd = ntId(), sd = ntId();
+  let o = `<defs>${ntV(bd, "#ffffff", "#dfe4e8")}${ntV(sd, "#c9d1d8", "#a3aeb8")}</defs>`;
+  if (c.pContact) {
+    const F = c.smoke ? 1 : 0, open = !!c.smoke;
+    const [mag, body] = detContactParts(c.model, open, bd);
+    // The body is about 40 tall in the drawing: a third of the opening here.
+    const k = lim(h * .3 / 40, .12, .6), right = c.pContact === "right", ex = right ? x1 : x0, yc = y0 + h * .36;
+    const at = (cx, tx) => `translate(${n2(tx - cx * k)} ${n2(yc - 46 * k)}) scale(${n2(k)})`;
+    const side = right ? 1 : -1;
+    const fade = c.trans ? `<animate attributeName="opacity" values="${F};${1 - F}" dur="${DOOR_TRANS_S}s" begin="0s" fill="freeze"/>` : "";
+    o += `<g opacity="${1 - F}">${fade}<g class="${c.vib ? "nta-vib" : ""}"><g transform="${at(66, ex - side * 6 * k)}">${mag}</g></g></g><g transform="${at(81, ex + side * 9 * k)}">${body}</g>`;
+  }
+  if (c.pVib) {
+    const tu = c.vibModel === "tuya", [cx, cy, hw, hh] = tu ? [62, 74, 30, 10] : [61.5, 64.5, 21, 20];
+    const k = lim(Math.min(w, h) * .18 / (2 * hw), .08, .4), pad = Math.max(2, Math.min(w, h) * .04);
+    const left = /left$/.test(c.pVib), top = /^top/.test(c.pVib);
+    const tx = left ? x0 + pad + hw * k : x1 - pad - hw * k, ty = top ? y0 + pad + hh * k : y1 - pad - hh * k;
+    // Stuck on the leaf, it goes with it when the door opens.
+    const F = c.smoke ? 1 : 0, fade = c.trans ? `<animate attributeName="opacity" values="${F};${1 - F}" dur="${DOOR_TRANS_S}s" begin="0s" fill="freeze"/>` : "";
+    o += `<g opacity="${1 - F}">${fade}<g transform="translate(${n2(tx - cx * k)} ${n2(ty - cy * k)}) scale(${n2(k)})">${c.vib ? `<g class="nt-run">${photoVibLines(cx, cy, hw, hh)}</g>` : ""}<g class="${c.vib ? "nta-vib" : ""}">${detVibDevice(c.vibModel, c.vib, c.low, bd, sd, false)}</g></g></g>`;
+  }
+  return o;
+}
 // A cover's arrow while it moves, drawn once over every area (an awning comes
 // down as it opens).
 const ntPhotoCoverArrow = (c) => { const dir = cvDir(c); if (c.kind === "cov_curtain") return cvArrowH(cvCurtainDir(c)); return cvArrow(c.kind === "cov_awning" ? (dir === "up" ? "down" : dir === "down" ? "up" : "") : dir); };
-const NT_PHOTO_OVERLAYS = { cov: [ntPhotoCover, ntPhotoCoverArrow], det: [ntPhotoDetector, () => ""] };
+const NT_PHOTO_OVERLAYS = { cov: [ntPhotoCover, ntPhotoCoverArrow], det: [ntPhotoDetector, ntPhotoDetectorSensors] };
 // The photo, its rounded corners, and the movement over it.
 function ntPhoto(d) {
   const ph = d.photo, H = photoH(ph), cp = ntId(), over = NT_PHOTO_OVERLAYS[String(d.kind || "").split("_")[0]];
   return `<defs><clipPath id="${cp}"><rect x="0" y="-10" width="120" height="${H}" rx="7"/></clipPath></defs>
-<g clip-path="url(#${cp})"><rect x="0" y="-10" width="120" height="${H}" fill="#808080" opacity=".18"/><g class="ph-img">${ntPhotoImage(ph, ph.open && (d.kind === "cov_shutter" || d.kind === "cov_blind") ? ph.open : "")}</g>${over ? ph.areas.map((a) => over[0]({ ...d, noArrow: true }, ntPhotoArea(a, H))).join("") + over[1](d) : ""}</g>
+<g clip-path="url(#${cp})"><rect x="0" y="-10" width="120" height="${H}" fill="#808080" opacity=".18"/><g class="ph-img">${ntPhotoImage(ph, ph.open && (d.kind === "cov_shutter" || d.kind === "cov_blind") ? ph.open : "")}</g>${over ? ph.areas.map((a) => over[0]({ ...d, noArrow: true }, ntPhotoArea(a, H))).join("") + over[1](d, ph.areas.map((a) => ntPhotoArea(a, H))) : ""}</g>
 <rect x=".3" y="-9.7" width="119.4" height="${+(H - .6).toFixed(2)}" rx="7" fill="none" stroke="#000" stroke-opacity=".14" stroke-width=".6"/>`;
 }
 // A power strip (HACF): each socket on, off or offline, and what it draws;
@@ -9868,7 +9926,7 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
     const vib = layout === "door" ? onOf(cfg.vibration_entity) : null, gb = layout === "door" ? onOf(cfg.glass_break_entity) : null;
     if (vib !== null) lines.push({ key: "det_vib", icon: "mdi:vibrate", label: t(hass, "layout_det_vibration"), value: t(hass, vib ? "det_line_detected" : "det_line_clear"), entity: cfg.vibration_entity, caution: vib });
     if (gb !== null) lines.push({ key: "det_gb", icon: gb ? "mdi:image-broken-variant" : "mdi:window-closed-variant", label: t(hass, "layout_det_glass"), value: t(hass, gb ? "det_line_detected" : "det_line_clear"), entity: cfg.glass_break_entity, caution: gb });
-    const draw = { kind, window: win, style: layout === "door" ? doorStyleOf(cfg) : "", gateLeaves: gateLeavesOf(cfg), gateSide: gateSideOf(cfg), wstyle: win ? windowStyleOf(cfg) : "", frame: layout === "door" ? frameColorOf(cfg, win ? "" : doorStyleOf(cfg)) : "", model: detectorModelOf(cfg, st, layout), trans: layout === "door" ? doorTransOf(st) : 0, vib: !!vib, cracked: !!gb, on: alarm || detCo || tamper || !!vib || !!gb, smoke: alarm, co: detCo, low, tamper, lcd: cv !== null ? `${Math.round(cv)} ppm` : alarm ? "ALARM" : "OK" };
+    const draw = { kind, window: win, style: layout === "door" ? doorStyleOf(cfg) : "", gateLeaves: gateLeavesOf(cfg), gateSide: gateSideOf(cfg), wstyle: win ? windowStyleOf(cfg) : "", frame: layout === "door" ? frameColorOf(cfg, win ? "" : doorStyleOf(cfg)) : "", model: detectorModelOf(cfg, st, layout), trans: layout === "door" ? doorTransOf(st) : 0, pContact: layout === "door" ? photoContactOf(cfg) : "", pVib: vib !== null ? photoVibrationOf(cfg) : "", vibModel: vib !== null ? detectorModelOf({ state_entity: cfg.vibration_entity }, stateObj(hass, cfg.vibration_entity), "vibration") : "", vib: !!vib, cracked: !!gb, on: alarm || detCo || tamper || !!vib || !!gb, smoke: alarm, co: detCo, low, tamper, lcd: cv !== null ? `${Math.round(cv)} ppm` : alarm ? "ALARM" : "OK" };
     if (detCo) return out("alarm", alarm ? "det_smoke_co" : "det_co", NT_COLORS.alarm, draw);
     if (tamper) return out("alarm", "det_tampered", NT_COLORS.alarm, draw);
     if (gb) return out("alarm", "det_glass_break", NT_COLORS.alarm, draw);
