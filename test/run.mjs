@@ -12025,6 +12025,10 @@ check('borne : ni un statut reconnu', evMode(evR('SuspendedEVSE', { power_entity
     check(`166 : ${l} sans fond carre`, /class="lp-wall"/.test(h) || /<rect[^>]*height="(1[1-9]|[2-9]\d)"[^>]*class="lp-ceiling"/.test(h), false);
   }
   check('166 : le projecteur garde son mur', /class="lp-wall"/.test(lamp('on', {}, { lamp_layout: 'flood' })), true);
+  // No floor line under the beams, like all the other lamps (#167).
+  for (const l of ['spot', 'spot_track', 'spot_surface', 'ceiling', 'ceiling_panel', 'ceiling_ring', 'flood', 'flood_pir']) {
+    check(`167 : ${l} sans trait au sol`, /d="M\d+ 90 H9\d" stroke="#c5ccd3"/.test(lamp('on', {}, { lamp_layout: l })), false);
+  }
   check('166 : le plafond des spots reste', /class="lp-ceiling"/.test(lamp('on', {}, { lamp_layout: 'spot' })), true);
   check('lampe : trail ne devient pas un rail', shape('light.trail_lamp'), 'bulb');
   for (const l of ['floor_tree', 'strip_cove', 'strip_plinth', 'strip_sofa', 'strip_tv', 'strip_baseboard', 'strip_slats', 'spot_track', 'spot_surface', 'spot_updown', 'garden_spot', 'flood', 'ceiling', 'ceiling_panel', 'ceiling_ring', 'bollard', 'string', 'curtain', 'icicle', 'festoon', 'squares']) {
