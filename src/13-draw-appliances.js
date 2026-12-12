@@ -506,7 +506,7 @@ const AIR_CSS = `
         .wind { position: absolute; display: none; overflow: visible; z-index: 7; }
         .wind path {
           fill: none; stroke: var(--air, #42a5f5); stroke-width: 2; stroke-linecap: round; stroke-dasharray: 4 6;
-          animation: wind-flow var(--spd, 1.6s) linear infinite; animation-delay: var(--anim-offset, 0s);
+          animation: air-drift var(--spd, 1.6s) linear infinite; animation-delay: var(--anim-offset, 0s);
         }
         .wind path:nth-child(2) { animation-delay: calc(var(--spd, 1.6s) * -0.33 + var(--anim-offset, 0s)); }
         .wind path:nth-child(3) { animation-delay: calc(var(--spd, 1.6s) * -0.66 + var(--anim-offset, 0s)); }
@@ -521,8 +521,7 @@ const AIR_CSS = `
         .machine.hum { --air: #4fc3f7; }
         .machine.mode-night .wind { opacity: 0.45; }
         .machine.mode-offline { opacity: 0.45; filter: grayscale(1); }
-        @keyframes wind-flow { to { stroke-dashoffset: -20; } }
-        @keyframes wind-r { 0%, 35%, 100% { opacity: 1; } 50%, 85% { opacity: 0; } }
+${AIR_KEYFRAMES}        @keyframes wind-r { 0%, 35%, 100% { opacity: 1; } 50%, 85% { opacity: 0; } }
         @keyframes wind-l { 0%, 35%, 100% { opacity: 0; } 50%, 85% { opacity: 1; } }
 `;
 

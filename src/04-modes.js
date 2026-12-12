@@ -577,7 +577,7 @@ function aqLevelOf(st, entityId) {
 
 // The air lines a purifier and a fan blow: five of them, listed so that the
 // first two, then three, are evenly spread; the speed hides the rest. Up, down
-// or sideways, the dashes run from the start of each line to its end.
+// or sideways, each line slides that way while it fades in and out (--dx, --dy).
 function windLines(cls, x, y, w, h, dir) {
   const at = [0.08, 0.92, 0.5, 0.29, 0.71];
   const line = (f) => {
@@ -590,7 +590,7 @@ function windLines(cls, x, y, w, h, dir) {
       ? `<path d="M${u} ${h - 1} C${u - 4} ${h * 0.66} ${+u + 4} ${h * 0.33} ${u} 1"/>`
       : `<path d="M${u} 1 C${u - 4} ${h * 0.33} ${+u + 4} ${h * 0.66} ${u} ${h - 1}"/>`;
   };
-  return `<svg class="wind ${cls}" style="left: ${x}px; top: ${y}px; width: ${w}px; height: ${h}px" viewBox="0 0 ${w} ${h}">${at.map(line).join("")}</svg>`;
+  return `<svg class="wind ${cls}" style="left: ${x}px; top: ${y}px; width: ${w}px; height: ${h}px; --dx: ${dir === "side" ? 5 : 0}px; --dy: ${dir === "up" ? -5 : dir === "side" ? 0 : 5}px" viewBox="0 0 ${w} ${h}">${at.map(line).join("")}</svg>`;
 }
 // Blades round a hub, in an SVG of their own: an invisible circle keeps the
 // group centred on the hub, so a turn does not make them wobble, and r0 lets
@@ -637,6 +637,23 @@ function towelModeOf(raw) {
   return "";
 }
 
+// Moving air: each line slides along its way and fades at both ends, so the
+// loop has no seam. Only transform and opacity move: the browser's compositor
+// does it alone, where running the dashes (stroke-dashoffset) repainted the
+// card 60 times a second and made a video on another screen stutter (#170).
+const AIR_KEYFRAMES = `
+        @keyframes air-drift {
+          0% { opacity: 0; transform: translate(calc(var(--dx, 0px) * -1), calc(var(--dy, -5px) * -1)); }
+          35%, 65% { opacity: 1; }
+          100% { opacity: 0; transform: translate(var(--dx, 0px), var(--dy, -5px)); }
+        }
+`;
+// animations: false (#170). Everything is played at once and then stands: a
+// movement that plays once lands on its last frame, a loop on its resting one.
+const STILL_CSS = `
+        ha-card *, ha-card *::before, ha-card *::after {
+          animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; animation-delay: 0s !important;
+        }`;
 // The small screen and the air lines the dehumidifier and the two heaters
 // share. Warm air rises; the air a dehumidifier or a fan blows goes the other
 // way along the same lines.
@@ -653,14 +670,11 @@ const MINI_LCD_CSS = `
         .air-flow { position: absolute; display: none; overflow: visible; }
         .air-flow path {
           fill: none; stroke-width: 2; stroke-linecap: round; stroke-dasharray: 4 5;
-          animation: air-up 1.4s linear infinite; animation-delay: var(--anim-offset, 0s);
+          animation: air-drift 1.4s linear infinite; animation-delay: var(--anim-offset, 0s);
         }
         .air-flow path:nth-child(2) { animation-delay: calc(-0.45s + var(--anim-offset, 0s)); }
         .air-flow path:nth-child(3) { animation-delay: calc(-0.9s + var(--anim-offset, 0s)); }
-        .air-flow.down path { animation-name: air-down; }
-        @keyframes air-up { to { stroke-dashoffset: -18; } }
-        @keyframes air-down { to { stroke-dashoffset: 18; } }
-`;
+        .air-flow.down { --dy: 5px; }${AIR_KEYFRAMES}`;
 function miniLcd(cls, icon, text) {
   const svg = AC_ICONS[icon] ? `<svg viewBox="0 0 24 24"><path d="${AC_ICONS[icon]}"/></svg>` : "";
   return `<div class="mini-lcd ${cls}">${svg}<span>${esc(text || "")}</span></div>`;

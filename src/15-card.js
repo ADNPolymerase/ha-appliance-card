@@ -5031,6 +5031,7 @@ class ApplianceCard extends HTMLElement {
         /* On the name's line the corner switches are round, like the buttons. */
         .cmp-icons .corner-btn { border: 1px solid var(--divider-color, #e0e0e0); --mdc-icon-size: 18px; color: var(--primary-text-color, #1c1c1c); }
         .cmp-icons .corner-btn.on { color: var(--primary-color, #03a9f4); border-color: var(--primary-color, #03a9f4); }
+        ${cfg.animations === false ? STILL_CSS : ""}
     `;
 
     const compact = compactModeOf(cfg.compact);
@@ -5528,7 +5529,15 @@ class ApplianceCard extends HTMLElement {
     // A turn that plays once (a valve read from a switch) starts where it is
     // by now: its drawing's clock is moved on by the time gone by since the
     // change. (Chrome drops a begin set in the past, so the clock moves.)
-    this._root.querySelectorAll("[data-swing]").forEach((el) => {
+    // animations: false also stops what the drawings move on their own (SMIL):
+    // far enough on their clock for what plays once to have ended.
+    const still = cfg.animations === false;
+    if (still) setTimeout(() => {
+      this._card.querySelectorAll("svg").forEach((svg) => {
+        try { svg.setCurrentTime(1000.4); svg.pauseAnimations(); } catch (e) { /* no SMIL here */ }
+      });
+    }, 0);
+    if (!still) this._root.querySelectorAll("[data-swing]").forEach((el) => {
       const svg = el.ownerSVGElement;
       if (!svg || svg._hacTimed || typeof svg.setCurrentTime !== "function") return;
       svg._hacTimed = true;
@@ -5718,6 +5727,7 @@ class ApplianceCard extends HTMLElement {
     this._frDoors = now;
     if (!now || !prev || (prev.f === now.f && prev.z === now.z)) return;
     if (typeof requestAnimationFrame !== "function" || typeof performance === "undefined") return;
+    if (this._config && this._config.animations === false) return;
     if (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     if (this._frRaf) cancelAnimationFrame(this._frRaf);
     const t0 = performance.now(), dur = 800;

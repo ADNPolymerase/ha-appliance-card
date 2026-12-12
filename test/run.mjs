@@ -9853,6 +9853,22 @@ check('borne : ni un statut reconnu', evMode(evR('SuspendedEVSE', { power_entity
   contains('apparence : font_scale 1.25 donne 20 px', render({ ...A, font_scale: 1.25 }, as), ':host { font-size: 20px;');
   contains('apparence : font_scale borne a 0.7', render({ ...A, font_scale: 0.2 }, as), ':host { font-size: 11.2px;');
   contains('apparence : font_scale borne a 1.4', render({ ...A, font_scale: 3 }, as), ':host { font-size: 22.4px;');
+  // Air that moves without repainting (issue 170), and a card that stands still.
+  {
+    const air = [['air_purifier', 'fan.a', 'on', { percentage: 100 }], ['fan', 'fan.a', 'on', { percentage: 100 }],
+      ['air_conditioner', 'climate.a', 'cool', { hvac_action: 'cooling', hvac_modes: ['off', 'cool'] }],
+      ['dehumidifier', 'humidifier.a', 'on', { device_class: 'dehumidifier' }], ['space_heater', 'climate.a', 'heat', { hvac_action: 'heating', hvac_modes: ['off', 'heat'] }]];
+    for (const [type, e, state, attributes] of air) {
+      const h = render({ appliance_type: type, state_entity: e }, { [e]: { state, attributes } });
+      check(`air fluide : ${type}, translation et fondu`, /animation: air-drift/.test(h) && /@keyframes air-drift/.test(h), true);
+      check(`air fluide : ${type}, aucun tiret qui defile`, /stroke-dashoffset/.test(h), false);
+    }
+    const fan = (c) => render({ appliance_type: 'fan', state_entity: 'fan.a', ...c }, { 'fan.a': { state: 'on', attributes: { percentage: 100 } } });
+    const still = /ha-card \*, ha-card \*::before, ha-card \*::after \{\s*animation-duration: 0\.001ms !important; animation-iteration-count: 1 !important/;
+    check('animations : actives par defaut', still.test(fan({})) || still.test(fan({ animations: true })), false);
+    check('animations : false arrete tout', still.test(fan({ animations: false })), true);
+    for (const f of ['README.md', 'README.fr.md']) check(`animations : ${f}`, /\| `animations` \|/.test(readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')), true);
+  }
   contains('apparence : font_scale invalide = 16 px', render({ ...A, font_scale: 'abc' }, as), ':host { font-size: 16px;');
 
   // The editor: one panel holds them, shown is the default and not written.
@@ -9896,6 +9912,14 @@ check('borne : ni un statut reconnu', evMode(evR('SuspendedEVSE', { power_entity
     lns.checked = true;
     fire(lns, 'change', { target: lns });
     check('editeur : recocher les lignes retire la cle', 'show_lines' in ed._config, false);
+    const ani = field(ed, 'animations');
+    ani.setAttribute('data-type', 'checkbox');
+    ani.checked = false;
+    fire(ani, 'change', { target: ani });
+    check('editeur : decocher les animations ecrit false', ed._config.animations, false);
+    ani.checked = true;
+    fire(ani, 'change', { target: ani });
+    check('editeur : recocher les animations retire la cle', 'animations' in ed._config, false);
     const fsz = field(ed, 'font_scale');
     fsz.value = '1.2';
     fire(fsz, 'change', { target: fsz });
@@ -10078,7 +10102,7 @@ check('borne : ni un statut reconnu', evMode(evR('SuspendedEVSE', { power_entity
   check('ventilateur : natural_wind de Matter', has(fn('on', { preset_mode: 'natural_wind' }), 'nat'), true);
   check('ventilateur : naturel se dit', stateLine(fn('on', { preset_mode: 'natural' })), 'Natural wind');
   check('ventilateur : pas de ligne de mode en naturel', ln(fn('on', { preset_mode: 'nature' }), 'Mode'), null);
-  contains('ventilateur : le naturel souffle par vagues', fn('on', { preset_mode: 'nature' }), '@keyframes fn-gust { 0%, 100% { stroke-opacity: 0.2; } 50% { stroke-opacity: 1; } }');
+  contains('ventilateur : le naturel souffle par vagues', fn('on', { preset_mode: 'natural_wind' }), '.machine.nat .wind { animation: fn-gust 3s');
   contains('ventilateur : les pales accelerent et ralentissent', fn('on', { preset_mode: 'nature' }), '.machine.on.nat .fn-rot { animation: fn-spin-nat 3s ease-in-out infinite;');
   check('ventilateur : nuit', md(fn('on', { preset_mode: 'sleep' })), 'night');
   check('ventilateur : nuit, rotation lente', /--rot: 1.60s/.test(fn('on', { preset_mode: 'sleep' })), true);

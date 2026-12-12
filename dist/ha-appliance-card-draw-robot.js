@@ -2,8 +2,19 @@
 // The robot drawing and its CSS, loaded by the card the first time it shows one.
 export default function defineDrawing(deps) {
 // A page still running the card of an earlier release: an arrow to reload.
-if (!deps || deps.__v !== "5.32.1") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
+if (!deps || deps.__v !== "5.33.0") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
 let { ARC_BUTTONS, ARC_COLORS, BATTERY_LAYOUTS, BBQ_LAYOUTS, BLANKET_COLORS, CAMERA_LAYOUTS, CHARGER_MODES, CO2_ALERT, CO2_COLORS, CO2_WARN, CONVECTOR_LAYOUTS, DIFFUSER_LAYOUTS, DOOR_TRANS_S, EV_FLOW_DEFAULT, FT_FLAVORS, GAS_COLORS, HRV_LAYOUTS, LAMP_LAYOUTS, LAMP_SPOTS, LAMP_WARM, LAPTOP_COLORS, MAILBOX_LAYOUTS, MAILBOX_MAX_LETTERS, MB3_PAL, MOWER_COLORS, MW_DISHES, NETATMO_COLORS, NET_LAYOUTS, OVEN_DISHES, RACK_TRANS_S, ROBOT_FLOORS, ROBOT_LAYOUTS, SCREEN_LAYOUTS, SCREEN_LIT, SCREEN_TABLETS, SHADE_COLORS, SHELTER_COLORS, SOFA_COLORS, SOLAR_LAYOUTS, STAIR_MATERIALS, T, TANK_COLORS, TOASTER_LAYOUTS, TOOL_PACK_COLORS, TREE_PALETTES, TV_LIFT_LAYOUTS, VACUUM_COLORS, VEHICLE_COLORS, co2LevelOf, cvF, esc, hueFinishOf, ntPhotoArea, ntTint, numberOrNull, photoH, t, thsColor, zoneColumns } = deps;
+// Moving air: each line slides along its way and fades at both ends, so the
+// loop has no seam. Only transform and opacity move: the browser's compositor
+// does it alone, where running the dashes (stroke-dashoffset) repainted the
+// card 60 times a second and made a video on another screen stutter (#170).
+const AIR_KEYFRAMES = `
+        @keyframes air-drift {
+          0% { opacity: 0; transform: translate(calc(var(--dx, 0px) * -1), calc(var(--dy, -5px) * -1)); }
+          35%, 65% { opacity: 1; }
+          100% { opacity: 0; transform: translate(var(--dx, 0px), var(--dy, -5px)); }
+        }
+`;
 // The small screen and the air lines the dehumidifier and the two heaters
 // share. Warm air rises; the air a dehumidifier or a fan blows goes the other
 // way along the same lines.
@@ -20,14 +31,11 @@ const MINI_LCD_CSS = `
         .air-flow { position: absolute; display: none; overflow: visible; }
         .air-flow path {
           fill: none; stroke-width: 2; stroke-linecap: round; stroke-dasharray: 4 5;
-          animation: air-up 1.4s linear infinite; animation-delay: var(--anim-offset, 0s);
+          animation: air-drift 1.4s linear infinite; animation-delay: var(--anim-offset, 0s);
         }
         .air-flow path:nth-child(2) { animation-delay: calc(-0.45s + var(--anim-offset, 0s)); }
         .air-flow path:nth-child(3) { animation-delay: calc(-0.9s + var(--anim-offset, 0s)); }
-        .air-flow.down path { animation-name: air-down; }
-        @keyframes air-up { to { stroke-dashoffset: -18; } }
-        @keyframes air-down { to { stroke-dashoffset: 18; } }
-`;
+        .air-flow.down { --dy: 5px; }${AIR_KEYFRAMES}`;
 // Three wavy lines, drawn from the bottom up.
 function airFlow(cls, w, h, down) {
   const line = (x) => `<path d="M${x} ${h} C${x - w * 0.1} ${h * 0.66} ${x + w * 0.1} ${h * 0.33} ${x} 0"/>`;

@@ -821,7 +821,7 @@ const ILLUSTRATION_CSS = {
         .ac-stream { transform-origin: 48px 0; transform: skewX(var(--ac-skew, 0deg)) scaleY(var(--ac-reach, 1)); }
         .ac-stream path {
           fill: none; stroke: var(--ac-air, #4fc3f7); stroke-width: 2.2; stroke-linecap: round; stroke-dasharray: 5 5; opacity: 0.9;
-          animation: ac-flow var(--ac-speed, 1.2s) linear infinite; animation-delay: var(--anim-offset, 0s);
+          --dy: 5px; animation: air-drift var(--ac-speed, 1.2s) linear infinite; animation-delay: var(--anim-offset, 0s);
         }
         .ac-stream path:nth-child(2) { animation-delay: calc(-0.3s + var(--anim-offset, 0s)); }
         .ac-stream path:nth-child(3) { animation-delay: calc(-0.6s + var(--anim-offset, 0s)); }
@@ -849,8 +849,7 @@ const ILLUSTRATION_CSS = {
           background-size: 9px 8px; box-shadow: inset 0 0 6px rgba(129, 212, 250, 0.9);
         }
         .machine.mode-defrost .ac-frost { display: block; }
-        @keyframes ac-flow { to { stroke-dashoffset: -20; } }
-        @keyframes ac-drop {
+${AIR_KEYFRAMES}        @keyframes ac-drop {
           0% { opacity: 0; transform: translateY(34px) scale(1.2); }
           25% { opacity: 0.9; }
           85% { opacity: 0.8; }
@@ -1813,7 +1812,7 @@ const ILLUSTRATION_CSS = {
         .machine.fn-ceiling.rev .fn-rot { animation-direction: normal; }
         .machine.fn-ceiling.nat .fn-rot { animation-direction: reverse; }
         .machine.fn-ceiling.rev.nat .fn-rot { animation-direction: normal; }
-        .machine.nat .wind path { animation-name: wind-flow, fn-gust; animation-duration: var(--spd, 1.6s), 3s; animation-timing-function: linear, ease-in-out; }
+        .machine.nat .wind { animation: fn-gust 3s ease-in-out infinite; animation-delay: var(--anim-offset, 0s); }
         .fn-blade { fill: var(--ac-body-lo, #cfd6db); fill-opacity: 0.85; stroke: rgba(0, 0, 0, 0.35); stroke-width: 0.6; }
         .fn-cage { fill: none; stroke: var(--ac-body-lo, #cfd6db); stroke-width: 0.6; opacity: 0.9; }
         .fn-cage .rim { stroke-width: 2.2; }
@@ -1846,7 +1845,7 @@ const ILLUSTRATION_CSS = {
         .machine.fn-ceiling.rev { --air: #ff7043; }
         @keyframes fn-spin { to { transform: rotate(360deg); } }
         @keyframes fn-spin-nat { to { transform: rotate(1080deg); } }
-        @keyframes fn-gust { 0%, 100% { stroke-opacity: 0.2; } 50% { stroke-opacity: 1; } }
+        @keyframes fn-gust { 0%, 100% { opacity: 0.2; } 50% { opacity: 1; } }
         @keyframes fn-turn { 0%, 35%, 100% { transform: translateX(2px) scaleX(0.78); } 50%, 85% { transform: translateX(-2px) scaleX(0.78); } }
   `,
   // A network device, dark like most of them: the LEDs say everything.
