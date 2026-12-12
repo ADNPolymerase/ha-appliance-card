@@ -17917,4 +17917,65 @@ if (RECORD) writeFileSync(process.env.HAC_RECORD, JSON.stringify(RECORD));
   check('165 : aucune cle brute dans les menus', [...new Set(types.flatMap((ty) => opts(ty).filter(([, l]) => /^[a-z][a-z0-9]*(_[a-z0-9]+)+$/.test(l)).map(([, l]) => l)))].join(' '), '');
 }
 
+// ── Cover presets: buttons under a cover's drawing ──────────────────
+{
+  const ST = {
+    'cover.desk': { state: 'open', attributes: { current_position: 50, supported_features: 11 } },
+    'button.desk_sit': { state: 'unknown', attributes: { friendly_name: 'Desk Sit' } },
+    'button.desk_stand': { state: 'unknown', attributes: { friendly_name: 'Desk Stand' } },
+    'script.desk_clean': { state: 'off', attributes: { friendly_name: 'Desk Clean' } },
+    'scene.desk_work': { state: 'unknown', attributes: { friendly_name: 'Work <b>' } },
+    'button.desk_gone': { state: 'unavailable', attributes: { friendly_name: 'Gone' } },
+  };
+  const base = { appliance_type: 'cover', cover_layout: 'desk', state_entity: 'cover.desk', name: 'Desk' };
+  const cv = (extra) => build({ ...base, ...extra }, ST).html;
+  const nPre = h => (h.match(/data-preset="/g) || []).length;
+  const arrows = h => (h.match(/data-service="(open|close|stop)_cover"/g) || []).length;
+  const four = ['button.desk_sit', { entity: 'button.desk_stand', label: 'Stand' }, 'script.desk_clean', 'scene.desk_work'];
+  const plain = cv({});
+  check('presets : sans liste, aucun preset et les trois fleches', `${nPre(plain)}/${arrows(plain)}`, '0/3');
+  check('presets : cover_buttons seul ne change rien sans liste', cv({ cover_buttons: 'presets' }), plain);
+  const both = cv({ presets: four });
+  check('presets : par defaut, les deux', `${nPre(both)}/${arrows(both)}`, '4/3');
+  check('presets : arrows', `${nPre(cv({ presets: four, cover_buttons: 'arrows' }))}/${arrows(cv({ presets: four, cover_buttons: 'arrows' }))}`, '0/3');
+  check('presets : presets seuls', `${nPre(cv({ presets: four, cover_buttons: 'presets' }))}/${arrows(cv({ presets: four, cover_buttons: 'presets' }))}`, '4/0');
+  check('presets : both explicite', `${nPre(cv({ presets: four, cover_buttons: 'both' }))}/${arrows(cv({ presets: four, cover_buttons: 'both' }))}`, '4/3');
+  check('presets : quatre au plus', nPre(cv({ presets: [...four, 'button.desk_sit', 'script.desk_clean'] })), 4);
+  check('presets : le nom de l\'entite sans libelle', /aria-label="Sit"/.test(both), true);
+  check('presets : un libelle donne', /aria-label="Stand"/.test(both), true);
+  check('presets : libelle echappe', /title="Work &lt;b&gt;" aria-label="Work &lt;b&gt;"/.test(both) && !/Work <b>/.test(both), true);
+  check('presets : accessibles au clavier', /role="button" tabindex="0" data-preset="button.desk_sit"/.test(both), true);
+  check('presets : entite absente ou indisponible, omise', nPre(cv({ presets: ['button.nope', 'button.desk_gone', 'button.desk_sit'] })), 1);
+  check('presets : show_controls false cache tout', nPre(cv({ presets: four, show_controls: false })) + arrows(cv({ presets: four, show_controls: false })), 0);
+  check('presets : seulement des absents, les fleches restent', arrows(cv({ presets: ['button.nope'], cover_buttons: 'presets' })), 3);
+  check('presets : ignores hors volet', nPre(build({ appliance_type: 'oven', state_entity: 'sensor.o', presets: four }, { ...ST, 'sensor.o': { state: 'off', attributes: {} } }).html), 0);
+  for (const compact of [true, 'side']) {
+    check(`presets : compact ${compact}, les deux, une ligne chacun`, /class="cmp-btns"><div><div[^]*open_cover[^]*<\/div><\/div><div><div class="action-btn preset"/.test(cv({ presets: four, compact })), true);
+    const alone = cv({ presets: four, compact, cover_buttons: 'presets' });
+    check(`presets : compact ${compact}, seuls, sur la ligne du nom`, `${nPre(alone)}/${/class="(cmp-btns|actions-row)/.test(alone)}`, '4/false');
+  }
+  const icons = h => [...h.matchAll(/data-preset="[^"]*"[^>]*>(?:<ha-icon icon="([^"]*)"|<span class="num">(\d)<)/g)].map(m => m[1] || m[2]).join(' ');
+  check('presets : leur numero, ou leur icone', icons(cv({ presets: ['button.desk_sit', 'button.desk_stand', { entity: 'script.desk_clean', icon: 'mdi:stop' }] })), '1 2 mdi:stop');
+  check('presets : un absent garde leur numero aux autres', icons(cv({ presets: ['button.desk_gone', 'button.desk_stand'] })), '2');
+  for (const [id, svc, dom] of [['button.desk_sit', 'press', 'button'], ['script.desk_clean', 'turn_on', 'script'], ['scene.desk_work', 'turn_on', 'scene']]) {
+    const calls = [];
+    const c = new Card();
+    c.setConfig({ type: 'custom:ha-appliance-card', ...base, presets: four });
+    c._hass = { ...HASS(ST), callService: (domain, service, data) => calls.push({ domain, service, data }) };
+    c._render();
+    const el = c._root.querySelectorAll('[data-preset]').find(n => n.getAttribute('data-preset') === id);
+    fire(el, 'click', { stopPropagation() {} });
+    check(`presets : ${id} appelle ${dom}.${svc}`, `${calls.at(-1)?.domain}.${calls.at(-1)?.service}:${calls.at(-1)?.data?.entity_id}`, `${dom}.${svc}:${id}`);
+  }
+  const ed = new Editor();
+  ed.setConfig({ type: 'custom:ha-appliance-card', ...base, presets: ['button.desk_sit'] });
+  ed.hass = HASS(ST);
+  const eh = markup(ed._root);
+  check('presets : l\'editeur a son panneau et le choix des boutons', /data-panel="presets"/.test(eh) && /data-field="cover_buttons"/.test(eh), true);
+  const ed2 = new Editor();
+  ed2.setConfig({ type: 'custom:ha-appliance-card', ...base });
+  ed2.hass = HASS(ST);
+  check('presets : sans liste, pas de choix', /data-field="cover_buttons"/.test(markup(ed2._root)), false);
+}
+
 report();
