@@ -2,7 +2,7 @@
 // The screen drawing and its CSS, loaded by the card the first time it shows one.
 export default function defineDrawing(deps) {
 // A page still running the card of an earlier release: an arrow to reload.
-if (!deps || deps.__v !== "5.33.0") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
+if (!deps || deps.__v !== "5.34.0") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
 let { ARC_BUTTONS, ARC_COLORS, BATTERY_LAYOUTS, BBQ_LAYOUTS, BLANKET_COLORS, CAMERA_LAYOUTS, CHARGER_MODES, CO2_ALERT, CO2_COLORS, CO2_WARN, CONVECTOR_LAYOUTS, DIFFUSER_LAYOUTS, DOOR_TRANS_S, EV_FLOW_DEFAULT, FT_FLAVORS, GAS_COLORS, HRV_LAYOUTS, LAMP_LAYOUTS, LAMP_SPOTS, LAMP_WARM, LAPTOP_COLORS, MAILBOX_LAYOUTS, MAILBOX_MAX_LETTERS, MB3_PAL, MOWER_COLORS, MW_DISHES, NETATMO_COLORS, NET_LAYOUTS, OVEN_DISHES, RACK_TRANS_S, ROBOT_FLOORS, ROBOT_LAYOUTS, SCREEN_LAYOUTS, SCREEN_LIT, SCREEN_TABLETS, SHADE_COLORS, SHELTER_COLORS, SOFA_COLORS, SOLAR_LAYOUTS, STAIR_MATERIALS, T, TANK_COLORS, TOASTER_LAYOUTS, TOOL_PACK_COLORS, TREE_PALETTES, TV_LIFT_LAYOUTS, VACUUM_COLORS, VEHICLE_COLORS, co2LevelOf, cvF, esc, hueFinishOf, ntPhotoArea, ntTint, numberOrNull, photoH, t, thsColor, zoneColumns } = deps;
 // [top of the drawing, its height, how much larger it is drawn].
 const SCREEN_BANDS = { tv_feet: [28, 66, 2], tv_stand: [26, 68, 2], tv_wall: [25, 62, 2], projector: [0, 87, 1.8], computer: [24, 62, 1.6], laptop: [24, 64, 1.6],
@@ -343,9 +343,9 @@ css: () => `
         }
         .scr-wall::after { display: none; }
         .scr-pic { position: absolute; inset: 0; opacity: 0; transition: opacity 0.4s; overflow: hidden; }
-        .scr-pic > * { position: absolute; inset: 0; overflow: hidden; }
+        .scr-pic > * { position: absolute; inset: 0; overflow: hidden; container-type: size; }
         .machine.scr-lit .scr-pic { opacity: 1; }
-        .machine.mode-paused .scr-pic * { animation-play-state: paused; }
+        .machine.mode-paused .scr-pic *, .machine.mode-paused .scr-pic *::before { animation-play-state: paused; }
         .scr-cover { object-fit: cover; width: 100%; height: 100%; }
         .scr-led { width: 2.4px; height: 2.4px; border-radius: 50%; background: #3a3f46; }
         .machine.mode-standby .scr-led { background: #ff3b30; box-shadow: 0 0 3px #ff3b30; }
@@ -448,16 +448,16 @@ css: () => `
         .scr-tablet_portrait .si-saver b { font-size: 6.5px; }
         .si-saver b small { display: block; font-size: 0.42em; text-align: center; color: #7f97b5; letter-spacing: 0.04em; }
         @keyframes tab-blink { 50% { opacity: 0.25; } }
-        @keyframes tab-drift { 0%, 100% { margin-left: -6%; } 50% { margin-left: 6%; } }
+        @keyframes tab-drift { 0%, 100% { translate: -6cqw 0; } 50% { translate: 6cqw 0; } }
 
         /* The pictures. */
-        .si-sunset { background: linear-gradient(115deg, #1e3c72, #2a7fba 25%, #f4a261 50%, #e76f51 70%, #264653); background-size: 300% 300%; animation: scr-drift 9s ease-in-out infinite alternate; animation-delay: var(--anim-offset, 0s); }
+        .si-sunset::before { content: ""; position: absolute; left: 0; top: 0; width: 300%; height: 300%; background: linear-gradient(115deg, #1e3c72, #2a7fba 25%, #f4a261 50%, #e76f51 70%, #264653); animation: scr-drift 9s ease-in-out infinite alternate; animation-delay: var(--anim-offset, 0s); }
         .si-sunset b { position: absolute; width: 16%; aspect-ratio: 1; border-radius: 50%; left: 58%; top: 24%; background: #ffe9a8; box-shadow: 0 0 8px #ffd166; }
         .si-sunset i { position: absolute; left: -10%; width: 120%; bottom: -30%; height: 62%; border-radius: 50%; background: #1d3b2a; opacity: 0.9; }
         .si-aquarium { background: linear-gradient(180deg, #4fc3f7, #0277bd 70%, #01579b); }
         .si-aquarium .sand { position: absolute; left: 0; right: 0; bottom: 0; height: 14%; background: #e0c38c; border-radius: 40% 60% 0 0 / 100% 100% 0 0; }
         .si-aquarium .weed { position: absolute; bottom: 8%; width: 3%; height: 40%; border-radius: 50% 50% 0 0; background: #2e7d32; transform-origin: bottom; animation: scr-sway 3s ease-in-out infinite alternate; animation-delay: var(--anim-offset, 0s); }
-        .si-aquarium .fish { position: absolute; width: 13%; height: 12%; border-radius: 50%; background: var(--f); animation: scr-swim var(--sw) linear infinite; animation-delay: var(--anim-offset, 0s); }
+        .si-aquarium .fish { position: absolute; left: 0; width: 13%; height: 12%; border-radius: 50%; background: var(--f); animation: scr-swim var(--sw) linear infinite; animation-delay: var(--anim-offset, 0s); }
         .si-aquarium .fish::after { content: ""; position: absolute; left: -30%; top: 10%; width: 40%; height: 80%; background: var(--f); clip-path: polygon(0 0, 100% 50%, 0 100%); }
         .si-aquarium .fish::before { content: ""; position: absolute; right: 18%; top: 28%; width: 12%; aspect-ratio: 1; border-radius: 50%; background: #111; }
         .si-aquarium .bub { position: absolute; bottom: 10%; width: 3%; aspect-ratio: 1; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.7); animation: scr-rise 3s ease-in infinite; animation-delay: var(--anim-offset, 0s); }
@@ -480,9 +480,9 @@ css: () => `
         .si-football .lines::after { content: ""; position: absolute; left: 50%; top: 50%; width: 20%; height: 44%; transform: translate(-50%, -50%); border: 1px solid rgba(255, 255, 255, 0.8); border-radius: 50%; }
         .si-football .goal { position: absolute; top: 48%; width: 4%; height: 24%; border: 1px solid #fff; background: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.35) 0 1px, transparent 1px 2px); }
         .si-football .goal.l { left: 2%; border-right: none; } .si-football .goal.r { right: 2%; border-left: none; }
-        .si-football .pl { position: absolute; width: 3.4%; height: 13%; border-radius: 1px 1px 0.5px 0.5px; background: linear-gradient(180deg, transparent 0 30%, var(--k) 30% 72%, #f5f5f5 72% 84%, #222 84%); animation: scr-chase 3.4s ease-in-out infinite alternate; animation-delay: var(--anim-offset, 0s); }
+        .si-football .pl { position: absolute; left: 0; width: 3.4%; height: 13%; border-radius: 1px 1px 0.5px 0.5px; background: linear-gradient(180deg, transparent 0 30%, var(--k) 30% 72%, #f5f5f5 72% 84%, #222 84%); animation: scr-chase 3.4s ease-in-out infinite alternate; animation-delay: var(--anim-offset, 0s); }
         .si-football .pl::before { content: ""; position: absolute; left: 12%; top: 0; width: 76%; height: 30%; border-radius: 50%; background: #f1c27d; }
-        .si-football .ball { position: absolute; width: 3.6%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 50% 50%, #222 0 22%, #fff 26%); box-shadow: 0 0 0 0.4px #222; animation: scr-chase 3.4s ease-in-out infinite alternate, scr-hop 0.85s ease-in-out infinite alternate; animation-delay: var(--anim-offset, 0s); }
+        .si-football .ball { position: absolute; left: 0; top: 0; width: 3.6%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 50% 50%, #222 0 22%, #fff 26%); box-shadow: 0 0 0 0.4px #222; animation: scr-chase 3.4s ease-in-out infinite alternate, scr-hop 0.85s ease-in-out infinite alternate; animation-delay: var(--anim-offset, 0s); }
         .si-football .score { position: absolute; left: 3%; top: 3%; padding: 0 1.5px; background: #111; color: #fff; font: 700 4.5px/1.4 Arial, sans-serif; border-left: 2px solid #e53935; }
         .si-space {
           background: radial-gradient(circle at 20% 30%, #fff 0 0.6%, transparent 0.8%), radial-gradient(circle at 70% 20%, #fff 0 0.5%, transparent 0.7%), radial-gradient(circle at 85% 70%, #fff 0 0.6%, transparent 0.8%),
@@ -490,13 +490,13 @@ css: () => `
         }
         .si-space b { position: absolute; right: 8%; top: 18%; width: 26%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ffcc80, #e65100); }
         .si-space b::after { content: ""; position: absolute; left: -30%; right: -30%; top: 42%; height: 16%; border: 1px solid rgba(255, 224, 178, 0.8); border-radius: 50%; transform: rotate(-15deg); }
-        .si-space i { position: absolute; width: 5%; height: 16%; border-radius: 50% 50% 15% 15%; background: #eceff1; animation: scr-fly 5s linear infinite; animation-delay: var(--anim-offset, 0s); }
+        .si-space i { position: absolute; left: 0; top: 0; transform: rotate(55deg); width: 5%; height: 16%; border-radius: 50% 50% 15% 15%; background: #eceff1; animation: scr-fly 5s linear infinite; animation-delay: var(--anim-offset, 0s); }
         .si-space i::after { content: ""; position: absolute; left: 20%; right: 20%; top: 100%; height: 60%; border-radius: 0 0 50% 50%; background: linear-gradient(#ffeb3b, #ff5722 60%, transparent); }
         /* The old screensaver of a DVD player: the logo bounces off the
            edges, and once in about two minutes it lands right in a corner. */
         .si-bounce { background: #050505; }
         .si-bounce .logo {
-          position: absolute; width: 14px; height: 9px; box-sizing: border-box; display: flex; align-items: center; justify-content: center;
+          position: absolute; left: 0; top: 0; width: 14px; height: 9px; box-sizing: border-box; display: flex; align-items: center; justify-content: center;
           font: 900 6px/1 Arial, sans-serif; letter-spacing: -0.3px; border-radius: 2px; color: #03a9f4; border: 1px solid currentColor;
           animation: scr-bx 4.1s linear infinite alternate, scr-by 2.9s linear infinite alternate, scr-hue 5.4s steps(6) infinite, scr-pop 118.9s linear infinite; animation-delay: var(--anim-offset, 0s);
         }
@@ -512,34 +512,35 @@ css: () => `
         .si-code .lines i { display: block; height: 1.6px; margin: 0 0 2.2px var(--x); width: var(--w); border-radius: 1px; background: var(--c); }
         .si-pong { background: #000; }
         .si-pong::before { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; border-left: 1px dashed rgba(255, 255, 255, 0.5); }
-        .si-pong .pad { position: absolute; width: 3%; height: 24%; background: #fff; animation: scr-pad 1.9s ease-in-out infinite alternate; animation-delay: var(--anim-offset, 0s); }
+        .si-pong .pad { position: absolute; top: 0; width: 3%; height: 24%; background: #fff; animation: scr-pad 1.9s ease-in-out infinite alternate; animation-delay: var(--anim-offset, 0s); }
         .si-pong .pad.r { animation-duration: 2.3s; animation-direction: alternate-reverse; }
-        .si-pong .ball { position: absolute; width: 4%; aspect-ratio: 1; background: #fff; animation: scr-pbx 1.6s linear infinite alternate, scr-pby 1.1s linear infinite alternate; animation-delay: var(--anim-offset, 0s); }
+        .si-pong .ball { position: absolute; left: 0; top: 0; width: 4%; aspect-ratio: 1; background: #fff; animation: scr-pbx 1.6s linear infinite alternate, scr-pby 1.1s linear infinite alternate; animation-delay: var(--anim-offset, 0s); }
         .si-pong .score { position: absolute; top: 6%; left: 0; right: 0; text-align: center; color: #fff; font: 700 5px/1 monospace; letter-spacing: 6px; }
         .si-home { background: linear-gradient(160deg, #141821, #232a38); }
         .si-home i { position: absolute; width: 20%; height: 24%; border-radius: 1.5px; background: var(--c); }
         .si-home i.f { outline: 1px solid #fff; outline-offset: 0.5px; }
         .si-home u { position: absolute; left: 6%; top: 9%; width: 40%; height: 7%; border-radius: 1px; background: rgba(255, 255, 255, 0.35); }
         @keyframes scr-breathe { 50% { opacity: 0.25; } }
-        @keyframes scr-drift { to { background-position: 100% 50%; } }
+        /* Moved by translate and transform alone (#170), in shares of the screen. */
+        @keyframes scr-drift { to { transform: translate(-66.67%, -33.33%); } }
         @keyframes scr-sway { from { transform: rotate(-8deg); } to { transform: rotate(8deg); } }
-        @keyframes scr-swim { from { left: -20%; } to { left: 110%; } }
-        @keyframes scr-rise { to { bottom: 105%; opacity: 0.2; } }
-        @keyframes scr-chase { from { left: 14%; } to { left: 80%; } }
-        @keyframes scr-hop { from { top: 58%; } to { top: 74%; } }
-        @keyframes scr-fly { from { left: -10%; top: 90%; transform: rotate(55deg); } to { left: 105%; top: -20%; transform: rotate(55deg); } }
-        @keyframes scr-bx { from { left: 0; } to { left: calc(100% - 14px); } }
-        @keyframes scr-by { from { top: 0; } to { top: calc(100% - 9px); } }
+        @keyframes scr-swim { from { translate: -20cqw 0; } to { translate: 110cqw 0; } }
+        @keyframes scr-rise { to { translate: 0 -95cqh; opacity: 0.2; } }
+        @keyframes scr-chase { from { translate: 14cqw 0; } to { translate: 80cqw 0; } }
+        @keyframes scr-hop { from { transform: translateY(58cqh); } to { transform: translateY(74cqh); } }
+        @keyframes scr-fly { from { translate: -10cqw 90cqh; } to { translate: 105cqw -20cqh; } }
+        @keyframes scr-bx { from { translate: 0 0; } to { translate: calc(100cqw - 14px) 0; } }
+        @keyframes scr-by { from { transform: translateY(0); } to { transform: translateY(calc(100cqh - 9px)); } }
         @keyframes scr-hue { to { filter: hue-rotate(360deg); } }
-        @keyframes scr-pop { 0% { transform: scale(1.5); } 1.2%, 100% { transform: none; } }
+        @keyframes scr-pop { 0% { scale: 1.5; } 1.2%, 100% { scale: 1; } }
         @keyframes scr-flash { 0% { opacity: 0.85; } 0.8%, 100% { opacity: 0; } }
         @keyframes scr-confetti { 0% { opacity: 1; transform: translateY(0) rotate(0); } 1.6% { opacity: 1; transform: translateY(70px) rotate(540deg); } 1.61%, 100% { opacity: 0; } }
         @keyframes scr-drag { to { transform: translate(-20%, -8%); } }
         @keyframes scr-scroll { to { transform: translateY(-50%); } }
-        @keyframes scr-pad { from { top: 10%; } to { top: 66%; } }
-        @keyframes scr-pbx { from { left: 8%; } to { left: 88%; } }
-        @keyframes scr-pby { from { top: 6%; } to { top: 88%; } }
-        @media (prefers-reduced-motion: reduce) { .machine .scr-pic *, .machine .scr-led, .machine .tab-cam { animation: none !important; animation-delay: var(--anim-offset, 0s); } }
+        @keyframes scr-pad { from { translate: 0 10cqh; } to { translate: 0 66cqh; } }
+        @keyframes scr-pbx { from { translate: 8cqw 0; } to { translate: 88cqw 0; } }
+        @keyframes scr-pby { from { transform: translateY(6cqh); } to { transform: translateY(88cqh); } }
+        @media (prefers-reduced-motion: reduce) { .machine .scr-pic *, .machine .scr-pic *::before, .machine .scr-led, .machine .tab-cam { animation: none !important; animation-delay: var(--anim-offset, 0s); } }
   `,
 };
 }

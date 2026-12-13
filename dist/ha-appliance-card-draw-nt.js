@@ -2,7 +2,7 @@
 // The nt drawing and its CSS, loaded by the card the first time it shows one.
 export default function defineDrawing(deps) {
 // A page still running the card of an earlier release: an arrow to reload.
-if (!deps || deps.__v !== "5.33.0") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
+if (!deps || deps.__v !== "5.34.0") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
 let { ARC_BUTTONS, ARC_COLORS, BATTERY_LAYOUTS, BBQ_LAYOUTS, BLANKET_COLORS, CAMERA_LAYOUTS, CHARGER_MODES, CO2_ALERT, CO2_COLORS, CO2_WARN, CONVECTOR_LAYOUTS, DIFFUSER_LAYOUTS, DOOR_TRANS_S, EV_FLOW_DEFAULT, FT_FLAVORS, GAS_COLORS, HRV_LAYOUTS, LAMP_LAYOUTS, LAMP_SPOTS, LAMP_WARM, LAPTOP_COLORS, MAILBOX_LAYOUTS, MAILBOX_MAX_LETTERS, MB3_PAL, MOWER_COLORS, MW_DISHES, NETATMO_COLORS, NET_LAYOUTS, OVEN_DISHES, RACK_TRANS_S, ROBOT_FLOORS, ROBOT_LAYOUTS, SCREEN_LAYOUTS, SCREEN_LIT, SCREEN_TABLETS, SHADE_COLORS, SHELTER_COLORS, SOFA_COLORS, SOLAR_LAYOUTS, STAIR_MATERIALS, T, TANK_COLORS, TOASTER_LAYOUTS, TOOL_PACK_COLORS, TREE_PALETTES, TV_LIFT_LAYOUTS, VACUUM_COLORS, VEHICLE_COLORS, co2LevelOf, cvF, esc, hueFinishOf, ntPhotoArea, ntTint, numberOrNull, photoH, t, thsColor, zoneColumns } = deps;
 // A soft shadow on the floor, blurred so it reads as the object standing on
 // the floor rather than a grey plate laid under it. footPath takes the outline
@@ -4874,8 +4874,8 @@ function ntPhotoDetector(c, b) {
 ${behind}<g>${shake}${leaf}</g>${crack}`;
 }
 // The sensors themselves over a door's photo (HACF #286), drawn once over
-// the first area: the contact on its left or right edge, the body on the
-// frame and the magnet on the leaf, gone once it opens; the vibration sensor
+// the first area: the contact on one of its edges, the body on the frame and
+// the magnet on the leaf, gone once it opens, or one on each of two leaves; the vibration sensor
 // in a corner, shaking with its lines out while it detects.
 // The vibration lines of the sensor drawn on a photo hug its two sides.
 function photoVibLines(cx, cy, hw, hh) {
@@ -4895,12 +4895,39 @@ function ntPhotoDetectorSensors(c, areas) {
   if (c.pContact) {
     const F = c.smoke ? 1 : 0, open = !!c.smoke;
     const [mag, body] = detContactParts(c.model, open, bd);
-    // The body is about 40 tall in the drawing: a third of the opening here.
-    const k = lim(h * .3 / 40, .12, .6), right = c.pContact === "right", ex = right ? x1 : x0, yc = y0 + h * .36;
-    const at = (cx, tx) => `translate(${n2(tx - cx * k)} ${n2(yc - 46 * k)}) scale(${n2(k)})`;
-    const side = right ? 1 : -1;
     const fade = c.trans ? `<animate attributeName="opacity" values="${F};${1 - F}" dur="${DOOR_TRANS_S}s" begin="0s" fill="freeze"/>` : "";
-    o += `<g opacity="${1 - F}">${fade}<g class="${c.vib ? "nta-vib" : ""}"><g transform="${at(66, ex - side * 6 * k)}">${mag}</g></g></g><g transform="${at(81, ex + side * 9 * k)}">${body}</g>`;
+    const pos = c.pContact, flat = pos === "top" || pos === "bottom", two = !!(c.photo && c.photo.open);
+    const style = c.window ? c.wstyle : c.style, pair = style === "double" || (style === "gate" && c.gateLeaves === 2);
+    // The body is about 40 tall in the drawing: a third of the opening here.
+    const k = lim((flat ? Math.min(w, h) : h) * .3 / 40, .12, .6);
+    // Lying along the top or the bottom, it is turned a quarter, its body
+    // still on the frame; kept whole inside the photo.
+    const put = (cx, x, y, r) => `translate(${n2(r ? x : x - cx * k)} ${n2(r ? y : y - 46 * k)})${r ? ` rotate(${r})` : ""} scale(${n2(k)})${r ? ` translate(${-cx} -46)` : ""}`;
+    let mx, my, bx, by, r = 0, slide = "", at = 0;
+    if (flat) {
+      // By the edge that opens; a garage door's in its middle, a second leaf's by the seam.
+      const ax = style === "garage" ? x0 + w / 2 : pair ? x0 + w / 2 + 24 * k : x0 + w * (style === "gate" && c.gateSide === "right" ? .25 : .75);
+      const s = pos === "top" ? -1 : 1, e = pos === "top" ? Math.max(y0, 17.5 * k - 9) : Math.min(y1, photoH(c.photo) - 11 - 17.5 * k);
+      [mx, my, bx, by, r] = [ax, e - s * 6 * k, ax, e + s * 9 * k, s * 90];
+    } else if (pos === "middle") {
+      // Each leaf in an area of its own: the seam is between the two.
+      const n = areas[1], seam = n ? (Math.min(x1, n.x1) + Math.max(x0, n.x0)) / 2 : x0 + w / 2;
+      my = by = y0 + Math.max(2, h * .04) + 20 * k;
+      mx = seam + 6 * k;
+      bx = seam - 9 * k;
+      // The body goes with the leaf it is stuck on, folding to its hinge.
+      if (pair || !/^(pocket|sliding|garage|gate)/.test(style)) {
+        at = n2((two ? -1 : -.74) * (n ? w : w / 2));
+        if (c.trans) slide = `<animateTransform attributeName="transform" type="translate" values="${at * (1 - F)} 0;${at * F} 0" dur="${DOOR_TRANS_S}s" begin="0s" fill="freeze" calcMode="spline" keyTimes="0;1" keySplines=".45 0 .25 1"/>`;
+      }
+    } else {
+      const s = pos === "right" ? 1 : -1, ex = pos === "right" ? x1 : x0;
+      my = by = y0 + h * .36;
+      mx = ex - s * 6 * k;
+      bx = ex + s * 9 * k;
+    }
+    const part = `<g transform="${put(81, bx, by, r)}">${body}</g>`;
+    o += `<g opacity="${1 - F}">${fade}<g class="${c.vib ? "nta-vib" : ""}"><g transform="${put(66, mx, my, r)}">${mag}</g></g></g>${at ? `<g transform="translate(${at * F} 0)">${slide}${part}</g>` : part}`;
   }
   if (c.pVib) {
     const tu = c.vibModel === "tuya", [cx, cy, hw, hh] = tu ? [62, 74, 30, 10] : [61.5, 64.5, 21, 20];
@@ -5114,7 +5141,7 @@ ${[0, 1].map((j) => [0, 1, 2, 3, 4].map((i) => `<ellipse cx="${sx(.235 + i * .13
 <circle cx="${sx(.82)}" cy="${sy(.2)}" r="${sh(.1)}" fill="#fff59d"/>
 <g><animateTransform attributeName="transform" type="translate" values="0 0;${-sw(.25)} 0" dur="1.6s" repeatCount="indefinite"/>${[0, 1, 2, 3, 4, 5].map((i) => `<rect x="${sx(i * .25)}" y="${sy(.82)}" width="${sw(.245)}" height="${sh(.18)}" fill="${i % 2 ? "#c46a2b" : "#d9803c"}"/>`).join("")}
 ${[0, 1, 2].map((i) => `<rect x="${sx(.35 + i * .25)}" y="${sy(.5)}" width="${sw(.08)}" height="${sh(.1)}" fill="#ffb300" stroke="#8d5a00" stroke-width=".3"/>`).join("")}</g>
-<circle cx="${sx(.62)}" cy="${sy(.36)}" r="${sh(.05)}" fill="#ffd54f"><animate attributeName="rx" values="1;.2;1" dur=".8s" repeatCount="indefinite"/></circle>
+<ellipse cx="${sx(.62)}" cy="${sy(.36)}" rx="${sh(.05)}" ry="${sh(.05)}" fill="#ffd54f"><animate attributeName="rx" values="${sh(.05)};${+(sh(.05) * .2).toFixed(2)};${sh(.05)}" dur=".8s" repeatCount="indefinite"/></ellipse>
 <g><animateTransform attributeName="transform" type="translate" values="0 0;0 ${-sh(.32)};0 0;0 0" keyTimes="0;.35;.7;1" dur="1.6s" repeatCount="indefinite"/>
 <rect x="${sx(.28)}" y="${sy(.66)}" width="${sw(.06)}" height="${sh(.16)}" rx=".5" fill="#e53935"/><rect x="${sx(.285)}" y="${sy(.6)}" width="${sw(.05)}" height="${sh(.07)}" rx=".5" fill="#ffcc80"/><rect x="${sx(.275)}" y="${sy(.59)}" width="${sw(.07)}" height="${sh(.03)}" fill="#e53935"/></g>`;
     return `${defs}<g clip-path="url(#${clip})">${scene(0, shooter)}${scene(1, race)}${scene(2, platform)}</g>${end}`;
@@ -5487,12 +5514,12 @@ function arcPincab(c) {
 <rect x="1.4" y="1" width="27.2" height="57" fill="${on ? "#0d1430" : "#0b0e15"}"/>
 ${on ? `<path d="M3 57 V18 Q3 4 15 4 Q27 4 27 18 V57" fill="none" stroke="${neon}" stroke-width=".8" opacity=".7"/>
 ${[[9.5, 15, PB_HIT.a], [20.5, 15, PB_HIT.b], [15, 22, PB_HIT.c]].map(([x, y, hit], i) => `<circle cx="${x}" cy="${y}" r="2.6" fill="${["#ff5252", "#ffd740", "#40c4ff"][i]}">${play ? `<animate attributeName="opacity" values=".55;.55;1;.55;.55" keyTimes="0;${pbT(hit - .01)};${pbT(hit)};${pbT(hit + .05)};1" dur="${PB_DUR}s" repeatCount="indefinite"/><animate attributeName="r" values="2.6;2.6;3.2;2.6;2.6" keyTimes="0;${pbT(hit - .01)};${pbT(hit)};${pbT(hit + .05)};1" dur="${PB_DUR}s" repeatCount="indefinite"/>` : `<animate attributeName="opacity" values="1;.35;1" dur="1.6s" begin="${i * .3}s" repeatCount="indefinite"/>`}</circle><circle cx="${x}" cy="${y}" r="1.1" fill="#fff" opacity=".8"/>`).join("")}
-<path d="M5.5 40 L9.5 49 L5.5 47 Z" fill="${edge}" stroke="#fff" stroke-width=".3">${play ? `<animate attributeName="fill" values="${edge};${edge};#fff;${edge};${edge}" keyTimes="0;${pbT(PB_HIT.sling - .01)};${pbT(PB_HIT.sling)};${pbT(PB_HIT.sling + .04)};1" dur="${PB_DUR}s" repeatCount="indefinite"/>` : ""}</path><path d="M24.5 40 L20.5 49 L24.5 47 Z" fill="${edge}" stroke="#fff" stroke-width=".3"/>
+<path d="M5.5 40 L9.5 49 L5.5 47 Z" fill="${edge}" stroke="#fff" stroke-width=".3"/>${play ? `<path d="M5.5 40 L9.5 49 L5.5 47 Z" fill="#fff" opacity="0"><animate attributeName="opacity" values="0;0;1;0;0" keyTimes="0;${pbT(PB_HIT.sling - .01)};${pbT(PB_HIT.sling)};${pbT(PB_HIT.sling + .04)};1" dur="${PB_DUR}s" repeatCount="indefinite"/></path>` : ""}<path d="M24.5 40 L20.5 49 L24.5 47 Z" fill="${edge}" stroke="#fff" stroke-width=".3"/>
 ${[0, 1, 2, 3, 4].map(i => `<circle cx="${7 + i * 4}" cy="31" r=".9" fill="#ffd740"><animate attributeName="opacity" values="0;1;0" dur="1.5s" begin="${i * .3}s" repeatCount="indefinite"/></circle>`).join("")}
 ${[0, 1, 2].map(i => `<path d="M${10 + i * 5} 36 l1.2 2.4 h-2.4 z" fill="${neon}"><animate attributeName="opacity" values=".2;1;.2" dur="1.2s" begin="${i * .4}s" repeatCount="indefinite"/></path>`).join("")}
 <path d="M9.5 51 L14 54" stroke="#fff" stroke-width="1.6" stroke-linecap="round">${play ? `<animateTransform attributeName="transform" type="rotate" values="0 9.5 51;-35 9.5 51;-35 9.5 51;0 9.5 51;0 9.5 51" keyTimes="0;.02;.05;.1;1" dur="${PB_DUR}s" repeatCount="indefinite"/>` : ""}</path>
 <path d="M20.5 51 L16 54" stroke="#fff" stroke-width="1.6" stroke-linecap="round">${play ? `<animateTransform attributeName="transform" type="rotate" values="0 20.5 51;0 20.5 51;35 20.5 51;35 20.5 51;0 20.5 51;0 20.5 51" keyTimes="0;${pbT(PB_HIT.right)};${pbT(PB_HIT.right + .02)};${pbT(PB_HIT.right + .05)};${pbT(PB_HIT.right + .1)};1" dur="${PB_DUR}s" repeatCount="indefinite"/>` : ""}</path>
-${play ? `<circle r="1.1" fill="#e8eef5" stroke="#9aa6b2" stroke-width=".25"><animateMotion values="${PB_PATH.map(([x, y]) => `${x},${y}`).join(";")}" keyTimes="${PB_PATH.map(([, , t]) => t).join(";")}" calcMode="linear" dur="${PB_DUR}s" repeatCount="indefinite"/></circle>` : ""}` : ""}
+${play ? `<circle r="1.1" fill="#e8eef5" stroke="#9aa6b2" stroke-width=".25"><animateTransform attributeName="transform" type="translate" values="${PB_PATH.map(([x, y]) => `${x} ${y}`).join(";")}" keyTimes="${PB_PATH.map(([, , t]) => t).join(";")}" calcMode="linear" dur="${PB_DUR}s" repeatCount="indefinite"/></circle>` : ""}` : ""}
 <path d="M2 2 L12 2 L4 56 L2 56 Z" fill="#fff" opacity="${on ? .06 : .09}"/>
 </g>`;
   // Backbox on the back of the cabinet: front face upright, side and top.
@@ -5655,7 +5682,7 @@ function ftCreamiClassic(progress) {
   s += `<rect x="39" y="17" width="32" height="38" rx="1.6" fill="#0b0d0f" stroke="#2a2f34" stroke-width=".4"/>`;
   if (progress) {
     const n = ftRun() ? 2 : ftDone() || ftServe() ? 4 : 0;
-    for (let k = 0; k < 4; k++) s += `<rect x="${45 + k * 5.4}" y="19.6" width="4.4" height=".9" rx=".45" fill="${ftOff() ? "#2c3136" : k < n ? "#ffffff" : "#3b4248"}">${ftRun() && k === 2 ? `<animate attributeName="fill" values="#3b4248;#ffffff;#3b4248" dur="1.4s" repeatCount="indefinite"/>` : ""}</rect>`;
+    for (let k = 0; k < 4; k++) s += `<rect x="${45 + k * 5.4}" y="19.6" width="4.4" height=".9" rx=".45" fill="${ftOff() ? "#2c3136" : k < n ? "#ffffff" : "#3b4248"}"/>${ftRun() && k === 2 ? `<rect x="${45 + k * 5.4}" y="19.6" width="4.4" height=".9" rx=".45" fill="#ffffff"><animate attributeName="opacity" values="0;1;0" dur="1.4s" repeatCount="indefinite"/></rect>` : ""}`;
     s += ftTxt(42, 20.4, 1.2, "INSTALL", dim, "start");
   }
   s += `<path d="M55 24 V45" stroke="#22272c" stroke-width=".4"/>`;
@@ -5748,7 +5775,7 @@ function ftCreamiSwirl(blue) {
     s += `<path d="M21.2 98 L27 119 L32.8 98 Z" fill="url(#${cg})" stroke="#b07a2f" stroke-width=".4"/>`;
     for (let k = 0; k < 5; k++) s += `<path d="M${21.8 + k * 1.2} ${100 + k * 3.6} l${9.6 - k * 2.2} 0" stroke="#b07a2f" stroke-width=".35" opacity=".8"/><path d="M${22.5 + k * 2} 98 l${2.5 - k * .2} 14" stroke="#b07a2f" stroke-width=".3" opacity=".6"/>`;
     const swirl = `<path d="M20.6 98.6 Q19.6 94.6 23.4 93.8 Q20.6 91 24.6 89.4 Q22.2 86.4 26 85.2 Q24.8 82.4 27.6 81.2 Q28.8 79.6 28.4 78 Q31 80.8 29.6 83.4 Q33 84.6 31 87.8 Q34.4 89.4 31.8 92.4 Q35 94 33.4 98.6 Z" fill="url(#${rg})" stroke="#fff" stroke-opacity=".7" stroke-width=".45"/><path d="M22 95.4 Q27 97 32 95.2 M23 91.4 Q27.4 93 31 91.2 M24.6 87.4 Q27.6 88.8 30.2 87.4" stroke="${dk}" stroke-opacity=".45" stroke-width=".5" fill="none"/>`;
-    s += ftServe() ? `<g>${swirl}<animateTransform attributeName="transform" type="matrix" values="1 0 0 .25 0 73.95;1 0 0 1 0 0;1 0 0 1 0 0" keyTimes="0;.8;1" dur="3s" repeatCount="indefinite"/></g><path d="M27 54 V82" stroke="${lt}" stroke-width="3.2" stroke-linecap="round"><animate attributeName="stroke-dasharray" values="0 40;28 40" dur="3s" repeatCount="indefinite"/></path>` : swirl;
+    s += ftServe() ? `<g transform="translate(0 98.6)"><g><animateTransform attributeName="transform" type="scale" values="1 .25;1 1;1 1" keyTimes="0;.8;1" dur="3s" repeatCount="indefinite"/><g transform="translate(0 -98.6)">${swirl}</g></g></g><g transform="translate(27 54)"><path d="M0 0 V28" stroke="${lt}" stroke-width="3.2" stroke-linecap="round"><animateTransform attributeName="transform" type="scale" values="1 0;1 1" dur="3s" repeatCount="indefinite"/></path></g>` : swirl;
   }
   s += `<path d="M50 62 V11 Q50 4 57 4 H90 Q97 4 97 11 V62 Z" fill="url(#${sg})"/>`;
   s += ftLogo(73.5, 10.6, 4.4, "#7c848a");

@@ -9484,7 +9484,7 @@ check('borne : ni un statut reconnu', evMode(evR('SuspendedEVSE', { power_entity
   contains('ecran : avec le titre', infoLine(render(MP, both(142, 'on', 'playing')), 'Apple TV'), 'Crown');
   check('ecran : en pause', scMode(render(MP, both(142, 'on', 'paused'))), 'paused');
   check('ecran : en pause se dit', stateLine(render({ ...MP, language: 'fr' }, both(142, 'on', 'paused'))), 'En pause');
-  contains('ecran : en pause, l image se fige', render(MP, both(142, 'on', 'paused')), '.machine.mode-paused .scr-pic * { animation-play-state: paused; }');
+  contains('ecran : en pause, l image se fige', render(MP, both(142, 'on', 'paused')), '.machine.mode-paused .scr-pic *, .machine.mode-paused .scr-pic *::before { animation-play-state: paused; }');
   check('ecran : apple tv a l accueil, l accueil', scMode(render(MP, both(142, 'on', 'idle'))), 'home');
   check('ecran : l accueil dessine', scImage(render(MP, both(142, 'on', 'idle'))), 'home');
   check('ecran : la tele seule allumee', scMode(render(MP, both(142, 'on', 'off'))), 'on');
@@ -9793,7 +9793,7 @@ check('borne : ni un statut reconnu', evMode(evR('SuspendedEVSE', { power_entity
   check('fin de cycle : sans dessin, sur la ligne du nom', /<div class="cmp-icons right">[^]*class="done-badge"/.test(render({ ...L, compact: true }, ls('Finished', 'off'))), true);
   check('fin de cycle : a cote du dessin, sur le dessin', /<div class="cmp-pic"[^]*class="done-badge"/.test(render({ ...L, compact: 'side' }, ls('Finished', 'off'))), true);
   contains('fin de cycle : le badge pulse', render(L, ls('Finished', 'off')), 'animation: ac-done-pulse 1.6s ease-out infinite; animation-delay: var(--anim-offset, 0s);');
-  contains('fin de cycle : immobile si on reduit les animations', render(L, ls('Finished', 'off')), '.done-badge { animation-name: none; }');
+  contains('fin de cycle : immobile si on reduit les animations', render(L, ls('Finished', 'off')), '.done-badge, .done-badge::after { animation-name: none; }');
 
   // fill_height: the card stretches to its slot and its buttons go down.
   const F = { appliance_type: 'dryer', state_entity: 'sensor.sl', toggle_entity: 'switch.sl' };
@@ -12871,7 +12871,7 @@ check('borne : ni un statut reconnu', evMode(evR('SuspendedEVSE', { power_entity
   const port = render({ ...TAB, screen_layout: 'tablet_portrait' }, tst({ motion: 'on' }));
   check('tablette : portrait a barre lumineuse', /scr-tablet_portrait/.test(machineCls(port)) && /class="tab-lightbar"/.test(port), true);
   check('tablette : barre bleue quand elle voit', /\.machine\.tablet\.seen \.tab-lightbar \{ background: #29b6f6;/.test(port), true);
-  check('tablette : mouvement fige si animations reduites', /prefers-reduced-motion: reduce\) \{ \.machine \.scr-pic \*, \.machine \.scr-led, \.machine \.tab-cam \{/.test(port), true);
+  check('tablette : mouvement fige si animations reduites', /prefers-reduced-motion: reduce\) \{ \.machine \.scr-pic \*, \.machine \.scr-pic \*::before, \.machine \.scr-led, \.machine \.tab-cam \{/.test(port), true);
   // The press of each button.
   const calls = [];
   const c = new Card();
@@ -16221,12 +16221,29 @@ if (RECORD) writeFileSync(process.env.HAC_RECORD, JSON.stringify(RECORD));
     check('286 : coin du haut au-dessus du bas', ty('top_left') < ty('bottom_left'), true);
     check('286 : les traits collent aux flancs du module', /class="nt-run"><path[^>]*d="M37\.5 /.test(vOn) && /d="M85\.5 /.test(vOn) && !/d="M30 46/.test(vOn), true);
     check('286 : Tuya lu dans le nom', /width="56" height="20"/.test(P({ photo_vibration: 'top_right', vibration_entity: 'binary_sensor.vibration_tuya' }, { 'binary_sensor.vibration_tuya': { state: 'off', attributes: {} } })), true);
+    // Top, bottom, and between two leaves (HACF #288).
+    const turn = (h) => [...h.matchAll(/<g transform="translate\((-?[\d.]+) (-?[\d.]+)\) rotate\((-?90)\) scale/g)].map((m) => m.slice(1).map(Number));
+    const up = turn(P({ photo_contact: 'top' })), dn = turn(P({ photo_contact: 'bottom' }));
+    check('288 : en haut, couche, le boitier au-dessus de l aimant', up.length === 2 && up[1][1] < up[0][1] && up[0][2] === -90, true);
+    check('288 : en bas, couche, le boitier sous l aimant', dn.length === 2 && dn[1][1] > dn[0][1] && dn[0][2] === 90 && dn[0][1] > up[0][1], true);
+    const edge = turn(P({ photo_contact: 'top', illustration_area: [[20, 0, 60, 90]] })), low = turn(P({ photo_contact: 'bottom', illustration_area: [[20, 10, 60, 90]] }));
+    check('288 : au bord de la photo, il reste dedans', edge[1][1] > -8 && low[1][1] < 122, true);
+    const WN = { door_style: undefined, window_style: 'double', photo_contact: 'middle', detector_model: 'sonoff' };
+    const mid = P(WN), midOn = P(WN, {}, 'on'), seam = 20 * 1.2 + 60 * 1.2 / 2;
+    check('288 : entre les vantaux, une piece de chaque cote du joint', at(mid).length === 2 && at(mid)[1] < seam && at(mid)[0] > seam && at(mid)[0] - at(mid)[1] < 10, true);
+    check('288 : ouverte, le boitier part avec son vantail', /<g transform="translate\(-26\.64 0\)"><g transform/.test(midOn) && !/translate\(-26\.64 0\)/.test(mid), true);
+    const twoA = at(P({ ...WN, illustration_area: [[10, 20, 30, 60], [50, 20, 30, 60]] }));
+    check('288 : une zone par vantail, au milieu des deux', twoA[1] < 45 * 1.2 && twoA[0] > 45 * 1.2, true);
+    check('288 : coulissante, le boitier reste', /translate\(-\d+\.?\d* 0\)"><g transform="translate\([\d. -]+\) scale\([\d.]+\)"><rect x="74"/.test(P({ ...WN, window_style: 'sliding' }, {}, 'on')), false);
+    check('288 : position inconnue, rien', SONOFF.test(P({ photo_contact: 'centre', detector_model: 'sonoff' })), false);
+    for (const x of ['top', 'bottom', 'middle']) for (const st of ['off', 'on']) check(`288 : ${x} ${st}, ni NaN ni undefined`, /undefined|NaN/.test(P({ photo_contact: x }, {}, st)), false);
     check('286 : ni NaN ni undefined', /undefined|NaN/.test(P({ photo_contact: 'left', photo_vibration: 'top_right', vibration_entity: 'binary_sensor.vibration_garage' }, v('on'), 'on')), false);
     check('286 : sans photo, rien de plus', SONOFF.test(build({ appliance_type: 'detector', state_entity: 'binary_sensor.d', detector_layout: 'door', photo_contact: 'right' }, { 'binary_sensor.d': { state: 'off', attributes: { device_class: 'door' } } }).html), true);
     const ed = (more) => markup(newEditor({ appliance_type: 'detector', state_entity: 'binary_sensor.d', detector_layout: 'door', ...more }));
     check('286 : editeur, pas de reglage sans photo', /Contact drawn on the photo/.test(ed({})), false);
     check('286 : editeur, contact avec photo', /Contact drawn on the photo/.test(ed({ illustration_image: '/local/g.jpg' })) && !/Vibration sensor drawn on the photo/.test(ed({ illustration_image: '/local/g.jpg' })), true);
     check('286 : editeur, vibration avec son capteur', /Vibration sensor drawn on the photo/.test(ed({ illustration_image: '/local/g.jpg', vibration_entity: 'binary_sensor.v' })) && /Bottom right/.test(ed({ illustration_image: '/local/g.jpg', vibration_entity: 'binary_sensor.v' })), true);
+    check('288 : editeur, les cinq positions', ['Top of the door', 'Bottom of the door', 'Between the two leaves, at the top'].every((x) => ed({ illustration_image: '/local/g.jpg' }).includes(x)), true);
     for (const f of ['README.md', 'README.fr.md']) check(`286 : ${f}`, /`photo_contact`[\s\S]*`photo_vibration`/.test(readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')), true);
   }
   const gbOn = DV({ window_style: 'casement', glass_break_entity: 'binary_sensor.g' }, { 'binary_sensor.g': { state: 'on', attributes: {} } });
@@ -16755,7 +16772,7 @@ if (RECORD) writeFileSync(process.env.HAC_RECORD, JSON.stringify(RECORD));
   const play = PC({ game_entity: 'sensor.pinup_table' }, { 'sensor.pinup_table': S('Space Station') });
   check('pincab : une table, en jeu', stateLine(play), 'Playing');
   check('pincab : la table en ligne', infoLine(play, 'Game').replace(/ /g, ' '), 'Space Station');
-  check('pincab : en jeu, la bille roule', /<animateMotion/.test(play), true);
+  check('pincab : en jeu, la bille roule', /<circle r="1\.1"[^>]*><animateTransform attributeName="transform" type="translate"/.test(play), true);
   check('pincab : en jeu, les flippers frappent', (play.match(/type="rotate" values="0 (9|20)\.5 51;/g) || []).length, 2);
   check('pincab : en jeu, le score', /1,250,400/.test(play), true);
   const pic = PC({ game_entity: 'sensor.pinup_table', image_entity: 'image.pinup_backglass' }, { 'sensor.pinup_table': S('Space Station'), 'image.pinup_backglass': S('2026-11-24T10:00:00', { entity_picture: '/api/image_proxy/image.pinup_backglass?token=x' }) });
@@ -17939,6 +17956,102 @@ if (RECORD) writeFileSync(process.env.HAC_RECORD, JSON.stringify(RECORD));
   const types = [...(markup(newEditor({ appliance_type: 'washer', state_entity: 'sensor.w' })).match(/<select data-field="appliance_type">([^]*?)<\/select>/) || [, ''])[1].matchAll(/<option value="([^"]*)"/g)].map((m) => m[1]);
   check('165 : des types au menu', types.length > 60 && types.includes('heated_blanket'), true);
   check('165 : aucune cle brute dans les menus', [...new Set(types.flatMap((ty) => opts(ty).filter(([, l]) => /^[a-z][a-z0-9]*(_[a-z0-9]+)+$/.test(l)).map(([, l]) => l)))].join(' '), '');
+}
+
+// =============================================================================
+// Loops handed over to the browser's compositor (#170)
+// =============================================================================
+{
+  const C = new Function(`${readFileSync(new URL('../src/10-compositor.js', import.meta.url), 'utf8')}; return { smilMs, smilFrames, smilSize, dashFrames, composeSmil, composeDash, holdHidden, unzoomSvgs };`)();
+  const F = (a, base = {}, m = '') => C.smilFrames((k) => (k in a ? a[k] : null), (k) => Number(base[k] || 0), m);
+  const L = { repeatCount: 'indefinite', dur: '2s' };
+  check('170 : temps SMIL', [C.smilMs('1.5s'), C.smilMs('250ms'), C.smilMs('-.4s'), C.smilMs('x.end')].join(), '1500,250,-400,');
+  const op = F({ ...L, attributeName: 'opacity', values: '0;1;0', begin: '-.5s' });
+  check('170 : opacite, trois temps egaux', JSON.stringify(op.frames.map((f) => [f.offset, f.opacity, f.easing])), '[[0,0,"linear"],[0.5,1,"linear"],[1,0,"linear"]]');
+  check('170 : duree et depart', `${op.duration}/${op.delay}`, '2000/-500');
+  check('170 : rotation autour d un point', F({ ...L, attributeName: 'transform', type: 'rotate', from: '0 60 50', to: '360 60 50' }).frames[1].transform, 'translate(60px, 50px) rotate(360deg) translate(-60px, -50px)');
+  check('170 : translation, un seul nombre', F({ ...L, attributeName: 'transform', type: 'translate', values: '0;4' }).frames[1].transform, 'translate(4px, 0px)');
+  check('170 : echelle, un seul nombre pour les deux', F({ ...L, attributeName: 'transform', type: 'scale', values: '1;1.2' }).frames[1].transform, 'scale(1.2, 1.2)');
+  check('170 : cy devient un deplacement depuis sa place', F({ ...L, attributeName: 'cy', values: '40;30' }, { cy: 40 }).frames[1].transform, 'translateY(-10px)');
+  check('170 : cy garde la transformation de l element', F({ ...L, attributeName: 'cy', values: '40;30' }, { cy: 40 }, 'matrix(1, 0, 0, 1, 5, 0) ').frames[0].transform, 'matrix(1, 0, 0, 1, 5, 0) translateY(0px)');
+  const dis = F({ ...L, attributeName: 'opacity', values: '1;0', calcMode: 'discrete' }).frames;
+  check('170 : par paliers, chaque valeur tient sa part', JSON.stringify(dis.map((f) => [f.offset, f.opacity, f.easing])), '[[0,1,"steps(1, end)"],[0.5,0,"steps(1, end)"],[1,0,"linear"]]');
+  const spl = F({ ...L, attributeName: 'opacity', values: '0;1;0', calcMode: 'spline', keyTimes: '0;.3;1', keySplines: '.4 0 .6 1;.4 0 .6 1' }).frames;
+  check('170 : courbes et temps gardes', `${spl[0].easing} ${spl[1].offset}`, 'cubic-bezier(.4, 0, .6, 1) 0.3');
+  for (const [what, a] of [['une fois', { attributeName: 'opacity', values: '0;1', repeatCount: '3' }], ['un rayon', { attributeName: 'r', values: '1;2' }], ['une couleur', { attributeName: 'fill', values: 'red;blue' }], ['additif', { attributeName: 'transform', type: 'translate', values: '0;1', additive: 'sum' }], ['depart sur evenement', { attributeName: 'opacity', values: '0;1', begin: 'a.end' }], ['temps en desordre', { attributeName: 'opacity', values: '0;1;0', keyTimes: '0;.8;.2' }], ['rythme inconnu', { attributeName: 'opacity', values: '0;1', calcMode: 'paced' }]]) {
+    check(`170 : ${what}, laisse en SMIL`, F({ ...L, ...a }), null);
+  }
+  const Z = (tag, list, base = {}) => C.smilSize(tag, list.map(([n, values, more = {}]) => [n, (k) => ({ ...L, values, ...more })[k] ?? null]), (k) => Number(base[k] || 0));
+  const grow = Z('circle', [['r', '2;4;2']], { cx: 10, cy: 20 });
+  check('170 : un rond qui grossit, dessine au plus grand et mis a l echelle', `${grow.set.r} ${grow.run.frames[0].transform}`, '4 translate(10px, 20px) scale(0.5) translate(-10px, -20px)');
+  const bar = Z('rect', [['height', '0;20'], ['y', '50;30']], { x: 5 });
+  check('170 : une jauge qui monte', `${JSON.stringify(bar.set)} ${bar.run.frames.map((f) => f.transform).join(' / ')}`, '{"height":20,"x":0,"y":0} translate(5px, 50px) scale(1, 0) / translate(5px, 30px) scale(1, 1)');
+  check('170 : deux tailles sur deux horloges, laisse en SMIL', Z('rect', [['height', '0;20'], ['y', '50;30', { dur: '3s' }]]), null);
+  check('170 : une taille toujours nulle, laissee', Z('circle', [['r', '0;0']]), null);
+  // A dash: copies evenly shifted over one pattern, one shown at a time.
+  const d = C.dashFrames('3px, 7px', 0, -10, 600);
+  check('170 : tirets, un motif par tour', d.period, 600);
+  check('170 : tirets, decales dans le sens du defilement', d.shifts[0] === 0 && d.shifts.every((x, i) => !i || x < d.shifts[i - 1]) && d.shifts.at(-1) > -10, true);
+  check('170 : tirets, a chaque instant une copie pleine ou deux a moitie', d.frames[0].every((_, j) => { const v = d.frames.map((f) => f[j].opacity).filter((x) => x); return j % 2 ? v.length === 2 && v.every((x) => x === 0.71) : v.length === 1 && v[0] === 1; }), true);
+  check('170 : tirets, la boucle se referme', d.frames.every((f) => f[0].opacity === f.at(-1).opacity), true);
+  check('170 : tirets, motif impair double', C.dashFrames('4', 0, 8, 1000).period, 1000);
+  check('170 : tirets, trait plein ou immobile, rien', C.dashFrames('none', 0, 8, 1000) === null && C.dashFrames('2 2', 0, 0, 1000) === null, true);
+  check('170 : sans navigateur, rien ne casse', C.composeSmil({}) === undefined && C.composeDash({ target: null }) === undefined, true);
+  // What moves in a part that is not shown is held, not while the whole card is hidden.
+  {
+    const held = [], one = { pause: () => held.push(1) };
+    const ev = (shown, card, fixed) => ({ currentTarget: { getClientRects: () => Array(card) }, target: { ownerSVGElement: {}, getAnimations: () => [one], getClientRects: () => Array(shown), closest: () => fixed } });
+    check('170 : partie cachee, animation tenue', C.holdHidden(ev(0, 1, null)) && held.length === 1, true);
+    check('170 : partie visible, elle joue', C.holdHidden(ev(1, 1, null)), false);
+    check('170 : carte entiere cachee, rien n est fige', C.holdHidden(ev(0, 0, null)), false);
+    check('170 : dans un decoupage, elle joue', C.holdHidden(ev(0, 1, {})), false);
+    check('170 : une seule tenue', held.length, 1);
+  }
+  // An animated drawing leaves the card's zoom and keeps its place and its size.
+  {
+    const zoomed = (z, more = {}) => {
+      const style = { zoom: '', scale: '', translate: '', transformOrigin: '' }, look = { position: 'absolute', transform: 'none', scale: 'none', translate: 'none', zoom: String(z), ...more.look };
+      const svg = { style, ownerSVGElement: null, getAnimations: (o) => (o && o.subtree && !more.calm ? [1] : []),
+        getBoundingClientRect: () => { const t = /^(-?[\d.]+)px (-?[\d.]+)px$/.exec(style.translate) || [0, 0, 0]; const side = 96 * z * (style.zoom && more.grows ? 2 : 1); return { left: (style.zoom ? 10 : 10 * z) + Number(t[1]) * (more.turned ? -1 : 1), top: (style.zoom ? 4 : 4 * z) + Number(t[2]), width: side, height: side }; } };
+      const was = globalThis.getComputedStyle;
+      globalThis.getComputedStyle = () => look;
+      C.unzoomSvgs({ currentCSSZoom: z, querySelectorAll: () => [svg] });
+      globalThis.getComputedStyle = was;
+      return style;
+    };
+    const st = zoomed(0.75);
+    check('170 : dessin reduit, sorti du zoom et remis a sa place', `${Number(st.zoom).toFixed(4)} ${st.scale} ${st.translate}`, '1.3333 0.75 -2.5px -1px');
+    check('170 : taille normale, rien a faire', zoomed(1).zoom, '');
+    check('170 : dessin immobile, laisse', zoomed(0.75, { calm: true }).zoom, '');
+    check('170 : dans le flux, laisse', zoomed(0.75, { look: { position: 'static' } }).zoom, '');
+    check('170 : taille donnee par son parent, remis comme avant', zoomed(0.75, { grows: true }).zoom, '');
+    check('170 : porte par un element tourne, remis comme avant', zoomed(0.75, { turned: true }).zoom + zoomed(0.75, { turned: true }).translate, '');
+  }
+  // The card hands its loops over, unless it is asked to stand still.
+  check('170 : la carte passe ses boucles au compositeur', /this\._config\.animations === false\) return;\n    composeSmil\(this\._card, this\._loops\);/.test(SRC) && /addEventListener\("animationstart", \(ev\) => composeDash\(ev, this\._loops\)\)/.test(SRC), true);
+  // What was handed over outlives its drawing: stopped when the card is drawn
+  // again, held while it is off the page.
+  {
+    const c = build({ appliance_type: 'fan', state_entity: 'fan.f' }, { 'fan.f': { state: 'on', attributes: {} } }).card, log = [];
+    c._loops.push({ cancel: () => log.push('cancel'), pause: () => log.push('pause'), play: () => log.push('play') });
+    c.disconnectedCallback();
+    c.connectedCallback();
+    check('170 : hors de la page, les boucles attendent', log.join(), 'pause,play');
+    rerender(c, { 'fan.f': { state: 'off', attributes: {} } });
+    check('170 : redessinee, les anciennes boucles s arretent', `${log.at(-1)} ${c._loops.length}`, 'cancel 0');
+  }
+  // No loop of the stylesheets may move anything the page has to draw again:
+  // transform, opacity and filter, or a dash, which is handed over.
+  const light = new Set(['transform', 'opacity', 'filter', 'translate', 'scale', 'rotate', 'stroke-dashoffset', 'animation-timing-function']);
+  const once = new Set(['ev-done']), heavy = [];
+  for (const m of SRC.matchAll(/@keyframes\s+([\w-]+)\s*\{/g)) {
+    let i = m.index + m[0].length, n = 1;
+    const from = i;
+    while (n && i < SRC.length) { if (SRC[i] === '{') n++; if (SRC[i] === '}') n--; i++; }
+    const props = [...SRC.slice(from, i).matchAll(/(?:^|[{;\s])(-{0,2}[a-z][a-z-]*)\s*:/g)].map((x) => x[1]).filter((x) => !x.startsWith('--'));
+    if (!once.has(m[1]) && props.some((x) => !light.has(x))) heavy.push(m[1]);
+  }
+  check('170 : aucune boucle CSS ne fait redessiner la carte', heavy.join(' '), '');
 }
 
 report();

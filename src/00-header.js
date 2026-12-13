@@ -1,4 +1,4 @@
-const CARD_VERSION = "5.33.0";
+const CARD_VERSION = "5.34.0";
 
 console.info(
   "%c HA-APPLIANCE-CARD %c v" + CARD_VERSION + " ",

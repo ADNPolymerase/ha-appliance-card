@@ -3093,8 +3093,8 @@ function laundryPhotoHtml(type, ctx) {
       const s2 = Math.min(rx, ry) * (spin ? .22 : .32);
       return `<path d="M${f(lx - s2)} ${f(ly)} Q${f(lx - s2 * .6)} ${f(ly - s2 * .9)} ${f(lx)} ${f(ly - s2 * .5)} Q${f(lx + s2 * .7)} ${f(ly - s2)} ${f(lx + s2)} ${f(ly - s2 * .1)} Q${f(lx + s2 * .8)} ${f(ly + s2 * .7)} ${f(lx)} ${f(ly + s2 * .5)} Q${f(lx - s2 * .9)} ${f(ly + s2 * .8)} ${f(lx - s2)} ${f(ly)} Z" fill="${col}" stroke="#000" stroke-opacity=".25" stroke-width=".5"/>`;
     }).join("");
-    const wl = cy + ry * .25, wave = (k) => `M${f(cx - rx)} ${f(wl + k)} Q${f(cx - rx / 2)} ${f(wl - 3 + k)} ${cx} ${f(wl + k)} T${f(cx + rx)} ${f(wl + k)} V${f(cy + ry)} H${f(cx - rx)} Z`;
-    const water = dry || spin ? "" : `<path d="${wave(0)}" fill="#3d8fd6" opacity=".62"><animate attributeName="d" values="${wave(0)};${wave(2.5)};${wave(0)}" dur="1.5s" repeatCount="indefinite"/></path>`
+    const wl = cy + ry * .25, wave = `M${f(cx - rx)} ${f(wl)} Q${f(cx - rx / 2)} ${f(wl - 3)} ${cx} ${f(wl)} T${f(cx + rx)} ${f(wl)} V${f(cy + ry)} H${f(cx - rx)} Z`;
+    const water = dry || spin ? "" : `<path d="${wave}" fill="#3d8fd6" opacity=".62"><animateTransform attributeName="transform" type="translate" values="0 0;0 2.5;0 0" dur="1.5s" repeatCount="indefinite"/></path>`
       + [0, 1, 2, 3].map((i) => `<circle cx="${f(cx - rx * .5 + i * rx * .33)}" cy="${f(cy + ry * .75)}" r="${f(rx * .045)}" fill="#fff" opacity=".8"><animate attributeName="cy" values="${f(cy + ry * .75)};${f(wl)}" dur="${1.1 + i * .25}s" repeatCount="indefinite"/></circle>`).join("");
     inside = turn(drum + paddles, dur) + (spin ? turn(load, dur) : `<g>${load}<animateTransform attributeName="transform" type="rotate" values="-25 ${cx} ${cy};25 ${cx} ${cy};-25 ${cx} ${cy}" dur="${dur}" repeatCount="indefinite"/></g>`) + water
       + (dry ? E(1, `fill="#ffb74d" opacity=".14"`) : "");
