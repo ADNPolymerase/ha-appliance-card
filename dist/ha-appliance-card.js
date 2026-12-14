@@ -1,5 +1,5 @@
 // Built by tools/build.mjs from the files of src/: edit those, not this file.
-const CARD_VERSION = "5.32.1";
+const CARD_VERSION = "5.35.0";
 
 console.info(
   "%c HA-APPLIANCE-CARD %c v" + CARD_VERSION + " ",
@@ -163,7 +163,7 @@ const T = {
     layout_robot_floor_washer: "Floor washer", stick_away: "Off the base", stick_away_threshold: "Off the base below this power (W)",
     type_diffuser: "Essential oil diffuser", dif_mist: "Diffusing", dif_inter: "Intermittent", dif_low: "Light mist", dif_empty: "Tank empty", dif_mode: "Mist mode", layout_dif_drop: "Teardrop", layout_dif_cone: "Cone", layout_dif_stone: "Pebble", layout_dif_flame: "Flame", layout_dif_nebulizer: "Nebulizer", layout_dif_plugin: "Plug-in (mosquito repellent)", section_tank_empty: "Empty tank sensor", type_hrv: "Heat recovery ventilation (HRV/ERV)", hrv_run: "Ventilating", hrv_boost: "Boost", hrv_bypass: "Bypass", hrv_defrost: "Defrosting", hrv_filter: "Replace filter", hrv_away: "Away", hrv_recirc: "Recirculation", hrv_humidity: "Humidity control", hrv_inter: "Intermittent", hrv_inter_paused: "Intermittent, paused", hrv_mode: "Mode", hrv_speed: "Speed", section_speed_list: "Speeds (one entity per speed)", speeds_add: "Add a speed", section_active_mode: "Active mode (when it differs from the one set)", hrv_supply_fan: "Supply fan", hrv_exhaust_fan: "Exhaust fan", section_supply_fan: "Supply fan speed (rpm)", section_exhaust_fan: "Exhaust fan speed (rpm)", fan_max_rpm: "Fan top speed (rpm)", exhaust_fan_max_rpm: "Exhaust fan top speed (rpm)", section_exhaust_airflow: "Exhaust airflow", section_target_humidity: "Humidity setpoint", section_humidity_control: "Humidity control switch", layout_hrv_diagram: "Air flows", layout_hrv_box: "Unit, ports on top", layout_hrv_one_duct: "Wall unit, one duct", layout_hrv_pair: "Through-wall pair", section_supply_temperature: "Supply air temperature", section_extract_temperature: "Extract air temperature", section_exhaust_temperature: "Exhaust air temperature", section_bypass: "Bypass", section_airflow: "Airflow", hrv_t_outdoor: "fresh air", hrv_t_supply: "supply", hrv_t_extract: "extract", hrv_t_exhaust: "exhaust", hrv_outside: "outside", hrv_room: "room", layout_hrv_single: "Extract only (single flow)", hrv_low_speed: "Low speed", hrv_high_speed: "High speed", section_high_speed: "High speed switch", wp_off: "Switched off", layout_hrv_single_box: "Extract unit alone",
     type_camera: "Camera", cam_idle: "Idle", cam_live: "Streaming", cam_rec: "Recording", cam_motion: "Motion detected", cam_off: "Off", cam_line_last_motion: "Last motion", cam_line_night: "Night vision", cam_line_signal: "Signal", section_motion: "Motion sensor", section_recording: "Recording sensor", section_night_vision: "Night vision", section_privacy: "Privacy mode", section_signal: "Signal strength", layout_cam_indoor: "Indoor, pan and tilt", layout_cam_tube: "Indoor tube", layout_cam_outdoor: "Outdoor", layout_cam_dome: "Dome", layout_cam_doorbell: "Doorbell", cam_ring: "Ringing", cam_line_last_ring: "Last ring", section_ring: "Doorbell button", type_mailbox: "Mailbox", mb_empty: "Empty", mb_mail: "Mail", mb_front_open: "Front door open", mb_back_open: "Back door open", mb_line_count: "Mail received", mb_parcel: "Parcels", section_parcel_count: "Parcel counter", mb_line_last: "Last mail", mb_front_door: "Front door", mb_back_door: "Back door", mb_open: "Open", mb_closed: "Closed", section_mail_count: "Mail counter", layout_mb_through: "Through the wall", layout_mb_classic: "Classic", mb_street: "street", mb_house: "house", mb_front_side: "Street side", mb_side_left: "Left", mb_side_right: "Right", type_water_pump: "Water pump", type_floor_heating: "Underfloor heating", type_spa: "Spa", type_sauna: "Sauna", type_aquarium: "Aquarium", type_meter: "Electricity meter", type_christmas_tree: "Christmas tree", layout_chest: "Chest freezer", layout_drawers: "Drawer freezer", layout_pump_booster: "Booster set", layout_pump_sump: "Sump pump", layout_floor_water: "Hot water", layout_floor_electric: "Electric", layout_robot_pool: "Pool robot", wp_pumping: "Pumping", wp_high: "High level", spa_bubbles: "Bubbles", sauna_ready: "Ready", aq_lit: "Light on", aq_dark: "Light off", meter_low: "Low use", meter_high: "High use", layout_meter_linky: "Linky", layout_meter_box: "Electricity meter", layout_meter_dome: "Round meter", layout_meter_gas: "Gas meter", layout_meter_water: "Water meter", section_today_use: "Today's use (kWh, m\u00b3)", section_meter_index: "Meter index", meter_index: "Index", meter_flowing: "In use", meter_idle: "No use", meter_export: "Feeding in", meter_export_index: "Export index", meter_direction: "Power direction", meter_dir_auto: "Auto (negative = feed-in)", meter_dir_import: "Consumption only", meter_dir_export: "Feed-in only", meter_dir_inverted: "Inverted (positive is fed in)", meter_flow: "Flow", section_pressure: "Pressure", section_water_level: "Water level", section_high_level: "High level alarm", level_max: "Level when full", section_bubbles: "Bubbles", section_tariff: "Tariff period", high_power: "High use from (W or VA)", tree_palette: "Colours", palette_multicolor: "Multicolour", palette_red_gold: "Red and gold", palette_red_silver: "Red and silver", palette_gold_silver: "Gold and silver", palette_blue_silver: "Blue and silver", palette_white_silver: "White and silver", palette_red_green: "Red and green", presents: "Presents", presents_auto: "On 24 and 25 December", presents_show: "Always", presents_hide: "Never", tree_on: "On", tree_off: "Off",
-    type_lamp: "Lamp", lamp_off: "Off", lamp_on: "On", lamp_line_brightness: "Brightness", lamp_line_color_temp: "Colour temperature", lamp_line_effect: "Effect", lamp_timer: "Timer", show_toggle: "On/off button", show_light_button: "Light button", line_hide: "Hide this line", line_show: "Show this line", illustration_tap_action: "Tap on the drawing", pic_tap_default: "Card's own", pic_tap_toggle: "Toggle", pic_tap_more: "Details", pic_tap_none: "Nothing", lamp_spots: "Number of spots", layout_lamp_bulb: "Bulb", layout_lamp_bedside: "Bedside lamp", layout_lamp_floor: "Arc floor lamp", layout_lamp_floor_tree: "Tree floor lamp", layout_lamp_light_bar: "LED light bar (floor)", layout_lamp_light_bar_table: "LED light bar (table)", layout_lamp_torch: "Torchiere", layout_lamp_pendant: "Pendant", layout_lamp_ceiling: "Ceiling light", layout_lamp_ceiling_panel: "LED panel", layout_lamp_ceiling_ring: "Ring ceiling light", layout_lamp_strip: "LED strip (shelf)", layout_lamp_spot: "Recessed spots", layout_lamp_spot_track: "Track spots", layout_lamp_spot_surface: "Surface-mounted spots", layout_lamp_spot_updown: "Up/down wall light", layout_lamp_panels: "Light panels", layout_lamp_desk: "Desk lamp", layout_lamp_wall: "Wall lantern", layout_lamp_wall_lantern: "Gallery lantern", layout_lamp_stair: "Stair wall lights", layout_lamp_stair_under: "Lights under the steps", stair_material: "Steps", stair_wall: "Wall behind the stairs", cover_wall: "Wall behind", cover_drag: "Drag the drawing to move it", type_gas_cylinder: "Gas cylinder (propane)", type_bbq_thermometer: "BBQ thermometer", layout_bbq_display: "With a screen (Inkbird)", gas_color: "Cylinder colour", gas_c_grey: "Grey", gas_c_red: "Red", gas_c_green: "Green", gas_c_blue: "Blue", gas_c_yellow: "Yellow", gas_c_white: "White", gas_capacity: "Gas capacity (kg)", gas_low: "Low below (%)", gas_critical: "Almost empty below (%)", gas_remaining: "Gas left", gas_level: "Level", gas_height: "Liquid height", gas_st_ok: "{pct} % left", gas_st_low: "Low, {pct} % left", gas_st_critical: "Almost empty, {pct} %", bbq_done: "Target reached", bbq_unplugged: "Unplugged", bbq_no_probe: "No probe", bbq_target_value: "Target temperature", section_probe_3: "Probe 3", section_probe_3_target: "Probe 3 target", section_probe_4: "Probe 4", section_probe_4_target: "Probe 4 target", layout_gas_5kg: "5 kg", layout_gas_11kg: "11 kg", layout_gas_33kg: "33 kg", layout_bbq_igrill_mini: "iGrill Mini", layout_bbq_igrill: "iGrill 2 / 3", layout_bbq_meater: "MEATER", stair_mat_oak: "Light oak", stair_mat_walnut: "Walnut", stair_mat_white: "Painted white", stair_mat_concrete: "Concrete", stair_mat_black: "Black", layout_lamp_garden_spot: "Garden spotlight", layout_lamp_flood: "Floodlight", layout_lamp_flood_pir: "Floodlight with motion sensor", layout_lamp_garden_tree: "Tree uplight", layout_lamp_bollard: "Garden bollard", layout_lamp_string: "String lights", layout_lamp_curtain: "Curtain lights", layout_lamp_icicle: "Icicle lights", layout_lamp_festoon: "Festoon lights", layout_lamp_squares: "Pixel squares", type_irrigation: "Watering", type_litter_box: "Self-cleaning litter box", type_detector: "Detector: smoke, CO, CO2, leak, door, window", type_speaker: "Speaker", type_console: "Game console", con_playing: "Playing", con_on: "On", con_rest: "Rest mode", con_off: "Off", con_game: "Game", con_playtime: "Play time today", con_playtime_left: "Play time left", layout_con_ps1: "PlayStation", layout_con_ps2: "PlayStation 2", layout_con_ps3: "PlayStation 3", layout_con_ps4: "PlayStation 4", layout_con_ps4_pro: "PlayStation 4 Pro", layout_con_ps5: "PlayStation 5", layout_con_xbox: "Xbox", layout_con_xbox_360: "Xbox 360", layout_con_xbox_one: "Xbox One", layout_con_xbox_series_x: "Xbox Series X", layout_con_xbox_series_s: "Xbox Series S", layout_con_switch: "Nintendo Switch", layout_con_switch_2: "Nintendo Switch 2", layout_con_switch_lite: "Nintendo Switch Lite", layout_con_ps_vita: "PS Vita", layout_con_nes: "NES", layout_con_snes: "Super Nintendo", layout_con_n64: "Nintendo 64", layout_con_gamecube: "GameCube", layout_con_wii: "Wii", layout_con_megadrive: "Mega Drive", layout_irr_sprinkler: "Pop-up sprinkler", layout_irr_tap: "Tap timer", layout_lit_globe: "Rotating globe", layout_lit_box: "Closed box", layout_det_smoke: "Smoke detector", layout_det_co: "CO alarm", layout_det_leak: "Water leak sensor", layout_spk_smart: "Smart speaker (HomePod)", layout_spk_bookshelf: "Bookshelf speaker", layout_spk_soundbar: "Soundbar", layout_spk_homepod_mini: "HomePod mini", layout_spk_sonos_one: "Compact (Sonos One)", layout_spk_sonos_move: "Portable (Sonos Move)", layout_spk_echo_dot: "Sphere (Echo Dot)", layout_spk_nest_mini: "Puck (Nest Mini)", layout_spk_sonos_era100: "Sonos Era 100", layout_spk_sonos_era300: "Sonos Era 300", layout_spk_bose_wave: "Bose Wave SoundTouch", layout_spk_bose_500: "Bose Home Speaker 500", layout_spk_sonos_five: "Sonos Five", layout_spk_sonos_play: "Sonos Play", layout_spk_sonos_roam: "Sonos Roam", layout_spk_sonos_ray: "Sonos Ray", layout_spk_sonos_amp: "Sonos Amp", layout_spk_sonos_port: "Sonos Port", layout_spk_bose_ultra: "Bose Lifestyle Ultra", layout_spk_bose_portable: "Bose Portable Smart Speaker", layout_spk_bose_amp: "Bose Music Amplifier", layout_spk_focal_bird: "Focal Bird", layout_spk_focal_od6: "Focal 100 OD6", layout_spk_denon_avr: "Denon AVR", layout_spk_avr: "AV receiver", layout_spk_wiim_amp: "WiiM Amp", layout_spk_smart_clock: "Smart clock (Lenovo)", layout_spk_echo_dot_max: "Echo Dot Max", type_streamer: "Streaming box", robot_shortcut: "Shortcut", robot_shortcut_pick: "Choose", robot_shortcut_list: "Shortcuts", robot_shortcut_add: "Add a shortcut", type_climate_sensor: "Temperature, humidity or CO\u2082 sensor", layout_ths_disc: "Disc", layout_ths_square: "Square", layout_ths_cushion: "Cushion (Aqara)", layout_ths_stick: "Stick", layout_ths_lcd_stand: "Screen on a stand", layout_ths_lcd_probe: "Screen with a probe", layout_ths_lcd_round: "Round screen", str_playing: "Playing", str_paused: "Paused", str_home: "Home screen", str_standby: "Standby", str_off: "Off", str_app: "App", str_series: "Series", str_channel: "Channel", str_left: "Time left", layout_str_box: "Android TV box", layout_str_stick: "HDMI stick", layout_str_decoder: "Set-top box", layout_str_apple_tv: "Apple TV", layout_str_fire_tv_cube: "Fire TV Cube", layout_str_fire_tv_stick: "Fire TV Stick", layout_str_google_tv_streamer: "Google TV Streamer", layout_str_chromecast: "Chromecast", layout_str_shield: "NVIDIA Shield TV", layout_str_shield_pro: "NVIDIA Shield TV Pro", layout_str_roku: "Roku", layout_str_mi_box: "Xiaomi TV Box", layout_str_freebox: "Freebox Player", layout_spk_bose_soundlink: "Portable (Bose SoundLink)", layout_spk_bose_soundbar: "Soundbar (Bose)", speaker_color: "Speaker colour", soundbar_tv: "TV above the soundbar", soundbar_sub: "Subwoofer", irr_watering: "Watering", irr_waiting: "Waiting", irr_rain: "Rain delay", irr_zone: "Zone", section_rain_delay: "Rain delay", section_soil_moisture: "Soil moisture", section_next_run: "Next watering", lit_ready: "Ready", lit_cleaning: "Cleaning", lit_cat: "Cat inside", lit_full: "Drawer full", lit_fault: "Fault", lit_sleep: "Sleeping", sec_waste_drawer: "Waste drawer", sec_litter_level: "Litter level", sec_pet_weight: "Cat's weight", sec_visits: "Visits", sec_last_use: "Last visit", sec_cat_present: "Cat sensor", det_ok: "All clear", det_smoke: "Smoke detected", det_co: "CO detected", det_smoke_co: "Smoke/CO detected", sec_co_alarm: "CO alarm", det_line_detected: "Detected", det_line_clear: "Clear", det_leak: "Leak detected", sec_test: "Test button", sec_co_level: "CO level", spk_playing: "Playing", spk_paused: "Paused", spk_idle: "Idle", spk_off: "Off", spk_title: "Title", spk_artist: "Artist", spk_source: "Source", spk_station: "Station", spk_sound_mode: "Sound mode", pf_humidifying: "Humidifying", layout_purifier_ring_humidify: "Ring with water tank", layout_purifier_ring_heat: "Ring with heating", layout_purifier_ring_desk: "Round desk ring", layout_purifier_ring_heater: "Ring heater, no filter", layout_purifier_ring_tower: "Slim tower ring", section_humidifier: "Humidifier", pf_deep_clean: "Deep clean", pf_clean_due: "Due", spk_volume: "Volume", spk_muted: "Muted", play_pause: "Play/pause", opt_low: "Low", opt_ok: "OK", opt_running: "Running", opt_stopped: "Stopped", lock_locked: "Locked", lock_unlocked: "Unlocked", sec_meat_probe: "Meat probe", sec_meat_probe_target: "Probe target", sec_detergent: "Detergent level", sec_softener: "Softener level", sec_wash_temp: "Wash temperature", sec_spin: "Spin speed", sec_heater_mode: "Mode", sec_showers: "Showers available", sec_pilot_mode: "Pilot wire mode", sec_window: "Window", sec_range: "Range", sec_vehicle_lock: "Lock", sec_water_chlorine: "Chlorine", sec_aq_filter: "Filter pump", type_storage_tank: "Buffer tank", type_fresh_water_station: "Fresh water station", type_solar_thermal: "Solar thermal", type_wood_stove: "Wood stove", heat_delta: "Difference", heat_fault: "Fault", heat_fault_state: "Fault", heat_pump_mod: "Pump modulation", tank_charge: "Charge", tank_energy: "Stored energy", tank_sources: "Sources", tank_consumers: "Consumers", tank_none: "None", tank_loading: "Loading", tank_charged: "Charged", tank_partly: "Partly charged", tank_discharged: "Discharged", tank_temps_list: "Tank temperatures (top to bottom)", tank_temps_add: "Add a temperature", tank_sources_add: "Add a source", tank_consumers_add: "Add a consumer", tank_min_temp: "Cold temperature (0 %)", tank_max_temp: "Charged temperature (100 %)", tank_volume: "Volume (litres)", fws_flow: "Flow", fws_outlet: "Outlet temperature", fws_supply: "Tank supply", fws_cold: "Cold water", fws_circ_mode: "Circulation mode", fws_drawing: "Drawing hot water", fws_too_cold: "Supply too cold", fws_circulating: "Circulating", fws_standby: "Standby", fws_pump: "Primary pump", fws_circulation: "Circulation pump", sth_collector: "Collector", sth_tank: "Tank", sth_power: "Heat output", sth_today: "Yield today", sth_stagnation: "Stagnation", sth_loading: "Loading", sth_full: "Tank full", sth_frost: "Frost", sth_standby: "Standby", sth_stagnation_temp: "Stagnation temperature", layout_sth_flat: "Flat plates", layout_sth_tubes: "Evacuated tubes", wood_temp: "Stove temperature", wood_flow: "Flow", wood_return: "Return", wood_pump: "Pump", wood_valve: "Valve", wood_room: "Room", wood_last_fire: "Last fire", wood_overheat: "Overheating", wood_burning: "Burning", wood_embers: "Embers", wood_cold: "Cold", wood_water_jacket: "Water jacket", wood_burning_temp: "Burning from (temperature)", wood_embers_temp: "Embers from (temperature)", wood_overheat_temp: "Overheat above (water)", wood_scale: "Temperature scale (multiplier)", section_mail_present: "Mail inside (on: mail, off: empty)", layout_mb_through_3d: "Through the wall, 3/4 view", mb_color: "Colour", mb_color_anthracite: "Anthracite", mb_color_white: "White", mb_color_grey: "Aluminium grey", mb_color_green: "Green", mb_color_brown: "Brown", layout_irr_drip: "Vegetable patch, drip line", layout_irr_flowers: "Flower bed, micro-sprayers", irr_model: "Tap timer model", irr_model_generic: "Generic", irr_model_sonoff: "Sonoff (black and orange)", irr_wall: "Wall", irr_wall_brick: "Brick", irr_wall_render: "White render", irr_wall_none: "None (standpipe)", irr_duration: "Watering duration", fws_supply_margin: "Supply margin over the setpoint (K)", layout_hrv_single_basement: "Extract unit in the basement", section_hrv_floors: "Floors", zone_valves_list: "Zone dampers", zone_valves_add: "Add a damper", hrv_zones: "Dampers", hrv_zone_open: "open", hrv_zone_shut: "closed", layout_pump_circulator: "Heating circulator", circ_running: "Running", circ_nodata: "No data", circ_speed: "Speed", circ_max_speed: "Maximum speed", circ_head: "Head", circ_voltage: "Voltage", circ_mode: "Control mode", circ_model: "Brand", circ_model_generic: "Generic", type_humidifier: "Humidifier", hum_running: "Humidifying", hum_empty: "Add water", hum_lifted: "Tank removed", hum_mist: "Mist level", hum_night: "Night light", hum_display: "Display", hum_low_water: "Low water", layout_lamp_strip_cove: "LED strip (ceiling cove)", layout_lamp_strip_plinth: "LED strip (kitchen plinth)", layout_lamp_strip_baseboard: "LED strip (skirting board)", layout_lamp_strip_slats: "LED strip (wall slats)", layout_lamp_strip_sofa: "LED strip (under a sofa)", layout_lamp_strip_tv: "LED strip (under a TV unit)", sofa_color: "Sofa colour",
+    type_lamp: "Lamp", lamp_off: "Off", lamp_on: "On", lamp_line_brightness: "Brightness", lamp_line_color_temp: "Colour temperature", lamp_line_effect: "Effect", lamp_timer: "Timer", show_toggle: "On/off button", show_light_button: "Light button", line_hide: "Hide this line", line_show: "Show this line", illustration_tap_action: "Tap on the drawing", pic_tap_default: "Card's own", pic_tap_toggle: "Toggle", pic_tap_more: "Details", pic_tap_none: "Nothing", lamp_spots: "Number of spots", layout_lamp_bulb: "Bulb", layout_lamp_bedside: "Bedside lamp", layout_lamp_floor: "Arc floor lamp", layout_lamp_floor_tree: "Tree floor lamp", layout_lamp_light_bar: "LED light bar (floor)", layout_lamp_light_bar_table: "LED light bar (table)", layout_lamp_torch: "Torchiere", layout_lamp_pendant: "Pendant", layout_lamp_ceiling: "Ceiling light", layout_lamp_ceiling_panel: "LED panel", layout_lamp_ceiling_ring: "Ring ceiling light", layout_lamp_strip: "LED strip (shelf)", layout_lamp_spot: "Recessed spots", layout_lamp_spot_track: "Track spots", layout_lamp_spot_surface: "Surface-mounted spots", layout_lamp_spot_updown: "Up/down wall light", layout_lamp_panels: "Light panels", layout_lamp_desk: "Desk lamp", layout_lamp_wall: "Wall lantern", layout_lamp_wall_lantern: "Gallery lantern", layout_lamp_wall_porch: "Porch light", layout_lamp_wall_globe: "Globe wall light", layout_hood_pyramid: "Pyramid", layout_hood_cube: "Glass cube", layout_lamp_stair: "Stair wall lights", layout_lamp_stair_under: "Lights under the steps", stair_material: "Steps", stair_wall: "Wall behind the stairs", cover_wall: "Wall behind", cover_drag: "Drag the drawing to move it", type_gas_cylinder: "Gas cylinder (propane)", type_bbq_thermometer: "BBQ thermometer", layout_bbq_display: "With a screen (Inkbird)", gas_color: "Cylinder colour", gas_c_grey: "Grey", gas_c_red: "Red", gas_c_green: "Green", gas_c_blue: "Blue", gas_c_yellow: "Yellow", gas_c_white: "White", gas_capacity: "Gas capacity (kg)", gas_low: "Low below (%)", gas_critical: "Almost empty below (%)", gas_remaining: "Gas left", gas_level: "Level", gas_height: "Liquid height", gas_st_ok: "{pct} % left", gas_st_low: "Low, {pct} % left", gas_st_critical: "Almost empty, {pct} %", bbq_done: "Target reached", bbq_unplugged: "Unplugged", bbq_no_probe: "No probe", bbq_target_value: "Target temperature", section_probe_3: "Probe 3", section_probe_3_target: "Probe 3 target", section_probe_4: "Probe 4", section_probe_4_target: "Probe 4 target", layout_gas_5kg: "5 kg", layout_gas_11kg: "11 kg", layout_gas_33kg: "33 kg", layout_bbq_igrill_mini: "iGrill Mini", layout_bbq_igrill: "iGrill 2 / 3", layout_bbq_meater: "MEATER", stair_mat_oak: "Light oak", stair_mat_walnut: "Walnut", stair_mat_white: "Painted white", stair_mat_concrete: "Concrete", stair_mat_black: "Black", layout_lamp_garden_spot: "Garden spotlight", layout_lamp_flood: "Floodlight", layout_lamp_flood_pir: "Floodlight with motion sensor", layout_lamp_garden_tree: "Tree uplight", layout_lamp_bollard: "Garden bollard", layout_lamp_string: "String lights", layout_lamp_curtain: "Curtain lights", layout_lamp_icicle: "Icicle lights", layout_lamp_festoon: "Festoon lights", layout_lamp_squares: "Pixel squares", type_irrigation: "Watering", type_litter_box: "Self-cleaning litter box", type_detector: "Detector: smoke, CO, CO2, leak, door, window", type_speaker: "Speaker", type_console: "Game console", con_playing: "Playing", con_on: "On", con_rest: "Rest mode", con_off: "Off", con_game: "Game", con_playtime: "Play time today", con_playtime_left: "Play time left", layout_con_ps1: "PlayStation", layout_con_ps2: "PlayStation 2", layout_con_ps3: "PlayStation 3", layout_con_ps4: "PlayStation 4", layout_con_ps4_pro: "PlayStation 4 Pro", layout_con_ps5: "PlayStation 5", layout_con_xbox: "Xbox", layout_con_xbox_360: "Xbox 360", layout_con_xbox_one: "Xbox One", layout_con_xbox_series_x: "Xbox Series X", layout_con_xbox_series_s: "Xbox Series S", layout_con_switch: "Nintendo Switch", layout_con_switch_2: "Nintendo Switch 2", layout_con_switch_lite: "Nintendo Switch Lite", layout_con_ps_vita: "PS Vita", layout_con_nes: "NES", layout_con_snes: "Super Nintendo", layout_con_n64: "Nintendo 64", layout_con_gamecube: "GameCube", layout_con_wii: "Wii", layout_con_megadrive: "Mega Drive", layout_irr_sprinkler: "Pop-up sprinkler", layout_irr_tap: "Tap timer", layout_lit_globe: "Rotating globe", layout_lit_box: "Closed box", layout_det_smoke: "Smoke detector", layout_det_co: "CO alarm", layout_det_leak: "Water leak sensor", layout_spk_smart: "Smart speaker (HomePod)", layout_spk_bookshelf: "Bookshelf speaker", layout_spk_soundbar: "Soundbar", layout_spk_homepod_mini: "HomePod mini", layout_spk_sonos_one: "Compact (Sonos One)", layout_spk_sonos_move: "Portable (Sonos Move)", layout_spk_echo_dot: "Sphere (Echo Dot)", layout_spk_nest_mini: "Puck (Nest Mini)", layout_spk_sonos_era100: "Sonos Era 100", layout_spk_sonos_era300: "Sonos Era 300", layout_spk_bose_wave: "Bose Wave SoundTouch", layout_spk_bose_500: "Bose Home Speaker 500", layout_spk_sonos_five: "Sonos Five", layout_spk_sonos_play: "Sonos Play", layout_spk_sonos_roam: "Sonos Roam", layout_spk_sonos_ray: "Sonos Ray", layout_spk_sonos_amp: "Sonos Amp", layout_spk_sonos_port: "Sonos Port", layout_spk_bose_ultra: "Bose Lifestyle Ultra", layout_spk_bose_portable: "Bose Portable Smart Speaker", layout_spk_bose_amp: "Bose Music Amplifier", layout_spk_focal_bird: "Focal Bird", layout_spk_focal_od6: "Focal 100 OD6", layout_spk_denon_avr: "Denon AVR", layout_spk_avr: "AV receiver", layout_spk_wiim_amp: "WiiM Amp", layout_spk_smart_clock: "Smart clock (Lenovo)", layout_spk_echo_dot_max: "Echo Dot Max", type_streamer: "Streaming box", robot_shortcut: "Shortcut", robot_shortcut_pick: "Choose", robot_shortcut_list: "Shortcuts", robot_shortcut_add: "Add a shortcut", type_climate_sensor: "Temperature, humidity or CO\u2082 sensor", layout_ths_disc: "Disc", layout_ths_square: "Square", layout_ths_cushion: "Cushion (Aqara)", layout_ths_stick: "Stick", layout_ths_lcd_stand: "Screen on a stand", layout_ths_lcd_probe: "Screen with a probe", layout_ths_lcd_round: "Round screen", str_playing: "Playing", str_paused: "Paused", str_home: "Home screen", str_standby: "Standby", str_off: "Off", str_app: "App", str_series: "Series", str_channel: "Channel", str_left: "Time left", layout_str_box: "Android TV box", layout_str_stick: "HDMI stick", layout_str_decoder: "Set-top box", layout_str_apple_tv: "Apple TV", layout_str_fire_tv_cube: "Fire TV Cube", layout_str_fire_tv_stick: "Fire TV Stick", layout_str_google_tv_streamer: "Google TV Streamer", layout_str_chromecast: "Chromecast", layout_str_shield: "NVIDIA Shield TV", layout_str_shield_pro: "NVIDIA Shield TV Pro", layout_str_roku: "Roku", layout_str_mi_box: "Xiaomi TV Box", layout_str_freebox: "Freebox Player", layout_spk_bose_soundlink: "Portable (Bose SoundLink)", layout_spk_bose_soundbar: "Soundbar (Bose)", speaker_color: "Speaker colour", soundbar_tv: "TV above the soundbar", soundbar_sub: "Subwoofer", irr_watering: "Watering", irr_waiting: "Waiting", irr_rain: "Rain delay", irr_zone: "Zone", section_rain_delay: "Rain delay", section_soil_moisture: "Soil moisture", section_next_run: "Next watering", lit_ready: "Ready", lit_cleaning: "Cleaning", lit_cat: "Cat inside", lit_full: "Drawer full", lit_fault: "Fault", lit_sleep: "Sleeping", sec_waste_drawer: "Waste drawer", sec_litter_level: "Litter level", sec_pet_weight: "Cat's weight", sec_visits: "Visits", sec_last_use: "Last visit", sec_cat_present: "Cat sensor", det_ok: "All clear", det_smoke: "Smoke detected", det_co: "CO detected", det_smoke_co: "Smoke/CO detected", sec_co_alarm: "CO alarm", det_line_detected: "Detected", det_line_clear: "Clear", det_leak: "Leak detected", sec_test: "Test button", sec_co_level: "CO level", spk_playing: "Playing", spk_paused: "Paused", spk_idle: "Idle", spk_off: "Off", spk_title: "Title", spk_artist: "Artist", spk_source: "Source", spk_station: "Station", spk_sound_mode: "Sound mode", pf_humidifying: "Humidifying", layout_purifier_ring_humidify: "Ring with water tank", layout_purifier_ring_heat: "Ring with heating", layout_purifier_ring_desk: "Round desk ring", layout_purifier_ring_heater: "Ring heater, no filter", layout_purifier_ring_tower: "Slim tower ring", section_humidifier: "Humidifier", pf_deep_clean: "Deep clean", pf_clean_due: "Due", spk_volume: "Volume", spk_muted: "Muted", play_pause: "Play/pause", opt_low: "Low", opt_ok: "OK", opt_running: "Running", opt_stopped: "Stopped", lock_locked: "Locked", lock_unlocked: "Unlocked", sec_meat_probe: "Meat probe", sec_meat_probe_target: "Probe target", sec_detergent: "Detergent level", sec_softener: "Softener level", sec_wash_temp: "Wash temperature", sec_spin: "Spin speed", sec_heater_mode: "Mode", sec_showers: "Showers available", sec_pilot_mode: "Pilot wire mode", sec_window: "Window", sec_range: "Range", sec_vehicle_lock: "Lock", sec_water_chlorine: "Chlorine", sec_aq_filter: "Filter pump", type_storage_tank: "Buffer tank", type_fresh_water_station: "Fresh water station", type_solar_thermal: "Solar thermal", type_wood_stove: "Wood stove", heat_delta: "Difference", heat_fault: "Fault", heat_fault_state: "Fault", heat_pump_mod: "Pump modulation", tank_charge: "Charge", tank_energy: "Stored energy", tank_sources: "Sources", tank_consumers: "Consumers", tank_none: "None", tank_loading: "Loading", tank_charged: "Charged", tank_partly: "Partly charged", tank_discharged: "Discharged", tank_temps_list: "Tank temperatures (top to bottom)", tank_temps_add: "Add a temperature", tank_sources_add: "Add a source", tank_consumers_add: "Add a consumer", tank_min_temp: "Cold temperature (0 %)", tank_max_temp: "Charged temperature (100 %)", tank_volume: "Volume (litres)", fws_flow: "Flow", fws_outlet: "Outlet temperature", fws_supply: "Tank supply", fws_cold: "Cold water", fws_circ_mode: "Circulation mode", fws_drawing: "Drawing hot water", fws_too_cold: "Supply too cold", fws_circulating: "Circulating", fws_standby: "Standby", fws_pump: "Primary pump", fws_circulation: "Circulation pump", sth_collector: "Collector", sth_tank: "Tank", sth_power: "Heat output", sth_today: "Yield today", sth_stagnation: "Stagnation", sth_loading: "Loading", sth_full: "Tank full", sth_frost: "Frost", sth_standby: "Standby", sth_stagnation_temp: "Stagnation temperature", layout_sth_flat: "Flat plates", layout_sth_tubes: "Evacuated tubes", wood_temp: "Stove temperature", wood_flow: "Flow", wood_return: "Return", wood_pump: "Pump", wood_valve: "Valve", wood_room: "Room", wood_last_fire: "Last fire", wood_overheat: "Overheating", wood_burning: "Burning", wood_embers: "Embers", wood_cold: "Cold", wood_water_jacket: "Water jacket", wood_burning_temp: "Burning from (temperature)", wood_embers_temp: "Embers from (temperature)", wood_overheat_temp: "Overheat above (water)", wood_scale: "Temperature scale (multiplier)", section_mail_present: "Mail inside (on: mail, off: empty)", layout_mb_through_3d: "Through the wall, 3/4 view", mb_color: "Colour", mb_color_anthracite: "Anthracite", mb_color_white: "White", mb_color_grey: "Aluminium grey", mb_color_green: "Green", mb_color_brown: "Brown", layout_irr_drip: "Vegetable patch, drip line", layout_irr_flowers: "Flower bed, micro-sprayers", irr_model: "Tap timer model", irr_model_generic: "Generic", irr_model_sonoff: "Sonoff (black and orange)", irr_wall: "Wall", irr_wall_brick: "Brick", irr_wall_render: "White render", irr_wall_none: "None (standpipe)", irr_duration: "Watering duration", fws_supply_margin: "Supply margin over the setpoint (K)", layout_hrv_single_basement: "Extract unit in the basement", section_hrv_floors: "Floors", zone_valves_list: "Zone dampers", zone_valves_add: "Add a damper", hrv_zones: "Dampers", hrv_zone_open: "open", hrv_zone_shut: "closed", layout_pump_circulator: "Heating circulator", circ_running: "Running", circ_nodata: "No data", circ_speed: "Speed", circ_max_speed: "Maximum speed", circ_head: "Head", circ_voltage: "Voltage", circ_mode: "Control mode", circ_model: "Brand", circ_model_generic: "Generic", type_humidifier: "Humidifier", hum_running: "Humidifying", hum_empty: "Add water", hum_lifted: "Tank removed", hum_mist: "Mist level", hum_night: "Night light", hum_display: "Display", hum_low_water: "Low water", layout_lamp_strip_cove: "LED strip (ceiling cove)", layout_lamp_strip_plinth: "LED strip (kitchen plinth)", layout_lamp_strip_baseboard: "LED strip (skirting board)", layout_lamp_strip_slats: "LED strip (wall slats)", layout_lamp_strip_sofa: "LED strip (under a sofa)", layout_lamp_strip_tv: "LED strip (under a TV unit)", sofa_color: "Sofa colour",
     speed_power_max: "Power at top speed (W)", speed_power_custom: "Custom speed thresholds", speed_power_2: "Speed 2 from (W)", speed_power_3: "Speed 3 from (W)",
     fw_self_cleaning: "Self-cleaning", fw_dirty_full: "Dirty water tank full", fw_clean_empty: "Clean water tank empty",
     group_energy: "Energy and mobility", type_solar: "Solar panels", type_home_battery: "Home battery", solar_producing: "Producing", solar_low: "Low production", solar_night: "Night", section_solar_layout: "Mounting", layout_solar_ground: "On the ground", layout_solar_roof: "On a roof", section_solar_power: "Power produced", section_energy_today: "Energy produced today", solar_line_today: "Today", solar_peak_power: "Peak power of the panels (W)", section_battery_power: "Battery power (+ charging, \u2212 discharging)", power_inverted: "Positive power means discharging", section_charge_power: "Charge power", section_battery_discharge: "Discharge power", section_reserve: "Backup reserve", section_charge_limit: "Charge limit", battery_capacity: "Capacity (kWh)", layout_battery_wall: "Wall battery", layout_battery_station: "Portable power station", bat_idle: "Idle", bat_full: "Full", bat_low: "Low battery", bat_line_full_in: "Full in", bat_line_left: "Remaining", bat_line_reserve: "Reserve",
@@ -193,7 +193,7 @@ const T = {
     section_preset_list: "Preset buttons", presets_add: "Add a preset button", cover_buttons: "Cover buttons", cover_buttons_arrows: "Arrows", cover_buttons_presets: "Presets", cover_buttons_both: "Presets and arrows",
     type_fingerbot: "Finger bot (Fingerbot, SwitchBot Bot)", layout_fb_plus: "Fingerbot Plus (Tuya, Adaprox, MOES)", layout_fb_switchbot: "SwitchBot Bot", layout_fb_classic: "Fingerbot, first model", fingerbot_color: "Colour", fb_ready: "Ready", fb_pressing: "Pressing", fb_held: "Held down", fb_released: "Released", fb_charging: "Charging", fb_charged: "Charged", fb_low: "Low battery", fb_press: "Press", fb_charge: "Charge", fb_mode: "Mode", fb_m_click: "Press", fb_m_switch: "Switch", fb_m_program: "Program", fb_lower: "Down position", fb_upper: "Up position", fb_sustain: "Hold time", fb_reverse: "Reversed", fb_touch: "Touch button", fb_yes: "Yes", fb_no: "No", fb_last: "Last press",
     type_valve: "Shut-off valve (Aqara T1, Tuya)", layout_vlv_aqara: "Aqara Valve Controller T1", layout_vlv_tuya: "Tuya valve controller", vlv_open: "Open", vlv_closed: "Closed", vlv_opening: "Opening", vlv_closing: "Closing", valve_handle_color: "Handle colour", vlv_h_red: "Red", vlv_h_blue: "Blue", vlv_h_yellow: "Yellow", vlv_h_black: "Black",
-    type_food_processor: "Thermomix", layout_pool_pump: "Pump and filter", layout_pool_basin: "Pool", pool_spots: "Number of spots", pool_spots_random: "Colour-changing spots", winter_invert: "Invert (on means in season, not winter)", winter_active: "Active wintering (no tarp, the pump runs)", section_uv: "UV index", section_pool_cover: "Pool cover", section_shower: "Solar shower", section_ph_target: "pH setpoint", section_redox_target: "RedOx setpoint", pool_line_cover: "Cover", pool_line_shower: "Shower", pool_cover_open: "Open", pool_cover_closed: "Closed", pool_cover_part: "{p} % open", pool_cover_opening: "Opening", pool_cover_closing: "Closing", pool_cover_tarp: "Closed, winter tarp", pool_shower_on: "Running", pool_cover_submerged: "Submerged roller", section_pool_heat_pump: "Pool heat pump", pool_hp_side: "Heat pump side", vehicle_color: "Vehicle colour", layout_meter_clamp: "Current clamps (panel)", clamp_2: "Second clamp", clamp_1_name: "Name of the first clamp", clamp_2_name: "Name of the second clamp", clamp_3: "Third clamp", clamp_3_name: "Name of the third clamp", pool_line_heat_pump: "Heat pump", pool_hp_on: "Running", pool_hp_off: "Off", pool_shower_off: "Off", type_frozen_treat: "Ice cream & slush maker", ft_churning: "Churning", ft_freezing: "Freezing", ft_done: "Done", ft_ready_serve: "Ready to serve", ft_flavor: "Flavour", ft_fl_vanilla: "Vanilla", ft_fl_strawberry: "Strawberry", ft_fl_chocolate: "Chocolate", ft_fl_pistachio: "Pistachio", ft_fl_mango: "Mango", ft_fl_blue_raspberry: "Blue raspberry", type_gas_fireplace: "Gas fireplace", gf_burning: "Burning", gf_pilot_on: "Pilot on", gf_flame_height: "Flame height", gf_flame: "Flame sensor", gf_pilot: "Pilot light", gf_on: "On", gf_error: "Error", photo_shape: "Photo shape", photo_open: "Second photo, taken open (optional)", photo_open_hint: "With a second photo, take the first one shut: your own gate, door or garage door moves over the second one. Same place, same framing.", photo_open_hint_cover: "With a second photo, take the first one shut: your own shutter comes down over the second one, taken open, to its position. Same place, same framing.", det_photo_contact: "Contact drawn on the photo", det_photo_vibration: "Vibration sensor drawn on the photo", photo_pos_none: "None", photo_pos_left: "Left of the door", photo_pos_right: "Right of the door", photo_pos_top_left: "Top left", photo_pos_top_right: "Top right", photo_pos_bottom_left: "Bottom left", photo_pos_bottom_right: "Bottom right", photo_hint_cover_two: "Drag the photo to frame it, then put the dashed frame on the shutter's apron: your own shutter comes down in it. With two photos, take this one with the shutter shut.", photo_label: "Your own photo", photo_upload: "Upload a photo", photo_remove: "Remove the photo", photo_hint: "Drag the photo to frame it, then put the dashed frame over the window: the cover moves inside it. Take the photo with the cover open.", photo_reset: "Frame again", photo_uploading: "Uploading\u2026", photo_error: "Couldn't load the photo", photo_add_area: "Add an area", photo_remove_area: "Remove this area", door_style_gate: "Swing gate", door_style_sliding_gate: "Sliding gate", det_gate_leaves: "Gate leaves", gate_leaves_1: "One leaf", gate_leaves_2: "Two leaves", det_gate_side: "Opens to", gate_side_left: "Left", gate_side_right: "Right", photo_hint_door: "Drag the photo to frame it, then put the dashed frame on the door, the window or the gate: it opens inside it. Take the photo shut. A garage door or a gate: take it open, it is drawn over the photo.", photo_hint_laundry: "Drag the photo to frame it, then put the dashed frame on the porthole: the drum turns inside it. Take the photo door shut, machine off.", photo_hint_screen: "Drag the photo to frame it, then put the dashed frame on the screen: the picture shows inside it. Take the photo screen off.", layout_fp_tm31: "Thermomix TM31", layout_fp_tm6: "Thermomix TM6", fp_off: "Off", fp_ready: "Ready", fp_mixing: "Mixing", fp_cooking: "Cooking",
+    type_food_processor: "Thermomix", layout_pool_pump: "Pump and filter", layout_pool_basin: "Pool", pool_spots: "Number of spots", pool_spots_random: "Colour-changing spots", winter_invert: "Invert (on means in season, not winter)", winter_active: "Active wintering (no tarp, the pump runs)", section_uv: "UV index", section_pool_cover: "Pool cover", section_shower: "Solar shower", section_ph_target: "pH setpoint", section_redox_target: "RedOx setpoint", pool_line_cover: "Cover", pool_line_shower: "Shower", pool_cover_open: "Open", pool_cover_closed: "Closed", pool_cover_part: "{p} % open", pool_cover_opening: "Opening", pool_cover_closing: "Closing", pool_cover_tarp: "Closed, winter tarp", pool_shower_on: "Running", pool_cover_submerged: "Submerged roller", section_pool_heat_pump: "Pool heat pump", pool_hp_side: "Heat pump side", vehicle_color: "Vehicle colour", layout_meter_clamp: "Current clamps (panel)", clamp_2: "Second clamp", clamp_1_name: "Name of the first clamp", clamp_2_name: "Name of the second clamp", clamp_3: "Third clamp", clamp_3_name: "Name of the third clamp", pool_line_heat_pump: "Heat pump", pool_hp_on: "Running", pool_hp_off: "Off", pool_shower_off: "Off", type_frozen_treat: "Ice cream & slush maker", ft_churning: "Churning", ft_freezing: "Freezing", ft_done: "Done", ft_ready_serve: "Ready to serve", ft_flavor: "Flavour", ft_fl_vanilla: "Vanilla", ft_fl_strawberry: "Strawberry", ft_fl_chocolate: "Chocolate", ft_fl_pistachio: "Pistachio", ft_fl_mango: "Mango", ft_fl_blue_raspberry: "Blue raspberry", type_gas_fireplace: "Gas fireplace", gf_burning: "Burning", gf_pilot_on: "Pilot on", gf_flame_height: "Flame height", gf_flame: "Flame sensor", gf_pilot: "Pilot light", gf_on: "On", gf_error: "Error", photo_shape: "Photo shape", photo_open: "Second photo, taken open (optional)", photo_open_hint: "With a second photo, take the first one shut: your own gate, door or garage door moves over the second one. Same place, same framing.", photo_open_hint_cover: "With a second photo, take the first one shut: your own shutter comes down over the second one, taken open, to its position. Same place, same framing.", det_photo_contact: "Contact drawn on the photo", det_photo_vibration: "Vibration sensor drawn on the photo", photo_pos_none: "None", photo_pos_left: "Left of the door", photo_pos_top: "Top of the door", photo_pos_bottom: "Bottom of the door", photo_pos_middle: "Between the two leaves, at the top", photo_pos_right: "Right of the door", photo_pos_top_left: "Top left", photo_pos_top_right: "Top right", photo_pos_bottom_left: "Bottom left", photo_pos_bottom_right: "Bottom right", animations: "Animations", photo_hint_cover_two: "Drag the photo to frame it, then put the dashed frame on the shutter's apron: your own shutter comes down in it. With two photos, take this one with the shutter shut.", photo_label: "Your own photo", photo_upload: "Upload a photo", photo_remove: "Remove the photo", photo_hint: "Drag the photo to frame it, then put the dashed frame over the window: the cover moves inside it. Take the photo with the cover open.", photo_reset: "Frame again", photo_uploading: "Uploading\u2026", photo_error: "Couldn't load the photo", photo_add_area: "Add an area", photo_remove_area: "Remove this area", door_style_gate: "Swing gate", door_style_sliding_gate: "Sliding gate", det_gate_leaves: "Gate leaves", gate_leaves_1: "One leaf", gate_leaves_2: "Two leaves", det_gate_side: "Opens to", gate_side_left: "Left", gate_side_right: "Right", photo_hint_door: "Drag the photo to frame it, then put the dashed frame on the door, the window or the gate: it opens inside it. Take the photo shut. A garage door or a gate: take it open, it is drawn over the photo.", photo_hint_laundry: "Drag the photo to frame it, then put the dashed frame on the porthole: the drum turns inside it. Take the photo door shut, machine off.", photo_hint_screen: "Drag the photo to frame it, then put the dashed frame on the screen: the picture shows inside it. Take the photo screen off.", layout_fp_tm31: "Thermomix TM31", layout_fp_tm6: "Thermomix TM6", fp_off: "Off", fp_ready: "Ready", fp_mixing: "Mixing", fp_cooking: "Cooking",
     det_tampered: "Tampered", det_sec_tamper: "Tamper",
     cam_person: "Person detected", cam_vehicle: "Vehicle detected", cam_animal: "Animal detected", cam_siren: "Siren", cam_line_spotlight: "Spotlight", cam_line_tracking: "Auto tracking", cam_v_lit: "On", cam_v_on: "On", cam_v_off: "Off", cam_sec_person: "Person detection", cam_sec_vehicle: "Vehicle detection", cam_sec_animal: "Animal detection", cam_sec_pan: "Pan position", cam_sec_tilt: "Tilt position",
     valve_fluid: "Fluid", vlv_f_water: "Water", vlv_f_gas: "Gas",
@@ -1158,6 +1158,12 @@ function towelModeOf(raw) {
   return "";
 }
 
+// animations: false (#170). Everything is played at once and then stands: a
+// movement that plays once lands on its last frame, a loop on its resting one.
+const STILL_CSS = `
+        ha-card *, ha-card *::before, ha-card *::after {
+          animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; animation-delay: 0s !important;
+        }`;
 // Air fryer. Philips (HomeID and the older HACS integration), Xiaomi (MIoT)
 // and Cosori (VeSync) each report their own firmware words, read here once,
 // lowercased. What the table does not know falls back on the shared
@@ -6175,7 +6181,7 @@ const SHADE_COLORS = {
   green: ["#2f6b5a", "#5fa98f", "#245446"], black: ["#1f2327", "#4f565d", "#15181b"], white: ["#cfd5da", "#ffffff", "#b5bdc4"],
   grey: ["#6f777e", "#aeb5bb", "#555c63"], blue: ["#1d4c8f", "#4f8fd9", "#163b70"], yellow: ["#c99a00", "#ffd84d", "#9a7600"], red: ["#8e1f1f", "#d84343", "#6d1616"],
 };
-const LAMP_LAYOUTS = ["barrel_bar", "bulb", "bedside", "floor", "floor_tree", "light_bar", "light_bar_table", "torch", "pendant", "ceiling", "ceiling_panel", "ceiling_ring", "strip", "strip_cove", "strip_plinth", "strip_baseboard", "strip_slats", "strip_sofa", "strip_tv", "spot", "spot_track", "spot_surface", "spot_updown", "panels", "desk", "wall", "wall_lantern", "stair", "stair_under", "garden_spot", "garden_tree", "flood", "flood_pir", "bollard", "string", "curtain", "icicle", "festoon", "squares", "hue_bulb", "hue_go", "hue_go_table", "hue_bloom", "hue_iris", "hue_play", "hue_twilight", "hue_calla", "hue_lily", "hue_welcome", "hue_being"];
+const LAMP_LAYOUTS = ["barrel_bar", "bulb", "bedside", "floor", "floor_tree", "light_bar", "light_bar_table", "torch", "pendant", "ceiling", "ceiling_panel", "ceiling_ring", "strip", "strip_cove", "strip_plinth", "strip_baseboard", "strip_slats", "strip_sofa", "strip_tv", "spot", "spot_track", "spot_surface", "spot_updown", "panels", "desk", "wall", "wall_lantern", "wall_porch", "wall_globe", "stair", "stair_under", "garden_spot", "garden_tree", "flood", "flood_pir", "bollard", "string", "curtain", "icicle", "festoon", "squares", "hue_bulb", "hue_go", "hue_go_table", "hue_bloom", "hue_iris", "hue_play", "hue_twilight", "hue_calla", "hue_lily", "hue_welcome", "hue_being"];
 // The classic Philips Hue lamps, drawn after the real ones. Their finish:
 // white or black, a gold Iris, an aluminium Being. [side, light, side, edge].
 const HUE_LAYOUTS = ["hue_bulb", "hue_go", "hue_go_table", "hue_bloom", "hue_iris", "hue_play", "hue_twilight", "hue_calla", "hue_lily", "hue_welcome", "hue_being"];
@@ -6400,9 +6406,10 @@ const DOOR_STYLES = ["wood", "glass_top", "glass", "external", "external_glass",
 // where a sliding gate goes).
 const gateLeavesOf = (cfg) => (Number(cfg.gate_leaves) === 2 ? 2 : 1);
 const gateSideOf = (cfg) => (cfg.gate_side === "right" ? "right" : "left");
-// Over a door's own photo, its contact drawn on the left or right edge, and
-// its vibration sensor in a corner (HACF #286). Neither by default.
-const PHOTO_CONTACT_SIDES = ["left", "right"];
+// Over a door's own photo, its contact drawn on one of its edges, or at the
+// top of the seam between two leaves, and its vibration sensor in a corner
+// (HACF #286). Neither by default.
+const PHOTO_CONTACT_SIDES = ["left", "right", "top", "bottom", "middle"];
 const PHOTO_CORNERS = ["top_left", "top_right", "bottom_left", "bottom_right"];
 const photoContactOf = (cfg) => (PHOTO_CONTACT_SIDES.includes(cfg.photo_contact) ? cfg.photo_contact : "");
 const photoVibrationOf = (cfg) => (PHOTO_CORNERS.includes(cfg.photo_vibration) ? cfg.photo_vibration : "");
@@ -9712,6 +9719,245 @@ function heatReadOf(type, hass, cfg, st) {
   if (fire === "embers") return out("embers", "wood_embers", "#fb8c00", draw);
   return out("cold", "wood_cold", NT_COLORS.off, draw);
 }
+// Movements the browser's compositor plays alone (#170). A loop that runs a
+// dash (stroke-dashoffset), or any loop written in SMIL, is drawn again by the
+// page 60 times a second; the same movement made of transform and opacity only
+// is not. So once a drawing is in place its loops are handed over, each one
+// read from the drawing itself: what cannot be said that way keeps playing as
+// it was written.
+
+// A SMIL time, in ms; null when it is not a plain one.
+function smilMs(v) {
+  const m = /^\s*(-?[\d.]+)\s*(ms|s)?\s*$/.exec(String(v));
+  return m ? Number(m[1]) * (m[2] === "ms" ? 1 : 1000) : null;
+}
+const smilList = (v) => String(v || "").split(";").map((x) => x.trim()).filter((x) => x !== "");
+// The keyframes of a SMIL loop, from its attributes (get) and those of what it
+// moves (base): { frames, duration, delay }, or null.
+function smilFrames(get, base, matrix = "") {
+  const name = get("attributeName"), type = get("type") || "translate";
+  const duration = smilMs(get("dur")), delay = get("begin") ? smilMs(get("begin")) : 0;
+  if (get("repeatCount") !== "indefinite" || !duration || delay === null || get("additive") || get("accumulate") || get("by")) return null;
+  const vals = get("values") ? smilList(get("values")) : [get("from"), get("to")];
+  if (vals.length < 2 || vals.some((v) => !v)) return null;
+  const transform = name === "transform", shift = { cx: "X", x: "X", cy: "Y", y: "Y" }[name];
+  const fade = name === "opacity" || name === "stroke-opacity";
+  if (!transform && !shift && !fade) return null;
+  const props = vals.map((v) => {
+    const n = v.split(/[\s,]+/).map(Number);
+    if (n.some((x) => !Number.isFinite(x))) return null;
+    if (fade) return { opacity: n[0] };
+    if (shift) {
+      const b = base(name);
+      return n.length > 1 || !Number.isFinite(b) ? null : { transform: `${matrix}translate${shift}(${+(n[0] - b).toFixed(4)}px)` };
+    }
+    const [a, b = type === "scale" ? a : 0, c] = n;
+    if (type === "translate") return { transform: `translate(${a}px, ${b}px)` };
+    if (type === "scale") return { transform: `scale(${a}, ${b})` };
+    if (type !== "rotate") return null;
+    return { transform: n.length > 2 ? `translate(${b}px, ${c}px) rotate(${a}deg) translate(${-b}px, ${-c}px)` : `rotate(${a}deg)` };
+  });
+  return props.some((p) => !p) ? null : smilTimed(get, props, duration, delay);
+}
+// What each value of a loop shows, put on its clock.
+function smilTimed(get, props, duration, delay) {
+  const mode = get("calcMode") || "linear", step = mode === "discrete", last = props.length - 1;
+  if (!["linear", "discrete", "spline"].includes(mode)) return null;
+  const times = get("keyTimes") ? smilList(get("keyTimes")).map(Number) : props.map((_, i) => i / (step ? props.length : last));
+  const eases = mode === "spline" ? smilList(get("keySplines")).map((s) => `cubic-bezier(${s.split(/[\s,]+/).join(", ")})`) : [];
+  if (times.length !== props.length || times[0] !== 0 || times.some((x, i) => !(x >= 0 && x <= 1) || (i && x < times[i - 1]))) return null;
+  if (mode === "spline" && eases.length !== last) return null;
+  const frames = props.map((p, i) => ({ ...p, offset: times[i], easing: step ? "steps(1, end)" : eases[i] || "linear" }));
+  // A value held to the end of the loop.
+  if (times[last] < 1) frames.push({ ...props[last], offset: 1, easing: "linear" });
+  return { frames, duration, delay };
+}
+// A shape that grows: drawn at its largest and scaled, a circle or an ellipse
+// from its middle, a bar from its corner. nodes: what moves it, [name, get];
+// { run, set }, the loop and the attributes to draw it with, or null.
+const SMIL_SIZES = { circle: ["r"], ellipse: ["rx", "ry"], rect: ["width", "height", "x", "y"] };
+function smilSize(tag, nodes, base, matrix = "") {
+  const first = nodes[0][1], v = {};
+  for (const [name, get] of nodes) {
+    // All of them on one clock.
+    if (["dur", "begin", "keyTimes", "calcMode", "repeatCount", "keySplines"].some((k) => get(k) !== first(k)) || get("additive")) return null;
+    v[name] = get("values") ? smilList(get("values")).map(Number) : [Number(get("from")), Number(get("to"))];
+    if (v[name].some((x) => !Number.isFinite(x)) || v[name].length !== Object.values(v)[0].length) return null;
+  }
+  const duration = smilMs(first("dur")), delay = first("begin") ? smilMs(first("begin")) : 0;
+  if (first("repeatCount") !== "indefinite" || !duration || delay === null) return null;
+  const top = (k) => Math.max(...v[k]), part = (k, i) => (v[k] ? +(v[k][i] / top(k)).toFixed(4) : 1), set = {};
+  for (const k of ["r", "rx", "ry", "width", "height"]) if (v[k]) { if (!(top(k) > 0)) return null; set[k] = top(k); }
+  const at = (k, i) => (v[k] ? v[k][i] : base(k)), x0 = base("cx"), y0 = base("cy");
+  if (tag === "rect") { set.x = 0; set.y = 0; }
+  const props = Object.values(v)[0].map((_, i) => ({ transform: matrix + (tag === "rect"
+    ? `translate(${at("x", i)}px, ${at("y", i)}px) scale(${part("width", i)}, ${part("height", i)})`
+    : `translate(${x0}px, ${y0}px) scale(${tag === "circle" ? part("r", i) : `${part("rx", i)}, ${part("ry", i)}`}) translate(${-x0}px, ${-y0}px)`) }));
+  const run = smilTimed(first, props, duration, delay);
+  return run && { run, set };
+}
+// A running dash, as copies of the line shifted by a fraction of its pattern
+// and shown one after the other, each fading into the next: { shifts, period,
+// frames }, the offsets of the copies, the time of one pattern and what each
+// copy plays. delta is what the dash runs in duration.
+function dashFrames(dash, from, delta, duration) {
+  const d = String(dash || "").split(/[\s,]+/).map(parseFloat).filter((x) => Number.isFinite(x));
+  const span = d.reduce((a, x) => a + x, 0) * (d.length % 2 ? 2 : 1);
+  if (!(span > 0) || !delta || !(duration > 0)) return null;
+  const n = Math.min(8, Math.max(4, Math.round(span / 2.2))), way = delta < 0 ? -1 : 1;
+  const shifts = [], frames = [];
+  for (let i = 0; i < n; i++) {
+    shifts.push(+(from + way * span * i / n).toFixed(3));
+    frames.push(Array.from({ length: 2 * n + 1 }, (_, j) => {
+      const far = Math.abs(j / 2 - i), gap = Math.min(far, n - far);
+      // Halfway both copies show, a little over half each: no dip between them.
+      return { offset: j / (2 * n), opacity: gap >= 1 ? 0 : gap ? 0.71 : 1 };
+    }));
+  }
+  return { shifts, period: duration * span / Math.abs(delta), frames };
+}
+const DASH_TAGS = /^(path|line|polyline|polygon|circle|ellipse|rect)$/;
+const DASH_LOOK = ["fill", "fillOpacity", "stroke", "strokeWidth", "strokeOpacity", "strokeLinecap", "strokeLinejoin", "strokeDasharray", "transform", "transformBox", "transformOrigin"];
+// Puts the copies in the place of the line, which stays with them, hidden, so
+// that what comes after it keeps its rank.
+function runDash(el, run, at, loops) {
+  const look = getComputedStyle(el), g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+  const keep = {};
+  DASH_LOOK.forEach((k) => { keep[k] = look[k]; });
+  g.style.opacity = look.opacity;
+  const copies = run.shifts.map((shift) => {
+    const c = el.cloneNode(false);
+    c.removeAttribute("id");
+    Object.assign(c.style, keep, { animation: "none", opacity: "0", strokeDashoffset: String(shift) });
+    return c;
+  });
+  el.replaceWith(g);
+  el.style.animation = "none";
+  el.style.display = "none";
+  g.append(el, ...copies);
+  copies.forEach((c, i) => {
+    const a = c.animate(run.frames[i], { duration: run.period, iterations: Infinity });
+    a.startTime = at;
+    loops.push(a);
+  });
+}
+const SMIL_FIXED = "defs, clipPath, mask, pattern, linearGradient, radialGradient, symbol, marker, filter";
+// Every SMIL loop under root, handed over at once so they stay in step. The
+// animations made go into loops: unlike those of a stylesheet they outlive
+// their element, and would keep the page busy once it is gone.
+function composeSmil(root, loops) {
+  if (typeof Element === "undefined" || !Element.prototype.animate || typeof document.timeline === "undefined") return;
+  const now = document.timeline.currentTime;
+  if (now === null) return;
+  const shown = root.getClientRects().length > 0;
+  const byEl = new Map();
+  root.querySelectorAll("animate, animateTransform, animateMotion").forEach((n) => {
+    const el = n.parentNode;
+    if (!byEl.has(el)) byEl.set(el, []);
+    byEl.get(el).push(n);
+  });
+  byEl.forEach((nodes, el) => {
+    if (!el || !el.style || el.closest(SMIL_FIXED)) return;
+    const svg = el.ownerSVGElement;
+    const t0 = now - (svg && svg.getCurrentTime ? svg.getCurrentTime() * 1000 : 0);
+    const names = nodes.map((n) => n.getAttribute("attributeName"));
+    const css = typeof el.getAnimations === "function" ? el.getAnimations().length : 0;
+    if (css || names.some((n) => !n)) return;
+    const dash = names.length === 1 && names[0] === "stroke-dashoffset" && DASH_TAGS.test(el.localName) ? nodes[0] : null;
+    if (dash) {
+      const vals = dash.getAttribute("values") ? smilList(dash.getAttribute("values")) : [dash.getAttribute("from"), dash.getAttribute("to")];
+      const dur = smilMs(dash.getAttribute("dur"));
+      if (vals.length !== 2 || dash.getAttribute("repeatCount") !== "indefinite" || dash.getAttribute("begin") || dash.getAttribute("calcMode")) return;
+      const from = Number(vals[0]), run = dashFrames(getComputedStyle(el).strokeDasharray, from, Number(vals[1]) - from, dur);
+      if (run) { dash.remove(); runDash(el, run, t0, loops); }
+      return;
+    }
+    // One thing at a time writes on transform, and all of the element's loops
+    // go together or stay together.
+    const place = ["transform", "x", "y", "cx", "cy"];
+    if (new Set(names).size !== names.length) return;
+    const sizes = SMIL_SIZES[el.localName] || [], grows = names.some((n) => sizes.includes(n) && n !== "x" && n !== "y");
+    const size = nodes.filter((_, i) => grows && sizes.includes(names[i])), rest = nodes.filter((n) => !size.includes(n));
+    if (rest.filter((n) => place.includes(n.getAttribute("attributeName"))).length + (grows ? 1 : 0) > 1) return;
+    const list = names.some((n) => n !== "transform" && n !== "opacity") && el.transform ? el.transform.baseVal : null;
+    const m = list && list.numberOfItems ? list.consolidate().matrix : null;
+    const matrix = m ? `matrix(${[m.a, m.b, m.c, m.d, m.e, m.f].map((v) => +v.toFixed(5)).join(", ")}) ` : "";
+    const base = (k) => Number(el.getAttribute(k) || 0), read = (n) => (k) => n.getAttribute(k);
+    const runs = rest.map((n) => smilFrames(read(n), base, matrix));
+    const grown = grows ? smilSize(el.localName, size.map((n) => [n.getAttribute("attributeName"), read(n)]), base, matrix) : null;
+    if (runs.some((r) => !r) || (grows && !grown)) return;
+    if (grown) {
+      Object.keys(grown.set).forEach((k) => el.setAttribute(k, grown.set[k]));
+      runs.push(grown.run);
+    }
+    nodes.forEach((n) => n.remove());
+    runs.forEach((run) => {
+      // Before its begin nothing moves yet, as in SMIL.
+      const a = el.animate(run.frames, { duration: run.duration, iterations: Infinity });
+      a.startTime = t0 + run.delay;
+      // In a part of the drawing that is not shown, held (holdHidden).
+      if (shown && !el.getClientRects().length) a.pause();
+      else loops.push(a);
+    });
+  });
+}
+// A dash run by the stylesheet, as it starts.
+function composeDash(ev, loops) {
+  const el = ev.target;
+  if (holdHidden(ev)) return;
+  if (!el || !DASH_TAGS.test(el.localName || "") || typeof el.getAnimations !== "function" || el.closest(SMIL_FIXED)) return;
+  const all = el.getAnimations(), a = all[0];
+  if (all.length !== 1 || !a.effect || a.playState !== "running") return;
+  const t = a.effect.getTiming(), k = a.effect.getKeyframes();
+  if (t.iterations !== Infinity || k.length !== 2 || !k[1].strokeDashoffset || !/^(normal|reverse)$/.test(t.direction)) return;
+  if ([t.easing, k[0].easing].some((e) => e !== "linear")) return;
+  if (k.some((f) => Object.keys(f).some((p) => !["strokeDashoffset", "offset", "computedOffset", "easing", "composite"].includes(p)))) return;
+  const from = parseFloat(k[0].strokeDashoffset || el.getAttribute("stroke-dashoffset") || 0) || 0, to = parseFloat(k[1].strokeDashoffset);
+  const back = t.direction === "reverse", run = dashFrames(getComputedStyle(el).strokeDasharray, back ? to : from, back ? from - to : to - from, t.duration);
+  if (run) runDash(el, run, a.startTime + t.delay, loops);
+}
+// Chrome plays nothing on its own inside an SVG that is zoomed, and the card
+// zooms a drawing that has to be larger or smaller than drawn (beside the text,
+// in a narrow column, illustration_size). An animated SVG is taken out of that
+// zoom and scaled back to the very same place.
+function unzoomSvgs(m) {
+  if (!m || typeof m.querySelectorAll !== "function" || typeof getComputedStyle !== "function") return;
+  const z = m.currentCSSZoom || parseFloat(getComputedStyle(m).zoom) || 1;
+  m.querySelectorAll("svg").forEach((svg) => {
+    if (svg.ownerSVGElement || !svg.style || typeof svg.getAnimations !== "function") return;
+    // Measured afresh, the width of the card may have changed.
+    if (svg._hacUnzoomed) Object.assign(svg.style, { zoom: "", scale: "", translate: "", transformOrigin: "" });
+    svg._hacUnzoomed = false;
+    if (Math.abs(z - 1) < 0.001 || svg.getAnimations().length || !svg.getAnimations({ subtree: true }).length) return;
+    const look = getComputedStyle(svg);
+    // One that is laid out among others keeps its place there, and one with a
+    // transform of its own keeps it.
+    if (look.position !== "absolute" || look.transform !== "none" || look.scale !== "none" || look.translate !== "none") return;
+    const was = svg.getBoundingClientRect();
+    if (!was.width) return;
+    Object.assign(svg.style, { zoom: String(1 / z), scale: String(z), transformOrigin: "0 0" });
+    const now = svg.getBoundingClientRect();
+    // Sized by its parent, it would come out another size: left as it was.
+    if (Math.abs(now.width - was.width) > 0.5 || Math.abs(now.height - was.height) > 0.5) {
+      Object.assign(svg.style, { zoom: "", scale: "", transformOrigin: "" });
+      return;
+    }
+    svg.style.translate = `${+(was.left - now.left).toFixed(3)}px ${+(was.top - now.top).toFixed(3)}px`;
+    // Turned with what holds it, it would land beside its place.
+    const there = svg.getBoundingClientRect();
+    svg._hacUnzoomed = Math.abs(there.left - was.left) < 0.5 && Math.abs(there.top - was.top) < 0.5;
+    if (!svg._hacUnzoomed) Object.assign(svg.style, { zoom: "", scale: "", translate: "", transformOrigin: "" });
+  });
+}
+// Chrome also keeps running, on the page's side, what moves in a part of a
+// drawing that is not shown: held there.
+function holdHidden(ev) {
+  const el = ev.target, card = ev.currentTarget;
+  if (!el || !el.ownerSVGElement || typeof el.getAnimations !== "function" || !card || !card.getClientRects().length) return false;
+  if (el.getClientRects().length || el.closest(SMIL_FIXED)) return false;
+  el.getAnimations().forEach((a) => a.pause());
+  return true;
+}
 // A bathroom scale: its state entity is the weight. Weighed, and when; the
 // goal reached within half a unit; offline when there is no weight to show.
 const SCALE_ONLY_FIELDS = ["weight_goal_entity", "weight_goal", "fat_ratio_entity", "fat_mass_entity", "muscle_mass_entity", "bone_mass_entity"];
@@ -10378,6 +10624,10 @@ function mowerStyleOf(cfg, st) {
   const hay = stripAccents(`${cfg.state_entity || ""} ${cfg.name || ""} ${stHay(st)}`).toLowerCase();
   return /navimow|segway/.test(hay) ? "navimow" : "classic";
 }
+// A cube hood (HACF #288), seen from below: two white glass boxes on either
+// side of a steel band with its buttons, a row of printed dots along their
+// lower edge, under a steel flue with its air grille.
+const HOOD_LAYOUTS = ["pyramid", "cube"];
 // The shelter over a mower's base, seen three-quarters like the mower: a part
 // behind it (the far posts, the shadow, the inside of a shell) and a part in
 // front (the near posts, the roof). The rain stops on the roof.
@@ -10851,13 +11101,15 @@ class ApplianceCard extends HTMLElement {
   // shot picks up where it was, or gives way to the state if it is over,
   // rather than the browser playing it again from the start.
   connectedCallback() {
+    (this._loops || []).forEach((a) => a.play());
+    this._compose();
     if (this._evShot && this._hass) this._render();
     if (!this._onLanguage) this._onLanguage = () => { if (this._hass && this._config) this._render(); };
     onLanguageLoaded(this._onLanguage, true);
     // A drawing wider than the card shrinks to fit it, and grows back when
     // the card widens: a phone turned on its side, a column resized.
     if (!this._resizer && typeof ResizeObserver !== "undefined") {
-      this._resizer = new ResizeObserver(() => this._fitDrawing());
+      this._resizer = new ResizeObserver(() => { this._fitDrawing(); this._unzoom(); });
       this._resizer.observe(this);
     }
   }
@@ -10875,6 +11127,19 @@ class ApplianceCard extends HTMLElement {
     const room = side ? 96 : m.parentElement ? m.parentElement.clientWidth / illustrationSizeOf(this._config && this._config.illustration_size) : 0;
     const fit = need > 0 && room > 0 ? Math.min(1, room / need) : 1;
     this.style.setProperty("--scr-fit", String(Math.round(fit * 1000) / 1000));
+  }
+
+  // What the drawing plays goes to the browser's compositor (#170), once the
+  // card is on the page: before that nothing has its size nor its style.
+  _compose() {
+    if (!this.isConnected || !this._card || !this._config || this._config.animations === false) return;
+    composeSmil(this._card, this._loops);
+    this._unzoom();
+  }
+
+  _unzoom() {
+    if (!this._card || !this._config || this._config.animations === false) return;
+    unzoomSvgs(this._card.querySelector(".machine"));
   }
 
   // A card given two or three columns of a section (#159) is narrower than
@@ -10905,6 +11170,7 @@ class ApplianceCard extends HTMLElement {
   }
 
   disconnectedCallback() {
+    (this._loops || []).forEach((a) => a.pause());
     clearTimeout(this._covHold);
     this._covDrag = null;
     if (this._onLanguage) onLanguageLoaded(this._onLanguage, false);
@@ -15118,6 +15384,7 @@ class ApplianceCard extends HTMLElement {
       kettleLayout: cfg.kettle_layout,
       coffeeLayout: cfg.coffee_layout,
       boilerLayout: cfg.boiler_layout,
+      hoodLayout: cfg.hood_layout,
       boilerThermo,
       thermo,
       toaster,
@@ -15634,19 +15901,20 @@ class ApplianceCard extends HTMLElement {
           position: absolute; top: -6px; right: -6px; z-index: 3; width: 26px; height: 26px; border-radius: 50%;
           display: flex; align-items: center; justify-content: center; cursor: pointer;
           background: var(--success-color, #43a047); color: #fff; --mdc-icon-size: 18px;
-          box-shadow: 0 0 0 0 rgba(67, 160, 71, 0.6);
           animation: ac-done-pulse 1.6s ease-out infinite; animation-delay: var(--anim-offset, 0s);
         }
-        .cmp-icons .done-badge { position: static; width: 28px; height: 28px; }
-        @keyframes ac-done-pulse {
-          0% { box-shadow: 0 0 0 0 rgba(67, 160, 71, 0.65); opacity: 1; }
-          60% { box-shadow: 0 0 0 12px rgba(67, 160, 71, 0); opacity: 0.55; }
-          100% { box-shadow: 0 0 0 0 rgba(67, 160, 71, 0); opacity: 1; }
+        .done-badge::after {
+          content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 50%; background: var(--success-color, #43a047);
+          animation: ac-done-ring 1.6s ease-out infinite; animation-delay: var(--anim-offset, 0s);
         }
-        @media (prefers-reduced-motion: reduce) { .done-badge { animation-name: none; } }
+        .cmp-icons .done-badge { position: relative; inset: auto; z-index: 0; width: 28px; height: 28px; }
+        @keyframes ac-done-pulse { 0%, 100% { opacity: 1; } 60% { opacity: 0.55; } }
+        @keyframes ac-done-ring { 0% { transform: none; opacity: 0.65; } 60%, 100% { transform: scale(1.92); opacity: 0; } }
+        @media (prefers-reduced-motion: reduce) { .done-badge, .done-badge::after { animation-name: none; } }
         /* On the name's line the corner switches are round, like the buttons. */
         .cmp-icons .corner-btn { border: 1px solid var(--divider-color, #e0e0e0); --mdc-icon-size: 18px; color: var(--primary-text-color, #1c1c1c); }
         .cmp-icons .corner-btn.on { color: var(--primary-color, #03a9f4); border-color: var(--primary-color, #03a9f4); }
+        ${cfg.animations === false ? STILL_CSS : ""}
     `;
 
     const compact = compactModeOf(cfg.compact);
@@ -15995,6 +16263,8 @@ class ApplianceCard extends HTMLElement {
       this._card = document.createElement("ha-card");
       this._root.appendChild(this._styleEl);
       this._root.appendChild(this._card);
+      this._loops = [];
+      this._card.addEventListener("animationstart", (ev) => composeDash(ev, this._loops));
     }
     // A finished cycle can flash until someone has seen it: the door opening
     // says so, and so does a tap on the badge. Read again after a reload: the
@@ -16116,9 +16386,12 @@ class ApplianceCard extends HTMLElement {
     this._lastCardHtml = cardHtml;
     this._lastCssKey = cssKey;
     this._styleEl.textContent = css;
+    this._loops.forEach((a) => a.cancel());
+    this._loops = [];
     this._card.innerHTML = cardHtml;
 
     this._fitDrawing();
+    this._compose();
     const header = this._root.getElementById("header");
     if (header) header.addEventListener("click", () => this._tap(cfg, tapFallback));
     this._root.querySelectorAll("[data-tap]").forEach((el) => el.addEventListener("click", () => this._tap(cfg, tapFallback)));
@@ -16156,7 +16429,15 @@ class ApplianceCard extends HTMLElement {
     // A turn that plays once (a valve read from a switch) starts where it is
     // by now: its drawing's clock is moved on by the time gone by since the
     // change. (Chrome drops a begin set in the past, so the clock moves.)
-    this._root.querySelectorAll("[data-swing]").forEach((el) => {
+    // animations: false also stops what the drawings move on their own (SMIL):
+    // far enough on their clock for what plays once to have ended.
+    const still = cfg.animations === false;
+    if (still) setTimeout(() => {
+      this._card.querySelectorAll("svg").forEach((svg) => {
+        try { svg.setCurrentTime(1000.4); svg.pauseAnimations(); } catch (e) { /* no SMIL here */ }
+      });
+    }, 0);
+    if (!still) this._root.querySelectorAll("[data-swing]").forEach((el) => {
       const svg = el.ownerSVGElement;
       if (!svg || svg._hacTimed || typeof svg.setCurrentTime !== "function") return;
       svg._hacTimed = true;
@@ -16358,6 +16639,7 @@ class ApplianceCard extends HTMLElement {
     this._frDoors = now;
     if (!now || !prev || (prev.f === now.f && prev.z === now.z)) return;
     if (typeof requestAnimationFrame !== "function" || typeof performance === "undefined") return;
+    if (this._config && this._config.animations === false) return;
     if (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     if (this._frRaf) cancelAnimationFrame(this._frRaf);
     const t0 = performance.now(), dur = 800;
@@ -16383,7 +16665,7 @@ function loadEditor() {
   if (customElements.get("ha-appliance-card-editor")) return Promise.resolve();
   if (!editorLoading) {
     editorLoading = import(assetUrl("ha-appliance-card-editor.js"))
-      .then((m) => m.default({ __v: CARD_VERSION, t, onLanguageLoaded, LANGUAGE_NAMES, localizedHass, activationOf, TH_LAYOUTS, EV_POWER_THRESHOLD, stateObj, parseValueMap, stringifyValueMap, alertsArray, entityEntries, coverButtonsOf, LIST_OTHER, ENTITY_LISTS, listCandidates, defaultCardName, stripDeviceName, domainOf, INFO_MAX, autoSuggest, APPLIANCE_TYPES, STATE_DOMAINS, SCREEN_ONLY_FIELDS, PRINT_PARTS, illustrationSizeOf, illustrationBackdropOf, fontScaleOf, compactModeOf, TYPE_GROUPS, caps, detectApplianceType, SCREEN_STANDBY_W, SCREEN_LAYOUTS, TV_LIFT_LAYOUTS, SCREEN_IMAGES, screenLayoutOf, screenIsTablet, HD_HEAT_W, PLUG_THRESHOLDS, ZONE_POWER_W, PLUG_SOURCE_TYPES, plugSourceOf, DW_DRY_MIN, WASH_HEAT_W, WASH_SPIN_W, DRYER_HEAT_W, ST_READY_C, NET_LAYOUTS, SWITCH_PORTS, NET_BAYS, NET_BUSY_MBIT, NET_TEMP_ALERT, ROUTER_STYLES, netLayoutOf, ROBOT_LAYOUTS, ROBOT_STATIONS, ROBOT_BOX_COLORS, ROBOT_FLOORS, ROBOT_SERVICES, STICK_AWAY_W, robotLayoutOf, PRINTER_STYLES, printerStyleOf, POOL_PRESSURE_ALERT, WINTER_TYPES, SOLAR_LAYOUTS, BATTERY_LAYOUTS, BATTERY_IDLE_W, DIFFUSER_LAYOUTS, illustrationTapOf, UNIT_FILTERS, fieldUnits, unitFilterAccepts, HRV_LAYOUTS, hrvLayoutOf, CAMERA_LAYOUTS, cameraLayoutOf, MAILBOX_LAYOUTS, MAILBOX_SIDES, mailboxLayoutOf, MAILBOX_COLORS_3D, SOFA_COLOR_NAMES, SHADE_COLORS, LAMP_LAYOUTS, HUE_NAMES, HUE_FINISHES, hueFinishOf, LAMP_SPOTS, LAMP_SPOT_ROWS, CURTAIN_COLORS, lampColorOf, lampLayoutOf, STAIR_MATERIAL_NAMES, FD_COUNTS, CONSOLE_LAYOUTS, IRRIGATION_LAYOUTS, TAP_MODELS, TAP_WALLS, LITTER_LAYOUTS, DETECTOR_LAYOUTS, DETECTOR_MODELS, DOOR_STYLES, gateLeavesOf, gateSideOf, PHOTO_CONTACT_SIDES, PHOTO_CORNERS, photoContactOf, photoVibrationOf, WINDOW_STYLES, FRAME_COLORS, FINGERBOT_LAYOUTS, VALVE_LAYOUTS, RACK_LAYOUTS, STRIP_LAYOUTS, STRIP_ORIENTATIONS, STRIP_MAX, FP_LAYOUTS, FP_COOK_W, GAS_LAYOUTS, GAS_COLORS, GAS_LOW, GAS_CRITICAL, gasLayoutOf, BBQ_LAYOUTS, BLANKET_LAYOUTS, BLANKET_COLORS, blanketLayoutOf, blanketDual, BP_LAYOUTS, TOOL_LAYOUTS, toolLayoutOf, WD_LAYOUTS, WD_COOL_W, WD_CARB_W, VALVE_HANDLE_COLORS, VALVE_FLUIDS, FINGERBOT_COLORS, GRILL_LAYOUTS, SPEAKER_BARS, SPEAKER_LAYOUTS, STREAMER_LAYOUTS, THS_LAYOUTS, thsLayoutOf, MOBILITY_LAYOUTS, PUMP_LAYOUTS, CIRC_MODELS, FLOOR_LAYOUTS, NT_ONLY_FIELDS, OPT_LINES, METER_LAYOUTS, meterLayoutOf, irrigationLayoutOf, fpLayoutOf, stripLayoutOf, detectorLayoutOf, doorStyleOf, speakerLayoutOf, consoleLayoutOf, mobilityLayoutOf, TREE_PALETTES, TREE_PRESENTS, pumpLayoutOf, CHARGER_TARGETS, chargerTargetOf, VEHICLE_COLOR_NAMES, CHARGER_MODES, SPK_COLORS, CO2_WARN, CO2_ALERT, NETATMO_COLORS, COVER_LAYOUTS, CURTAIN_OPENINGS, curtainOpeningOf, COVER_COLORS, FABRIC_COLORS, coverLayoutOf, PHOTO_TYPES, PHOTO_RATIOS, photoRatioOf, photoRatioValue, photoSize, photoAreaFor, photoUrlOf, photoBoxOf, PHOTO_AREAS_MAX, photoAreasOf, photoAreasValue, photoCoverCrop, photoShrink, ARC_COLORS, ARC_BUTTONS, FT_LAYOUTS, FT_LAYOUT_NAMES, FT_FLAVORS, TANK_COLORS, TOOL_PACK_COLORS, VACUUM_COLORS, COLLECTOR_STYLES, UPS_BATTERY_LOW, HISTORY_HOURS, BODY_COLORS, esc, MOWER_STYLES, MOWER_COLORS, mowerStyleOf, SHELTER_STYLES, SHELTER_COLORS, LAPTOP_COLORS, LAPTOP_STYLES, drawn, LINES_LAYOUTS, stateFreeSource }))
+      .then((m) => m.default({ __v: CARD_VERSION, t, onLanguageLoaded, LANGUAGE_NAMES, localizedHass, activationOf, TH_LAYOUTS, EV_POWER_THRESHOLD, stateObj, parseValueMap, stringifyValueMap, alertsArray, entityEntries, coverButtonsOf, LIST_OTHER, ENTITY_LISTS, listCandidates, defaultCardName, stripDeviceName, domainOf, INFO_MAX, autoSuggest, APPLIANCE_TYPES, STATE_DOMAINS, SCREEN_ONLY_FIELDS, PRINT_PARTS, illustrationSizeOf, illustrationBackdropOf, fontScaleOf, compactModeOf, TYPE_GROUPS, caps, detectApplianceType, SCREEN_STANDBY_W, SCREEN_LAYOUTS, TV_LIFT_LAYOUTS, SCREEN_IMAGES, screenLayoutOf, screenIsTablet, HD_HEAT_W, PLUG_THRESHOLDS, ZONE_POWER_W, PLUG_SOURCE_TYPES, plugSourceOf, DW_DRY_MIN, WASH_HEAT_W, WASH_SPIN_W, DRYER_HEAT_W, ST_READY_C, NET_LAYOUTS, SWITCH_PORTS, NET_BAYS, NET_BUSY_MBIT, NET_TEMP_ALERT, ROUTER_STYLES, netLayoutOf, ROBOT_LAYOUTS, ROBOT_STATIONS, ROBOT_BOX_COLORS, ROBOT_FLOORS, ROBOT_SERVICES, STICK_AWAY_W, robotLayoutOf, PRINTER_STYLES, printerStyleOf, POOL_PRESSURE_ALERT, WINTER_TYPES, SOLAR_LAYOUTS, BATTERY_LAYOUTS, BATTERY_IDLE_W, DIFFUSER_LAYOUTS, illustrationTapOf, UNIT_FILTERS, fieldUnits, unitFilterAccepts, HRV_LAYOUTS, hrvLayoutOf, CAMERA_LAYOUTS, cameraLayoutOf, MAILBOX_LAYOUTS, MAILBOX_SIDES, mailboxLayoutOf, MAILBOX_COLORS_3D, SOFA_COLOR_NAMES, SHADE_COLORS, LAMP_LAYOUTS, HUE_NAMES, HUE_FINISHES, hueFinishOf, LAMP_SPOTS, LAMP_SPOT_ROWS, CURTAIN_COLORS, lampColorOf, lampLayoutOf, STAIR_MATERIAL_NAMES, FD_COUNTS, CONSOLE_LAYOUTS, IRRIGATION_LAYOUTS, TAP_MODELS, TAP_WALLS, LITTER_LAYOUTS, DETECTOR_LAYOUTS, DETECTOR_MODELS, DOOR_STYLES, gateLeavesOf, gateSideOf, PHOTO_CONTACT_SIDES, PHOTO_CORNERS, photoContactOf, photoVibrationOf, WINDOW_STYLES, FRAME_COLORS, FINGERBOT_LAYOUTS, VALVE_LAYOUTS, RACK_LAYOUTS, STRIP_LAYOUTS, STRIP_ORIENTATIONS, STRIP_MAX, FP_LAYOUTS, FP_COOK_W, GAS_LAYOUTS, GAS_COLORS, GAS_LOW, GAS_CRITICAL, gasLayoutOf, BBQ_LAYOUTS, BLANKET_LAYOUTS, BLANKET_COLORS, blanketLayoutOf, blanketDual, BP_LAYOUTS, TOOL_LAYOUTS, toolLayoutOf, WD_LAYOUTS, WD_COOL_W, WD_CARB_W, VALVE_HANDLE_COLORS, VALVE_FLUIDS, FINGERBOT_COLORS, GRILL_LAYOUTS, SPEAKER_BARS, SPEAKER_LAYOUTS, STREAMER_LAYOUTS, THS_LAYOUTS, thsLayoutOf, MOBILITY_LAYOUTS, PUMP_LAYOUTS, CIRC_MODELS, FLOOR_LAYOUTS, NT_ONLY_FIELDS, OPT_LINES, METER_LAYOUTS, meterLayoutOf, irrigationLayoutOf, fpLayoutOf, stripLayoutOf, detectorLayoutOf, doorStyleOf, speakerLayoutOf, consoleLayoutOf, mobilityLayoutOf, TREE_PALETTES, TREE_PRESENTS, pumpLayoutOf, CHARGER_TARGETS, chargerTargetOf, VEHICLE_COLOR_NAMES, CHARGER_MODES, SPK_COLORS, CO2_WARN, CO2_ALERT, NETATMO_COLORS, COVER_LAYOUTS, CURTAIN_OPENINGS, curtainOpeningOf, COVER_COLORS, FABRIC_COLORS, coverLayoutOf, PHOTO_TYPES, PHOTO_RATIOS, photoRatioOf, photoRatioValue, photoSize, photoAreaFor, photoUrlOf, photoBoxOf, PHOTO_AREAS_MAX, photoAreasOf, photoAreasValue, photoCoverCrop, photoShrink, ARC_COLORS, ARC_BUTTONS, FT_LAYOUTS, FT_LAYOUT_NAMES, FT_FLAVORS, TANK_COLORS, TOOL_PACK_COLORS, VACUUM_COLORS, COLLECTOR_STYLES, UPS_BATTERY_LOW, HISTORY_HOURS, BODY_COLORS, esc, MOWER_STYLES, MOWER_COLORS, mowerStyleOf, HOOD_LAYOUTS, SHELTER_STYLES, SHELTER_COLORS, LAPTOP_COLORS, LAPTOP_STYLES, drawn, LINES_LAYOUTS, stateFreeSource }))
       .catch((err) => {
         editorLoading = null;
         throw err;

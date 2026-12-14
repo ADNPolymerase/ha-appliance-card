@@ -258,13 +258,15 @@ class ApplianceCard extends HTMLElement {
   // shot picks up where it was, or gives way to the state if it is over,
   // rather than the browser playing it again from the start.
   connectedCallback() {
+    (this._loops || []).forEach((a) => a.play());
+    this._compose();
     if (this._evShot && this._hass) this._render();
     if (!this._onLanguage) this._onLanguage = () => { if (this._hass && this._config) this._render(); };
     onLanguageLoaded(this._onLanguage, true);
     // A drawing wider than the card shrinks to fit it, and grows back when
     // the card widens: a phone turned on its side, a column resized.
     if (!this._resizer && typeof ResizeObserver !== "undefined") {
-      this._resizer = new ResizeObserver(() => this._fitDrawing());
+      this._resizer = new ResizeObserver(() => { this._fitDrawing(); this._unzoom(); });
       this._resizer.observe(this);
     }
   }
@@ -282,6 +284,19 @@ class ApplianceCard extends HTMLElement {
     const room = side ? 96 : m.parentElement ? m.parentElement.clientWidth / illustrationSizeOf(this._config && this._config.illustration_size) : 0;
     const fit = need > 0 && room > 0 ? Math.min(1, room / need) : 1;
     this.style.setProperty("--scr-fit", String(Math.round(fit * 1000) / 1000));
+  }
+
+  // What the drawing plays goes to the browser's compositor (#170), once the
+  // card is on the page: before that nothing has its size nor its style.
+  _compose() {
+    if (!this.isConnected || !this._card || !this._config || this._config.animations === false) return;
+    composeSmil(this._card, this._loops);
+    this._unzoom();
+  }
+
+  _unzoom() {
+    if (!this._card || !this._config || this._config.animations === false) return;
+    unzoomSvgs(this._card.querySelector(".machine"));
   }
 
   // A card given two or three columns of a section (#159) is narrower than
@@ -312,6 +327,7 @@ class ApplianceCard extends HTMLElement {
   }
 
   disconnectedCallback() {
+    (this._loops || []).forEach((a) => a.pause());
     clearTimeout(this._covHold);
     this._covDrag = null;
     if (this._onLanguage) onLanguageLoaded(this._onLanguage, false);
@@ -4525,6 +4541,7 @@ class ApplianceCard extends HTMLElement {
       kettleLayout: cfg.kettle_layout,
       coffeeLayout: cfg.coffee_layout,
       boilerLayout: cfg.boiler_layout,
+      hoodLayout: cfg.hood_layout,
       boilerThermo,
       thermo,
       toaster,
@@ -5041,19 +5058,20 @@ class ApplianceCard extends HTMLElement {
           position: absolute; top: -6px; right: -6px; z-index: 3; width: 26px; height: 26px; border-radius: 50%;
           display: flex; align-items: center; justify-content: center; cursor: pointer;
           background: var(--success-color, #43a047); color: #fff; --mdc-icon-size: 18px;
-          box-shadow: 0 0 0 0 rgba(67, 160, 71, 0.6);
           animation: ac-done-pulse 1.6s ease-out infinite; animation-delay: var(--anim-offset, 0s);
         }
-        .cmp-icons .done-badge { position: static; width: 28px; height: 28px; }
-        @keyframes ac-done-pulse {
-          0% { box-shadow: 0 0 0 0 rgba(67, 160, 71, 0.65); opacity: 1; }
-          60% { box-shadow: 0 0 0 12px rgba(67, 160, 71, 0); opacity: 0.55; }
-          100% { box-shadow: 0 0 0 0 rgba(67, 160, 71, 0); opacity: 1; }
+        .done-badge::after {
+          content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 50%; background: var(--success-color, #43a047);
+          animation: ac-done-ring 1.6s ease-out infinite; animation-delay: var(--anim-offset, 0s);
         }
-        @media (prefers-reduced-motion: reduce) { .done-badge { animation-name: none; } }
+        .cmp-icons .done-badge { position: relative; inset: auto; z-index: 0; width: 28px; height: 28px; }
+        @keyframes ac-done-pulse { 0%, 100% { opacity: 1; } 60% { opacity: 0.55; } }
+        @keyframes ac-done-ring { 0% { transform: none; opacity: 0.65; } 60%, 100% { transform: scale(1.92); opacity: 0; } }
+        @media (prefers-reduced-motion: reduce) { .done-badge, .done-badge::after { animation-name: none; } }
         /* On the name's line the corner switches are round, like the buttons. */
         .cmp-icons .corner-btn { border: 1px solid var(--divider-color, #e0e0e0); --mdc-icon-size: 18px; color: var(--primary-text-color, #1c1c1c); }
         .cmp-icons .corner-btn.on { color: var(--primary-color, #03a9f4); border-color: var(--primary-color, #03a9f4); }
+        ${cfg.animations === false ? STILL_CSS : ""}
     `;
 
     const compact = compactModeOf(cfg.compact);
@@ -5402,6 +5420,8 @@ class ApplianceCard extends HTMLElement {
       this._card = document.createElement("ha-card");
       this._root.appendChild(this._styleEl);
       this._root.appendChild(this._card);
+      this._loops = [];
+      this._card.addEventListener("animationstart", (ev) => composeDash(ev, this._loops));
     }
     // A finished cycle can flash until someone has seen it: the door opening
     // says so, and so does a tap on the badge. Read again after a reload: the
@@ -5523,9 +5543,12 @@ class ApplianceCard extends HTMLElement {
     this._lastCardHtml = cardHtml;
     this._lastCssKey = cssKey;
     this._styleEl.textContent = css;
+    this._loops.forEach((a) => a.cancel());
+    this._loops = [];
     this._card.innerHTML = cardHtml;
 
     this._fitDrawing();
+    this._compose();
     const header = this._root.getElementById("header");
     if (header) header.addEventListener("click", () => this._tap(cfg, tapFallback));
     this._root.querySelectorAll("[data-tap]").forEach((el) => el.addEventListener("click", () => this._tap(cfg, tapFallback)));
@@ -5563,7 +5586,15 @@ class ApplianceCard extends HTMLElement {
     // A turn that plays once (a valve read from a switch) starts where it is
     // by now: its drawing's clock is moved on by the time gone by since the
     // change. (Chrome drops a begin set in the past, so the clock moves.)
-    this._root.querySelectorAll("[data-swing]").forEach((el) => {
+    // animations: false also stops what the drawings move on their own (SMIL):
+    // far enough on their clock for what plays once to have ended.
+    const still = cfg.animations === false;
+    if (still) setTimeout(() => {
+      this._card.querySelectorAll("svg").forEach((svg) => {
+        try { svg.setCurrentTime(1000.4); svg.pauseAnimations(); } catch (e) { /* no SMIL here */ }
+      });
+    }, 0);
+    if (!still) this._root.querySelectorAll("[data-swing]").forEach((el) => {
       const svg = el.ownerSVGElement;
       if (!svg || svg._hacTimed || typeof svg.setCurrentTime !== "function") return;
       svg._hacTimed = true;
@@ -5765,6 +5796,7 @@ class ApplianceCard extends HTMLElement {
     this._frDoors = now;
     if (!now || !prev || (prev.f === now.f && prev.z === now.z)) return;
     if (typeof requestAnimationFrame !== "function" || typeof performance === "undefined") return;
+    if (this._config && this._config.animations === false) return;
     if (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     if (this._frRaf) cancelAnimationFrame(this._frRaf);
     const t0 = performance.now(), dur = 800;

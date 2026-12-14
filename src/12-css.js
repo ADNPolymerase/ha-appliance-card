@@ -564,6 +564,13 @@ const ILLUSTRATION_CSS = {
         .machine.v2 .hd-air { animation-duration: 1.5s; }
         .machine.v3 .hd-air { animation-duration: 1s; }
         .machine.boost .hd-air { animation-duration: 0.55s; border-color: var(--warning-color, #ff9800); }
+        .hd-cube svg { position: absolute; left: 0; top: 0; width: 96px; height: 108px; }
+        .hd-cube .hc-glass { fill: var(--ac-body, #fbfcfd); }
+        .hd-cube .hc-side { fill: var(--ac-body-lo, #e3e7ea); }
+        .hd-cube .hc-lamp { fill: #59616a; }
+        .hd-cube .hc-beam { opacity: 0; transition: opacity 0.3s ease; }
+        .hd-cube.lit .hc-lamp { fill: #ffd166; }
+        .hd-cube.lit .hc-beam { opacity: 1; }
         /* At the lowest speed a single chevron reads as "barely moving"; three would
            look the same as full speed to anyone glancing at the card. */
         .machine.v1 .hd-air.a1, .machine.v1 .hd-air.a3 { display: none; }
@@ -687,12 +694,13 @@ const ILLUSTRATION_CSS = {
         }
         .machine.heating .wh-coil {
           border-color: #ff3d00;
+        }
+        .machine.heating .wh-coil::after {
+          content: ""; position: absolute; inset: -3px -3px 0; border-radius: inherit;
+          box-shadow: 0 0 10px 3px rgba(255, 61, 0, 0.9), inset 0 0 5px rgba(255, 61, 0, 0.8);
           animation: wh-glow 1.2s ease-in-out infinite; animation-delay: var(--anim-offset, 0s);
         }
-        @keyframes wh-glow {
-          0%, 100% { box-shadow: 0 0 5px 1px rgba(255, 61, 0, 0.55), inset 0 0 3px rgba(255, 61, 0, 0.5); }
-          50% { box-shadow: 0 0 10px 3px rgba(255, 61, 0, 0.9), inset 0 0 5px rgba(255, 61, 0, 0.8); }
-        }
+        @keyframes wh-glow { 0%, 100% { opacity: 0.5; } 50% { opacity: 1; } }
         .wh-heat { position: absolute; inset: 0; z-index: 1; opacity: 0; pointer-events: none; }
         .machine.heating .wh-heat { opacity: 1; }
         .wh-heat i {
@@ -821,7 +829,7 @@ const ILLUSTRATION_CSS = {
         .ac-stream { transform-origin: 48px 0; transform: skewX(var(--ac-skew, 0deg)) scaleY(var(--ac-reach, 1)); }
         .ac-stream path {
           fill: none; stroke: var(--ac-air, #4fc3f7); stroke-width: 2.2; stroke-linecap: round; stroke-dasharray: 5 5; opacity: 0.9;
-          animation: ac-flow var(--ac-speed, 1.2s) linear infinite; animation-delay: var(--anim-offset, 0s);
+          --dy: 5px; animation: air-drift var(--ac-speed, 1.2s) linear infinite; animation-delay: var(--anim-offset, 0s);
         }
         .ac-stream path:nth-child(2) { animation-delay: calc(-0.3s + var(--anim-offset, 0s)); }
         .ac-stream path:nth-child(3) { animation-delay: calc(-0.6s + var(--anim-offset, 0s)); }
@@ -849,8 +857,7 @@ const ILLUSTRATION_CSS = {
           background-size: 9px 8px; box-shadow: inset 0 0 6px rgba(129, 212, 250, 0.9);
         }
         .machine.mode-defrost .ac-frost { display: block; }
-        @keyframes ac-flow { to { stroke-dashoffset: -20; } }
-        @keyframes ac-drop {
+${AIR_KEYFRAMES}        @keyframes ac-drop {
           0% { opacity: 0; transform: translateY(34px) scale(1.2); }
           25% { opacity: 0.9; }
           85% { opacity: 0.8; }
@@ -1388,12 +1395,12 @@ const ILLUSTRATION_CSS = {
         .machine.flowing.mode-hot_water .hp-pipe.tank::after,
         .machine.flowing.mode-space_heating .hp-pipe.rad::after,
         .machine.flowing.mode-cooling .hp-pipe.rad::after {
-          content: ""; position: absolute; inset: 0;
+          content: ""; position: absolute; inset: -6px 0 0;
           background: repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.6) 0 2px, transparent 2px 6px);
           animation: hp-flow 0.8s linear infinite; animation-delay: var(--anim-offset, 0s);
         }
         .machine.flowing .hp-pipe.ret::after { animation-direction: reverse; }
-        @keyframes hp-flow { from { background-position: 0 0; } to { background-position: 0 6px; } }
+        @keyframes hp-flow { to { transform: translateY(6px); } }
         @keyframes hp-glow { 0%, 100% { filter: brightness(0.9); } 50% { filter: brightness(1.15); } }
         .machine.mode-defrost .hp-frost { animation: hp-frost 2.4s ease-in-out infinite; animation-delay: var(--anim-offset, 0s); }
         .machine.mode-defrost .hp-fins { background: repeating-linear-gradient(180deg, #b3e5fc 0 1px, transparent 1px 4px); }
@@ -1813,7 +1820,7 @@ const ILLUSTRATION_CSS = {
         .machine.fn-ceiling.rev .fn-rot { animation-direction: normal; }
         .machine.fn-ceiling.nat .fn-rot { animation-direction: reverse; }
         .machine.fn-ceiling.rev.nat .fn-rot { animation-direction: normal; }
-        .machine.nat .wind path { animation-name: wind-flow, fn-gust; animation-duration: var(--spd, 1.6s), 3s; animation-timing-function: linear, ease-in-out; }
+        .machine.nat .wind { animation: fn-gust 3s ease-in-out infinite; animation-delay: var(--anim-offset, 0s); }
         .fn-blade { fill: var(--ac-body-lo, #cfd6db); fill-opacity: 0.85; stroke: rgba(0, 0, 0, 0.35); stroke-width: 0.6; }
         .fn-cage { fill: none; stroke: var(--ac-body-lo, #cfd6db); stroke-width: 0.6; opacity: 0.9; }
         .fn-cage .rim { stroke-width: 2.2; }
@@ -1846,7 +1853,7 @@ const ILLUSTRATION_CSS = {
         .machine.fn-ceiling.rev { --air: #ff7043; }
         @keyframes fn-spin { to { transform: rotate(360deg); } }
         @keyframes fn-spin-nat { to { transform: rotate(1080deg); } }
-        @keyframes fn-gust { 0%, 100% { stroke-opacity: 0.2; } 50% { stroke-opacity: 1; } }
+        @keyframes fn-gust { 0%, 100% { opacity: 0.2; } 50% { opacity: 1; } }
         @keyframes fn-turn { 0%, 35%, 100% { transform: translateX(2px) scaleX(0.78); } 50%, 85% { transform: translateX(-2px) scaleX(0.78); } }
   `,
   // A network device, dark like most of them: the LEDs say everything.
@@ -2200,7 +2207,7 @@ const ILLUSTRATION_CSS = {
         .cam-m-motion.cam-track .cam-tmx-beam{animation-duration:2.2s}
         @keyframes cam-beam { 0%, 100% { transform: translateX(-5px) skewX(-18deg); } 50% { transform: translateX(5px) skewX(18deg); } }
         @keyframes cam-pan { 0%, 100% { transform: translateX(-5px); } 50% { transform: translateX(5px); } }
-        .cam-dbring{fill:none;stroke:#4fc3f7;stroke-width:2.4;opacity:.45}
+        .cam-dbring{transform-box:fill-box;transform-origin:center;fill:none;stroke:#4fc3f7;stroke-width:2.4;opacity:.45}
         .cam-m-ring .cam-dbring{opacity:1;stroke:#29b6f6;animation:cam-dbpulse 1s ease-in-out infinite;animation-delay:var(--anim-offset,0s)}
         .cam-m-off .cam-dbring,.cam-m-unav .cam-dbring{opacity:0}
         .cam-dbhalo{fill:#4fc3f7;opacity:0;transform-box:fill-box;transform-origin:center}
@@ -2212,7 +2219,7 @@ const ILLUSTRATION_CSS = {
         .cam-bell path{fill:none;stroke:#29b6f6;stroke-width:1.8;stroke-linecap:round;opacity:0;animation:cam-dbwave 1s ease-out infinite}
         .cam-bell path:nth-child(2n){animation-delay:.2s}
         .cam-m-ring .cam-led{fill:#03a9f4}
-        @keyframes cam-dbpulse { 50% { stroke-width: 3.6; } }
+        @keyframes cam-dbpulse { 50% { transform: scale(1.07); } }
         @keyframes cam-dbhalo { 0% { opacity: .55; transform: none; } 100% { opacity: 0; transform: scale(1.75); } }
         @keyframes cam-dbwave { 0% { opacity: 0; } 20% { opacity: 1; } 100% { opacity: 0; transform: translateX(var(--dx, 4px)); } }
         @media (prefers-reduced-motion: reduce) { .machine.cam * { animation-name: none !important; } }
@@ -2338,18 +2345,18 @@ const ILLUSTRATION_CSS = {
         .rbt-m-away .stk-mach{opacity:.5;filter:grayscale(1)}
         .stk-bar{fill:#1f2a1f}
         .stk-bar.on,.rbt-m-docked .stk-bar.full{fill:#43d65a}
-        .rbt-m-charging .stk-bar{animation:stk-bar1 2.4s steps(1) infinite}
+        .rbt-m-charging .stk-bar{fill:#43d65a;animation:stk-bar1 2.4s steps(1) infinite}
         .rbt-m-charging .stk-bar.b2{animation-name:stk-bar2}
         .rbt-m-charging .stk-bar.b3{animation-name:stk-bar3}
-        @keyframes stk-bar1{0%,100%{fill:#43d65a}}
-        @keyframes stk-bar2{0%{fill:#1f2a1f}33%,100%{fill:#43d65a}}
-        @keyframes stk-bar3{0%{fill:#1f2a1f}66%,100%{fill:#43d65a}}
+        @keyframes stk-bar1{0%,100%{opacity:1}}
+        @keyframes stk-bar2{0%{opacity:.12}33%,100%{opacity:1}}
+        @keyframes stk-bar3{0%{opacity:.12}66%,100%{opacity:1}}
         .fw-ring{fill:none;stroke:#2a3036;stroke-width:1.2}
         .fw-ringf{fill:none;stroke:#43a047;stroke-width:1.2;stroke-linecap:round;stroke-dasharray:18.9;stroke-dashoffset:var(--fw-off,0)}
         .rbt-m-charging .fw-ringf{animation:fw-fill 2.4s ease-in-out infinite}
         .rbt-m-off .fw-ringf,.rbt-m-unav .fw-ringf{stroke-dashoffset:18.9}
         .rbt-m-washing .fw-ringf{stroke:#29b6f6;animation:fw-spin 1.2s linear infinite;stroke-dasharray:6 12.9}
-        @keyframes fw-fill{0%{stroke-dashoffset:18.9}80%,100%{stroke-dashoffset:0}}
+        @keyframes fw-fill{0%,100%{opacity:1}50%{opacity:.3}}
         @keyframes fw-spin{to{stroke-dashoffset:-18.9}}
         .fw-dirt{display:none}
         .rbt-m-full .fw-dirt{display:block}
@@ -2394,10 +2401,10 @@ const ILLUSTRATION_CSS = {
         .rbt-rugtrace{background:repeating-linear-gradient(90deg,#d6c7ae 0 3px,#cdbca1 3px 6px)}
         .rbt-wet{background:linear-gradient(180deg,rgba(79,195,247,.15),rgba(79,195,247,.45),rgba(79,195,247,.15));border-radius:3px}
         .rbt-cut{background:repeating-linear-gradient(90deg,#8fcf6f 0 1.5px,#9fd97e 1.5px 3.5px)}
-        .rbt-m-cleaning .rbt-t1{animation:rbt-t1 9s linear infinite}
-        .rbt-m-cleaning .rbt-t2{animation:rbt-t2 9s linear infinite}
-        @keyframes rbt-t1{0%{width:0;opacity:1}45%{width:72px;opacity:1}95%{width:72px;opacity:.5}100%{width:72px;opacity:0}}
-        @keyframes rbt-t2{0%,50%{width:0;opacity:1}95%{width:74px;opacity:1}100%{width:74px;opacity:0}}
+        .rbt-m-cleaning .rbt-t1{width:72px;transform-origin:0 50%;animation:rbt-t1 9s linear infinite}
+        .rbt-m-cleaning .rbt-t2{width:74px;transform-origin:100% 50%;animation:rbt-t2 9s linear infinite}
+        @keyframes rbt-t1{0%{transform:scaleX(0);opacity:1}45%{transform:none;opacity:1}95%{transform:none;opacity:.5}100%{transform:none;opacity:0}}
+        @keyframes rbt-t2{0%,50%{transform:scaleX(0);opacity:1}95%{transform:none;opacity:1}100%{transform:none;opacity:0}}
         /* Back and forth on the floor, which leans: the far row sits further
            right than the near one (#69). */
         @keyframes rbt-path{0%{transform:translate(-9px,8px)}45%{transform:translate(17px,8px)}50%{transform:translate(12px,16px)}95%{transform:translate(-14px,16px)}100%{transform:translate(-9px,8px)}}
@@ -2417,9 +2424,9 @@ const ILLUSTRATION_CSS = {
         .rbt-bin b:nth-child(3){left:11px;--d0:.3s}
         .rbt-bin b:nth-child(4){left:16px;--d0:.6s}
         .rbt-m-emptying .rbt-bin b{animation:rbt-dust .9s linear infinite}
-        .rbt-m-emptying .rbt-bin .rbt-fill{animation:rbt-fillup 6s ease-in-out infinite}
+        .rbt-m-emptying .rbt-bin .rbt-fill{height:62%;transform-origin:50% 100%;animation:rbt-fillup 6s ease-in-out infinite}
         @keyframes rbt-dust{0%{transform:translateY(0);opacity:0}20%{opacity:1}100%{transform:translateY(-22px);opacity:0}}
-        @keyframes rbt-fillup{0%{height:30%}100%{height:62%}}
+        @keyframes rbt-fillup{0%{transform:scaleY(.484)}100%{transform:none}}
         .rbt-m-charging .rbt-dled,.rbt-m-emptying .rbt-dled{background:#2ecc71;box-shadow:0 0 3px #2ecc71;animation:rbt-breathe 2.4s ease-in-out infinite}
         .rbt-rb{left:22px;top:60px;width:52px;height:27px}
         .rbt-rb>*{position:absolute}
@@ -2478,9 +2485,9 @@ const ILLUSTRATION_CSS = {
         .rbt-mdock .rbt-tk.rbt-d i{height:var(--dirty,20%);background:linear-gradient(180deg,#a1887f,#795548)}
         .rbt-mdock .rbt-dled{left:24px;top:35px}
         .rbt-mcap{left:22px;top:9px;width:52px;height:13px;border-radius:8px/6px;background:linear-gradient(180deg,var(--bh),var(--b));box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
-        .rbt-m-washing .rbt-mdock .rbt-tk.rbt-c i{animation:rbt-drain 6s linear infinite}
-        .rbt-m-washing .rbt-mdock .rbt-tk.rbt-d i{animation:rbt-fillup 6s linear infinite}
-        @keyframes rbt-drain{0%{height:75%}100%{height:45%}}
+        .rbt-m-washing:not(.rbt-n-water) .rbt-mdock .rbt-tk.rbt-c i{height:75%;transform-origin:50% 100%;animation:rbt-drain 6s linear infinite}
+        .rbt-m-washing:not(.rbt-n-dirty) .rbt-mdock .rbt-tk.rbt-d i{height:62%;transform-origin:50% 100%;animation:rbt-fillup 6s linear infinite}
+        @keyframes rbt-drain{0%{transform:none}100%{transform:scaleY(.6)}}
         .rbt-bubbles{left:24px;top:76px;width:48px;height:8px;opacity:0}
         .rbt-m-washing .rbt-bubbles{opacity:1}
         .rbt-bubbles b{position:absolute;bottom:0;width:4px;height:4px;border-radius:50%;border:1px solid rgba(129,212,250,.9);animation:rbt-bub 1.3s ease-out infinite}
@@ -2560,11 +2567,14 @@ const ILLUSTRATION_CSS = {
         @keyframes rbt-whlret{0%{transform:rotate(0)}70%,100%{transform:rotate(1080deg)}}
         .rbt-m-paused .rbt-mw{transform:translate(-30px,8px)}
         .rbt-m-error .rbt-mw{transform:translate(-30px,8px) rotate(-7deg)}
-        .rbt-stub{left:2px;top:92px;height:5px;width:46px;border-radius:2px;background:repeating-linear-gradient(90deg,#8bcf6c 0 1px,#79bf5c 1px 2.5px);display:none}
-        .rbt-m-cleaning .rbt-stub{display:block;animation:rbt-scroll 1.4s linear infinite}
-        .rbt-tall{left:48px;top:81px;width:47px;height:16px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='16'%3E%3Cpath d='M0.0 16 Q-0.7 10.2 -0.9 6.4 Q1.2 11.2 1.7 16Z' fill='%233f8a2e'/%3E%3Cpath d='M1.8 16 Q2.0 11.3 3.2 8.2 Q3.8 12.1 3.7 16Z' fill='%234f9b3a'/%3E%3Cpath d='M2.6 16 Q1.8 9.7 1.1 5.5 Q3.3 10.8 3.9 16Z' fill='%236fbd55'/%3E%3Cpath d='M3.5 16 Q4.4 9.1 6.6 4.5 Q5.9 10.2 5.2 16Z' fill='%23468f33'/%3E%3Cpath d='M5.4 16 Q5.2 9.0 5.9 4.4 Q7.3 10.2 7.4 16Z' fill='%233f8a2e'/%3E%3Cpath d='M6.9 16 Q6.7 11.2 7.3 7.9 Q8.4 12.0 8.5 16Z' fill='%23468f33'/%3E%3Cpath d='M8.1 16 Q7.4 7.9 7.3 2.5 Q9.3 9.2 9.7 16Z' fill='%234f9b3a'/%3E%3Cpath d='M9.3 16 Q8.4 9.2 7.8 4.6 Q9.9 10.3 10.6 16Z' fill='%234f9b3a'/%3E%3Cpath d='M10.7 16 Q11.3 9.2 12.9 4.7 Q12.7 10.4 12.3 16Z' fill='%236fbd55'/%3E%3Cpath d='M12.0 16 Q11.3 10.6 11.3 7.0 Q13.3 11.5 13.8 16Z' fill='%233f8a2e'/%3E%3Cpath d='M13.4 16 Q14.2 9.3 16.2 4.8 Q15.8 10.4 15.2 16Z' fill='%235fae47'/%3E%3Cpath d='M15.0 16 Q15.0 11.4 15.7 8.4 Q16.3 12.2 16.3 16Z' fill='%235fae47'/%3E%3Cpath d='M16.0 16 Q15.0 9.5 14.5 5.1 Q17.0 10.5 17.7 16Z' fill='%23468f33'/%3E%3Cpath d='M17.4 16 Q17.1 7.6 17.4 2.0 Q18.9 9.0 19.2 16Z' fill='%23468f33'/%3E%3Cpath d='M18.8 16 Q18.0 8.0 17.3 2.6 Q19.5 9.3 20.1 16Z' fill='%235fae47'/%3E%3Cpath d='M20.2 16 Q19.3 8.6 18.9 3.7 Q21.3 9.8 22.0 16Z' fill='%23468f33'/%3E%3Cpath d='M22.2 16 Q21.8 7.9 21.9 2.4 Q23.4 9.2 23.7 16Z' fill='%235fae47'/%3E%3Cpath d='M23.0 16 Q22.4 9.6 22.0 5.3 Q23.8 10.7 24.3 16Z' fill='%233f8a2e'/%3E%3Cpath d='M24.1 16 Q24.6 10.4 26.0 6.7 Q26.0 11.4 25.6 16Z' fill='%236fbd55'/%3E%3Cpath d='M25.0 16 Q25.1 9.6 26.2 5.4 Q27.0 10.7 26.9 16Z' fill='%236fbd55'/%3E%3Cpath d='M26.8 16 Q26.7 10.5 27.1 6.8 Q28.2 11.4 28.3 16Z' fill='%236fbd55'/%3E%3Cpath d='M28.8 16 Q28.1 11.1 27.8 7.8 Q29.7 11.9 30.2 16Z' fill='%234f9b3a'/%3E%3Cpath d='M29.6 16 Q29.0 7.8 28.7 2.4 Q30.5 9.2 31.0 16Z' fill='%234f9b3a'/%3E%3Cpath d='M30.9 16 Q31.0 10.0 32.2 6.0 Q33.0 11.0 32.9 16Z' fill='%23468f33'/%3E%3Cpath d='M32.8 16 Q33.3 8.7 34.8 3.8 Q34.8 9.9 34.4 16Z' fill='%23468f33'/%3E%3Cpath d='M34.1 16 Q33.3 9.9 33.0 5.8 Q35.2 10.9 35.8 16Z' fill='%233f8a2e'/%3E%3Cpath d='M35.1 16 Q35.0 7.1 35.5 1.1 Q36.3 8.6 36.4 16Z' fill='%23468f33'/%3E%3Cpath d='M36.0 16 Q35.3 11.8 34.9 9.0 Q36.7 12.5 37.3 16Z' fill='%235fae47'/%3E%3Cpath d='M37.5 16 Q36.9 11.5 36.8 8.4 Q38.6 12.2 39.0 16Z' fill='%235fae47'/%3E%3C/svg%3E") repeat-x 0 0/40px 16px;display:none}
-        .rbt-m-cleaning .rbt-tall{display:block;animation:rbt-scroll 1.4s linear infinite}
-        @keyframes rbt-scroll{to{background-position-x:-40px}}
+        .rbt-stub{left:2px;top:92px;height:5px;width:46px;border-radius:2px;overflow:hidden;display:none}
+        .rbt-stub::before,.rbt-tall::before{content:"";position:absolute;inset:0 -40px 0 0}
+        .rbt-stub::before{background:repeating-linear-gradient(90deg,#8bcf6c 0 1px,#79bf5c 1px 2.5px)}
+        .rbt-m-cleaning .rbt-stub,.rbt-m-cleaning .rbt-tall{display:block}
+        .rbt-m-cleaning .rbt-stub::before,.rbt-m-cleaning .rbt-tall::before{animation:rbt-scroll 1.4s linear infinite}
+        .rbt-tall{left:48px;top:81px;width:47px;height:16px;overflow:hidden;display:none}
+        .rbt-tall::before{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='16'%3E%3Cpath d='M0.0 16 Q-0.7 10.2 -0.9 6.4 Q1.2 11.2 1.7 16Z' fill='%233f8a2e'/%3E%3Cpath d='M1.8 16 Q2.0 11.3 3.2 8.2 Q3.8 12.1 3.7 16Z' fill='%234f9b3a'/%3E%3Cpath d='M2.6 16 Q1.8 9.7 1.1 5.5 Q3.3 10.8 3.9 16Z' fill='%236fbd55'/%3E%3Cpath d='M3.5 16 Q4.4 9.1 6.6 4.5 Q5.9 10.2 5.2 16Z' fill='%23468f33'/%3E%3Cpath d='M5.4 16 Q5.2 9.0 5.9 4.4 Q7.3 10.2 7.4 16Z' fill='%233f8a2e'/%3E%3Cpath d='M6.9 16 Q6.7 11.2 7.3 7.9 Q8.4 12.0 8.5 16Z' fill='%23468f33'/%3E%3Cpath d='M8.1 16 Q7.4 7.9 7.3 2.5 Q9.3 9.2 9.7 16Z' fill='%234f9b3a'/%3E%3Cpath d='M9.3 16 Q8.4 9.2 7.8 4.6 Q9.9 10.3 10.6 16Z' fill='%234f9b3a'/%3E%3Cpath d='M10.7 16 Q11.3 9.2 12.9 4.7 Q12.7 10.4 12.3 16Z' fill='%236fbd55'/%3E%3Cpath d='M12.0 16 Q11.3 10.6 11.3 7.0 Q13.3 11.5 13.8 16Z' fill='%233f8a2e'/%3E%3Cpath d='M13.4 16 Q14.2 9.3 16.2 4.8 Q15.8 10.4 15.2 16Z' fill='%235fae47'/%3E%3Cpath d='M15.0 16 Q15.0 11.4 15.7 8.4 Q16.3 12.2 16.3 16Z' fill='%235fae47'/%3E%3Cpath d='M16.0 16 Q15.0 9.5 14.5 5.1 Q17.0 10.5 17.7 16Z' fill='%23468f33'/%3E%3Cpath d='M17.4 16 Q17.1 7.6 17.4 2.0 Q18.9 9.0 19.2 16Z' fill='%23468f33'/%3E%3Cpath d='M18.8 16 Q18.0 8.0 17.3 2.6 Q19.5 9.3 20.1 16Z' fill='%235fae47'/%3E%3Cpath d='M20.2 16 Q19.3 8.6 18.9 3.7 Q21.3 9.8 22.0 16Z' fill='%23468f33'/%3E%3Cpath d='M22.2 16 Q21.8 7.9 21.9 2.4 Q23.4 9.2 23.7 16Z' fill='%235fae47'/%3E%3Cpath d='M23.0 16 Q22.4 9.6 22.0 5.3 Q23.8 10.7 24.3 16Z' fill='%233f8a2e'/%3E%3Cpath d='M24.1 16 Q24.6 10.4 26.0 6.7 Q26.0 11.4 25.6 16Z' fill='%236fbd55'/%3E%3Cpath d='M25.0 16 Q25.1 9.6 26.2 5.4 Q27.0 10.7 26.9 16Z' fill='%236fbd55'/%3E%3Cpath d='M26.8 16 Q26.7 10.5 27.1 6.8 Q28.2 11.4 28.3 16Z' fill='%236fbd55'/%3E%3Cpath d='M28.8 16 Q28.1 11.1 27.8 7.8 Q29.7 11.9 30.2 16Z' fill='%234f9b3a'/%3E%3Cpath d='M29.6 16 Q29.0 7.8 28.7 2.4 Q30.5 9.2 31.0 16Z' fill='%234f9b3a'/%3E%3Cpath d='M30.9 16 Q31.0 10.0 32.2 6.0 Q33.0 11.0 32.9 16Z' fill='%23468f33'/%3E%3Cpath d='M32.8 16 Q33.3 8.7 34.8 3.8 Q34.8 9.9 34.4 16Z' fill='%23468f33'/%3E%3Cpath d='M34.1 16 Q33.3 9.9 33.0 5.8 Q35.2 10.9 35.8 16Z' fill='%233f8a2e'/%3E%3Cpath d='M35.1 16 Q35.0 7.1 35.5 1.1 Q36.3 8.6 36.4 16Z' fill='%23468f33'/%3E%3Cpath d='M36.0 16 Q35.3 11.8 34.9 9.0 Q36.7 12.5 37.3 16Z' fill='%235fae47'/%3E%3Cpath d='M37.5 16 Q36.9 11.5 36.8 8.4 Q38.6 12.2 39.0 16Z' fill='%235fae47'/%3E%3C/svg%3E") repeat-x 0 0/40px 16px}
+        @keyframes rbt-scroll{to{transform:translateX(-40px)}}
         .rbt-clip{left:22px;top:24px;width:20px;height:12px;opacity:0}
         .rbt-m-cleaning .rbt-clip{opacity:1}
         .rbt-clip b{position:absolute;bottom:0;width:2.2px;height:1.1px;border-radius:1px;background:#8fdc6f;animation:rbt-clip .8s ease-out infinite}
@@ -2649,7 +2659,7 @@ const ILLUSTRATION_CSS = {
         @keyframes rbt-breathe { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
         @keyframes rbt-spin { to { transform: rotate(360deg); } }
         .machine.rbt * { animation-delay: calc(var(--d0, 0s) + var(--anim-offset, 0s)) !important; }
-        @media (prefers-reduced-motion: reduce) { .machine.rbt * { animation-name: none !important; } }
+        @media (prefers-reduced-motion: reduce) { .machine.rbt *, .machine.rbt *::before { animation-name: none !important; } }
   `,
   // A hair dryer: its body in the appliance colour, the heater glowing in the
   // nozzle or the ring, and the air it blows.
@@ -2774,9 +2784,9 @@ const ILLUSTRATION_CSS = {
         }
         .scr-wall::after { display: none; }
         .scr-pic { position: absolute; inset: 0; opacity: 0; transition: opacity 0.4s; overflow: hidden; }
-        .scr-pic > * { position: absolute; inset: 0; overflow: hidden; }
+        .scr-pic > * { position: absolute; inset: 0; overflow: hidden; container-type: size; }
         .machine.scr-lit .scr-pic { opacity: 1; }
-        .machine.mode-paused .scr-pic * { animation-play-state: paused; }
+        .machine.mode-paused .scr-pic *, .machine.mode-paused .scr-pic *::before { animation-play-state: paused; }
         .scr-cover { object-fit: cover; width: 100%; height: 100%; }
         .scr-led { width: 2.4px; height: 2.4px; border-radius: 50%; background: #3a3f46; }
         .machine.mode-standby .scr-led { background: #ff3b30; box-shadow: 0 0 3px #ff3b30; }
@@ -2879,16 +2889,16 @@ const ILLUSTRATION_CSS = {
         .scr-tablet_portrait .si-saver b { font-size: 6.5px; }
         .si-saver b small { display: block; font-size: 0.42em; text-align: center; color: #7f97b5; letter-spacing: 0.04em; }
         @keyframes tab-blink { 50% { opacity: 0.25; } }
-        @keyframes tab-drift { 0%, 100% { margin-left: -6%; } 50% { margin-left: 6%; } }
+        @keyframes tab-drift { 0%, 100% { translate: -6cqw 0; } 50% { translate: 6cqw 0; } }
 
         /* The pictures. */
-        .si-sunset { background: linear-gradient(115deg, #1e3c72, #2a7fba 25%, #f4a261 50%, #e76f51 70%, #264653); background-size: 300% 300%; animation: scr-drift 9s ease-in-out infinite alternate; animation-delay: var(--anim-offset, 0s); }
+        .si-sunset::before { content: ""; position: absolute; left: 0; top: 0; width: 300%; height: 300%; background: linear-gradient(115deg, #1e3c72, #2a7fba 25%, #f4a261 50%, #e76f51 70%, #264653); animation: scr-drift 9s ease-in-out infinite alternate; animation-delay: var(--anim-offset, 0s); }
         .si-sunset b { position: absolute; width: 16%; aspect-ratio: 1; border-radius: 50%; left: 58%; top: 24%; background: #ffe9a8; box-shadow: 0 0 8px #ffd166; }
         .si-sunset i { position: absolute; left: -10%; width: 120%; bottom: -30%; height: 62%; border-radius: 50%; background: #1d3b2a; opacity: 0.9; }
         .si-aquarium { background: linear-gradient(180deg, #4fc3f7, #0277bd 70%, #01579b); }
         .si-aquarium .sand { position: absolute; left: 0; right: 0; bottom: 0; height: 14%; background: #e0c38c; border-radius: 40% 60% 0 0 / 100% 100% 0 0; }
         .si-aquarium .weed { position: absolute; bottom: 8%; width: 3%; height: 40%; border-radius: 50% 50% 0 0; background: #2e7d32; transform-origin: bottom; animation: scr-sway 3s ease-in-out infinite alternate; animation-delay: var(--anim-offset, 0s); }
-        .si-aquarium .fish { position: absolute; width: 13%; height: 12%; border-radius: 50%; background: var(--f); animation: scr-swim var(--sw) linear infinite; animation-delay: var(--anim-offset, 0s); }
+        .si-aquarium .fish { position: absolute; left: 0; width: 13%; height: 12%; border-radius: 50%; background: var(--f); animation: scr-swim var(--sw) linear infinite; animation-delay: var(--anim-offset, 0s); }
         .si-aquarium .fish::after { content: ""; position: absolute; left: -30%; top: 10%; width: 40%; height: 80%; background: var(--f); clip-path: polygon(0 0, 100% 50%, 0 100%); }
         .si-aquarium .fish::before { content: ""; position: absolute; right: 18%; top: 28%; width: 12%; aspect-ratio: 1; border-radius: 50%; background: #111; }
         .si-aquarium .bub { position: absolute; bottom: 10%; width: 3%; aspect-ratio: 1; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.7); animation: scr-rise 3s ease-in infinite; animation-delay: var(--anim-offset, 0s); }
@@ -2911,9 +2921,9 @@ const ILLUSTRATION_CSS = {
         .si-football .lines::after { content: ""; position: absolute; left: 50%; top: 50%; width: 20%; height: 44%; transform: translate(-50%, -50%); border: 1px solid rgba(255, 255, 255, 0.8); border-radius: 50%; }
         .si-football .goal { position: absolute; top: 48%; width: 4%; height: 24%; border: 1px solid #fff; background: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.35) 0 1px, transparent 1px 2px); }
         .si-football .goal.l { left: 2%; border-right: none; } .si-football .goal.r { right: 2%; border-left: none; }
-        .si-football .pl { position: absolute; width: 3.4%; height: 13%; border-radius: 1px 1px 0.5px 0.5px; background: linear-gradient(180deg, transparent 0 30%, var(--k) 30% 72%, #f5f5f5 72% 84%, #222 84%); animation: scr-chase 3.4s ease-in-out infinite alternate; animation-delay: var(--anim-offset, 0s); }
+        .si-football .pl { position: absolute; left: 0; width: 3.4%; height: 13%; border-radius: 1px 1px 0.5px 0.5px; background: linear-gradient(180deg, transparent 0 30%, var(--k) 30% 72%, #f5f5f5 72% 84%, #222 84%); animation: scr-chase 3.4s ease-in-out infinite alternate; animation-delay: var(--anim-offset, 0s); }
         .si-football .pl::before { content: ""; position: absolute; left: 12%; top: 0; width: 76%; height: 30%; border-radius: 50%; background: #f1c27d; }
-        .si-football .ball { position: absolute; width: 3.6%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 50% 50%, #222 0 22%, #fff 26%); box-shadow: 0 0 0 0.4px #222; animation: scr-chase 3.4s ease-in-out infinite alternate, scr-hop 0.85s ease-in-out infinite alternate; animation-delay: var(--anim-offset, 0s); }
+        .si-football .ball { position: absolute; left: 0; top: 0; width: 3.6%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 50% 50%, #222 0 22%, #fff 26%); box-shadow: 0 0 0 0.4px #222; animation: scr-chase 3.4s ease-in-out infinite alternate, scr-hop 0.85s ease-in-out infinite alternate; animation-delay: var(--anim-offset, 0s); }
         .si-football .score { position: absolute; left: 3%; top: 3%; padding: 0 1.5px; background: #111; color: #fff; font: 700 4.5px/1.4 Arial, sans-serif; border-left: 2px solid #e53935; }
         .si-space {
           background: radial-gradient(circle at 20% 30%, #fff 0 0.6%, transparent 0.8%), radial-gradient(circle at 70% 20%, #fff 0 0.5%, transparent 0.7%), radial-gradient(circle at 85% 70%, #fff 0 0.6%, transparent 0.8%),
@@ -2921,13 +2931,13 @@ const ILLUSTRATION_CSS = {
         }
         .si-space b { position: absolute; right: 8%; top: 18%; width: 26%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ffcc80, #e65100); }
         .si-space b::after { content: ""; position: absolute; left: -30%; right: -30%; top: 42%; height: 16%; border: 1px solid rgba(255, 224, 178, 0.8); border-radius: 50%; transform: rotate(-15deg); }
-        .si-space i { position: absolute; width: 5%; height: 16%; border-radius: 50% 50% 15% 15%; background: #eceff1; animation: scr-fly 5s linear infinite; animation-delay: var(--anim-offset, 0s); }
+        .si-space i { position: absolute; left: 0; top: 0; transform: rotate(55deg); width: 5%; height: 16%; border-radius: 50% 50% 15% 15%; background: #eceff1; animation: scr-fly 5s linear infinite; animation-delay: var(--anim-offset, 0s); }
         .si-space i::after { content: ""; position: absolute; left: 20%; right: 20%; top: 100%; height: 60%; border-radius: 0 0 50% 50%; background: linear-gradient(#ffeb3b, #ff5722 60%, transparent); }
         /* The old screensaver of a DVD player: the logo bounces off the
            edges, and once in about two minutes it lands right in a corner. */
         .si-bounce { background: #050505; }
         .si-bounce .logo {
-          position: absolute; width: 14px; height: 9px; box-sizing: border-box; display: flex; align-items: center; justify-content: center;
+          position: absolute; left: 0; top: 0; width: 14px; height: 9px; box-sizing: border-box; display: flex; align-items: center; justify-content: center;
           font: 900 6px/1 Arial, sans-serif; letter-spacing: -0.3px; border-radius: 2px; color: #03a9f4; border: 1px solid currentColor;
           animation: scr-bx 4.1s linear infinite alternate, scr-by 2.9s linear infinite alternate, scr-hue 5.4s steps(6) infinite, scr-pop 118.9s linear infinite; animation-delay: var(--anim-offset, 0s);
         }
@@ -2943,34 +2953,35 @@ const ILLUSTRATION_CSS = {
         .si-code .lines i { display: block; height: 1.6px; margin: 0 0 2.2px var(--x); width: var(--w); border-radius: 1px; background: var(--c); }
         .si-pong { background: #000; }
         .si-pong::before { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; border-left: 1px dashed rgba(255, 255, 255, 0.5); }
-        .si-pong .pad { position: absolute; width: 3%; height: 24%; background: #fff; animation: scr-pad 1.9s ease-in-out infinite alternate; animation-delay: var(--anim-offset, 0s); }
+        .si-pong .pad { position: absolute; top: 0; width: 3%; height: 24%; background: #fff; animation: scr-pad 1.9s ease-in-out infinite alternate; animation-delay: var(--anim-offset, 0s); }
         .si-pong .pad.r { animation-duration: 2.3s; animation-direction: alternate-reverse; }
-        .si-pong .ball { position: absolute; width: 4%; aspect-ratio: 1; background: #fff; animation: scr-pbx 1.6s linear infinite alternate, scr-pby 1.1s linear infinite alternate; animation-delay: var(--anim-offset, 0s); }
+        .si-pong .ball { position: absolute; left: 0; top: 0; width: 4%; aspect-ratio: 1; background: #fff; animation: scr-pbx 1.6s linear infinite alternate, scr-pby 1.1s linear infinite alternate; animation-delay: var(--anim-offset, 0s); }
         .si-pong .score { position: absolute; top: 6%; left: 0; right: 0; text-align: center; color: #fff; font: 700 5px/1 monospace; letter-spacing: 6px; }
         .si-home { background: linear-gradient(160deg, #141821, #232a38); }
         .si-home i { position: absolute; width: 20%; height: 24%; border-radius: 1.5px; background: var(--c); }
         .si-home i.f { outline: 1px solid #fff; outline-offset: 0.5px; }
         .si-home u { position: absolute; left: 6%; top: 9%; width: 40%; height: 7%; border-radius: 1px; background: rgba(255, 255, 255, 0.35); }
         @keyframes scr-breathe { 50% { opacity: 0.25; } }
-        @keyframes scr-drift { to { background-position: 100% 50%; } }
+        /* Moved by translate and transform alone (#170), in shares of the screen. */
+        @keyframes scr-drift { to { transform: translate(-66.67%, -33.33%); } }
         @keyframes scr-sway { from { transform: rotate(-8deg); } to { transform: rotate(8deg); } }
-        @keyframes scr-swim { from { left: -20%; } to { left: 110%; } }
-        @keyframes scr-rise { to { bottom: 105%; opacity: 0.2; } }
-        @keyframes scr-chase { from { left: 14%; } to { left: 80%; } }
-        @keyframes scr-hop { from { top: 58%; } to { top: 74%; } }
-        @keyframes scr-fly { from { left: -10%; top: 90%; transform: rotate(55deg); } to { left: 105%; top: -20%; transform: rotate(55deg); } }
-        @keyframes scr-bx { from { left: 0; } to { left: calc(100% - 14px); } }
-        @keyframes scr-by { from { top: 0; } to { top: calc(100% - 9px); } }
+        @keyframes scr-swim { from { translate: -20cqw 0; } to { translate: 110cqw 0; } }
+        @keyframes scr-rise { to { translate: 0 -95cqh; opacity: 0.2; } }
+        @keyframes scr-chase { from { translate: 14cqw 0; } to { translate: 80cqw 0; } }
+        @keyframes scr-hop { from { transform: translateY(58cqh); } to { transform: translateY(74cqh); } }
+        @keyframes scr-fly { from { translate: -10cqw 90cqh; } to { translate: 105cqw -20cqh; } }
+        @keyframes scr-bx { from { translate: 0 0; } to { translate: calc(100cqw - 14px) 0; } }
+        @keyframes scr-by { from { transform: translateY(0); } to { transform: translateY(calc(100cqh - 9px)); } }
         @keyframes scr-hue { to { filter: hue-rotate(360deg); } }
-        @keyframes scr-pop { 0% { transform: scale(1.5); } 1.2%, 100% { transform: none; } }
+        @keyframes scr-pop { 0% { scale: 1.5; } 1.2%, 100% { scale: 1; } }
         @keyframes scr-flash { 0% { opacity: 0.85; } 0.8%, 100% { opacity: 0; } }
         @keyframes scr-confetti { 0% { opacity: 1; transform: translateY(0) rotate(0); } 1.6% { opacity: 1; transform: translateY(70px) rotate(540deg); } 1.61%, 100% { opacity: 0; } }
         @keyframes scr-drag { to { transform: translate(-20%, -8%); } }
         @keyframes scr-scroll { to { transform: translateY(-50%); } }
-        @keyframes scr-pad { from { top: 10%; } to { top: 66%; } }
-        @keyframes scr-pbx { from { left: 8%; } to { left: 88%; } }
-        @keyframes scr-pby { from { top: 6%; } to { top: 88%; } }
-        @media (prefers-reduced-motion: reduce) { .machine .scr-pic *, .machine .scr-led, .machine .tab-cam { animation: none !important; animation-delay: var(--anim-offset, 0s); } }
+        @keyframes scr-pad { from { translate: 0 10cqh; } to { translate: 0 66cqh; } }
+        @keyframes scr-pbx { from { translate: 8cqw 0; } to { translate: 88cqw 0; } }
+        @keyframes scr-pby { from { transform: translateY(6cqh); } to { transform: translateY(88cqh); } }
+        @media (prefers-reduced-motion: reduce) { .machine .scr-pic *, .machine .scr-pic *::before, .machine .scr-led, .machine .tab-cam { animation: none !important; animation-delay: var(--anim-offset, 0s); } }
   `,
   // The iron and the steam generator: the soleplate turns red and steam
   // billows from under it, each cloud on its own beat and its own path; the
