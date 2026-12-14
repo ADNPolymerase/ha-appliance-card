@@ -506,7 +506,7 @@ const AIR_CSS = `
         .wind { position: absolute; display: none; overflow: visible; z-index: 7; }
         .wind path {
           fill: none; stroke: var(--air, #42a5f5); stroke-width: 2; stroke-linecap: round; stroke-dasharray: 4 6;
-          animation: wind-flow var(--spd, 1.6s) linear infinite; animation-delay: var(--anim-offset, 0s);
+          animation: air-drift var(--spd, 1.6s) linear infinite; animation-delay: var(--anim-offset, 0s);
         }
         .wind path:nth-child(2) { animation-delay: calc(var(--spd, 1.6s) * -0.33 + var(--anim-offset, 0s)); }
         .wind path:nth-child(3) { animation-delay: calc(var(--spd, 1.6s) * -0.66 + var(--anim-offset, 0s)); }
@@ -521,8 +521,7 @@ const AIR_CSS = `
         .machine.hum { --air: #4fc3f7; }
         .machine.mode-night .wind { opacity: 0.45; }
         .machine.mode-offline { opacity: 0.45; filter: grayscale(1); }
-        @keyframes wind-flow { to { stroke-dashoffset: -20; } }
-        @keyframes wind-r { 0%, 35%, 100% { opacity: 1; } 50%, 85% { opacity: 0; } }
+${AIR_KEYFRAMES}        @keyframes wind-r { 0%, 35%, 100% { opacity: 1; } 50%, 85% { opacity: 0; } }
         @keyframes wind-l { 0%, 35%, 100% { opacity: 0; } 50%, 85% { opacity: 1; } }
 `;
 
@@ -1713,6 +1712,23 @@ function blCase(g, l, t, r, b, rad) {
 <path d="M${l + rad * 0.3} ${t + rad * 0.3} L${l + rad * 0.3 + dx} ${t + rad * 0.3 + dy} H${r - rad * 0.3 + dx} V${b - rad * 0.3 + dy} L${r - rad * 0.3} ${b - rad * 0.3} Z" fill="url(#${g}e)"/>
 <rect x="${l + dx}" y="${t + dy}" width="${r - l}" height="${b - t}" rx="${rad}" fill="url(#${g}e)"/>`;
 }
+// A cube hood (HACF #288), seen from below: two white glass boxes on either
+// side of a steel band with its buttons, a row of printed dots along their
+// lower edge, under a steel flue with its air grille.
+const HOOD_LAYOUTS = ["pyramid", "cube"];
+const hoodCubeSvg = () => `<svg viewBox="0 0 96 108"><defs>
+<linearGradient id="hc-m" x1="0" x2="1"><stop offset="0" stop-color="#b9c0c6"/><stop offset=".5" stop-color="#e4e8eb"/><stop offset="1" stop-color="#a9b1b8"/></linearGradient>
+<linearGradient id="hc-b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd166" stop-opacity=".5"/><stop offset="1" stop-color="#ffd166" stop-opacity="0"/></linearGradient></defs>
+<path class="hc-beam" d="M16.0 69.2 H21.2 L31.6 106 H5.6 Z" fill="url(#hc-b)"/><path class="hc-beam" d="M67.7 72.5 H72.9 L83.3 106 H57.3 Z" fill="url(#hc-b)"/>
+<path d="M30.4 6.5 L39.2 0.3 L39.2 24.3 L30.4 25.6 Z" fill="#9aa3ab"/><path d="M39.2 0.3 L53.4 3.9 L53.4 27.2 L39.2 24.3 Z" fill="url(#hc-m)"/><path d="M31.7 8.8 L37.9 4.3 M31.7 10.8 L37.9 6.3 M31.7 12.8 L37.9 8.3 M31.7 14.8 L37.9 10.3 M31.7 16.8 L37.9 12.3 M31.7 18.8 L37.9 14.3" stroke="#4d555d" stroke-width="1"/>
+<path d="M22.6 60.7 L87.6 71.8 L68.5 75.8 L7.9 70.5 Z" fill="#b4bbc1" stroke="#8d969e" stroke-width=".5" stroke-linejoin="round"/>
+<path d="M27.5 65.2 L62.1 70.9 L55.0 72.5 L21.2 68.3 Z" fill="#8d969e" opacity=".75"/>
+<ellipse class="hc-lamp" cx="18.6" cy="68.7" rx="3" ry="1"/><ellipse class="hc-lamp" cx="70.3" cy="72.5" rx="3" ry="1"/>
+<path class="hc-side" d="M7.9 31.9 L22.6 21.2 L22.6 60.7 L7.9 70.5 Z"/><path d="M7.9 68.7 L22.6 58.9" stroke="#aab2b9" stroke-width="1.25" stroke-dasharray="1.25 0.75" opacity="0.95"/><path d="M7.9 66.7 L22.6 56.9" stroke="#aab2b9" stroke-width="1.03" stroke-dasharray="1.03 0.97" opacity="0.78"/><path d="M7.9 64.7 L22.6 54.9" stroke="#aab2b9" stroke-width="0.81" stroke-dasharray="0.81 1.19" opacity="0.61"/><path d="M7.9 62.7 L22.6 52.9" stroke="#aab2b9" stroke-width="0.59" stroke-dasharray="0.59 1.41" opacity="0.44"/>
+<path class="hc-glass" d="M22.6 21.2 L54.8 27.4 L54.8 66.3 L22.6 60.7 Z"/><path d="M22.6 58.9 L54.8 64.5" stroke="#aab2b9" stroke-width="1.25" stroke-dasharray="1.25 0.75" opacity="0.95"/><path d="M22.6 56.9 L54.8 62.5" stroke="#aab2b9" stroke-width="1.03" stroke-dasharray="1.03 0.97" opacity="0.78"/><path d="M22.6 54.9 L54.8 60.5" stroke="#aab2b9" stroke-width="0.81" stroke-dasharray="0.81 1.19" opacity="0.61"/><path d="M22.6 52.9 L54.8 58.5" stroke="#aab2b9" stroke-width="0.59" stroke-dasharray="0.59 1.41" opacity="0.44"/>
+<path d="M54.8 29.6 L61.0 30.7 L61.0 67.2 L54.8 66.3 Z" fill="url(#hc-m)"/><g fill="#5b646c"><circle cx="57.9" cy="50.5" r=".8"/><circle cx="57.9" cy="52.9" r=".8"/><circle cx="57.9" cy="55.4" r=".8"/><circle cx="57.9" cy="57.8" r=".8"/><circle cx="57.9" cy="60.3" r=".8"/></g>
+<path class="hc-glass" d="M61.0 28.7 L87.6 34.1 L87.6 71.8 L61.0 67.2 Z"/><path d="M61.0 65.4 L87.6 70.0" stroke="#aab2b9" stroke-width="1.25" stroke-dasharray="1.25 0.75" opacity="0.95"/><path d="M61.0 63.4 L87.6 68.0" stroke="#aab2b9" stroke-width="1.03" stroke-dasharray="1.03 0.97" opacity="0.78"/><path d="M61.0 61.4 L87.6 66.0" stroke="#aab2b9" stroke-width="0.81" stroke-dasharray="0.81 1.19" opacity="0.61"/><path d="M61.0 59.4 L87.6 64.0" stroke="#aab2b9" stroke-width="0.59" stroke-dasharray="0.59 1.41" opacity="0.44"/>
+<path d="M7.9 31.9 L22.6 21.2 L22.6 60.7 L7.9 70.5 Z M22.6 21.2 L54.8 27.4 L54.8 66.3 L22.6 60.7 Z M61.0 28.7 L87.6 34.1 L87.6 71.8 L61.0 67.2 Z" fill="none" stroke="#bcc4ca" stroke-width=".6" stroke-linejoin="round"/></svg>`;
 function boilerSvg(layout) {
   const g = `dw${drawN++}`;
   const defs = `<defs>${svgGrad(`${g}w`, BODY_STOPS)}${svgGrad(`${g}e`, [[0, "var(--ac-body-lo,#c3cad1)"], [1, "var(--ac-body-lo,#aeb6bd)"]])}${svgGrad(`${g}t`, [[0, "#8f98a2"], [0.35, "#f1f3f4"], [0.7, "#c3cad1"], [1, "#7d868f"]])}${svgGrad(`${g}f`, [[0, "rgba(255,160,50,0)"], [0.12, "rgba(255,140,40,.85)"], [0.3, "rgba(255,165,60,.85)"], [0.46, "rgba(255,200,110,.5)"], [0.6, "rgba(110,150,255,.65)"], [0.85, "#2b6cff"], [1, "#1438b8"]], 0, 1)}${svgGrad(`${g}q`, [[0, "rgba(200,245,255,.2)"], [0.5, "#9be4ff"], [1, "#e8fbff"]], 0, 1)}<radialGradient id="${g}a" cx=".5" cy=".75" r=".6"><stop offset="0" stop-color="#4fc3f7" stop-opacity=".35"/><stop offset="1" stop-color="#4fc3f7" stop-opacity="0"/></radialGradient><radialGradient id="${g}r" cx=".38" cy=".32"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#cfd5da"/></radialGradient></defs>`;
@@ -3094,8 +3110,8 @@ function laundryPhotoHtml(type, ctx) {
       const s2 = Math.min(rx, ry) * (spin ? .22 : .32);
       return `<path d="M${f(lx - s2)} ${f(ly)} Q${f(lx - s2 * .6)} ${f(ly - s2 * .9)} ${f(lx)} ${f(ly - s2 * .5)} Q${f(lx + s2 * .7)} ${f(ly - s2)} ${f(lx + s2)} ${f(ly - s2 * .1)} Q${f(lx + s2 * .8)} ${f(ly + s2 * .7)} ${f(lx)} ${f(ly + s2 * .5)} Q${f(lx - s2 * .9)} ${f(ly + s2 * .8)} ${f(lx - s2)} ${f(ly)} Z" fill="${col}" stroke="#000" stroke-opacity=".25" stroke-width=".5"/>`;
     }).join("");
-    const wl = cy + ry * .25, wave = (k) => `M${f(cx - rx)} ${f(wl + k)} Q${f(cx - rx / 2)} ${f(wl - 3 + k)} ${cx} ${f(wl + k)} T${f(cx + rx)} ${f(wl + k)} V${f(cy + ry)} H${f(cx - rx)} Z`;
-    const water = dry || spin ? "" : `<path d="${wave(0)}" fill="#3d8fd6" opacity=".62"><animate attributeName="d" values="${wave(0)};${wave(2.5)};${wave(0)}" dur="1.5s" repeatCount="indefinite"/></path>`
+    const wl = cy + ry * .25, wave = `M${f(cx - rx)} ${f(wl)} Q${f(cx - rx / 2)} ${f(wl - 3)} ${cx} ${f(wl)} T${f(cx + rx)} ${f(wl)} V${f(cy + ry)} H${f(cx - rx)} Z`;
+    const water = dry || spin ? "" : `<path d="${wave}" fill="#3d8fd6" opacity=".62"><animateTransform attributeName="transform" type="translate" values="0 0;0 2.5;0 0" dur="1.5s" repeatCount="indefinite"/></path>`
       + [0, 1, 2, 3].map((i) => `<circle cx="${f(cx - rx * .5 + i * rx * .33)}" cy="${f(cy + ry * .75)}" r="${f(rx * .045)}" fill="#fff" opacity=".8"><animate attributeName="cy" values="${f(cy + ry * .75)};${f(wl)}" dur="${1.1 + i * .25}s" repeatCount="indefinite"/></circle>`).join("");
     inside = turn(drum + paddles, dur) + (spin ? turn(load, dur) : `<g>${load}<animateTransform attributeName="transform" type="rotate" values="-25 ${cx} ${cy};25 ${cx} ${cy};-25 ${cx} ${cy}" dur="${dur}" repeatCount="indefinite"/></g>`) + water
       + (dry ? E(1, `fill="#ffb74d" opacity=".14"`) : "");

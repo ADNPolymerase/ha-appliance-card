@@ -2,7 +2,7 @@
 // The air_fryer drawing and its CSS, loaded by the card the first time it shows one.
 export default function defineDrawing(deps) {
 // A page still running the card of an earlier release: an arrow to reload.
-if (!deps || deps.__v !== "5.32.1") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
+if (!deps || deps.__v !== "5.35.0") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
 let { ARC_BUTTONS, ARC_COLORS, BATTERY_LAYOUTS, BBQ_LAYOUTS, BLANKET_COLORS, CAMERA_LAYOUTS, CHARGER_MODES, CO2_ALERT, CO2_COLORS, CO2_WARN, CONVECTOR_LAYOUTS, DIFFUSER_LAYOUTS, DOOR_TRANS_S, EV_FLOW_DEFAULT, FT_FLAVORS, GAS_COLORS, HRV_LAYOUTS, LAMP_LAYOUTS, LAMP_SPOTS, LAMP_WARM, LAPTOP_COLORS, MAILBOX_LAYOUTS, MAILBOX_MAX_LETTERS, MB3_PAL, MOWER_COLORS, MW_DISHES, NETATMO_COLORS, NET_LAYOUTS, OVEN_DISHES, RACK_TRANS_S, ROBOT_FLOORS, ROBOT_LAYOUTS, SCREEN_LAYOUTS, SCREEN_LIT, SCREEN_TABLETS, SHADE_COLORS, SHELTER_COLORS, SOFA_COLORS, SOLAR_LAYOUTS, STAIR_MATERIALS, T, TANK_COLORS, TOASTER_LAYOUTS, TOOL_PACK_COLORS, TREE_PALETTES, TV_LIFT_LAYOUTS, VACUUM_COLORS, VEHICLE_COLORS, co2LevelOf, cvF, esc, hueFinishOf, ntPhotoArea, ntTint, numberOrNull, photoH, t, thsColor, zoneColumns } = deps;
 // The unit's own screen shows the mode by a symbol next to the setpoint: the
 // Material Design icons Home Assistant itself uses for them.
@@ -22,6 +22,17 @@ const AC_ICONS = {
   clock: "M12,20A8,8 0 0,0 20,12A8,8 0 0,0 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20M12,2A10,10 0 0,1 22,12A10,10 0 0,1 12,22C6.47,22 2,17.5 2,12A10,10 0 0,1 12,2M12.5,7V12.25L17,14.92L16.25,16.15L11,13V7H12.5Z",
   warm: "M7.95,3L6.53,5.19L7.95,7.4H7.94L5.95,10.5L4.22,9.6L5.64,7.39L4.22,5.19L6.22,2.09L7.95,3M13.95,2.89L12.53,5.1L13.95,7.3L13.94,7.31L11.95,10.4L10.22,9.5L11.64,7.3L10.22,5.1L12.22,2L13.95,2.89M20,2.89L18.56,5.1L20,7.3V7.31L18,10.4L16.25,9.5L17.67,7.3L16.25,5.1L18.25,2L20,2.89M2,22V14A2,2 0 0,1 4,12H20A2,2 0 0,1 22,14V22H20V20H4V22H2Z",
 };
+// Moving air: each line slides along its way and fades at both ends, so the
+// loop has no seam. Only transform and opacity move: the browser's compositor
+// does it alone, where running the dashes (stroke-dashoffset) repainted the
+// card 60 times a second and made a video on another screen stutter (#170).
+const AIR_KEYFRAMES = `
+        @keyframes air-drift {
+          0% { opacity: 0; transform: translate(calc(var(--dx, 0px) * -1), calc(var(--dy, -5px) * -1)); }
+          35%, 65% { opacity: 1; }
+          100% { opacity: 0; transform: translate(var(--dx, 0px), var(--dy, -5px)); }
+        }
+`;
 // The small screen and the air lines the dehumidifier and the two heaters
 // share. Warm air rises; the air a dehumidifier or a fan blows goes the other
 // way along the same lines.
@@ -38,14 +49,11 @@ const MINI_LCD_CSS = `
         .air-flow { position: absolute; display: none; overflow: visible; }
         .air-flow path {
           fill: none; stroke-width: 2; stroke-linecap: round; stroke-dasharray: 4 5;
-          animation: air-up 1.4s linear infinite; animation-delay: var(--anim-offset, 0s);
+          animation: air-drift 1.4s linear infinite; animation-delay: var(--anim-offset, 0s);
         }
         .air-flow path:nth-child(2) { animation-delay: calc(-0.45s + var(--anim-offset, 0s)); }
         .air-flow path:nth-child(3) { animation-delay: calc(-0.9s + var(--anim-offset, 0s)); }
-        .air-flow.down path { animation-name: air-down; }
-        @keyframes air-up { to { stroke-dashoffset: -18; } }
-        @keyframes air-down { to { stroke-dashoffset: 18; } }
-`;
+        .air-flow.down { --dy: 5px; }${AIR_KEYFRAMES}`;
 function miniLcd(cls, icon, text) {
   const svg = AC_ICONS[icon] ? `<svg viewBox="0 0 24 24"><path d="${AC_ICONS[icon]}"/></svg>` : "";
   return `<div class="mini-lcd ${cls}">${svg}<span>${esc(text || "")}</span></div>`;

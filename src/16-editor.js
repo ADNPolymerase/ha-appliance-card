@@ -2279,6 +2279,10 @@ class ApplianceCardEditor extends HTMLElement {
             { value: "ring_tower", label: t(hass, "layout_purifier_ring_tower") },
           ],
         }) : ""}
+        ${this._type === "hood" ? this._row("section_fan_layout", "hood_layout", {
+          type: "select",
+          options: HOOD_LAYOUTS.map((v) => ({ value: v, label: t(hass, `layout_hood_${v}`) })),
+        }) : ""}
         ${this._type === "fan" ? this._row("section_fan_layout", "fan_layout", {
           type: "select",
           options: [
@@ -2427,6 +2431,7 @@ class ApplianceCardEditor extends HTMLElement {
             type: "range", min: 0.3, max: 1.6, step: 0.05, default: 1,
             value: this._config.illustration_size === undefined ? "" : illustrationSizeOf(this._config.illustration_size),
           })}
+          ${this._row("animations", "animations", { type: "checkbox", defaultOn: true })}
           ${PHOTO_TYPES.includes(this._type) ? `<div class="picker-slot ph-slot" data-slot="__photo"></div>` : ""}
         </div>
         <div class="section grid2"><div class="brk"></div>
@@ -2677,7 +2682,7 @@ class ApplianceCardEditor extends HTMLElement {
           delete this._config.speed_power_3;
         }
         // Shown is the default and is not written: only false is.
-        if (["show_name", "show_state", "show_lines", "show_controls", "show_toggle", "show_light_button", "large_temperature", "winter_snowfall", "stair_wall", "cover_wall", "cover_drag", "soundbar_tv", "bbq_controls", "blanket_controls"].includes(field) && value) delete this._config[field];
+        if (["animations", "show_name", "show_state", "show_lines", "show_controls", "show_toggle", "show_light_button", "large_temperature", "winter_snowfall", "stair_wall", "cover_wall", "cover_drag", "soundbar_tv", "bbq_controls", "blanket_controls"].includes(field) && value) delete this._config[field];
         // Compact is written the way it always was: true for the card without
         // its drawing, nothing at all when it is off.
         if (field === "detector_model" && value === "auto") delete this._config.detector_model;

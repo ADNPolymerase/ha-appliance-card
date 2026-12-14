@@ -2,7 +2,7 @@
 // The fan drawing and its CSS, loaded by the card the first time it shows one.
 export default function defineDrawing(deps) {
 // A page still running the card of an earlier release: an arrow to reload.
-if (!deps || deps.__v !== "5.32.1") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
+if (!deps || deps.__v !== "5.35.0") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
 let { ARC_BUTTONS, ARC_COLORS, BATTERY_LAYOUTS, BBQ_LAYOUTS, BLANKET_COLORS, CAMERA_LAYOUTS, CHARGER_MODES, CO2_ALERT, CO2_COLORS, CO2_WARN, CONVECTOR_LAYOUTS, DIFFUSER_LAYOUTS, DOOR_TRANS_S, EV_FLOW_DEFAULT, FT_FLAVORS, GAS_COLORS, HRV_LAYOUTS, LAMP_LAYOUTS, LAMP_SPOTS, LAMP_WARM, LAPTOP_COLORS, MAILBOX_LAYOUTS, MAILBOX_MAX_LETTERS, MB3_PAL, MOWER_COLORS, MW_DISHES, NETATMO_COLORS, NET_LAYOUTS, OVEN_DISHES, RACK_TRANS_S, ROBOT_FLOORS, ROBOT_LAYOUTS, SCREEN_LAYOUTS, SCREEN_LIT, SCREEN_TABLETS, SHADE_COLORS, SHELTER_COLORS, SOFA_COLORS, SOLAR_LAYOUTS, STAIR_MATERIALS, T, TANK_COLORS, TOASTER_LAYOUTS, TOOL_PACK_COLORS, TREE_PALETTES, TV_LIFT_LAYOUTS, VACUUM_COLORS, VEHICLE_COLORS, co2LevelOf, cvF, esc, hueFinishOf, ntPhotoArea, ntTint, numberOrNull, photoH, t, thsColor, zoneColumns } = deps;
 // Air quality on four levels: good, fair, poor, bad. A PM2.5 reading in
 // micrograms, a US AQI, Philips's allergen index from 1 to 12, or the words of
@@ -12,7 +12,7 @@ let { ARC_BUTTONS, ARC_COLORS, BATTERY_LAYOUTS, BBQ_LAYOUTS, BLANKET_COLORS, CAM
 const AQ_COLORS = { 1: "#4caf50", 2: "#fdd835", 3: "#ff9800", 4: "#f44336" };
 // The air lines a purifier and a fan blow: five of them, listed so that the
 // first two, then three, are evenly spread; the speed hides the rest. Up, down
-// or sideways, the dashes run from the start of each line to its end.
+// or sideways, each line slides that way while it fades in and out (--dx, --dy).
 function windLines(cls, x, y, w, h, dir) {
   const at = [0.08, 0.92, 0.5, 0.29, 0.71];
   const line = (f) => {
@@ -25,7 +25,7 @@ function windLines(cls, x, y, w, h, dir) {
       ? `<path d="M${u} ${h - 1} C${u - 4} ${h * 0.66} ${+u + 4} ${h * 0.33} ${u} 1"/>`
       : `<path d="M${u} 1 C${u - 4} ${h * 0.33} ${+u + 4} ${h * 0.66} ${u} ${h - 1}"/>`;
   };
-  return `<svg class="wind ${cls}" style="left: ${x}px; top: ${y}px; width: ${w}px; height: ${h}px" viewBox="0 0 ${w} ${h}">${at.map(line).join("")}</svg>`;
+  return `<svg class="wind ${cls}" style="left: ${x}px; top: ${y}px; width: ${w}px; height: ${h}px; --dx: ${dir === "side" ? 5 : 0}px; --dy: ${dir === "up" ? -5 : dir === "side" ? 0 : 5}px" viewBox="0 0 ${w} ${h}">${at.map(line).join("")}</svg>`;
 }
 // Blades round a hub, in an SVG of their own: an invisible circle keeps the
 // group centred on the hub, so a turn does not make them wobble, and r0 lets
@@ -36,6 +36,17 @@ function fanBlades(cx, cy, n, len, w, r0) {
       + `C${cx - w} ${cy - len * 0.35} ${cx - w * 0.8} ${cy - len} ${cx + w * 0.25} ${cy - len} C${cx + w * 0.9} ${cy - len * 0.7} ${cx + w * 0.5} ${cy - len * 0.3} ${cx} ${cy}Z"/>`).join("")
     + `</g>`;
 }
+// Moving air: each line slides along its way and fades at both ends, so the
+// loop has no seam. Only transform and opacity move: the browser's compositor
+// does it alone, where running the dashes (stroke-dashoffset) repainted the
+// card 60 times a second and made a video on another screen stutter (#170).
+const AIR_KEYFRAMES = `
+        @keyframes air-drift {
+          0% { opacity: 0; transform: translate(calc(var(--dx, 0px) * -1), calc(var(--dy, -5px) * -1)); }
+          35%, 65% { opacity: 1; }
+          100% { opacity: 0; transform: translate(var(--dx, 0px), var(--dy, -5px)); }
+        }
+`;
 // The air lines, shared by the purifier and the fan. How many show depends on
 // the speed (lv1 to lv3), how fast they run on --spd; the night dims them and
 // heat turns them orange.
@@ -43,7 +54,7 @@ const AIR_CSS = `
         .wind { position: absolute; display: none; overflow: visible; z-index: 7; }
         .wind path {
           fill: none; stroke: var(--air, #42a5f5); stroke-width: 2; stroke-linecap: round; stroke-dasharray: 4 6;
-          animation: wind-flow var(--spd, 1.6s) linear infinite; animation-delay: var(--anim-offset, 0s);
+          animation: air-drift var(--spd, 1.6s) linear infinite; animation-delay: var(--anim-offset, 0s);
         }
         .wind path:nth-child(2) { animation-delay: calc(var(--spd, 1.6s) * -0.33 + var(--anim-offset, 0s)); }
         .wind path:nth-child(3) { animation-delay: calc(var(--spd, 1.6s) * -0.66 + var(--anim-offset, 0s)); }
@@ -58,8 +69,7 @@ const AIR_CSS = `
         .machine.hum { --air: #4fc3f7; }
         .machine.mode-night .wind { opacity: 0.45; }
         .machine.mode-offline { opacity: 0.45; filter: grayscale(1); }
-        @keyframes wind-flow { to { stroke-dashoffset: -20; } }
-        @keyframes wind-r { 0%, 35%, 100% { opacity: 1; } 50%, 85% { opacity: 0; } }
+${AIR_KEYFRAMES}        @keyframes wind-r { 0%, 35%, 100% { opacity: 1; } 50%, 85% { opacity: 0; } }
         @keyframes wind-l { 0%, 35%, 100% { opacity: 0; } 50%, 85% { opacity: 1; } }
 `;
 
@@ -124,7 +134,7 @@ css: () => `${AIR_CSS}
         .machine.fn-ceiling.rev .fn-rot { animation-direction: normal; }
         .machine.fn-ceiling.nat .fn-rot { animation-direction: reverse; }
         .machine.fn-ceiling.rev.nat .fn-rot { animation-direction: normal; }
-        .machine.nat .wind path { animation-name: wind-flow, fn-gust; animation-duration: var(--spd, 1.6s), 3s; animation-timing-function: linear, ease-in-out; }
+        .machine.nat .wind { animation: fn-gust 3s ease-in-out infinite; animation-delay: var(--anim-offset, 0s); }
         .fn-blade { fill: var(--ac-body-lo, #cfd6db); fill-opacity: 0.85; stroke: rgba(0, 0, 0, 0.35); stroke-width: 0.6; }
         .fn-cage { fill: none; stroke: var(--ac-body-lo, #cfd6db); stroke-width: 0.6; opacity: 0.9; }
         .fn-cage .rim { stroke-width: 2.2; }
@@ -157,7 +167,7 @@ css: () => `${AIR_CSS}
         .machine.fn-ceiling.rev { --air: #ff7043; }
         @keyframes fn-spin { to { transform: rotate(360deg); } }
         @keyframes fn-spin-nat { to { transform: rotate(1080deg); } }
-        @keyframes fn-gust { 0%, 100% { stroke-opacity: 0.2; } 50% { stroke-opacity: 1; } }
+        @keyframes fn-gust { 0%, 100% { opacity: 0.2; } 50% { opacity: 1; } }
         @keyframes fn-turn { 0%, 35%, 100% { transform: translateX(2px) scaleX(0.78); } 50%, 85% { transform: translateX(-2px) scaleX(0.78); } }
   `,
 };
