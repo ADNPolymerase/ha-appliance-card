@@ -564,6 +564,13 @@ const ILLUSTRATION_CSS = {
         .machine.v2 .hd-air { animation-duration: 1.5s; }
         .machine.v3 .hd-air { animation-duration: 1s; }
         .machine.boost .hd-air { animation-duration: 0.55s; border-color: var(--warning-color, #ff9800); }
+        .hd-cube svg { position: absolute; left: 0; top: 0; width: 96px; height: 108px; }
+        .hd-cube .hc-glass { fill: var(--ac-body, #fbfcfd); }
+        .hd-cube .hc-side { fill: var(--ac-body-lo, #e3e7ea); }
+        .hd-cube .hc-lamp { fill: #59616a; }
+        .hd-cube .hc-beam { opacity: 0; transition: opacity 0.3s ease; }
+        .hd-cube.lit .hc-lamp { fill: #ffd166; }
+        .hd-cube.lit .hc-beam { opacity: 1; }
         /* At the lowest speed a single chevron reads as "barely moving"; three would
            look the same as full speed to anyone glancing at the card. */
         .machine.v1 .hd-air.a1, .machine.v1 .hd-air.a3 { display: none; }

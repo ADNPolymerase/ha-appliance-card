@@ -2279,6 +2279,10 @@ class ApplianceCardEditor extends HTMLElement {
             { value: "ring_tower", label: t(hass, "layout_purifier_ring_tower") },
           ],
         }) : ""}
+        ${this._type === "hood" ? this._row("section_fan_layout", "hood_layout", {
+          type: "select",
+          options: HOOD_LAYOUTS.map((v) => ({ value: v, label: t(hass, `layout_hood_${v}`) })),
+        }) : ""}
         ${this._type === "fan" ? this._row("section_fan_layout", "fan_layout", {
           type: "select",
           options: [

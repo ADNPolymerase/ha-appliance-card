@@ -12043,6 +12043,37 @@ check('borne : ni un statut reconnu', evMode(evR('SuspendedEVSE', { power_entity
   for (const st of ['on', 'off']) check(`282 : lanterne ${st} ni NaN ni undefined`, /undefined|NaN|\$\{/.test(lamp(st, {}, { lamp_layout: 'wall_lantern' })), false);
   check('282 : lanterne a l editeur', /<option value="wall_lantern"[^>]*>Gallery lantern</.test(markup(newEditor({ appliance_type: 'lamp', state_entity: 'light.x' }))), true);
   for (const f of ['README.md', 'README.fr.md']) check(`282 : lanterne ${f}`, readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').includes('`wall_lantern`'), true);
+  // HACF #288: a porch light under its ceiling, a brass globe, a cube hood.
+  for (const l of ['wall_porch', 'wall_globe']) {
+    for (const st of ['on', 'off']) {
+      const h = lamp(st, {}, { lamp_layout: l });
+      check(`288 : ${l} ${st} dessinee`, h.includes(`lp-l-${l} `), true);
+      check(`288 : ${l} ${st} ni NaN ni undefined`, /undefined|NaN|\$\{/.test(h), false);
+      check(`288 : ${l} ${st} s'allume (verre et halo)`, /class="lp-lit"/.test(h) && /class="lp-halo"/.test(h), true);
+    }
+    check(`288 : ${l} a l editeur`, markup(newEditor({ appliance_type: 'lamp', state_entity: 'light.x' })).includes(`<option value="${l}"`), true);
+    for (const f of ['README.md', 'README.fr.md']) check(`288 : ${l} ${f}`, readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').includes(`\`${l}\``), true);
+  }
+  // The globe's plate is a whole disc in front of its wall, not stuck on an edge.
+  {
+    const h = lamp('on', {}, { lamp_layout: 'wall_globe' });
+    const at = (x) => h.indexOf(x);
+    check('288 : platine ronde entiere devant le mur', !/class="lp-wall"/.test(h) && at('<rect x="0" y="-6" width="96" height="108" fill="url(#lp-wbW)"') > 0
+      && at('rx="14" ry="22" fill="url(#lp-wbP)"') > at('fill="url(#lp-wbW)"'), true);
+  }
+  // Chosen by hand only: a porch light already on a dashboard keeps its drawing.
+  check('288 : un nom de porche garde l applique', shape('light.applique_porche'), 'wall');
+  {
+    const hood = (x = {}) => render({ appliance_type: 'hood', state_entity: 'fan.h', fan_entity: 'fan.h', light_entity: 'light.h', ...x },
+      { 'fan.h': { state: 'on', attributes: { percentage: 66 } }, 'light.h': { state: 'on', attributes: {} } });
+    const cube = hood({ hood_layout: 'cube' });
+    check('288 : hotte cube dessinee', /hd-cube"><svg/.test(cube) && !/class="hd-canopy"/.test(cube), true);
+    check('288 : hotte cube garde vitesse et lumiere', / lit[ "]/.test(machineCls(cube) + ' ') && machineCls(cube).includes('v2'), true);
+    check('288 : hotte cube garde son aspiration', (cube.match(/class="hd-air a/g) || []).length, 3);
+    for (const l of [undefined, 'pyramid', 'nawak']) check(`288 : hotte ${l} reste la pyramide`, /class="hd-canopy"/.test(hood({ hood_layout: l })), true);
+    check('288 : hotte a l editeur', /data-field="hood_layout"[\s\S]*<option value="cube"[^>]*>Glass cube</.test(markup(newEditor({ appliance_type: 'hood', state_entity: 'fan.x' }))), true);
+    for (const f of ['README.md', 'README.fr.md']) check(`288 : hood_layout ${f}`, readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').includes('| `hood_layout` |'), true);
+  }
   // No square wall or floor behind a lamp, like all the others (#166).
   for (const l of ['light_bar', 'light_bar_table', 'strip', 'strip_cove', 'strip_plinth', 'strip_baseboard', 'strip_slats', 'strip_sofa', 'strip_tv', 'spot_updown', 'string', 'icicle', 'squares']) {
     const h = lamp('on', {}, { lamp_layout: l });

@@ -2,7 +2,7 @@
 // The lamp drawing and its CSS, loaded by the card the first time it shows one.
 export default function defineDrawing(deps) {
 // A page still running the card of an earlier release: an arrow to reload.
-if (!deps || deps.__v !== "5.34.0") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
+if (!deps || deps.__v !== "5.35.0") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
 let { ARC_BUTTONS, ARC_COLORS, BATTERY_LAYOUTS, BBQ_LAYOUTS, BLANKET_COLORS, CAMERA_LAYOUTS, CHARGER_MODES, CO2_ALERT, CO2_COLORS, CO2_WARN, CONVECTOR_LAYOUTS, DIFFUSER_LAYOUTS, DOOR_TRANS_S, EV_FLOW_DEFAULT, FT_FLAVORS, GAS_COLORS, HRV_LAYOUTS, LAMP_LAYOUTS, LAMP_SPOTS, LAMP_WARM, LAPTOP_COLORS, MAILBOX_LAYOUTS, MAILBOX_MAX_LETTERS, MB3_PAL, MOWER_COLORS, MW_DISHES, NETATMO_COLORS, NET_LAYOUTS, OVEN_DISHES, RACK_TRANS_S, ROBOT_FLOORS, ROBOT_LAYOUTS, SCREEN_LAYOUTS, SCREEN_LIT, SCREEN_TABLETS, SHADE_COLORS, SHELTER_COLORS, SOFA_COLORS, SOLAR_LAYOUTS, STAIR_MATERIALS, T, TANK_COLORS, TOASTER_LAYOUTS, TOOL_PACK_COLORS, TREE_PALETTES, TV_LIFT_LAYOUTS, VACUUM_COLORS, VEHICLE_COLORS, co2LevelOf, cvF, esc, hueFinishOf, ntPhotoArea, ntTint, numberOrNull, photoH, t, thsColor, zoneColumns } = deps;
 // A soft shadow on the floor, blurred so it reads as the object standing on
 // the floor rather than a grey plate laid under it. footPath takes the outline
@@ -357,6 +357,62 @@ LAMP_SVGS.wall_lantern = () => {
 <path d="M55 14.2 H65 L65.4 16.6 H54.6 Z" fill="${k}"/>
 <circle cx="60" cy="11.6" r="2.4" fill="${k}"/><path d="M58.2 10.4 Q60 0 61.8 10.4 Z" fill="${k}"/>`;
 };
+// A porch light (HACF #288): a black square arm coming out of the wall just
+// under the ceiling, towards us, its outer half an open frame whose two long
+// inner sides are opal and lit. Seen from below, as one stands under it. All
+// of it hangs on three directions: U out of the wall, V along it, Z down.
+LAMP_SVGS.wall_porch = () => {
+  const O = [18, 47], U = [52, -25], V = [17, 6.4], Z = 13;
+  const p = (u, v, z) => `${(O[0] + U[0] * u + V[0] * v).toFixed(1)} ${(O[1] + U[1] * u + V[1] * v + Z * z).toFixed(1)}`;
+  const face = (...pts) => `M${pts.map((q) => p(...q)).join(" L")} Z`;
+  // Where the ceiling meets the wall: along V, a little above the arm.
+  const top = (x) => (O[1] - 4 + (x - O[0]) * V[1] / V[0]).toFixed(1);
+  const win = face([.4, .13, 1], [.95, .13, 1], [.95, .87, 1], [.4, .87, 1]);
+  return `<defs>${lpHalo("pH")}
+<linearGradient id="lp-pS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3f45"/><stop offset="1" stop-color="#202327"/></linearGradient>
+<linearGradient id="lp-pB" x1="0" y1="0" x2=".1" y2="1"><stop offset="0" class="lp-stop" stop-opacity=".9"/><stop offset="1" class="lp-stop" stop-opacity="0"/></linearGradient>
+<linearGradient id="lp-pO" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="lp-stop"/><stop offset="1" stop-color="#fff"/></linearGradient>
+<clipPath id="lp-pC"><path d="${win}"/></clipPath><clipPath id="lp-pR"><rect x="0" y="-6" width="96" height="108" rx="9"/></clipPath></defs>
+<g clip-path="url(#lp-pR)"><path d="M0 -6 H96 V${top(96)} L0 ${top(0)} Z" fill="#eceae6"/>
+<path d="M0 ${top(0)} L96 ${top(96)} V102 H0 Z" fill="#cfc5b6"/>
+<path d="M0 ${top(0)} L96 ${top(96)}" stroke="#a99f90" stroke-width=".8"/>
+<ellipse class="lp-halo" cx="56" cy="38" rx="40" ry="36" fill="url(#lp-pH)"/>
+<path class="lp-beam" d="M${p(.4, .13, 1)} L${p(.95, .87, 1)} L96 60 V102 H14 Z" fill="url(#lp-pB)"/></g>
+<path d="M${p(0, 1, 1)} L${p(0, 0, 1)} L${p(0, 0, 0)} l-3 3.4 V66 Z" fill="#000" opacity=".16"/>
+<path d="${face([0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1])}" fill="url(#lp-pS)"/>
+<path d="${face([1, 0, 0], [1, 1, 0], [1, 1, 1], [1, 0, 1])}" fill="#17191c"/>
+<path d="${face([0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1])}" fill="#2a2e33"/>
+<g clip-path="url(#lp-pC)"><path d="${win}" class="lp-lit"/><path d="${win}" fill="url(#lp-pO)" opacity=".8"/>
+<path d="${face([.4, .13, 0], [.4, .87, 0], [.4, .87, 1], [.4, .13, 1])}" fill="#0f1113"/></g>
+<path d="${win}" fill="none" stroke="#0d0f11" stroke-width=".9" stroke-linejoin="round"/>
+<path d="M${p(0, 0, 0)} L${p(1, 0, 0)} L${p(1, 1, 0)}" fill="none" stroke="#5b636b" stroke-width=".6" stroke-linejoin="round"/>
+<path d="M${p(0, 0, 1)} L${p(1, 0, 1)} L${p(1, 1, 1)}" fill="none" stroke="#4a5158" stroke-width=".5" stroke-linejoin="round"/>
+<circle cx="${p(.06, 0, .5).split(" ")[0]}" cy="${p(.06, 0, .5).split(" ")[1]}" r=".8" fill="#8b939b"/>`;
+};
+// A globe on the wall (HACF #288): an opal ball held by a tilted brass cup,
+// on a short arm out of its round brass plate, the switch on the plate. The
+// wall is behind, seen three-quarter: the whole disc stands in front of it,
+// its thickness and its shadow on the far side.
+LAMP_SVGS.wall_globe = () => `<defs>${lpHalo("wbH")}
+<linearGradient id="lp-wbW" x1="0" y1="0" x2="1" y2=".25"><stop offset="0" stop-color="#ded6ca"/><stop offset="1" stop-color="#c3b8a8"/></linearGradient>
+<linearGradient id="lp-wbP" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3dc9c"/><stop offset=".5" stop-color="#c39a4e"/><stop offset="1" stop-color="#96702f"/></linearGradient>
+<linearGradient id="lp-wbR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9a355"/><stop offset=".5" stop-color="#8a6527"/><stop offset="1" stop-color="#5c4015"/></linearGradient>
+<linearGradient id="lp-wbC" x1="0" x2="1"><stop offset="0" stop-color="#7d5a22"/><stop offset=".3" stop-color="#f0d692"/><stop offset=".6" stop-color="#b58a40"/><stop offset="1" stop-color="#6f4f1d"/></linearGradient>
+<radialGradient id="lp-wbG" cx=".42" cy=".42" r=".62"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#fff" stop-opacity=".75"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+<radialGradient id="lp-wbS" cx=".4" cy=".36" r=".68"><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".2"/></radialGradient>
+<clipPath id="lp-wbK"><rect x="0" y="-6" width="96" height="108" rx="9"/></clipPath></defs>
+<g clip-path="url(#lp-wbK)"><rect x="0" y="-6" width="96" height="108" fill="url(#lp-wbW)"/>
+<ellipse class="lp-halo" cx="36" cy="54" rx="50" ry="50" fill="url(#lp-wbH)"/>
+<path d="M74 29 L82 31 A14 23 0 0 1 82 77 L74 74 Z" fill="#000" opacity=".09"/><path d="M74 29 L79 30 A14 22.4 0 0 1 79 74.8 L74 74 Z" fill="#000" opacity=".14"/></g>
+<path d="M63 28 H72 A14 22 0 0 1 72 72 H63 Z" fill="url(#lp-wbR)"/>
+<ellipse cx="63" cy="50" rx="14" ry="22" fill="url(#lp-wbP)" stroke="#7d5a22" stroke-width=".5"/>
+<ellipse cx="63" cy="50" rx="12.4" ry="19.8" fill="none" stroke="#f6e3ad" stroke-width=".5" opacity=".75"/>
+<ellipse cx="62" cy="64.4" rx="2.3" ry="2.7" fill="#7d5a22"/><ellipse cx="61.6" cy="64.1" rx="1.5" ry="1.8" fill="#f0d692"/>
+<ellipse cx="63.6" cy="39.4" rx="3" ry="3.9" fill="#7d5a22"/>
+<path d="M48 34.6 L63 39" stroke="#8a6527" stroke-width="4.2" stroke-linecap="round"/><path d="M48 33.5 L62.6 37.8" stroke="#f0d692" stroke-width="1.1" stroke-linecap="round"/>
+<circle class="lp-lit" cx="29" cy="58" r="22"/><circle cx="29" cy="58" r="22" fill="url(#lp-wbG)"/><circle cx="29" cy="58" r="22" fill="url(#lp-wbS)"/>
+<ellipse cx="18.6" cy="49" rx="4" ry="6.4" fill="#fff" opacity=".5" transform="rotate(38 18.6 49)"/>
+<g transform="rotate(23 29 58)"><path d="M20.4 18 V38 A8.6 2.6 0 0 0 37.6 38 V18 Z" fill="url(#lp-wbC)"/><ellipse cx="29" cy="18" rx="8.6" ry="2.4" fill="#e3c27a" stroke="#8a6527" stroke-width=".4"/><path d="M20.4 36.4 A8.6 2.6 0 0 0 37.6 36.4" fill="none" stroke="#5c4015" stroke-width=".6"/></g>`;
 // A spotlight on its spike in the grass, washing a shrub from below.
 LAMP_SVGS.garden_spot = () => `<defs>${lpHalo("zH")}
 <linearGradient id="lp-zB" x1="0" y1="1" x2=".8" y2="0"><stop offset="0" class="lp-stop" stop-opacity=".95"/><stop offset="1" class="lp-stop" stop-opacity="0"/></linearGradient>

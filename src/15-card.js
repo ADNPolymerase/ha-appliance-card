@@ -4540,6 +4540,7 @@ class ApplianceCard extends HTMLElement {
       kettleLayout: cfg.kettle_layout,
       coffeeLayout: cfg.coffee_layout,
       boilerLayout: cfg.boiler_layout,
+      hoodLayout: cfg.hood_layout,
       boilerThermo,
       thermo,
       toaster,

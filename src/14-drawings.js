@@ -268,6 +268,14 @@ const DRAWINGS = {
   hood: (cls, ctx) => {
     const level = ctx.fanLevel || 0;
     const fanCls = `${level > 0 ? "fan" : ""} v${level} ${ctx.boost ? "boost" : ""}`;
+    if (ctx.hoodLayout === "cube") {
+      return `
+        <div class="machine ${cls} ${fanCls} hd-cube">${hoodCubeSvg()}
+          <div class="hd-air a1"></div>
+          <div class="hd-air a2"></div>
+          <div class="hd-air a3"></div>
+        </div>`;
+    }
     return `
         <div class="machine ${cls} ${fanCls}">
           <div class="hd-chimney"></div>
