@@ -18085,4 +18085,41 @@ if (RECORD) writeFileSync(process.env.HAC_RECORD, JSON.stringify(RECORD));
   check('170 : aucune boucle CSS ne fait redessiner la carte', heavy.join(' '), '');
 }
 
+// #171: a smoke, CO, gas or leak detector out of reach warns in orange.
+{
+  const ago = new Date(Date.now() - (5 * 24 + 1) * 3600000 - 60000).toISOString();
+  const det = (state, dc = 'smoke', x = {}) => {
+    const b = build({ appliance_type: 'detector', state_entity: 'binary_sensor.d', ...x }, state === null ? {} : { 'binary_sensor.d': { state, attributes: { device_class: dc }, last_changed: ago } });
+    const set = new Set();
+    b.card._card.classList = { toggle(c, on) { if (on) set.add(c); else set.delete(c); }, contains: (c) => set.has(c) };
+    b.card._lastCardHtml = undefined;
+    b.card._render();
+    const h = markup(b.card);
+    if (b.card.disconnectedCallback) b.card.disconnectedCallback();
+    return { frame: set.has('safety-off'), badge: h.includes('<div class="conn-badge disconnected safety"'), line: stateLine(h), color: stateColor(h) };
+  };
+  for (const dc of ['smoke', 'carbon_monoxide', 'gas', 'moisture']) {
+    const r = det('unavailable', dc);
+    check(`171 : ${dc} hors ligne en orange avec cadre et badge`, [r.frame, r.badge, r.color].join(' '), 'true true #ef6c00');
+    check(`171 : ${dc} hors ligne depuis combien de temps`, r.line, 'Offline · 5d 1h');
+  }
+  check('171 : entite introuvable, cadre sans duree', [det(null).frame, det(null).line].join(' '), 'true Offline');
+  for (const [st, dc, x, why] of [['unavailable', 'door', {}, 'un contact'], ['unavailable', 'vibration', {}, 'une vibration'], ['unknown', 'smoke', {}, 'inconnu (redemarrage)'], ['unavailable', 'smoke', { offline_alert: false }, 'offline_alert: false'], ['off', 'smoke', {}, 'rien a signaler']]) {
+    const r = det(st, dc, x);
+    check(`171 : pas de cadre pour ${why}`, [r.frame, r.badge].join(' '), 'false false');
+  }
+  check('171 : contact hors ligne reste gris', det('unavailable', 'door').color, 'var(--disabled-text-color, #9e9e9e)');
+  check('171 : une vraie alarme reste rouge, sans cadre', (({ frame, color }) => `${frame} ${color}`)(det('on')), 'false #e53935');
+  // A combined alarm whose smoke half is out still shows its CO alarm first.
+  {
+    const b = build({ appliance_type: 'detector', state_entity: 'binary_sensor.d', co_entity: 'binary_sensor.co' }, { 'binary_sensor.d': { state: 'unavailable', attributes: { device_class: 'smoke' }, last_changed: ago }, 'binary_sensor.co': { state: 'on', attributes: { device_class: 'carbon_monoxide' } } });
+    check('171 : alarme CO prioritaire sur le hors ligne', [stateLine(b.html), stateColor(b.html)].join(' '), 'CO detected #e53935');
+    if (b.card.disconnectedCallback) b.card.disconnectedCallback();
+  }
+  const ed = markup(newEditor({ appliance_type: 'detector', state_entity: 'binary_sensor.d' }));
+  check('171 : option a l editeur, cochee par defaut', /data-field="offline_alert" data-type="checkbox" checked/.test(ed), true);
+  check('171 : pas d option pour un contact', /data-field="offline_alert"/.test(markup(newEditor({ appliance_type: 'detector', state_entity: 'binary_sensor.d', detector_layout: 'door' }))), false);
+  for (const f of ['README.md', 'README.fr.md']) check(`171 : offline_alert ${f}`, readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').includes('| `offline_alert` |'), true);
+}
+
 report();

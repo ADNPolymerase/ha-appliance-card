@@ -1784,6 +1784,7 @@ power_entity: sensor.table_saw_plug_power
 | `glass_break_entity` | detector | On a door or window contact, its glass break sensor: a *Glass break* line; set off, the card turns red and the glass cracks. |
 | `battery_entity` | detector | The battery, in % or as a low-battery sensor: a line, and the light turns amber at 20 % or less. |
 | `tamper_entity` | detector | The tamper switch of a contact (Aqara, Ajax, Hue): on, the card reads *Tampered* in red, the sensor hangs askew off its frame, and a line. The door keeps its own state. |
+| `offline_alert` | detector | Smoke, CO, gas and leak detectors only. On by default: while the detector is unavailable, the card gets an orange frame and a disconnected badge, and the state reads *Offline* in orange with how long it has been so (counted from Home Assistant's last restart if it was already offline then). A real alarm stays red. `false` keeps the grey look of an appliance switched off. |
 | `test_entity` | detector | A button, script or switch that runs the alarm test: a *Test* button on the card. |
 | `co_level_entity` | detector | The CO level, on the alarm's display and as a line. |
 | `co_entity` | detector | The CO alarm of a combined smoke and CO detector (e.g. Nest Protect), a binary sensor (or a sensor, whose own value is shown unless it says an alarm): a *CO alarm* line, and the smoke detector raises the CO alarm when it goes off, even with the smoke sensor offline. It makes the card a smoke detector unless its device class or `detector_layout` says CO or leak, where it is ignored. |

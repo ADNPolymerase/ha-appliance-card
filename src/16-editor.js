@@ -2057,6 +2057,7 @@ class ApplianceCardEditor extends HTMLElement {
           options: [{ value: "auto", label: t(hass, "unit_auto") }].concat(DETECTOR_MODELS[detectorLayoutOf(this._config, stateObj(hass, this._config.state_entity))]
             .map((v) => ({ value: v, label: { sonoff: "Sonoff", aqara: "Aqara", hue: "Philips Hue", thirdreality: "Third Reality", ikea: "IKEA", tuya: "Tuya", ring: "Ring", ajax: "Ajax" }[v] }))),
         }) : ""}
+        ${this._type === "detector" && SAFETY_DETECTORS.includes(detectorLayoutOf(this._config, stateObj(hass, this._config.state_entity))) ? this._row("det_offline_alert", "offline_alert", { type: "checkbox", defaultOn: true }) : ""}
         ${this._type === "detector" && detectorLayoutOf(this._config, stateObj(hass, this._config.state_entity)) === "door" ? this._row("det_door_style", "door_style", {
           type: "select",
           value: this._config.door_style || "wood",
