@@ -18122,4 +18122,62 @@ if (RECORD) writeFileSync(process.env.HAC_RECORD, JSON.stringify(RECORD));
   for (const f of ['README.md', 'README.fr.md']) check(`171 : offline_alert ${f}`, readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').includes('| `offline_alert` |'), true);
 }
 
+// EcoFlow's home batteries: the STREAM range and the PowerOcean, found by
+// their names, drawn with the level on their light strip.
+{
+  const n = (v, u, dc) => ({ state: String(v), attributes: { unit_of_measurement: u, device_class: dc } });
+  const eco = (layout, soc, w, extra = {}, id = 'sensor.soc') => render({ appliance_type: 'home_battery', battery_entity: id, power_entity: 'sensor.bp', ...(layout ? { battery_layout: layout } : {}), ...extra },
+    { [id]: soc === null ? { state: 'unavailable', attributes: {} } : n(soc, '%', 'battery'), 'sensor.bp': soc === null ? { state: 'unavailable', attributes: {} } : n(w, 'W', 'power'), 'number.r': n(23, '%') });
+  const L = ['stream', 'stream_x', 'stream_5000', 'powerocean'];
+  for (const l of L) {
+    const h = eco(l, 76, 380, { reserve_entity: 'number.r' });
+    check(`ecoflow ${l} : son dessin, en charge`, ['bat-l-' + l, 'bat-m-charging'].every((c) => machineCls(h).split(' ').includes(c)), true);
+    check(`ecoflow ${l} : aucun nombre casse`, /NaN|undefined/.test(h), false);
+    check(`ecoflow ${l} : la reserve`, /class="bat-reserve"/.test(h), true);
+    check(`ecoflow ${l} : pas de reserve sans entite`, /class="bat-reserve"/.test(eco(l, 76, 380)), false);
+    check(`ecoflow ${l} : les deux cables`, ['bat-in', 'bat-out'].every((c) => h.includes(`bat-bf ${c}`)), true);
+    check(`ecoflow ${l} : hors ligne sans casse`, /NaN|undefined/.test(eco(l, null, 0)), false);
+    check(`ecoflow ${l} : la couleur choisie`, /--ac-body/.test(eco(l, 76, 380, { illustration_color: 'red' })), true);
+  }
+  const strip = (l, soc) => (eco(l, soc, 0).match(/class="bat-lvl" ([^>]*)>/) || [])[1] || '';
+  check('ecoflow stream : la moitie de la barre', strip('stream', 50), 'x="45.1" y="67" width="2.4" height="21"/');
+  check('ecoflow stream : vide', /height="0"/.test(strip('stream', 0)), true);
+  check('ecoflow ultra x : la barre suit la porte', strip('stream_x', 50), 'x="54.5" y="67" width="2.4" height="21"/');
+  check('ecoflow 5000 : la moitie', /width="11"/.test(strip('stream_5000', 50)), true);
+  check('ecoflow powerocean : la moitie', /width="17"/.test(strip('powerocean', 50)), true);
+  check('ecoflow 5000 : ses chiffres', /bat-lcd-s"[^>]*>76%</.test(eco('stream_5000', 76, 380)), true);
+  for (const l of ['stream', 'stream_x', 'powerocean']) check(`ecoflow ${l} : pas d ecran`, /<text class="bat-lcd/.test(eco(l, 76, 380)), false);
+  const auto = (id, name) => (machineCls(eco('', 50, 0, name ? { name } : {}, id)).match(/bat-l-(\w+)/) || [])[1];
+  for (const [id, want, name] of [['sensor.stream_ultra_1045_battery_level', 'stream'], ['sensor.stream_ac_pro_soc', 'stream'], ['sensor.stream_max_soc', 'stream'], ['sensor.stream_ultra_x_soc', 'stream_x'],
+    ['sensor.ecoflow_stream_5000_soc', 'stream_5000'], ['sensor.stream_ac_5000_soc', 'stream_5000'], ['sensor.powerocean_battery_soc', 'powerocean'], ['sensor.soc', 'stream', 'STREAM Ultra'],
+    ['sensor.delta_pro_battery_level', 'station'], ['sensor.upstream_max_soc', 'wall'], ['sensor.stream_soc', 'wall']]) check(`ecoflow auto : ${name || id}`, auto(id, name), want);
+  check('ecoflow : le choix l emporte sur le nom', /bat-l-wall/.test(machineCls(eco('wall', 50, 0, {}, 'sensor.stream_ultra_soc'))), true);
+  const type = (id) => { const c = new Card(); c.setConfig({ type: 'custom:ha-appliance-card', state_entity: id }); c._hass = HASS({ [id]: n(50, '%', 'battery') }); return c._hass && markup((c._render(), c)).includes('bat-l-'); };
+  for (const id of ['sensor.stream_ultra_1045_battery_level', 'sensor.powerocean_battery_soc']) check(`ecoflow type : ${id}`, type(id), true);
+  for (const id of ['sensor.video_stream_battery', 'sensor.downstream_active_battery', 'sensor.upstream_pro_battery']) check(`ecoflow type, pas : ${id}`, type(id), false);
+  const ed = markup(newEditor({ appliance_type: 'home_battery', battery_entity: 'sensor.soc' }));
+  for (const v of L) check(`ecoflow editeur : ${v}`, new RegExp(`value="${v}"[^>]*>EcoFlow `).test(ed), true);
+  for (const f of ['README.md', 'README.fr.md']) { const r = readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').split('\n').find((x) => x.startsWith('| `battery_layout`')) || ''; check(`ecoflow ${f}`, L.every((v) => r.includes('`' + v + '`')), true); }
+  // A STREAM Ultra as ecoflow_cloud names it: both powers, or its charge is
+  // never seen.
+  {
+    const P = 'sensor.stream_ultra_1045_';
+    const ids = { battery_temperature: n(20, '°C', 'temperature'), battery_level: n(23, '%', 'battery'), in_power: n(43, 'W', 'power'), out_power: n(0, 'W', 'power'), power_ac: n(0, 'W', 'power'), power_battery: n(54, 'W', 'power'),
+      power_grid: n(900, 'W', 'power'), power_pv_sum: n(54, 'W', 'power'), max_charge_level: n(95, '%'), min_discharge_level: n(20, '%') };
+    const states = Object.fromEntries(Object.entries(ids).map(([k, v]) => [P + k, v]));
+    states['number.stream_ultra_1045_backup_reserve_level'] = n(23, '%');
+    const ed2 = new Editor();
+    ed2.setConfig({ type: 'custom:ha-appliance-card', state_entity: `${P}battery_level` });
+    ed2.hass = { ...HASS(states), entities: Object.fromEntries(Object.keys(states).map((k) => [k, { device_id: 'd' }])), devices: {} };
+    const c = ed2.events.at(-1).detail.config;
+    check('ecoflow stream : sa charge', c.charge_power_entity, `${P}in_power`);
+    check('ecoflow stream : sa decharge', c.discharge_power_entity, `${P}out_power`);
+    check('ecoflow stream : pas de puissance signee inventee', c.power_entity, undefined);
+    check('ecoflow stream : sa reserve', c.reserve_entity, 'number.stream_ultra_1045_backup_reserve_level');
+    check('ecoflow stream : sa limite', c.charge_limit_entity, `${P}max_charge_level`);
+    const h = render(c, states);
+    check('ecoflow stream : rempli seul, il charge', ['bat-l-stream', 'bat-m-charging'].every((x) => machineCls(h).split(' ').includes(x)), true);
+  }
+}
+
 report();

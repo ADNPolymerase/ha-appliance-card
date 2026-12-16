@@ -2263,7 +2263,7 @@ class ApplianceCardEditor extends HTMLElement {
         }) + this._row("solar_peak_power", "peak_power", { placeholder: "1000" }) : ""}
         ${this._type === "home_battery" ? this._row("section_screen_layout", "battery_layout", {
           type: "select",
-          options: [{ value: "auto", label: t(hass, "unit_auto") }].concat(BATTERY_LAYOUTS.map((v) => ({ value: v, label: t(hass, `layout_battery_${v}`) }))),
+          options: [{ value: "auto", label: t(hass, "unit_auto") }].concat(BATTERY_LAYOUTS.map((v) => ({ value: v, label: BATTERY_MODEL_NAMES[v] || t(hass, `layout_battery_${v}`) }))),
         }) + this._row("battery_capacity", "battery_capacity", { placeholder: "5" }) : ""}
         ${this._type === "air_purifier" ? this._row("section_purifier_layout", "purifier_layout", {
           type: "select",

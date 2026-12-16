@@ -1405,7 +1405,7 @@ The pump's state is read in the words of the fountain integrations, so a mode wo
 | `charge_power_entity` / `discharge_power_entity` | home battery | What goes in and what comes out, for the batteries that measure them apart (EcoFlow, Bluetti), in place of `power_entity`. |
 | `reserve_entity` / `charge_limit_entity` | home battery | The backup reserve, drawn as a dashed line on the gauge and shown as a line, and the charge limit, *Full* once reached. |
 | `battery_capacity` | home battery | The capacity, in kWh: with it the lines say how long until full, or until the reserve. |
-| `battery_layout` | home battery | `wall` (a battery on the wall) \| `station` (a portable station). Left out, a name that says EcoFlow, Delta, Bluetti, Jackery, Anker or station makes a station. |
+| `battery_layout` | home battery | `wall` (a battery on the wall) \| `station` (a portable station) \| `stream` (EcoFlow STREAM Ultra, Pro, Max, AC and AC Pro) \| `stream_x` (STREAM Ultra X) \| `stream_5000` (STREAM 5000 and AC 5000) \| `powerocean` (EcoFlow PowerOcean). Left out, a name that says STREAM Ultra, STREAM AC, STREAM 5000 or PowerOcean picks its own drawing, and one that says EcoFlow, Delta, Bluetti, Jackery, Anker or station makes a station. |
 | `battery_alert_entity` | home battery | Anything that should raise the *Error*: a BMS fault. A state that says fault does the same. |
 | `state_entity` | EV charger | The charger's status: *No vehicle*, *Plugged in*, *Awaiting authorisation*, *Charging*, *Discharging*, *Charging paused*, *Scheduled*, *Charging complete*, *Error* or *Offline*, read in the words of OCPP and of the integrations in Home Assistant (see *EV chargers*). `state_map` accepts the ten as `no_vehicle`, `connected`, `awaiting_auth`, `charging`, `discharging`, `paused`, `scheduled`, `done`, `error` and `offline`. Optional: without it the plug and the power meter say it. |
 | `vehicle_entity` | EV charger | Whether a car is plugged in: a plug's contact, or a cable state in words (`disconnected`, `cable_only`, `vehicle_connected`, `vehicle_locked`). No car turns a recognised status into *No vehicle*, unless the status is an error. |
@@ -1431,7 +1431,7 @@ peak_power: 800
 solar_layout: roof
 ```
 
-A home battery on the wall, or a portable station. Its gauge fills with its level, the energy comes in green while it charges and goes out orange while it discharges, and the screen shows the percentage. The reserve is a dashed line on the gauge, and with `battery_capacity` the lines say how long until full or until the reserve. `illustration_color` paints its casing.
+A home battery on the wall, a portable station, or one of EcoFlow's home batteries (STREAM, STREAM Ultra X, STREAM 5000, PowerOcean), whose light strip shows the level. Its gauge fills with its level, the energy comes in green while it charges and goes out orange while it discharges, and the screen shows the percentage. The reserve is a dashed line on the gauge, and with `battery_capacity` the lines say how long until full or until the reserve. `illustration_color` paints its casing.
 
 ```yaml
 type: custom:ha-appliance-card

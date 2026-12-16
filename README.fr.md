@@ -1407,7 +1407,7 @@ L'état de la pompe se lit dans les mots des intégrations de fontaines, si bien
 | `charge_power_entity` / `discharge_power_entity` | batterie domestique | Ce qui entre et ce qui sort, pour les batteries qui les mesurent à part (EcoFlow, Bluetti), à la place de `power_entity`. |
 | `reserve_entity` / `charge_limit_entity` | batterie domestique | La réserve de secours, tracée en pointillés sur la jauge et donnée en ligne, et la limite de charge, *Pleine* une fois atteinte. |
 | `battery_capacity` | batterie domestique | La capacité, en kWh : avec elle, les lignes disent dans combien de temps elle sera pleine, ou jusqu'à la réserve. |
-| `battery_layout` | batterie domestique | `wall` (une batterie murale) \| `station` (une station portable). Sans lui, un nom qui dit EcoFlow, Delta, Bluetti, Jackery, Anker ou station en fait une station. |
+| `battery_layout` | batterie domestique | `wall` (une batterie murale) \| `station` (une station portable) \| `stream` (EcoFlow STREAM Ultra, Pro, Max, AC et AC Pro) \| `stream_x` (STREAM Ultra X) \| `stream_5000` (STREAM 5000 et AC 5000) \| `powerocean` (EcoFlow PowerOcean). Sans lui, un nom qui dit STREAM Ultra, STREAM AC, STREAM 5000 ou PowerOcean prend son propre dessin, et un nom qui dit EcoFlow, Delta, Bluetti, Jackery, Anker ou station en fait une station. |
 | `battery_alert_entity` | batterie domestique | Tout ce qui doit lever l'*Erreur* : un défaut du BMS. Un état qui dit panne fait de même. |
 | `state_entity` | borne de recharge | Le statut de la borne : *Aucun véhicule*, *Véhicule branché*, *En attente d'autorisation*, *En charge*, *En décharge*, *Charge en pause*, *Charge programmée*, *Charge terminée*, *Erreur* ou *Hors ligne*, lu dans les mots d'OCPP et des intégrations de Home Assistant (voir *Bornes de recharge*). `state_map` accepte les dix : `no_vehicle`, `connected`, `awaiting_auth`, `charging`, `discharging`, `paused`, `scheduled`, `done`, `error` et `offline`. Facultatif : sans lui, la prise et le compteur le disent. |
 | `vehicle_entity` | borne de recharge | Si une voiture est branchée : le contact d'une prise, ou l'état d'un câble en mots (`disconnected`, `cable_only`, `vehicle_connected`, `vehicle_locked`). Sans voiture, un statut reconnu devient *Aucun véhicule*, sauf une erreur. |
@@ -1433,7 +1433,7 @@ peak_power: 800
 solar_layout: roof
 ```
 
-Une batterie domestique murale, ou une station portable. Sa jauge se remplit avec son niveau, l'énergie entre en vert pendant la charge et sort en orange pendant la décharge, et l'écran donne le pourcentage. La réserve est une ligne en pointillés sur la jauge, et avec `battery_capacity` les lignes disent dans combien de temps elle sera pleine, ou jusqu'à la réserve. `illustration_color` peint son boîtier.
+Une batterie domestique murale, une station portable, ou l'une des batteries domestiques d'EcoFlow (STREAM, STREAM Ultra X, STREAM 5000, PowerOcean), dont la barre lumineuse donne le niveau. Sa jauge se remplit avec son niveau, l'énergie entre en vert pendant la charge et sort en orange pendant la décharge, et l'écran donne le pourcentage. La réserve est une ligne en pointillés sur la jauge, et avec `battery_capacity` les lignes disent dans combien de temps elle sera pleine, ou jusqu'à la réserve. `illustration_color` peint son boîtier.
 
 ```yaml
 type: custom:ha-appliance-card
