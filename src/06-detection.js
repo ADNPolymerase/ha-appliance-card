@@ -137,8 +137,9 @@ const TYPE_AUTO_PATTERNS = {
     // One signed power, the battery's and nobody else's (Huawei, Tesla).
     power_entity: /^(?!.*(solar|pv\d?_|grid|load|house|home_)).*(charge.?(or.?)?discharge.?power|(batter|storage).*(power|watt))/i,
     // Huawei's charge/discharge power is one signed sensor: it is power_entity.
-    charge_power_entity: /^(?!.*dis)(?!.*out).*(charg|input|_in_|total_in).*(power|watt)/i,
-    discharge_power_entity: /^(?!.*charge.?(or.?)?discharge)(?!.*in.?out).*(discharg|output|_out_|total_out).*(power|watt)/i,
+    // An EcoFlow STREAM's own are in_power and out_power, nothing before.
+    charge_power_entity: /^(?!.*dis)(?!.*out).*(charg|input|(^|[._])in_|total_in).*(power|watt)/i,
+    discharge_power_entity: /^(?!.*charge.?(or.?)?discharge)(?!.*in.?out).*(discharg|output|(^|[._])out_|total_out).*(power|watt)/i,
     reserve_entity: /reserve|backup/i,
     charge_limit_entity: /charge_?limit|max_?charge|charge_?level_?max/i,
     battery_alert_entity: /error|fault|alarm|defaut/i,
@@ -757,7 +758,11 @@ function autoSuggest(hass, cfg, sectionsFor) {
       .filter(([k]) => !(SHARED_FIELDS.includes(k) && SHARED_FIELDS.includes(field))).map(([, v]) => v));
     const fit = siblings.filter((id) => domains[field].includes(domainOf(id)) && !used.has(id) && fieldFits(hass, field, id)
       && !(emsHeatPump && field === "temperature_entity" && /(^|[._])curflowtemp$/.test(id)));
-    const match = fit.find((id) => re.test(bare(id))) || fit.find((id) => re.test(id)) || fit.find((id) => classFits(hass, field, id));
+    // A battery that measures what goes in and what comes out apart has no
+    // signed power: any power at hand would take the place of its charge.
+    const twoPowers = type === "home_battery" && field === "power_entity"
+      && fit.some((id) => patterns.charge_power_entity.test(bare(id))) && fit.some((id) => patterns.discharge_power_entity.test(bare(id)));
+    const match = fit.find((id) => re.test(bare(id))) || fit.find((id) => re.test(id)) || (twoPowers ? undefined : fit.find((id) => classFits(hass, field, id)));
     if (match) patch[field] = match;
   }
   // ha-google-home puts a speaker's alarms and timers on a device of its

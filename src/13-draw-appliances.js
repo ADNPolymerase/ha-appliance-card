@@ -1395,11 +1395,92 @@ function solarHtml(cls, p) {
         <div class="machine ${cls} en sol sol-l-${layout} sol-m-${mode} en-sky-${p.sky || "day"}">${SOLAR_SVGS[layout]}</div>`;
 }
 
+// EcoFlow's home batteries, drawn from the maker's photos. The STREAM (Ultra,
+// Pro, Max, AC, AC Pro) is a steel door on a dark shell with a light strip
+// down its edge, the Ultra X the same at twice the width, the STREAM 5000 a
+// plain box whose slanted top carries a display, and the PowerOcean a column
+// of packs under its inverter. The light strip shows the level; only the
+// STREAM 5000 has digits, like the real one.
+const ECOFLOW_LAYOUTS = ["stream", "stream_x", "stream_5000", "powerocean"];
+function ecoflowSvg(layout, pct, res, shown) {
+  const r1 = (v) => Math.round(v * 10) / 10;
+  const steel = (id, x2, y2) => `<linearGradient id="${id}" x1="0" y1="${y2 ? 0 : .06}" x2="${x2}" y2="${y2}"><stop offset="0" style="stop-color:var(--ac-body-lo,#77797b)"/><stop offset=".3" style="stop-color:var(--ac-body,#8b8d8f)"/><stop offset=".78" style="stop-color:var(--ac-body-hi,#cfd1d2)"/><stop offset="1" style="stop-color:var(--ac-body,#a3a5a7)"/></linearGradient>`;
+  const dark = `<linearGradient id="en-ek" x1="0" x2="1"><stop offset="0" stop-color="#4a4c4f"/><stop offset=".55" stop-color="#36383a"/><stop offset="1" stop-color="#2a2b2d"/></linearGradient>`;
+  const sweep = `<linearGradient id="en-ew" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".8"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>`;
+  // The cables run behind the unit, on the floor.
+  const cables = (xi, xo, y) => `<path class="en-wire" d="M-4 ${y} H${xi}"/><path class="en-wire" d="M${xo} ${y} H100"/>
+<path class="bat-bf bat-in" d="M-4 ${y} H${xi}"/><path class="bat-bf bat-out" d="M${xo} ${y} H100"/>`;
+  if (layout === "stream_5000") {
+    const bw = 22;
+    return `<svg class="en-e" viewBox="0 0 96 108">
+<defs>${steel("en-e5", 1, 1)}${dark}</defs>
+${softShadow(48, 97.4, 33, 3.2, 0.3)}
+${cables(20, 72, 91)}
+<path d="M69 20.6 L73 21 V25 L78 27.5 V49 L74.6 50.4 V52 L78 53.4 V69 L74.6 70.4 V72 H77.4 V88 L75 89.6 V93.6 L69 95.4 Z" fill="#17181a"/>
+<path d="M72.6 73.6 L78.6 72.4 V74.2 L72.6 75.6 Z M72.6 77 L78.6 75.8 V77.6 L72.6 79 Z M72.6 80.4 L78.6 79.2 V81 L72.6 82.4 Z M72.6 83.8 L78.6 82.6 V84.4 L72.6 85.8 Z" fill="#33363a"/>
+<rect x="24" y="93.4" width="5" height="2.6" rx="1" fill="#141517"/><rect x="48" y="96" width="5.4" height="2.4" rx="1" fill="#141517"/><rect x="61" y="95" width="5.4" height="2.4" rx="1" fill="#141517"/>
+<path d="M46 29 L50 18.2 L69.4 19.8 V95.6 L46 97.6 Z" fill="url(#en-ek)"/>
+<path d="M53.4 20.9 L65.4 21.7 V28.2 L55.2 27.8 Q53.4 27.6 53.4 25.8 Z" fill="#17181a"/><path d="M55 21.8 L64 22.4 V26 L56.2 25.6 Q55 25.5 55 24.4 Z" fill="#5b5e61"/>
+<path d="M18 31.4 L46 29 V97.6 L18 94 Z" fill="url(#en-e5)"/>
+<path d="M18 31.4 L46 29 V97.6" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width=".5"/>
+<path d="M18 31.4 L22 20.6 L50 18.2 L46 29 Z" fill="#26282b" stroke="#6c6f72" stroke-width=".5"/>
+<g transform="matrix(1 -.086 -.37 1 22 20.6)"><text class="bat-lcd bat-lcd-s" x="19.6" y="7.4">${shown}</text>
+<path class="bat-bolt" d="M10.4 1.6 L8.4 5.2 H9.9 L9.4 7.8 L11.8 4.4 H10.2 Z" fill="#43a047"/><circle class="bat-led" cx="5.4" cy="5" r="1.2"/>
+<rect x="4" y="9" width="${bw}" height="1.5" rx=".7" fill="#4a4e52"/><rect class="bat-lvl" x="4" y="9" width="${pct === null ? 0 : r1(pct / 100 * bw)}" height="1.5" rx=".7"/>
+${res === null ? "" : `<path class="bat-reserve" d="M${r1(4 + res / 100 * bw)} 8.2 V11.2" stroke-width=".9"/>`}</g>
+${ENERGY_SMOKE(44, -2, 0.55)}${ENERGY_ANGER(70, 8)}</svg>`;
+  }
+  if (layout === "powerocean") {
+    const x = 27, w = 42, bw = w - 8;
+    const pack = (y, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#en-eo)"/><path d="M${x} ${y + .4} H${x + w}" stroke="#fff" stroke-opacity=".3" stroke-width=".5"/><path d="M${x} ${y + h} H${x + w}" stroke="#17181a" stroke-width=".7"/>`;
+    return `<svg class="en-e" viewBox="0 0 96 108">
+<defs><linearGradient id="en-eo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--ac-body-hi,#a9abad)"/><stop offset=".5" style="stop-color:var(--ac-body,#7d8083)"/><stop offset="1" style="stop-color:var(--ac-body-lo,#5b5d60)"/></linearGradient></defs>
+${softShadow(48, 97.4, 25, 2.8, 0.3)}
+${cables(30, 66, 92)}
+<path d="M${x + 1} 15 H${x + w - 1} L${x + w} 22 H${x} Z" fill="#1c1e20"/>
+<rect x="${x + 4}" y="17.4" width="${bw}" height="2.6" rx="1.3" fill="#3a3e42"/><rect class="bat-lvl" x="${x + 4}" y="17.4" width="${pct === null ? 0 : r1(pct / 100 * bw)}" height="2.6" rx="1.3"/>
+${res === null ? "" : `<path class="bat-reserve" d="M${r1(x + 4 + res / 100 * bw)} 16 V21.4" stroke-width="1"/>`}
+${pack(22, 22)}${pack(44.3, 16.3)}${pack(60.9, 16.3)}${pack(77.5, 16.3)}
+<path d="M${x} 94.2 H${x + w} V97.6 H${x + w - 7} L${x + w - 8} 96.4 H${x + 8} L${x + 7} 97.6 H${x} Z" fill="#55585b"/>
+<circle class="bat-led" cx="${x + w - 4}" cy="40" r="1.1"/><rect x="${x + 4}" y="39.2" width="7" height="1.3" rx=".6" fill="#fff" opacity=".4"/>
+${ENERGY_SMOKE(46, -5, 0.55)}${ENERGY_ANGER(70, 8)}</svg>`;
+  }
+  // The STREAM and the Ultra X: the same unit, its door narrow or wide.
+  const X = layout === "stream_x";
+  const o = X ? 9.4 : 0;
+  const l = X ? 9 : 18.4;
+  const lt = X ? 25 : 21.6, lb = X ? 92.4 : 94.6;
+  const y0 = 46, h = 42;
+  const fh = pct === null ? 0 : r1(pct / 100 * h);
+  const ry = res === null ? null : r1(y0 + h - res / 100 * h);
+  const at = (x) => r1(x + o);
+  return `<svg class="en-e" viewBox="0 0 96 108">
+<defs>${steel("en-es", 1, .1)}${dark}${sweep}<clipPath id="en-ec"><rect x="${at(45.1)}" y="${y0}" width="2.4" height="${h}" rx="1.2"/></clipPath></defs>
+${softShadow(X ? 46 : 47, 97.2, X ? 37 : 29, 3, 0.3)}
+${cables(l + 2, at(68), 91)}
+<path d="M${at(66)} 19 L${at(73)} 19.8 V31.6 L${at(71.4)} 35 V36 L${at(73)} 37.4 V42.6 L${at(71.4)} 44 V45.6 L${at(73)} 46.8 V57 L${at(71.4)} 58.4 V60 L${at(73)} 61.2 V71.4 L${at(71.4)} 72.6 V74 H${at(75)} V82 H${at(74)} V92 L${at(71.6)} 95.6 L${at(66)} 96.6 Z" fill="#1b1c1e"/>
+<path d="M${at(66)} 18.4 L${at(73)} 19.4 V31.4 L${at(70)} 28.6 L${at(66)} 22 Z" fill="#a5a9ad" opacity=".75"/>
+<rect x="${at(51)}" y="95.6" width="6" height="2.4" rx=".8" fill="#141517"/><rect x="${at(62)}" y="94.6" width="5" height="2.4" rx=".8" fill="#141517"/>
+<path d="M${l + 1.4} ${lt - 1.6} Q${l + 2} ${lt - 2.6} ${l + 4} ${lt - 2.9} L${at(33)} 16.6 Q${at(40)} 16 ${at(49)} 16.2 L${at(66.4)} 18.2 V96.4 L${at(49)} 97.8 Q${at(44)} 98 ${at(38)} 97.4 L${l + 3} ${lb + 1.4} Z" fill="url(#en-ek)"/>
+<path d="M${at(44)} 18 H${at(49.6)} Q${at(50.4)} 18 ${at(50.4)} 19.4 V96 H${at(44)} Z" fill="#0d0e0f"/>
+<rect x="${at(52.6)}" y="23.4" width="11.6" height="10" rx="3" fill="#131415"/><rect x="${at(53.6)}" y="24.4" width="9.6" height="3.6" rx="1.8" fill="#4b4e51"/>
+<path d="M${l + 1.2} ${lt + 2} Q${l + 1.3} ${lt} ${l + 3.4} ${lt - .3} L${at(40.4)} 18.8 Q${at(43.8)} 18.4 ${at(43.8)} 22 V92.6 Q${at(43.8)} 96 ${at(40.4)} 95.7 L${l + 2.2} ${lb} Q${l} ${lb - .2} ${l} ${lb - 2.4} Z" fill="url(#en-es)" stroke="#0d0e0f" stroke-width=".6"/>
+<path d="M${at(41)} 20 Q${at(42.8)} 20 ${at(42.8)} 22.4 V92 Q${at(42.8)} 94.4 ${at(41)} 94.4" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width=".7"/>
+<rect x="${at(45.4)}" y="25" width="1.8" height="5.4" rx=".9" fill="#b9bdc0"/><rect x="${at(45.4)}" y="31" width="1.8" height="5.4" rx=".9" fill="${X ? "#d8402f" : "#e4e6e7"}"/>
+<circle class="bat-led" cx="${at(46.3)}" cy="41" r="1.1"/>
+<rect x="${at(45.1)}" y="${y0}" width="2.4" height="${h}" rx="1.2" fill="#3a3e42"/>
+<g clip-path="url(#en-ec)"><rect class="bat-lvl" x="${at(45.1)}" y="${r1(y0 + h - fh)}" width="2.4" height="${fh}"/>
+<rect class="bat-sweep" x="${at(45.1)}" y="${y0 + h - 12}" width="2.4" height="12" fill="url(#en-ew)"/></g>
+${ry === null ? "" : `<path class="bat-reserve" d="M${at(43.2)} ${ry} H${at(49.4)}" stroke-width="1.1"/>`}
+${ENERGY_SMOKE(X ? 50 : 42, -4, 0.55)}${ENERGY_ANGER(at(68), 6)}</svg>`;
+}
+
 // The battery's drawing, with its level and its reserve drawn in.
 function batterySvg(layout, level, reserve) {
   const pct = level === null || level === undefined ? null : Math.max(0, Math.min(100, level));
   const res = reserve === null || reserve === undefined ? null : Math.max(0, Math.min(100, reserve));
   const shown = pct === null ? "--" : `${Math.round(pct)}%`;
+  if (ECOFLOW_LAYOUTS.includes(layout)) return ecoflowSvg(layout, pct, res, shown);
   if (layout === "station") {
     // A portable station: its metal top with its handles, its screen with the
     // percentage and a bar, its sockets and its wheels.

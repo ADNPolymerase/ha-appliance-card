@@ -1405,7 +1405,7 @@ The pump's state is read in the words of the fountain integrations, so a mode wo
 | `charge_power_entity` / `discharge_power_entity` | home battery | What goes in and what comes out, for the batteries that measure them apart (EcoFlow, Bluetti), in place of `power_entity`. |
 | `reserve_entity` / `charge_limit_entity` | home battery | The backup reserve, drawn as a dashed line on the gauge and shown as a line, and the charge limit, *Full* once reached. |
 | `battery_capacity` | home battery | The capacity, in kWh: with it the lines say how long until full, or until the reserve. |
-| `battery_layout` | home battery | `wall` (a battery on the wall) \| `station` (a portable station). Left out, a name that says EcoFlow, Delta, Bluetti, Jackery, Anker or station makes a station. |
+| `battery_layout` | home battery | `wall` (a battery on the wall) \| `station` (a portable station) \| `stream` (EcoFlow STREAM Ultra, Pro, Max, AC and AC Pro) \| `stream_x` (STREAM Ultra X) \| `stream_5000` (STREAM 5000 and AC 5000) \| `powerocean` (EcoFlow PowerOcean). Left out, a name that says STREAM Ultra, STREAM AC, STREAM 5000 or PowerOcean picks its own drawing, and one that says EcoFlow, Delta, Bluetti, Jackery, Anker or station makes a station. |
 | `battery_alert_entity` | home battery | Anything that should raise the *Error*: a BMS fault. A state that says fault does the same. |
 | `state_entity` | EV charger | The charger's status: *No vehicle*, *Plugged in*, *Awaiting authorisation*, *Charging*, *Discharging*, *Charging paused*, *Scheduled*, *Charging complete*, *Error* or *Offline*, read in the words of OCPP and of the integrations in Home Assistant (see *EV chargers*). `state_map` accepts the ten as `no_vehicle`, `connected`, `awaiting_auth`, `charging`, `discharging`, `paused`, `scheduled`, `done`, `error` and `offline`. Optional: without it the plug and the power meter say it. |
 | `vehicle_entity` | EV charger | Whether a car is plugged in: a plug's contact, or a cable state in words (`disconnected`, `cable_only`, `vehicle_connected`, `vehicle_locked`). No car turns a recognised status into *No vehicle*, unless the status is an error. |
@@ -1431,7 +1431,7 @@ peak_power: 800
 solar_layout: roof
 ```
 
-A home battery on the wall, or a portable station. Its gauge fills with its level, the energy comes in green while it charges and goes out orange while it discharges, and the screen shows the percentage. The reserve is a dashed line on the gauge, and with `battery_capacity` the lines say how long until full or until the reserve. `illustration_color` paints its casing.
+A home battery on the wall, a portable station, or one of EcoFlow's home batteries (STREAM, STREAM Ultra X, STREAM 5000, PowerOcean), whose light strip shows the level. Its gauge fills with its level, the energy comes in green while it charges and goes out orange while it discharges, and the screen shows the percentage. The reserve is a dashed line on the gauge, and with `battery_capacity` the lines say how long until full or until the reserve. `illustration_color` paints its casing.
 
 ```yaml
 type: custom:ha-appliance-card
@@ -1784,6 +1784,7 @@ power_entity: sensor.table_saw_plug_power
 | `glass_break_entity` | detector | On a door or window contact, its glass break sensor: a *Glass break* line; set off, the card turns red and the glass cracks. |
 | `battery_entity` | detector | The battery, in % or as a low-battery sensor: a line, and the light turns amber at 20 % or less. |
 | `tamper_entity` | detector | The tamper switch of a contact (Aqara, Ajax, Hue): on, the card reads *Tampered* in red, the sensor hangs askew off its frame, and a line. The door keeps its own state. |
+| `offline_alert` | detector | Smoke, CO, gas and leak detectors only. On by default: while the detector is unavailable, the card gets an orange frame and a disconnected badge, and the state reads *Offline* in orange with how long it has been so (counted from Home Assistant's last restart if it was already offline then). A real alarm stays red. `false` keeps the grey look of an appliance switched off. |
 | `test_entity` | detector | A button, script or switch that runs the alarm test: a *Test* button on the card. |
 | `co_level_entity` | detector | The CO level, on the alarm's display and as a line. |
 | `co_entity` | detector | The CO alarm of a combined smoke and CO detector (e.g. Nest Protect), a binary sensor (or a sensor, whose own value is shown unless it says an alarm): a *CO alarm* line, and the smoke detector raises the CO alarm when it goes off, even with the smoke sensor offline. It makes the card a smoke detector unless its device class or `detector_layout` says CO or leak, where it is ignored. |

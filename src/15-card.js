@@ -4120,6 +4120,7 @@ class ApplianceCard extends HTMLElement {
     // The HACF drawings: a pump, underfloor heating, a spa, a sauna, an
     // aquarium, a meter, a Christmas tree.
     let ntDraw = null;
+    let safetyOff = false;
     if (NT_TYPES.includes(applianceType)) {
       // A cover dragged on its drawing (#155) is drawn where the finger is.
       const dragP = applianceType === "cover" && this._covDrag ? this._covDrag.p : null;
@@ -4132,6 +4133,7 @@ class ApplianceCard extends HTMLElement {
       color = r.color;
       extraLines.push(...r.lines);
       ntDraw = r.draw;
+      safetyOff = !!r.safetyOff;
       // A finger bot's press shows for a moment, then the card settles back.
       clearTimeout(this._fbTimer);
       if (r.draw && r.draw.pressUntil && !this._inert) this._fbTimer = setTimeout(() => { this._lastCardHtml = undefined; this._render(); }, Math.min(FB_CLICK_MS, Math.max(0, r.draw.pressUntil - Date.now())) + 50);
@@ -4741,6 +4743,10 @@ class ApplianceCard extends HTMLElement {
           --mdc-icon-size: 24px; color: var(--secondary-text-color, #767676);
         }
         .conn-badge.disconnected { color: var(--error-color, #f44336); }
+        /* A smoke, CO or leak detector out of reach (#171): an orange frame,
+           its own badge, red kept for a real alarm. */
+        .conn-badge.safety { color: var(--warning-color, #ff9800); }
+        ha-card.safety-off { border: 2px solid var(--warning-color, #ff9800); border-radius: var(--ha-card-border-radius, 12px); }
         /* The light sits in the header rather than in the button row: on a
            hood it is the only control, and a full row for it made the card
            needlessly tall. */
@@ -5321,8 +5327,8 @@ class ApplianceCard extends HTMLElement {
       : "";
 
     const connBadgeHtml = connectivity !== null
-      ? `<div class="conn-badge ${connectivity ? "" : "disconnected"}"><ha-icon icon="${connectivity ? "mdi:wifi" : "mdi:wifi-off"}"></ha-icon></div>`
-      : "";
+      ? `<div class="conn-badge ${connectivity ? "" : "disconnected"}${safetyOff ? " safety" : ""}"><ha-icon icon="${connectivity ? "mdi:wifi" : "mdi:wifi-off"}"></ha-icon></div>`
+      : safetyOff ? `<div class="conn-badge disconnected safety" title="${esc(t(hass, "ev_offline"))}"><ha-icon icon="mdi:access-point-network-off"></ha-icon></div>` : "";
 
     // show_light_button: false hides the light badge; the light still shows on the drawing.
     const lightBadgeHtml = cap.light && cfg.light_entity && cfg.show_light_button !== false
@@ -5415,7 +5421,12 @@ class ApplianceCard extends HTMLElement {
       this._durationTimer = null;
     }
     let stateLine = stateLabel;
-    if (cfg.show_state_duration && stateLabel && cfg.state_entity && !powerDerived) {
+    // A safety detector offline says for how long, asked or not (#171).
+    const offSince = safetyOff && stateObj(hass, cfg.state_entity) ? Date.parse(stateObj(hass, cfg.state_entity).last_changed) : NaN;
+    if (Number.isFinite(offSince) && stateLabel) {
+      stateLine = `${stateLabel} \u00b7 ${keepTogether(stateDurationText(Date.now() - offSince, hass))}`;
+      if (!this._inert) this._durationTimer = setInterval(() => this._render(), COUNTDOWN_TICK_MS);
+    } else if (cfg.show_state_duration && stateLabel && cfg.state_entity && !powerDerived) {
       const dst = stateObj(hass, cfg.state_entity);
       const at = dst ? Date.parse(dst.last_changed) : NaN;
       if (dst && Number.isFinite(at) && !HA_OFFLINE_STATES.includes(String(dst.state).toLowerCase())) {
@@ -5440,6 +5451,7 @@ class ApplianceCard extends HTMLElement {
       this._card.classList.toggle("cmp-hide", compact === "hide");
       this._card.classList.toggle("cmp-side", compact === "side");
       this._card.classList.toggle("fill", !!cfg.fill_height);
+      this._card.classList.toggle("safety-off", safetyOff);
       this._card.classList.toggle("clear", !!cfg.transparent);
     }
     // Side: the drawing, the name and the buttons on one row, and the lines

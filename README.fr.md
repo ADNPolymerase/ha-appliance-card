@@ -1407,7 +1407,7 @@ L'état de la pompe se lit dans les mots des intégrations de fontaines, si bien
 | `charge_power_entity` / `discharge_power_entity` | batterie domestique | Ce qui entre et ce qui sort, pour les batteries qui les mesurent à part (EcoFlow, Bluetti), à la place de `power_entity`. |
 | `reserve_entity` / `charge_limit_entity` | batterie domestique | La réserve de secours, tracée en pointillés sur la jauge et donnée en ligne, et la limite de charge, *Pleine* une fois atteinte. |
 | `battery_capacity` | batterie domestique | La capacité, en kWh : avec elle, les lignes disent dans combien de temps elle sera pleine, ou jusqu'à la réserve. |
-| `battery_layout` | batterie domestique | `wall` (une batterie murale) \| `station` (une station portable). Sans lui, un nom qui dit EcoFlow, Delta, Bluetti, Jackery, Anker ou station en fait une station. |
+| `battery_layout` | batterie domestique | `wall` (une batterie murale) \| `station` (une station portable) \| `stream` (EcoFlow STREAM Ultra, Pro, Max, AC et AC Pro) \| `stream_x` (STREAM Ultra X) \| `stream_5000` (STREAM 5000 et AC 5000) \| `powerocean` (EcoFlow PowerOcean). Sans lui, un nom qui dit STREAM Ultra, STREAM AC, STREAM 5000 ou PowerOcean prend son propre dessin, et un nom qui dit EcoFlow, Delta, Bluetti, Jackery, Anker ou station en fait une station. |
 | `battery_alert_entity` | batterie domestique | Tout ce qui doit lever l'*Erreur* : un défaut du BMS. Un état qui dit panne fait de même. |
 | `state_entity` | borne de recharge | Le statut de la borne : *Aucun véhicule*, *Véhicule branché*, *En attente d'autorisation*, *En charge*, *En décharge*, *Charge en pause*, *Charge programmée*, *Charge terminée*, *Erreur* ou *Hors ligne*, lu dans les mots d'OCPP et des intégrations de Home Assistant (voir *Bornes de recharge*). `state_map` accepte les dix : `no_vehicle`, `connected`, `awaiting_auth`, `charging`, `discharging`, `paused`, `scheduled`, `done`, `error` et `offline`. Facultatif : sans lui, la prise et le compteur le disent. |
 | `vehicle_entity` | borne de recharge | Si une voiture est branchée : le contact d'une prise, ou l'état d'un câble en mots (`disconnected`, `cable_only`, `vehicle_connected`, `vehicle_locked`). Sans voiture, un statut reconnu devient *Aucun véhicule*, sauf une erreur. |
@@ -1433,7 +1433,7 @@ peak_power: 800
 solar_layout: roof
 ```
 
-Une batterie domestique murale, ou une station portable. Sa jauge se remplit avec son niveau, l'énergie entre en vert pendant la charge et sort en orange pendant la décharge, et l'écran donne le pourcentage. La réserve est une ligne en pointillés sur la jauge, et avec `battery_capacity` les lignes disent dans combien de temps elle sera pleine, ou jusqu'à la réserve. `illustration_color` peint son boîtier.
+Une batterie domestique murale, une station portable, ou l'une des batteries domestiques d'EcoFlow (STREAM, STREAM Ultra X, STREAM 5000, PowerOcean), dont la barre lumineuse donne le niveau. Sa jauge se remplit avec son niveau, l'énergie entre en vert pendant la charge et sort en orange pendant la décharge, et l'écran donne le pourcentage. La réserve est une ligne en pointillés sur la jauge, et avec `battery_capacity` les lignes disent dans combien de temps elle sera pleine, ou jusqu'à la réserve. `illustration_color` peint son boîtier.
 
 ```yaml
 type: custom:ha-appliance-card
@@ -1786,6 +1786,7 @@ power_entity: sensor.prise_scie_puissance
 | `glass_break_entity` | détecteur | Sur un contact de porte ou de fenêtre, son détecteur de bris de vitre : une ligne *Bris de glace* ; déclenché, la carte passe au rouge et la vitre se fend. |
 | `battery_entity` | détecteur | La pile, en % ou en capteur de pile faible : une ligne, et le voyant passe à l'orange à 20 % ou moins. |
 | `tamper_entity` | détecteur | Le contact d'arrachement d'un capteur d'ouverture (Aqara, Ajax, Hue) : activé, la carte dit *Arraché* en rouge, le capteur pend de travers hors de son cadre, et une ligne. La porte garde son propre état. |
+| `offline_alert` | détecteur | Détecteurs de fumée, CO, gaz et fuite seulement. Actif par défaut : tant que le détecteur est indisponible, la carte prend un cadre orange et un badge déconnecté, et l'état dit *Hors ligne* en orange avec depuis combien de temps (compté depuis le dernier redémarrage de Home Assistant s'il était déjà hors ligne à ce moment). Une vraie alarme reste en rouge. `false` garde l'aspect gris d'un appareil éteint. |
 | `test_entity` | détecteur | Un bouton, script ou interrupteur qui lance le test de l'alarme : un bouton *Test* sur la carte. |
 | `co_level_entity` | détecteur | Le taux de CO, sur l'écran du détecteur et en ligne. |
 | `co_entity` | détecteur | L'alarme CO d'un détecteur combiné fumée et CO (par exemple Nest Protect), un capteur binaire (ou un capteur, dont la valeur s'affiche sauf s'il dit une alarme) : une ligne *Alarme CO*, et le détecteur de fumée donne l'alarme CO quand il se déclenche, même capteur de fumée hors ligne. Il fait de la carte un détecteur de fumée, sauf si sa classe d'appareil ou `detector_layout` dit CO ou fuite : il est alors ignoré. |

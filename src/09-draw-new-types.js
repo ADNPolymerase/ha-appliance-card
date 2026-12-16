@@ -15,6 +15,8 @@ const TAP_MODELS = ["generic", "sonoff"];
 const TAP_WALLS = ["brick", "render", "none"];
 const LITTER_LAYOUTS = ["globe", "box"];
 const DETECTOR_LAYOUTS = ["smoke", "co", "leak", "door", "vibration", "glass"];
+// The detectors whose silence matters: offline, they warn (#171).
+const SAFETY_DETECTORS = ["smoke", "co", "leak"];
 // The models drawn for each new detector, the first one when none is known.
 const DETECTOR_MODELS = { door: ["sonoff", "aqara", "hue", "thirdreality", "ikea"], vibration: ["aqara", "tuya"], glass: ["ring", "ajax"] };
 // The door a contact sits on: a wooden door (default), the same with its top
@@ -9217,7 +9219,7 @@ const NT_CSS = `
 `;
 
 const NT_COLORS = { off: "var(--disabled-text-color, #9e9e9e)", idle: "var(--secondary-text-color, #727272)", run: "#1e88e5",
-  heat: "#f4511e", alarm: "#e53935", lit: "#43a047", high: "#e53935", unav: "var(--disabled-text-color, #9e9e9e)" };
+  heat: "#f4511e", alarm: "#e53935", lit: "#43a047", high: "#e53935", warn: "#ef6c00", unav: "var(--disabled-text-color, #9e9e9e)" };
 // How a remaining time reads on the robot's power supply: seconds, minutes or
 // hours as its unit says, or a finish time.
 function ntRemaining(hass, id) {
@@ -9568,12 +9570,17 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
     return withSlider(own(mode, live.length ? "pg_ready" : "bbq_no_probe", NT_COLORS.idle, draw));
   }
   if (unav) {
+    // A smoke, CO, gas or leak detector out of reach (#171): it no longer
+    // watches anything, so it reads in orange, not in grey like an appliance
+    // switched off. Unknown, at a restart, stays grey.
+    const safetyOff = type === "detector" && cfg.offline_alert !== false && SAFETY_DETECTORS.includes(detectorLayoutOf(cfg, st)) && (!st || raw === "unavailable");
     const ml = meterLayoutOf(cfg, st);
     const kinds = { smart_toilet: "toilet", gas_fireplace: "gas_fireplace", pellet_grill: "pellet_grill", filament_dryer: "dryer", humidifier: "humidifier", water_pump: pumpLayoutOf(cfg, st), floor_heating: "floor", spa: "spa", sauna: "sauna", aquarium: "aquarium", meter: ml === "linky" ? "linky" : `meter_${ml}`, christmas_tree: "tree", mobility: `mob_${mobilityLayoutOf(cfg, st)}`,
       irrigation: `irr_${irrigationLayoutOf(cfg, st)}`, litter_box: `lit_${litterLayoutOf(cfg, st)}`, detector: `det_${detectorLayoutOf(cfg, st)}`, fingerbot: `fb_${fingerbotLayoutOf(cfg, st)}`, valve: `vlv_${valveLayoutOf(cfg, st)}`, drying_rack: `rack_${rackLayoutOf(cfg, st)}`, water_dispenser: `wd_${wdLayoutOf(cfg, st)}`, food_processor: `fp_${fpLayoutOf(cfg, st)}`, workshop_tool: `tool_${toolLayoutOf(cfg, st)}`, steamer: "steamer", canister_vacuum: "canister", frozen_treat: `ft_${ftLayoutOf(cfg, st)}`, speaker: `spk_${speakerLayoutOf(cfg, st)}`, console: `con_${consoleLayoutOf(cfg, st)}`, streamer: `str_${streamerLayoutOf(cfg, st)}`, climate_sensor: `ths_${thsLayoutOf(cfg, st)}`, cover: `cov_${coverLayoutOf(cfg, st)}` };
-    return out("unav", "ev_offline", NT_COLORS.unav, { kind: kinds[type], on: false, electric: floorLayoutOf(cfg) === "electric", model: type === "water_pump" ? circModelOf(cfg, st) : "",
+    const r = out("unav", "ev_offline", safetyOff ? NT_COLORS.warn : NT_COLORS.unav, { kind: kinds[type], on: false, electric: floorLayoutOf(cfg) === "electric", model: type === "water_pump" ? circModelOf(cfg, st) : "",
       palette: cfg.tree_palette, ...(type === "pellet_grill" ? { layout: grillLayoutOf(cfg, st) } : {}), ...(type === "filament_dryer" ? fdLook(cfg) : {}), presents: type === "christmas_tree" && treePresents(cfg), color: type === "speaker" ? speakerColorOf(cfg, st) : type === "cover" ? cvColor(cfg.cover_color, COVER_COLORS) : "",
       ...(type === "cover" ? { p: 100, tilt: 60, fabric: cvColor(cfg.fabric_color, FABRIC_COLORS), stripes: cfg.fabric_stripes !== false } : {}), ...(type === "climate_sensor" ? { co2: null, body: cfg.netatmo_color } : {}), ...(type === "fingerbot" ? { layout: fingerbotLayoutOf(cfg, st), body: cfg.fingerbot_color } : {}), ...(type === "valve" ? { handle: valveHandleOf(cfg, st), fluid: valveFluidOf(cfg, st) } : {}), ...(type === "drying_rack" ? { color: cfg.rack_color } : {}) });
+    return safetyOff ? { ...r, safetyOff: true } : r;
   }
   if (type === "smart_toilet") {
     // A shower toilet (HACF #264): washing and drying in its own words, its
