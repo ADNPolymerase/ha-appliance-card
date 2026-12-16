@@ -917,9 +917,20 @@ const SOLAR_COLORS = { day: "#f9a825", low: "#9e9d24", night: "#5c6bc0", error: 
 // line marks the reserve it keeps for a power cut.
 const BATTERY_ONLY_FIELDS = ["battery_layout", "charge_power_entity", "reserve_entity", "charge_limit_entity", "battery_capacity",
   "power_inverted", "battery_alert_entity"];
-const BATTERY_NAME_RE = /home.?battery|house.?battery|powerwall|delta.?(pro|max|2)|ecoflow|bluetti|anker.?solix|solix|jackery|zendure|marstek|sonnen|senec|e3dc|sigen|pylontech|victron|(^|[^a-z])(sax|byd)([^a-z]|$)|power.?station|station.?(d.?)?energie|batterie.?(domestique|maison|murale|solaire)|hausbatterie|stromspeicher|heimspeicher|batteriespeicher|thuisbatterij|bateria.?domestica|batteria.?domestica|hemmabatteri|hjemmebatteri|magazyn.?energii|domaci.?baterie|\u5bb6\u7528\u7535\u6c60|\u0434\u043e\u043c\u0430\u0448\u043d.?\u0430\u043a\u043a\u0443\u043c/;
+const BATTERY_NAME_RE = /home.?battery|house.?battery|powerwall|delta.?(pro|max|2)|ecoflow|power.?ocean|(^|[^a-z])stream.?(ultra|max|pro|ac|5000)([^a-z]|$)|bluetti|anker.?solix|solix|jackery|zendure|marstek|sonnen|senec|e3dc|sigen|pylontech|victron|(^|[^a-z])(sax|byd)([^a-z]|$)|power.?station|station.?(d.?)?energie|batterie.?(domestique|maison|murale|solaire)|hausbatterie|stromspeicher|heimspeicher|batteriespeicher|thuisbatterij|bateria.?domestica|batteria.?domestica|hemmabatteri|hjemmebatteri|magazyn.?energii|domaci.?baterie|\u5bb6\u7528\u7535\u6c60|\u0434\u043e\u043c\u0430\u0448\u043d.?\u0430\u043a\u043a\u0443\u043c/;
 const BATTERY_STATION_RE = /delta|ecoflow|bluetti|jackery|anker|solix|zendure|river|power.?station|station/;
-const BATTERY_LAYOUTS = ["wall", "station"];
+const BATTERY_LAYOUTS = ["wall", "station", "stream", "stream_x", "stream_5000", "powerocean"];
+// Product names, the same in every language.
+const BATTERY_MODEL_NAMES = { stream: "EcoFlow STREAM (Ultra, Pro, Max, AC)", stream_x: "EcoFlow STREAM Ultra X", stream_5000: "EcoFlow STREAM 5000", powerocean: "EcoFlow PowerOcean" };
+// EcoFlow's home batteries by their names, the longest first. A stream alone
+// says nothing: upstream, a video stream.
+const BATTERY_STREAM_RE = /(^|[^a-z])stream.?(ultra|max|pro|ac|5000)([^a-z]|$)/;
+const BATTERY_MODEL_RES = [
+  ["powerocean", /power.?ocean/],
+  ["stream_x", /(^|[^a-z])stream.?ultra.?x([^a-z]|$)/],
+  ["stream_5000", /(^|[^a-z])stream.?(ac.?)?5000/],
+  ["stream", BATTERY_STREAM_RE],
+];
 // Under this power either way, the battery rests: a station feeding its own
 // screen or a router through draws a few watts.
 const BATTERY_IDLE_W = 10;
@@ -965,6 +976,8 @@ function solarReadOf(hass, cfg, st) {
 function batteryLayoutOf(cfg, st) {
   if (BATTERY_LAYOUTS.includes(cfg.battery_layout)) return cfg.battery_layout;
   const hay = stripAccents(`${cfg.name || ""} ${cfg.state_entity || ""} ${cfg.battery_entity || ""} ${stHay(st)}`.toLowerCase());
+  const model = BATTERY_MODEL_RES.find(([, re]) => re.test(hay));
+  if (model) return model[0];
   return BATTERY_STATION_RE.test(hay) ? "station" : "wall";
 }
 

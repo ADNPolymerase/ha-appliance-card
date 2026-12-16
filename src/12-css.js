@@ -39,6 +39,7 @@ const ENERGY_CSS = `
         .bat-m-idle .bat-led,.bat-m-full .bat-led{fill:#43a047}
         .bat-m-error .bat-led{fill:#f44336;animation:en-blink 1s steps(1) infinite}
         .bat-lcd{font:700 10px/1 Roboto,Arial,sans-serif;fill:#7fe3ff;text-anchor:middle}
+        .bat-lcd.bat-lcd-s{font-size:7px}
         .bat-m-charging .bat-lcd,.bat-m-full .bat-lcd{fill:#9cf09a}
         .bat-m-discharging .bat-lcd{fill:#ffcc80}
         .bat-low .bat-lcd{fill:#ff8a80}
