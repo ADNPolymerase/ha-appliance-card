@@ -1293,6 +1293,39 @@ function pilotLabel(hass, st, option, cfg) {
 // entity, or on the number it is written to. Not while it is off, nor on a
 // range (heat_cool), which has no single setpoint.
 function thermostatControls(hass, cfg) {
+  const power = thermostatPower(hass, cfg);
+  const steps = thermostatSteps(hass, cfg);
+  return power ? [...steps.slice(0, 1), power, ...steps.slice(1)] : steps;
+}
+// Its on/off button, when asked for with show_toggle: true: a stray tap must
+// not cut the heating of a card that never had the button. It goes back to
+// the mode it was last seen in, so a schedule (auto) stays a schedule.
+const hvacModeSeen = new Map();
+function hvacModeRemembered(id, mode) {
+  const key = `ha-appliance-card:hvac:${id}`;
+  if (mode) {
+    if (hvacModeSeen.get(id) === mode) return mode;
+    hvacModeSeen.set(id, mode);
+    try { if (globalThis.localStorage) globalThis.localStorage.setItem(key, mode); } catch (e) { /* kept for the page only */ }
+    return mode;
+  }
+  if (hvacModeSeen.has(id)) return hvacModeSeen.get(id);
+  try { return (globalThis.localStorage && globalThis.localStorage.getItem(key)) || ""; } catch (e) { return ""; }
+}
+function thermostatPower(hass, cfg) {
+  const id = cfg.state_entity;
+  if (cfg.show_toggle !== true || cfg.toggle_entity || domainOf(id) !== "climate") return null;
+  const st = stateObj(hass, id);
+  if (!st || HA_OFFLINE_STATES.includes(String(st.state).toLowerCase())) return null;
+  const modes = Array.isArray((st.attributes || {}).hvac_modes) ? st.attributes.hvac_modes.map(String) : [];
+  const live = modes.filter((m) => m !== "off");
+  if (!modes.includes("off") || !live.length) return null;
+  const on = String(st.state) !== "off";
+  if (on) hvacModeRemembered(id, String(st.state));
+  const back = [hvacModeRemembered(id), "heat", "auto", "heat_cool"].find((m) => live.includes(m)) || live[0];
+  return { key: "th_power", entity: id, icon: "mdi:power", label: t(hass, "toggle"), on, option: on ? "off" : back };
+}
+function thermostatSteps(hass, cfg) {
   const tid = cfg.target_temperature_entity;
   const id = tid && ["number", "input_number"].includes(domainOf(tid)) ? tid : domainOf(cfg.state_entity) === "climate" ? cfg.state_entity : null;
   const st = id ? stateObj(hass, id) : null;

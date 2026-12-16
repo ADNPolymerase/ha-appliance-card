@@ -7185,6 +7185,79 @@ contains('seche-serviettes : les barres chauffent en boost', twel('heat', { pres
   check('150 : la consigne d un number', /data-entity="number\.consigne"[^>]*data-value="18\.5"/.test(nb.html), true);
 }
 
+// A wind sensor (#172)
+{
+  const n = (v, u = 'km/h', dc = 'wind_speed') => ({ state: String(v), attributes: { unit_of_measurement: u, device_class: dc } });
+  const C = { appliance_type: 'wind_sensor', state_entity: 'sensor.v', gust_entity: 'sensor.g', wind_direction_entity: 'sensor.d', wind_direction_average_entity: 'sensor.a', max_gust_entity: 'sensor.m', battery_entity: 'sensor.b' };
+  const st = (v = 12.4, d = 180, u = 'km/h') => ({ 'sensor.v': n(v, u), 'sensor.g': n(21.8), 'sensor.m': n(40.2), 'sensor.d': n(d, '\u00b0', ''), 'sensor.a': n(205, '\u00b0', ''), 'sensor.b': n(92, '%', 'battery') });
+  const w = (cfg = {}, states = st()) => render({ ...C, ...cfg }, states);
+  const svgOf = (h) => (/<svg class="nt-svg"[\s\S]*?<\/svg>/.exec(h) || [''])[0];
+  const kindOf = (h) => (h.match(/class="machine [^"]*\bnt-k-([a-z0-9_]+)/) || [])[1];
+  const h = w();
+  check('172 : la force nomme l etat', stateLine(h), 'Gentle breeze');
+  check('172 : ses lignes', ['Wind', 'Gusts', 'Strongest gust today', 'Direction', 'Average direction', 'Battery'].every((l) => h.includes(`>${l}</span>`)), true);
+  check('172 : la direction en degres et en lettres', /180\u00b0\sS</.test(h) && /205\u00b0\sSSW</.test(h), true);
+  const bft = (v, u) => stateLine(w({}, st(v, 0, u)));
+  check('172 : les seuils de Beaufort', [[0.4, 'm/s'], [0.5, 'm/s'], [10.7, 'm/s'], [10.8, 'm/s'], [40, 'm/s']].map(([v, u]) => bft(v, u)).join(), 'Calm,Light air,Fresh breeze,Strong breeze,Hurricane');
+  check('172 : la meme force dans chaque unite', new Set([bft(15, 'm/s'), bft(54, 'km/h'), bft(33.55, 'mph'), bft(29.16, 'kn'), bft(49.2, 'ft/s'), bft(7, 'Beaufort')]).size, 1);
+  check('172 : les lettres d une integration', ['SSW', 'ssw', 'South-South-West', '202.5'].map((d) => (/wind_direction|(\d+)\u00b0\sSSW/.exec(w({ wind_direction_average_entity: undefined }, st(12, d))) || [])[1]).join(), '203,203,203,203');
+  check('172 : 360 est le nord', />0\u00b0\sN</.test(w({}, st(12, 360))), true);
+  check('172 : l ouest francais', /248\u00b0\sOSO</.test(w({ language: 'fr' }, st(12, 'OSO'))), true);
+  check('172 : l est allemand', /90\u00b0\sO</.test(w({ language: 'de' }, st(12, 'O'))), true);
+  check('172 : sans direction, pas de fleche', /wn-flow|rotate\(180\)/.test(svgOf(w({ wind_direction_entity: undefined }))), false);
+  check('172 : la fleche', /rotate\(180\)/.test(svgOf(h)), true);
+  check('172 : calme, rien ne bouge', ['rose', 'cups'].some((l) => /<animate|wn-flow/.test(svgOf(w({ wind_layout: l }, st(0))))), false);
+  check('172 : les coupelles tournent plus vite', parseFloat((/dur="([\d.]+)s"/.exec(svgOf(w({ wind_layout: 'cups' }, st(80)))) || [])[1]) < parseFloat((/dur="([\d.]+)s"/.exec(svgOf(w({ wind_layout: 'cups' }, st(8)))) || [])[1]), true);
+  check('172 : l echelle, sa force et masquee', [(svgOf(h).match(/opacity="\.22"/g) || []).length, /opacity="\.22"/.test(svgOf(w({ wind_scale: false })))].join(), '9,false');
+  check('172 : les couleurs', /#e53935/.test(svgOf(w({ wind_arrow_color: '#e53935' }))) && /#00ff00/.test(svgOf(w({ wind_average_color: '#00ff00' }))), true);
+  check('172 : hors ligne', [stateLine(w({}, { ...st(), 'sensor.v': { state: 'unavailable', attributes: {} } })), bft('unknown')].join(), 'Offline,Offline');
+  const we = render({ appliance_type: 'wind_sensor', state_entity: 'weather.maison' }, { 'weather.maison': { state: 'sunny', attributes: { wind_speed: 30, wind_speed_unit: 'km/h', wind_bearing: 90, wind_gust_speed: 44 } } });
+  check('172 : une entite weather', [stateLine(we), /90\u00b0\sE</.test(we), /44\skm\/h/.test(we)].join(), 'Fresh breeze,true,true');
+  const auto = (id, dc) => kindOf(render({ state_entity: id }, { [id]: n(12, 'km/h', dc) }));
+  check('172 : reconnu', ['sensor.gw3000a_wind_speed', 'sensor.anemometre', 'sensor.windgeschwindigkeit', 'sensor.vitesse_du_vent'].map((id) => auto(id, '')).concat(auto('sensor.x', 'wind_speed')).every((k) => k === 'wind_rose'), true);
+  check('172 : une fenetre n est pas du vent', ['sensor.window_speed', 'sensor.ventilation_speed'].some((id) => /^wind_/.test(auto(id, '') || '')), false);
+  // It turns by the shorter way: from 350 to 10, twenty degrees forward.
+  const c = new Card();
+  c.setConfig({ type: 'custom:ha-appliance-card', ...C });
+  c._hass = HASS(st(12, 350)); c._render();
+  check('172 : au premier affichage, il ne tourne pas', /wn-turn"/.test(markup(c)), false);
+  c._hass = HASS(st(12, 10)); c._render();
+  check('172 : par le plus court', /--wn-a:-10deg;--wn-b:10deg/.test(markup(c)), true);
+  check('172 : historique, vent et rafales', /Last 24 h/.test(w({ show_history: true })), true);
+  const ed = markup(newEditor({ ...C }));
+  check('172 : editeur', ['gust_entity', 'max_gust_entity', 'wind_direction_entity', 'wind_direction_average_entity', 'battery_entity', 'wind_layout', 'wind_scale', 'wind_arrow_color', 'wind_average_color'].filter((f) => !ed.includes(f)).join(), '');
+  check('172 : seize points et treize forces, dans chaque langue', Object.values(TABLE).every((d) => d.wind_points.split('|').length === 16 && d.wind_names.split('|').length === 13), true);
+  for (const k of ['${', 'NaN', 'undefined']) check(`172 : pas de ${k}`, ['rose', 'cups'].some((l) => [st(), st(60, 0), st('unavailable')].some((s) => svgOf(w({ wind_layout: l }, s)).includes(k))), false);
+  for (const f of ['README.md', 'README.fr.md']) check(`172 : ${f}`, /`wind_sensor`/.test(readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')), true);
+}
+
+// A thermostat's on/off button, asked for (forum HACF, message 294).
+{
+  const act = (state, extra = {}, cfg = {}) => {
+    const c = new Card(), calls = [];
+    c.setConfig({ type: 'custom:ha-appliance-card', appliance_type: 'thermostat', state_entity: 'climate.ch1', show_toggle: true, ...cfg });
+    c._hass = { ...HASS({ 'climate.ch1': { state, attributes: { hvac_modes: ['off', 'heat', 'auto'], current_temperature: 19, temperature: 20, ...extra } } }), callService: (d, sv, data) => calls.push({ d, sv, data }) };
+    c._render();
+    const btn = (/<div class="action-btn ([a-z ]*)" data-entity="climate\.[^"]*" data-option="([^"]*)"/.exec(markup(c)) || [, '', '']);
+    return { c, calls, html: markup(c), on: btn[1].trim(), option: btn[2] };
+  };
+  check('294 : sans show_toggle, pas de bouton', act('heat', {}, { show_toggle: undefined }).option, '');
+  check('294 : eteint sans mode connu, il chauffe', act('off').option, 'heat');
+  const on = act('auto');
+  check('294 : allume, il eteint', `${on.on} ${on.option}`, 'on off');
+  check('294 : entre le moins et le plus', /data-value="19\.5"[\s\S]*data-option="off"[\s\S]*data-value="20\.5"/.test(on.html), true);
+  const off = act('off');
+  check('294 : eteint, il revient au dernier mode', `${off.on} ${off.option}`, ' auto');
+  check('294 : un mode qui n existe plus', act('off', { hvac_modes: ['off', 'heat'] }).option, 'heat');
+  check('294 : sans off dans ses modes, pas de bouton', act('heat', { hvac_modes: ['heat'] }).option, '');
+  check('294 : off pour seul mode, pas de bouton', act('off', { hvac_modes: ['off'] }).option, '');
+  check('294 : hors ligne, pas de bouton', act('unavailable').option, '');
+  off.c._call('climate.ch1', { option: 'auto' });
+  check('294 : le service', JSON.stringify(off.calls.pop()), JSON.stringify({ d: 'climate', sv: 'set_hvac_mode', data: { entity_id: 'climate.ch1', hvac_mode: 'auto' } }));
+  check('294 : toggle_entity sur le climate est allume', /class="action-btn on" data-entity="climate\.ch1"/.test(act('heat', {}, { toggle_entity: 'climate.ch1' }).html), true);
+  check('294 : et eteint', /class="action-btn on"/.test(act('off', {}, { toggle_entity: 'climate.ch1' }).html), false);
+}
+
 // A wall convector on a pilot wire (forum HACF, message 252).
 {
   const s = (state, attributes = {}) => ({ state, attributes });

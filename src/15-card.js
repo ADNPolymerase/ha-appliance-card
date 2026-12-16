@@ -693,6 +693,10 @@ class ApplianceCard extends HTMLElement {
     if (domain === "humidifier" && opts && opts.value !== undefined && opts.value !== null && opts.value !== "") {
       return this._hass.callService("humidifier", "set_humidity", { entity_id: entityId, humidity: Number(opts.value) });
     }
+    // A thermostat's power button names the mode it goes to (HACF #294).
+    if (domain === "climate" && opts && opts.option) {
+      return this._hass.callService("climate", "set_hvac_mode", { entity_id: entityId, hvac_mode: opts.option });
+    }
     // A thermostat's setpoint, from its buttons (#150).
     if (domain === "climate" && opts && opts.value !== undefined && opts.value !== null && opts.value !== "" && Number.isFinite(Number(opts.value))) {
       return this._hass.callService("climate", "set_temperature", { entity_id: entityId, temperature: Number(opts.value) });
@@ -4133,6 +4137,13 @@ class ApplianceCard extends HTMLElement {
       color = r.color;
       extraLines.push(...r.lines);
       ntDraw = r.draw;
+      // The wind's arrow turns from where it stood, by the shorter way (#172).
+      if (r.draw && r.draw.wind && r.draw.deg !== null) {
+        const w = this._windTurn, deg = r.draw.deg;
+        if (!w || w.to !== deg) this._windTurn = { from: w ? w.to : deg, to: deg, at: w ? Date.now() : 0 };
+        const turn = this._windTurn;
+        if (Date.now() - turn.at < WIND_TURN_MS) ntDraw = { ...r.draw, from: deg - ((((deg - turn.from) % 360) + 540) % 360 - 180) };
+      }
       safetyOff = !!r.safetyOff;
       // A finger bot's press shows for a moment, then the card settles back.
       clearTimeout(this._fbTimer);
@@ -4592,7 +4603,8 @@ class ApplianceCard extends HTMLElement {
     const toggleEntity = cfg.toggle_entity || (plugToggle ? cfg.state_entity : undefined);
     if (toggleEntity) {
       const tst = stateObj(hass, toggleEntity);
-      toggleOn = !!tst && ["on", "true", "open"].includes(String(tst.state).toLowerCase());
+      toggleOn = !!tst && (domainOf(toggleEntity) === "climate" ? !["off", ...HA_OFFLINE_STATES].includes(String(tst.state).toLowerCase())
+        : ["on", "true", "open"].includes(String(tst.state).toLowerCase()));
     }
 
     // A two-speed unit's power button when it is the speed switch: it shows
@@ -4639,7 +4651,7 @@ class ApplianceCard extends HTMLElement {
       // when one is set, and nothing else does.
       // A type that already offers its state's switch keeps its own button.
       .filter((a, i, all) => !(a.plugDefault && all.some((b, j) => j !== i && b.entity === a.entity)))
-      .filter((a) => a.entity && (!cap.readOnly || ["toggle", "th_down", "th_up"].includes(a.key)))
+      .filter((a) => a.entity && (!cap.readOnly || ["toggle", "th_down", "th_up", "th_power"].includes(a.key)))
       // A button whose entity is gone or unavailable cannot do anything, so
       // it is left out unless asked for (issue #48). A button's "unknown"
       // only says it was never pressed.
@@ -5181,7 +5193,9 @@ class ApplianceCard extends HTMLElement {
     if (historyEntity) {
       // A blood pressure is followed over weeks, its two figures together (#163).
       const bpHist = applianceType === "blood_pressure";
-      const hSecond = bpHist && !cfg.history_entity && cfg.diastolic_entity && cfg.diastolic_entity !== historyEntity ? cfg.diastolic_entity : "";
+      // The wind and its gusts likewise (#172).
+      const windHist = applianceType === "wind_sensor" && !cfg.history_entity && cfg.gust_entity && cfg.gust_entity !== historyEntity ? cfg.gust_entity : "";
+      const hSecond = windHist || (bpHist && !cfg.history_entity && cfg.diastolic_entity && cfg.diastolic_entity !== historyEntity ? cfg.diastolic_entity : "");
       const periods = historyPeriodsOf(bpHist && !cfg.history_periods && !cfg.history_hours ? { history_periods: "7d, 30d, 90d" } : cfg);
       const hours = periods.includes(this._historyHours) ? this._historyHours : periods.includes(historyHoursOf(cfg)) ? historyHoursOf(cfg) : periods[0];
       const open = !!this._historyOpen;

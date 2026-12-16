@@ -1,5 +1,5 @@
 // Built by tools/build.mjs from the files of src/: edit those, not this file.
-const CARD_VERSION = "5.37.0";
+const CARD_VERSION = "5.38.0";
 
 console.info(
   "%c HA-APPLIANCE-CARD %c v" + CARD_VERSION + " ",
@@ -13,7 +13,7 @@ console.info(
 
 const T = {
   en: {
-    type_blood_pressure: "Blood pressure monitor", bp_measuring: "Measuring", bp_measured: "Measured", bp_none: "No measurement yet", bp_pressure: "Blood pressure", bp_sys: "Systolic (SYS)", bp_dia: "Diastolic (DIA)", bp_pulse: "Pulse", bp_irregular: "Irregular heartbeat", bp_irr_yes: "Detected", bp_irr_no: "Not detected", bp_map: "Mean arterial pressure", bp_pp: "Pulse pressure", bp_status: "Monitor status", bp_time: "Last measurement", bp_user: "User", bp_bluetooth: "Bluetooth connection", layout_bp_cuff: "All-in-one cuff", layout_bp_tube: "Cuff with a tube", layout_bp_monitor: "Monitor, hose and cuff",
+    wind_points: "N|NNE|NE|ENE|E|ESE|SE|SSE|S|SSW|SW|WSW|W|WNW|NW|NNW", wind_names: "Calm|Light air|Light breeze|Gentle breeze|Moderate breeze|Fresh breeze|Strong breeze|Near gale|Gale|Severe gale|Storm|Violent storm|Hurricane", type_wind_sensor: "Wind sensor", wind_speed: "Wind", wind_gust: "Gusts", wind_max_gust: "Strongest gust today", wind_direction: "Direction", wind_direction_avg: "Average direction", wind_scale: "Beaufort scale", layout_wind_rose: "Compass rose", layout_wind_cups: "Cup anemometer", wind_arrow_color: "Arrow colour", wind_average_color: "Average direction colour", type_blood_pressure: "Blood pressure monitor", bp_measuring: "Measuring", bp_measured: "Measured", bp_none: "No measurement yet", bp_pressure: "Blood pressure", bp_sys: "Systolic (SYS)", bp_dia: "Diastolic (DIA)", bp_pulse: "Pulse", bp_irregular: "Irregular heartbeat", bp_irr_yes: "Detected", bp_irr_no: "Not detected", bp_map: "Mean arterial pressure", bp_pp: "Pulse pressure", bp_status: "Monitor status", bp_time: "Last measurement", bp_user: "User", bp_bluetooth: "Bluetooth connection", layout_bp_cuff: "All-in-one cuff", layout_bp_tube: "Cuff with a tube", layout_bp_monitor: "Monitor, hose and cuff",
     type_foot_massager: "Foot massager", fm_massaging: "Massaging", fm_done: "Massage finished", fm_kneading: "Massage", fm_air: "Air compression", fm_heat: "Heat", fm_time_left: "Time left", fm_duration: "Massage duration", fm_duration_fixed: "Duration without an entity (min)", fm_low: "Low", fm_medium: "Medium", fm_high: "High", fm_on: "On", fm_off: "Off",
     type_heated_blanket: "Heated blanket", layout_hb_bed: "On a bed", layout_hb_throw: "Throw", hb_color: "Blanket colour", hb_c_cream: "Cream", hb_c_grey: "Grey", hb_c_navy: "Navy", hb_c_red: "Burgundy", hb_c_sage: "Sage", hb_c_white: "White", hb_level: "Heat level", hb_level_2: "Heat level, second side", hb_zone_2: "Second side", hb_zone_left: "Left side", hb_zone_right: "Right side", hb_auto_off: "Auto-off in", hb_auto_off_2: "Auto-off in, second side", hb_controls: "Heat level buttons on the card", hb_off: "Off", hb_on: "On", hb_heating: "Heating", hb_warm: "Keeping warm",
     pg_large_temperature: "Large temperature on the drawing",
@@ -2904,6 +2904,11 @@ const TYPE_AUTO_PATTERNS = {
     super_smoke_entity: /(^|[._])smoke$|super.?smoke|smoke.?(mode|plus)/i,
     keep_warm_entity: /keep.?warm/i,
   },
+  wind_sensor: { gust_entity: /^(?!.*(max|today|daily|jour|tag(es)?|24h)).*(gust|rafale|(^|[._])boen?($|[._])|racha|raffic|rajada|windstoot|vindkast|vindby|poryw|naraz)/i,
+    max_gust_entity: /(?=.*(max|today|daily|jour|tag|24h)).*(gust|rafale|(^|[._])boen?($|[._])|racha|raffic|rajada|windstoot|vindkast|vindby|poryw|naraz)/i,
+    wind_direction_entity: /^(?!.*(avg|average|mean|moyen|mittel|media|gemiddeld|10.?min)).*(wind|vent|viento|vento|vind|wiatr|vetr).*(dir|richt|retning|riktning|bearing|azimut|angle|kierunek|smer)/i,
+    wind_direction_average_entity: /(?=.*(avg|average|mean|moyen|mittel|media|gemiddeld|10.?min)).*(wind|vent|viento|vento|vind|wiatr|vetr).*(dir|richt|retning|riktning|bearing|azimut|angle|kierunek|smer)|(?=.*(avg|average|mean|moyen|mittel|media|gemiddeld)).*(dir|richt|retning|riktning|kierunek|smer).*(wind|vent|viento|vento|vind|wiatr|vetr)/i,
+    battery_entity: /batter/i },
   blood_pressure: { systolic_entity: /systol|sistol|skurcz|szisztol|buyuk|\u6536\u7f29|\u6536\u7e2e|\u0441\u0438\u0441\u0442\u043e\u043b/i, diastolic_entity: /d[iy]astol|rozkurcz|diasztol|kucuk|\u8212\u5f20|\u8212\u5f35|\u0434\u0438\u0430\u0441\u0442\u043e\u043b/i, pulse_entity: /heart.?(rate|pulse)|pulse(?!.?press)|pouls|herzfreq|(^|[._])puls($|[._])|frequenza|frecuencia|hartslag|nabiz|bpm$/i, pulse_pressure_entity: /pulse.?press|pression.?pulse/i, mean_pressure_entity: /mean.?art|(^|[._])map($|[._])|arterielle.?moyenne/i, irregular_entity: /irregul|arr[hy]+th|afib|(^|[._])ihb($|[._])/i, status_entity: /device.?state|(^|[._])(status|state)$|etat/i, last_measurement_entity: /last.?meas|measure(ment)?.?(time|date)|derniere.?mesure|letzte.?mess|(^|[._])time$|timestamp/i, connection_entity: /ble.?conn|connect/i, user_entity: /(^|[._])user(_?id|_?name)?$|utilisateur|benutzer/i, battery_entity: /batter/i, signal_entity: /rssi|signal/i },
   foot_massager: { heat_entity: /heat|warm|chauff|heiz|warme|calor|calore|warmte|varme|ciepl/i, intensity_entity: /knead|intens|shiatsu|petriss|knet|amas|impast|kneed|level|niveau|stufe/i, air_entity: /(^|[._])air|compress|pressure|luft|aria|lucht/i, remaining_time_entity: /remain|restant|left|verbleib|restante|rimanente|resterend/i, duration_entity: /duration|dur[e\u00e9]e|dauer|duracion|durata|duur|(^|[._])time(r)?($|[._])|minut/i },
   smart_toilet: { seat_heat_entity: /seat|siege|sitz|asiento|sedile|zitting/i, lid_entity: /lid|abattant|couvercle|deckel|tapa|coperchio|deksel/i, presence_entity: /presen|occup|motion|person|radar/i },
@@ -3804,6 +3809,8 @@ const TYPE_CAPS = {
   smart_toilet: {},
   // A blood pressure monitor (#163), read only.
   blood_pressure: { readOnly: true },
+  // The wind (#172), read only.
+  wind_sensor: { readOnly: true },
   // A shiatsu foot massager (#158), often on an IR remote with no feedback.
   foot_massager: {},
   // A propane cylinder and a BBQ thermometer (#154, #156), read only.
@@ -3943,6 +3950,7 @@ const STATE_DOMAINS = {
   console: ["media_player", "sensor", "switch", "binary_sensor", "device_tracker", "input_boolean"],
   streamer: ["media_player", "remote", "switch", "binary_sensor", "input_boolean", "sensor"],
   climate_sensor: ["sensor", "number", "input_number"],
+  wind_sensor: ["sensor", "weather", "number", "input_number"],
   blood_pressure: ["sensor", "binary_sensor", "number", "input_number", "input_text"],
   foot_massager: ["switch", "input_boolean", "binary_sensor", "sensor", "select", "input_select", "fan", "script"],
   smart_toilet: ["switch", "select", "input_select", "sensor", "binary_sensor", "input_boolean", "climate"],
@@ -4072,7 +4080,7 @@ const TYPE_GROUPS = [
   ["laundry", ["washer", "dryer", "iron", "drying_rack"]],
   ["kitchen", ["dishwasher", "oven", "microwave", "hood", "cooktop", "fridge", "kettle", "cooker", "coffee", "rice_cooker", "air_fryer", "toaster", "pellet_grill", "food_processor", "frozen_treat", "water_dispenser", "steamer", "bbq_thermometer"]],
   ["heating", ["water_heater", "boiler", "heat_pump", "thermostat", "pellet_stove", "space_heater", "towel_warmer", "heated_blanket", "floor_heating", "storage_tank", "fresh_water_station", "wood_stove", "gas_fireplace"]],
-  ["air", ["air_conditioner", "dehumidifier", "humidifier", "air_purifier", "fan", "diffuser", "hrv", "climate_sensor"]],
+  ["air", ["air_conditioner", "dehumidifier", "humidifier", "air_purifier", "fan", "diffuser", "hrv", "climate_sensor", "wind_sensor"]],
   ["media", ["screen", "speaker", "console", "streamer"]],
   ["security", ["camera", "detector", "cover", "valve", "mailbox"]],
   ["care", ["robot", "canister_vacuum", "hair_dryer", "scale", "smart_toilet", "foot_massager", "blood_pressure"]],
@@ -4331,6 +4339,8 @@ function detectApplianceType(cfg, st, nameHay) {
   if (/dish|vaisselle|geschirrsp|spuelmasch|spulmasch|lavavajillas|lavastoviglie|vaatwasser|diskmaskin|zmywark|opvaskemaskin|oppvaskmaskin|mycka|astianpesu|lava.?lou(c|\u00e7)a/.test(hay)) return "dishwasher";
   // Not in the word laundry.
   if (/(?<!laun)dry|seche|s\u00e8che|tumble|trockner|secadora|asciugatrice|droger|torktumlare|suszark|susick|torketromm|kuivausrump/.test(hay)) return "dryer";
+  // A wind speed, whatever it is called (#172).
+  if (st && domainOf(cfg.state_entity) === "sensor" && ["wind_speed", "wind_direction"].includes(st.attributes.device_class)) return "wind_sensor";
   // A temperature sensor nothing above has claimed.
   if (st && domainOf(cfg.state_entity) === "sensor" && ["temperature", "carbon_dioxide"].includes(st.attributes.device_class)) return "climate_sensor";
   // A smart plug that says nothing of what it powers (HACF #263): nothing
@@ -5676,6 +5686,39 @@ function pilotLabel(hass, st, option, cfg) {
 // entity, or on the number it is written to. Not while it is off, nor on a
 // range (heat_cool), which has no single setpoint.
 function thermostatControls(hass, cfg) {
+  const power = thermostatPower(hass, cfg);
+  const steps = thermostatSteps(hass, cfg);
+  return power ? [...steps.slice(0, 1), power, ...steps.slice(1)] : steps;
+}
+// Its on/off button, when asked for with show_toggle: true: a stray tap must
+// not cut the heating of a card that never had the button. It goes back to
+// the mode it was last seen in, so a schedule (auto) stays a schedule.
+const hvacModeSeen = new Map();
+function hvacModeRemembered(id, mode) {
+  const key = `ha-appliance-card:hvac:${id}`;
+  if (mode) {
+    if (hvacModeSeen.get(id) === mode) return mode;
+    hvacModeSeen.set(id, mode);
+    try { if (globalThis.localStorage) globalThis.localStorage.setItem(key, mode); } catch (e) { /* kept for the page only */ }
+    return mode;
+  }
+  if (hvacModeSeen.has(id)) return hvacModeSeen.get(id);
+  try { return (globalThis.localStorage && globalThis.localStorage.getItem(key)) || ""; } catch (e) { return ""; }
+}
+function thermostatPower(hass, cfg) {
+  const id = cfg.state_entity;
+  if (cfg.show_toggle !== true || cfg.toggle_entity || domainOf(id) !== "climate") return null;
+  const st = stateObj(hass, id);
+  if (!st || HA_OFFLINE_STATES.includes(String(st.state).toLowerCase())) return null;
+  const modes = Array.isArray((st.attributes || {}).hvac_modes) ? st.attributes.hvac_modes.map(String) : [];
+  const live = modes.filter((m) => m !== "off");
+  if (!modes.includes("off") || !live.length) return null;
+  const on = String(st.state) !== "off";
+  if (on) hvacModeRemembered(id, String(st.state));
+  const back = [hvacModeRemembered(id), "heat", "auto", "heat_cool"].find((m) => live.includes(m)) || live[0];
+  return { key: "th_power", entity: id, icon: "mdi:power", label: t(hass, "toggle"), on, option: on ? "off" : back };
+}
+function thermostatSteps(hass, cfg) {
   const tid = cfg.target_temperature_entity;
   const id = tid && ["number", "input_number"].includes(domainOf(tid)) ? tid : domainOf(cfg.state_entity) === "climate" ? cfg.state_entity : null;
   const st = id ? stateObj(hass, id) : null;
@@ -6390,7 +6433,7 @@ const STAIR_MATERIAL_NAMES = Object.keys(STAIR_MATERIALS);
 // sauna, an aquarium, a Linky meter and a Christmas tree. Drawn in SVG on a 120 x 135 field; what
 // moves moves only on a machine carrying nt-on, staggered through --d0, and
 // the robot's cable and the sump's float follow their SMIL animations.
-const NT_TYPES = ["blood_pressure", "foot_massager", "smart_toilet", "heated_blanket", "gas_cylinder", "bbq_thermometer", "workshop_tool", "steamer", "canister_vacuum", "water_dispenser", "power_strip", "food_processor", "frozen_treat", "drying_rack", "valve", "fingerbot", "cover", "pellet_grill", "water_pump", "floor_heating", "spa", "sauna", "aquarium", "meter", "christmas_tree", "mobility", "irrigation", "litter_box", "detector", "speaker", "console", "streamer", "climate_sensor", "storage_tank", "fresh_water_station", "solar_thermal", "wood_stove", "humidifier", "filament_dryer", "gas_fireplace"];
+const NT_TYPES = ["wind_sensor", "blood_pressure", "foot_massager", "smart_toilet", "heated_blanket", "gas_cylinder", "bbq_thermometer", "workshop_tool", "steamer", "canister_vacuum", "water_dispenser", "power_strip", "food_processor", "frozen_treat", "drying_rack", "valve", "fingerbot", "cover", "pellet_grill", "water_pump", "floor_heating", "spa", "sauna", "aquarium", "meter", "christmas_tree", "mobility", "irrigation", "litter_box", "detector", "speaker", "console", "streamer", "climate_sensor", "storage_tank", "fresh_water_station", "solar_thermal", "wood_stove", "humidifier", "filament_dryer", "gas_fireplace"];
 // How many spools a filament dryer holds (#93).
 const FD_COUNTS = [1, 2, 4];
 const FD_COLORS = ["#43a047", "#fb8c00", "#8e24aa", "#eceff1"];
@@ -6494,6 +6537,46 @@ function blanketLayoutOf(cfg, st) {
 }
 // Two sides heated apart: a second state or a second level.
 const blanketDual = (cfg) => !!(cfg.zone_2_entity || cfg.heat_level_2_entity);
+// A wind sensor (#172): its speed, its gusts and where it comes from, each
+// from a sensor of its own, or all three from a weather entity.
+const WIND_TURN_MS = 1100;
+const WIND_LAYOUTS = ["rose", "cups"];
+const WIND_NAME_RE = /(^|[^a-z])wind.?(speed|gust|dir|bearing|sensor)|anemom|(^|[^a-z])ws(80|85|90)([^a-z0-9]|$)|windgeschw|windrichtung|windboe|(^|[^a-z])boen([^a-z]|$)|vitesse.{0,6}vent|(^|[^a-z])rafales?([^a-z]|$)|(velocidad|velocidade|rafag\w*|racha\w*|rajada\w*|velocita|raffic\w*|direzione|direccion|direcao).{0,9}(viento|vento)|windsnelheid|windstoot|vind(hast|styrk|mat|mal|kast|by|stod)|wiatr|rychlost.?vetru|vetromer|szel(seb|mer|lok)|ruzgar|\u98ce\u901f|\u98a8\u901f|\u0441\u043a\u043e\u0440\u043e\u0441\u0442\u044c.?\u0432\u0435\u0442\u0440|\u0430\u043d\u0435\u043c\u043e\u043c/;
+// The Beaufort scale: where each force begins, in metres per second.
+const WIND_FORCES = [0.5, 1.6, 3.4, 5.5, 8, 10.8, 13.9, 17.2, 20.8, 24.5, 28.5, 32.7];
+// The state's own colour, readable on a light card as on a dark one.
+const windColor = (b) => b <= 0 ? "var(--secondary-text-color, #727272)" : b < 4 ? "#1e88e5" : b < 6 ? "#43a047" : b < 8 ? "#ef6c00" : "#e53935";
+function windMs(v, unit) {
+  const u = String(unit || "").trim().toLowerCase().replace(/\s/g, "");
+  if (/^(km\/?h|kmh|kph|\u043a\u043c\/\u0447)$/.test(u)) return v / 3.6;
+  if (/^(mph|mi\/h)$/.test(u)) return v * 0.44704;
+  if (/^(kn|kt|kts|knots?|n\u0153uds?|noeuds?)$/.test(u)) return v * 0.514444;
+  if (/^(ft\/s|fps)$/.test(u)) return v * 0.3048;
+  return v;
+}
+function windForce(v, unit) {
+  if (v === null) return null;
+  if (/beaufort|^bft$/i.test(String(unit || "").trim())) return Math.max(0, Math.min(12, Math.round(v)));
+  const ms = windMs(v, unit), i = WIND_FORCES.findIndex((x) => ms < x);
+  return i < 0 ? 12 : i;
+}
+// Where the wind comes from, in degrees, from a number or from the letters
+// an integration writes: the card's language first, then English.
+function windDegrees(hass, raw) {
+  if (raw === null || raw === undefined) return null;
+  const text = String(raw).trim();
+  const n = /^-?\d+([.,]\d+)?\s*\u00b0?$/.test(text) ? parseFloat(text.replace(",", ".")) : NaN;
+  if (isFinite(n)) return ((n % 360) + 360) % 360;
+  const key = text.toUpperCase().replace(/[\s_-]/g, "");
+  const en = T.en.wind_points.split("|");
+  for (const list of [t(hass, "wind_points").split("|"), en]) {
+    const i = list.findIndex((p) => p.toUpperCase() === key);
+    if (i >= 0) return i * 22.5;
+  }
+  const words = key.toLowerCase().replace(/(north|south|east|west)/g, (w) => w[0]).toUpperCase(), j = en.indexOf(words);
+  return j >= 0 ? j * 22.5 : null;
+}
+const windPoint = (hass, deg) => t(hass, "wind_points").split("|")[Math.round(deg / 22.5) % 16];
 // A blood pressure monitor (#163): its systolic and diastolic pressure and
 // its pulse, each from a sensor of its own, or the pressure as one "118/88"
 // (Viatom BP2); every maker alike. The last measurement stays on its screen
@@ -6795,6 +6878,7 @@ const FLOOR_LAYOUTS = ["water", "electric"];
 const SPK_RADIO_URI_RE = /^(x-rincon-mp3radio|x-sonosapi-stream|x-sonosapi-radio|x-sonosapi-hls)|^radio[:/]/i;
 const HUMIDIFIER_ONLY_FIELDS = ["mist_level_entity", "low_water_entity", "tank_lifted_entity", "night_light_entity"];
 const NT_ONLY_FIELDS = {
+  wind_sensor: ["wind_layout", "gust_entity", "max_gust_entity", "wind_direction_entity", "wind_direction_average_entity", "wind_scale", "wind_arrow_color", "wind_average_color"],
   blood_pressure: ["bp_layout", "systolic_entity", "diastolic_entity", "irregular_entity", "mean_pressure_entity", "pulse_pressure_entity", "last_measurement_entity"],
   foot_massager: ["heat_entity", "intensity_entity", "air_entity", "duration_entity", "massage_duration"],
   smart_toilet: ["seat_heat_entity", "lid_entity", "presence_entity"],
@@ -6915,6 +6999,7 @@ const NT_NAME_RES = [
   ["storage_tank", /pufferspeicher|(^|[^a-z])puffer|buffer.?tank|ballon.?tampon|thermal.?store|schichtspeicher|serbatoio.?(inerziale|di.?accumulo)|deposito.?de.?inercia|buffertank|zbiornik.?buforowy/],
   ["solar_thermal", /solar.?therm|solarthermie|solaire.?thermique|thermique.?solaire|kollektor|collector.?temp|capteur.?solaire|solar.?pump|solarpumpe|solar.?collector/],
   ["pellet_grill", /traeger|timberline|ironwood|woodridge|pit.?boss|prime.?polaris|recteq|rec.?tec.?grill|camp.?chef|woodwind|z.?grills|green.?mountain.?grill|(^|[^a-z])gmg([^a-z]|$)|grilla|pifire|smokefire|searwood|pellet.?(grill|smoker)|grill.?a.?pellet|(barbecue|fumoir).?(a.?)?granul/],
+  ["wind_sensor", WIND_NAME_RE],
   ["blood_pressure", BP_NAME_RE],
   ["foot_massager", FM_NAME_RE],
   ["smart_toilet", TOILET_NAME_RE],
@@ -8084,6 +8169,38 @@ function blanketZoneOf(hass, id, levelId, watts, threshold) {
   if (on && heating === null) heating = watts !== null && isFinite(threshold) ? watts >= threshold : true;
   return { known: true, on, heating: on && !!heating, level, climate: dom === "climate" && !dead ? s : null };
 }
+// The wind, read (#172): its force names the state.
+function windReadOf(hass, cfg, st, own) {
+  const lines = [], a = (st && st.attributes) || {};
+  const alive = (s) => !!s && !HA_OFFLINE_STATES.includes(String(s.state).trim().toLowerCase());
+  const weather = !!st && domainOf(cfg.state_entity) === "weather";
+  const layout = WIND_LAYOUTS.includes(cfg.wind_layout) ? cfg.wind_layout : "rose";
+  const main = alive(st) ? (weather ? numberOrNull(a.wind_speed) : numberOrNull(st.state)) : null;
+  const unit = weather ? a.wind_speed_unit || "" : unitOf(hass, cfg.state_entity);
+  const num = (v, u) => keepTogether(`${netNumber(hass, v, Math.abs(v) < 100 ? 1 : 0)}${u ? ` ${u}` : ""}`);
+  const dirOf = (id) => { const s = id ? stateObj(hass, id) : null; return alive(s) ? windDegrees(hass, s.state) : null; };
+  const deg = cfg.wind_direction_entity ? dirOf(cfg.wind_direction_entity) : windDegrees(hass, a.wind_bearing);
+  const avg = dirOf(cfg.wind_direction_average_entity);
+  const way = (d) => keepTogether(`${Math.round(d) % 360}\u00b0 ${windPoint(hass, d)}`);
+  const force = windForce(main, unit);
+  if (main !== null) lines.push({ key: "wind_speed", icon: "mdi:weather-windy", label: t(hass, "wind_speed"), value: num(main, unit), entity: cfg.state_entity });
+  const gust = ntLine(hass, cfg, "wind_gust", "mdi:weather-windy-variant", "wind_gust", cfg.gust_entity);
+  if (gust) lines.push(gust);
+  else if (weather && numberOrNull(a.wind_gust_speed) !== null && main !== null) lines.push({ key: "wind_gust", icon: "mdi:weather-windy-variant", label: t(hass, "wind_gust"), value: num(numberOrNull(a.wind_gust_speed), unit), entity: cfg.state_entity });
+  const top = ntLine(hass, cfg, "wind_max_gust", "mdi:arrow-up-bold", "wind_max_gust", cfg.max_gust_entity);
+  if (top) lines.push(top);
+  if (deg !== null) lines.push({ key: "wind_direction", icon: "mdi:compass-outline", label: t(hass, "wind_direction"), value: way(deg), entity: cfg.wind_direction_entity || cfg.state_entity });
+  if (avg !== null) lines.push({ key: "wind_direction_avg", icon: "mdi:compass-rose", label: t(hass, "wind_direction_avg"), value: way(avg), entity: cfg.wind_direction_average_entity });
+  const bv = cfg.battery_entity ? numericState(hass, cfg.battery_entity) : null, low = bv !== null && bv <= 20;
+  const bat = ntLine(hass, cfg, "wind_battery", low ? "mdi:battery-alert-variant-outline" : "mdi:battery", "section_battery", cfg.battery_entity);
+  if (bat) lines.push({ ...bat, caution: low });
+  const points = t(hass, "wind_points").split("|").filter((_, i) => i % 2 === 0);
+  const draw = { kind: `wind_${layout}`, wind: true, points, deg, avg, force, unit, scale: cfg.wind_scale !== false, speed: main === null ? "" : netNumber(hass, main, main < 100 ? 1 : 0),
+    point: deg === null ? "" : windPoint(hass, deg), arrow: cvColor(cfg.wind_arrow_color, {}), avgColor: cvColor(cfg.wind_average_color, {}), on: !!force };
+  const r = force === null ? own("unav", "ev_offline", NT_COLORS.unav, { ...draw, unav: true }) : own("wind", "wind_speed", windColor(force), draw);
+  r.lines = lines;
+  return force === null ? r : { ...r, label: t(hass, "wind_names").split("|")[force] };
+}
 function bpReadOf(hass, cfg, st, own) {
   const lines = [], kept = cfg.__bp_last || {};
   // An entity's value, live, or the one it last had.
@@ -8207,6 +8324,7 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
     if (mode === "warm") return withSlider(own("warm", "hb_warm", "#fb8c00", draw));
     return withSlider(own("off", "hb_off", NT_COLORS.off, draw));
   }
+  if (type === "wind_sensor") return windReadOf(hass, cfg, st, own);
   if (type === "blood_pressure") return bpReadOf(hass, cfg, st, own);
   if (type === "foot_massager") {
     // A shiatsu foot massager (#158): on or off from its own switch, a helper
@@ -11549,6 +11667,10 @@ class ApplianceCard extends HTMLElement {
     // A button sends no value, which reads as null: its power button is a toggle (#94).
     if (domain === "humidifier" && opts && opts.value !== undefined && opts.value !== null && opts.value !== "") {
       return this._hass.callService("humidifier", "set_humidity", { entity_id: entityId, humidity: Number(opts.value) });
+    }
+    // A thermostat's power button names the mode it goes to (HACF #294).
+    if (domain === "climate" && opts && opts.option) {
+      return this._hass.callService("climate", "set_hvac_mode", { entity_id: entityId, hvac_mode: opts.option });
     }
     // A thermostat's setpoint, from its buttons (#150).
     if (domain === "climate" && opts && opts.value !== undefined && opts.value !== null && opts.value !== "" && Number.isFinite(Number(opts.value))) {
@@ -14990,6 +15112,13 @@ class ApplianceCard extends HTMLElement {
       color = r.color;
       extraLines.push(...r.lines);
       ntDraw = r.draw;
+      // The wind's arrow turns from where it stood, by the shorter way (#172).
+      if (r.draw && r.draw.wind && r.draw.deg !== null) {
+        const w = this._windTurn, deg = r.draw.deg;
+        if (!w || w.to !== deg) this._windTurn = { from: w ? w.to : deg, to: deg, at: w ? Date.now() : 0 };
+        const turn = this._windTurn;
+        if (Date.now() - turn.at < WIND_TURN_MS) ntDraw = { ...r.draw, from: deg - ((((deg - turn.from) % 360) + 540) % 360 - 180) };
+      }
       safetyOff = !!r.safetyOff;
       // A finger bot's press shows for a moment, then the card settles back.
       clearTimeout(this._fbTimer);
@@ -15449,7 +15578,8 @@ class ApplianceCard extends HTMLElement {
     const toggleEntity = cfg.toggle_entity || (plugToggle ? cfg.state_entity : undefined);
     if (toggleEntity) {
       const tst = stateObj(hass, toggleEntity);
-      toggleOn = !!tst && ["on", "true", "open"].includes(String(tst.state).toLowerCase());
+      toggleOn = !!tst && (domainOf(toggleEntity) === "climate" ? !["off", ...HA_OFFLINE_STATES].includes(String(tst.state).toLowerCase())
+        : ["on", "true", "open"].includes(String(tst.state).toLowerCase()));
     }
 
     // A two-speed unit's power button when it is the speed switch: it shows
@@ -15496,7 +15626,7 @@ class ApplianceCard extends HTMLElement {
       // when one is set, and nothing else does.
       // A type that already offers its state's switch keeps its own button.
       .filter((a, i, all) => !(a.plugDefault && all.some((b, j) => j !== i && b.entity === a.entity)))
-      .filter((a) => a.entity && (!cap.readOnly || ["toggle", "th_down", "th_up"].includes(a.key)))
+      .filter((a) => a.entity && (!cap.readOnly || ["toggle", "th_down", "th_up", "th_power"].includes(a.key)))
       // A button whose entity is gone or unavailable cannot do anything, so
       // it is left out unless asked for (issue #48). A button's "unknown"
       // only says it was never pressed.
@@ -16038,7 +16168,9 @@ class ApplianceCard extends HTMLElement {
     if (historyEntity) {
       // A blood pressure is followed over weeks, its two figures together (#163).
       const bpHist = applianceType === "blood_pressure";
-      const hSecond = bpHist && !cfg.history_entity && cfg.diastolic_entity && cfg.diastolic_entity !== historyEntity ? cfg.diastolic_entity : "";
+      // The wind and its gusts likewise (#172).
+      const windHist = applianceType === "wind_sensor" && !cfg.history_entity && cfg.gust_entity && cfg.gust_entity !== historyEntity ? cfg.gust_entity : "";
+      const hSecond = windHist || (bpHist && !cfg.history_entity && cfg.diastolic_entity && cfg.diastolic_entity !== historyEntity ? cfg.diastolic_entity : "");
       const periods = historyPeriodsOf(bpHist && !cfg.history_periods && !cfg.history_hours ? { history_periods: "7d, 30d, 90d" } : cfg);
       const hours = periods.includes(this._historyHours) ? this._historyHours : periods.includes(historyHoursOf(cfg)) ? historyHoursOf(cfg) : periods[0];
       const open = !!this._historyOpen;
@@ -16644,7 +16776,7 @@ function loadEditor() {
   if (customElements.get("ha-appliance-card-editor")) return Promise.resolve();
   if (!editorLoading) {
     editorLoading = import(assetUrl("ha-appliance-card-editor.js"))
-      .then((m) => m.default({ __v: CARD_VERSION, t, onLanguageLoaded, LANGUAGE_NAMES, localizedHass, activationOf, TH_LAYOUTS, EV_POWER_THRESHOLD, stateObj, parseValueMap, stringifyValueMap, alertsArray, entityEntries, LIST_OTHER, ENTITY_LISTS, listCandidates, defaultCardName, stripDeviceName, domainOf, INFO_MAX, autoSuggest, APPLIANCE_TYPES, STATE_DOMAINS, SCREEN_ONLY_FIELDS, PRINT_PARTS, illustrationSizeOf, illustrationBackdropOf, fontScaleOf, compactModeOf, TYPE_GROUPS, caps, detectApplianceType, SCREEN_STANDBY_W, SCREEN_LAYOUTS, TV_LIFT_LAYOUTS, SCREEN_IMAGES, screenLayoutOf, screenIsTablet, HD_HEAT_W, PLUG_THRESHOLDS, ZONE_POWER_W, PLUG_SOURCE_TYPES, plugSourceOf, DW_DRY_MIN, WASH_HEAT_W, WASH_SPIN_W, DRYER_HEAT_W, ST_READY_C, NET_LAYOUTS, SWITCH_PORTS, NET_BAYS, NET_BUSY_MBIT, NET_TEMP_ALERT, ROUTER_STYLES, netLayoutOf, ROBOT_LAYOUTS, ROBOT_STATIONS, ROBOT_BOX_COLORS, ROBOT_FLOORS, ROBOT_SERVICES, STICK_AWAY_W, robotLayoutOf, PRINTER_STYLES, printerStyleOf, POOL_PRESSURE_ALERT, WINTER_TYPES, SOLAR_LAYOUTS, BATTERY_LAYOUTS, BATTERY_MODEL_NAMES, BATTERY_IDLE_W, DIFFUSER_LAYOUTS, illustrationTapOf, UNIT_FILTERS, fieldUnits, unitFilterAccepts, HRV_LAYOUTS, hrvLayoutOf, CAMERA_LAYOUTS, cameraLayoutOf, MAILBOX_LAYOUTS, MAILBOX_SIDES, mailboxLayoutOf, MAILBOX_COLORS_3D, SOFA_COLOR_NAMES, SHADE_COLORS, LAMP_LAYOUTS, HUE_NAMES, HUE_FINISHES, hueFinishOf, LAMP_SPOTS, LAMP_SPOT_ROWS, CURTAIN_COLORS, lampColorOf, lampLayoutOf, STAIR_MATERIAL_NAMES, FD_COUNTS, CONSOLE_LAYOUTS, IRRIGATION_LAYOUTS, TAP_MODELS, TAP_WALLS, LITTER_LAYOUTS, DETECTOR_LAYOUTS, SAFETY_DETECTORS, DETECTOR_MODELS, DOOR_STYLES, gateLeavesOf, gateSideOf, PHOTO_CONTACT_SIDES, PHOTO_CORNERS, photoContactOf, photoVibrationOf, WINDOW_STYLES, FRAME_COLORS, FINGERBOT_LAYOUTS, VALVE_LAYOUTS, RACK_LAYOUTS, STRIP_LAYOUTS, STRIP_ORIENTATIONS, STRIP_MAX, FP_LAYOUTS, FP_COOK_W, GAS_LAYOUTS, GAS_COLORS, GAS_LOW, GAS_CRITICAL, gasLayoutOf, BBQ_LAYOUTS, BLANKET_LAYOUTS, BLANKET_COLORS, blanketLayoutOf, blanketDual, BP_LAYOUTS, TOOL_LAYOUTS, toolLayoutOf, WD_LAYOUTS, WD_COOL_W, WD_CARB_W, VALVE_HANDLE_COLORS, VALVE_FLUIDS, FINGERBOT_COLORS, GRILL_LAYOUTS, SPEAKER_BARS, SPEAKER_LAYOUTS, STREAMER_LAYOUTS, THS_LAYOUTS, thsLayoutOf, MOBILITY_LAYOUTS, PUMP_LAYOUTS, CIRC_MODELS, FLOOR_LAYOUTS, NT_ONLY_FIELDS, OPT_LINES, METER_LAYOUTS, meterLayoutOf, irrigationLayoutOf, fpLayoutOf, stripLayoutOf, detectorLayoutOf, doorStyleOf, speakerLayoutOf, consoleLayoutOf, mobilityLayoutOf, TREE_PALETTES, TREE_PRESENTS, pumpLayoutOf, CHARGER_TARGETS, chargerTargetOf, VEHICLE_COLOR_NAMES, CHARGER_MODES, SPK_COLORS, CO2_WARN, CO2_ALERT, NETATMO_COLORS, COVER_LAYOUTS, CURTAIN_OPENINGS, curtainOpeningOf, COVER_COLORS, FABRIC_COLORS, coverLayoutOf, PHOTO_TYPES, PHOTO_RATIOS, photoRatioOf, photoRatioValue, photoSize, photoAreaFor, photoUrlOf, photoBoxOf, PHOTO_AREAS_MAX, photoAreasOf, photoAreasValue, photoCoverCrop, photoShrink, ARC_COLORS, ARC_BUTTONS, FT_LAYOUTS, FT_LAYOUT_NAMES, FT_FLAVORS, TANK_COLORS, TOOL_PACK_COLORS, VACUUM_COLORS, COLLECTOR_STYLES, UPS_BATTERY_LOW, HISTORY_HOURS, BODY_COLORS, esc, MOWER_STYLES, MOWER_COLORS, mowerStyleOf, HOOD_LAYOUTS, SHELTER_STYLES, SHELTER_COLORS, LAPTOP_COLORS, LAPTOP_STYLES, drawn, LINES_LAYOUTS, stateFreeSource }))
+      .then((m) => m.default({ __v: CARD_VERSION, t, onLanguageLoaded, LANGUAGE_NAMES, localizedHass, activationOf, TH_LAYOUTS, EV_POWER_THRESHOLD, stateObj, parseValueMap, stringifyValueMap, alertsArray, entityEntries, LIST_OTHER, ENTITY_LISTS, listCandidates, defaultCardName, stripDeviceName, domainOf, INFO_MAX, autoSuggest, APPLIANCE_TYPES, STATE_DOMAINS, SCREEN_ONLY_FIELDS, PRINT_PARTS, illustrationSizeOf, illustrationBackdropOf, fontScaleOf, compactModeOf, TYPE_GROUPS, caps, detectApplianceType, SCREEN_STANDBY_W, SCREEN_LAYOUTS, TV_LIFT_LAYOUTS, SCREEN_IMAGES, screenLayoutOf, screenIsTablet, HD_HEAT_W, PLUG_THRESHOLDS, ZONE_POWER_W, PLUG_SOURCE_TYPES, plugSourceOf, DW_DRY_MIN, WASH_HEAT_W, WASH_SPIN_W, DRYER_HEAT_W, ST_READY_C, NET_LAYOUTS, SWITCH_PORTS, NET_BAYS, NET_BUSY_MBIT, NET_TEMP_ALERT, ROUTER_STYLES, netLayoutOf, ROBOT_LAYOUTS, ROBOT_STATIONS, ROBOT_BOX_COLORS, ROBOT_FLOORS, ROBOT_SERVICES, STICK_AWAY_W, robotLayoutOf, PRINTER_STYLES, printerStyleOf, POOL_PRESSURE_ALERT, WINTER_TYPES, SOLAR_LAYOUTS, BATTERY_LAYOUTS, BATTERY_MODEL_NAMES, BATTERY_IDLE_W, DIFFUSER_LAYOUTS, illustrationTapOf, UNIT_FILTERS, fieldUnits, unitFilterAccepts, HRV_LAYOUTS, hrvLayoutOf, CAMERA_LAYOUTS, cameraLayoutOf, MAILBOX_LAYOUTS, MAILBOX_SIDES, mailboxLayoutOf, MAILBOX_COLORS_3D, SOFA_COLOR_NAMES, SHADE_COLORS, LAMP_LAYOUTS, HUE_NAMES, HUE_FINISHES, hueFinishOf, LAMP_SPOTS, LAMP_SPOT_ROWS, CURTAIN_COLORS, lampColorOf, lampLayoutOf, STAIR_MATERIAL_NAMES, FD_COUNTS, CONSOLE_LAYOUTS, IRRIGATION_LAYOUTS, TAP_MODELS, TAP_WALLS, LITTER_LAYOUTS, DETECTOR_LAYOUTS, SAFETY_DETECTORS, DETECTOR_MODELS, DOOR_STYLES, gateLeavesOf, gateSideOf, PHOTO_CONTACT_SIDES, PHOTO_CORNERS, photoContactOf, photoVibrationOf, WINDOW_STYLES, FRAME_COLORS, FINGERBOT_LAYOUTS, VALVE_LAYOUTS, RACK_LAYOUTS, STRIP_LAYOUTS, STRIP_ORIENTATIONS, STRIP_MAX, FP_LAYOUTS, FP_COOK_W, GAS_LAYOUTS, GAS_COLORS, GAS_LOW, GAS_CRITICAL, gasLayoutOf, BBQ_LAYOUTS, BLANKET_LAYOUTS, BLANKET_COLORS, blanketLayoutOf, blanketDual, WIND_LAYOUTS, BP_LAYOUTS, TOOL_LAYOUTS, toolLayoutOf, WD_LAYOUTS, WD_COOL_W, WD_CARB_W, VALVE_HANDLE_COLORS, VALVE_FLUIDS, FINGERBOT_COLORS, GRILL_LAYOUTS, SPEAKER_BARS, SPEAKER_LAYOUTS, STREAMER_LAYOUTS, THS_LAYOUTS, thsLayoutOf, MOBILITY_LAYOUTS, PUMP_LAYOUTS, CIRC_MODELS, FLOOR_LAYOUTS, NT_ONLY_FIELDS, OPT_LINES, METER_LAYOUTS, meterLayoutOf, irrigationLayoutOf, fpLayoutOf, stripLayoutOf, detectorLayoutOf, doorStyleOf, speakerLayoutOf, consoleLayoutOf, mobilityLayoutOf, TREE_PALETTES, TREE_PRESENTS, pumpLayoutOf, CHARGER_TARGETS, chargerTargetOf, VEHICLE_COLOR_NAMES, CHARGER_MODES, SPK_COLORS, CO2_WARN, CO2_ALERT, NETATMO_COLORS, COVER_LAYOUTS, CURTAIN_OPENINGS, curtainOpeningOf, COVER_COLORS, FABRIC_COLORS, coverLayoutOf, PHOTO_TYPES, PHOTO_RATIOS, photoRatioOf, photoRatioValue, photoSize, photoAreaFor, photoUrlOf, photoBoxOf, PHOTO_AREAS_MAX, photoAreasOf, photoAreasValue, photoCoverCrop, photoShrink, ARC_COLORS, ARC_BUTTONS, FT_LAYOUTS, FT_LAYOUT_NAMES, FT_FLAVORS, TANK_COLORS, TOOL_PACK_COLORS, VACUUM_COLORS, COLLECTOR_STYLES, UPS_BATTERY_LOW, HISTORY_HOURS, BODY_COLORS, esc, MOWER_STYLES, MOWER_COLORS, mowerStyleOf, HOOD_LAYOUTS, SHELTER_STYLES, SHELTER_COLORS, LAPTOP_COLORS, LAPTOP_STYLES, drawn, LINES_LAYOUTS, stateFreeSource }))
       .catch((err) => {
         editorLoading = null;
         throw err;
