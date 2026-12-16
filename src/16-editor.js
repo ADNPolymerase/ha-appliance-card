@@ -312,6 +312,13 @@ const SECTIONS = [
   { field: "remaining_time_2_entity", types: ["heated_blanket"], labelKey: "hb_auto_off_2", includeDomains: ["timer", "sensor", "number", "input_number", "input_datetime"], when: (c) => blanketDual(c) && blanketLayoutOf(c, null) === "bed" },
   { field: "ambient_entity", types: ["bbq_thermometer"], labelKey: "pg_grill", includeDomains: ["sensor", "climate", "number"] },
   { field: "remaining_time_entity", types: ["bbq_thermometer"], labelKey: "section_remaining", includeDomains: ["sensor", "number", "input_number"] },
+  ...[1, 2, 3, 4, 5].map((n) => ({
+    field: `probe_area_${n}_entity`, types: ["bbq_thermometer"], labelKey: `bbq_zone_${n}`, includeDomains: ["sensor", "number", "input_number"],
+    when: (c) => bbqLayoutOf(c, null) === "typhur" || Boolean(c[`probe_area_${n}_entity`]),
+  })),
+  { field: "cook_state_entity", types: ["bbq_thermometer"], labelKey: "bbq_cook_state", includeDomains: ["sensor", "select", "input_select"], when: (c) => bbqLayoutOf(c, null) === "typhur" || Boolean(c.cook_state_entity) },
+  { field: "elapsed_time_entity", types: ["bbq_thermometer"], labelKey: "bbq_elapsed", includeDomains: ["sensor", "number", "input_number"], when: (c) => bbqLayoutOf(c, null) === "typhur" || Boolean(c.elapsed_time_entity) },
+  { field: "base_battery_entity", types: ["bbq_thermometer"], labelKey: "bbq_base_battery", includeDomains: ["sensor", "binary_sensor"], when: (c) => bbqLayoutOf(c, null) === "typhur" || Boolean(c.base_battery_entity) },
   { field: "temperature_entity", types: ["hair_dryer"], labelKey: "temperature", includeDomains: ["sensor", "number", "input_number"], when: (c) => c.hair_dryer_layout === "straightener" },
   // The light under a pergola (#109), its LED strip drawn under the beams.
   { field: "light_entity", types: ["speaker"], labelKey: "section_light", includeDomains: ["light", "switch", "input_boolean"], when: (c) => speakerLayoutOf(c, null) === "turntable" },
