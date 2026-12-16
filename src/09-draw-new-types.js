@@ -84,12 +84,14 @@ function gasLayoutOf(cfg, st) {
 }
 const gasCapacityOf = (cfg, layout) => { const n = numberOrNull(cfg.gas_capacity); return n !== null && n > 0 ? n : parseFloat(layout); };
 // A BBQ thermometer (#156): Weber's iGrill Mini (one probe) and iGrill 2/3,
-// a MEATER and its block, or a box with a screen (Inkbird, ThermoPro).
-const BBQ_LAYOUTS = ["igrill_mini", "igrill", "meater", "display"];
-const BBQ_NAME_RE = /^(?!.*(oven|(^|[^a-z])four([^a-z]|$)|backofen|horno|forno|piekarnik|ugn|trouba|suto)).*(igrill|meater|inkbird|(^|[^a-z])(ibt|ibbq)|thermopro|fireboard|tappecue|weber.?connect|meat.?(thermo|probe)|bbq.?(thermo|probe)|grill.?thermo|thermo.?sonde|sonde.?(de.?)?(viande|cuisson)|fleisch.?thermo|braten.?thermo|grill.?thermometer|termometro.?(de.?|per.?(la.?)?)?(carne|barbacoa)|vlees.?thermo|kott.?termo|stek.?termo|termometr.?do.?mies)/;
+// a MEATER and its block, a Typhur Sync with its multi-zone probe, or a box
+// with a screen (Inkbird, ThermoPro).
+const BBQ_LAYOUTS = ["igrill_mini", "igrill", "meater", "typhur", "display"];
+const BBQ_NAME_RE = /^(?!.*(oven|(^|[^a-z])four([^a-z]|$)|backofen|horno|forno|piekarnik|ugn|trouba|suto)).*(igrill|meater|typhur|inkbird|(^|[^a-z])(ibt|ibbq)|thermopro|fireboard|tappecue|weber.?connect|meat.?(thermo|probe)|bbq.?(thermo|probe)|grill.?thermo|thermo.?sonde|sonde.?(de.?)?(viande|cuisson)|fleisch.?thermo|braten.?thermo|grill.?thermometer|termometro.?(de.?|per.?(la.?)?)?(carne|barbacoa)|vlees.?thermo|kott.?termo|stek.?termo|termometr.?do.?mies)/;
 function bbqLayoutOf(cfg, st) {
   if (BBQ_LAYOUTS.includes(cfg.bbq_layout)) return cfg.bbq_layout;
   const hay = stripAccents(`${cfg.state_entity || ""} ${cfg.probe_entity || ""} ${cfg.name || ""} ${stHay(st)}`).toLowerCase();
+  if (/typhur/.test(hay)) return "typhur";
   if (/meater/.test(hay)) return "meater";
   if (/igrill.?mini|(^|[^a-z])mini([^a-z]|$)/.test(hay)) return "igrill_mini";
   if (/igrill|weber/.test(hay)) return cfg.probe_2_entity ? "igrill" : "igrill_mini";
@@ -415,6 +417,7 @@ const NT_ONLY_FIELDS = {
   foot_massager: ["heat_entity", "intensity_entity", "air_entity", "duration_entity", "massage_duration"],
   smart_toilet: ["seat_heat_entity", "lid_entity", "presence_entity"],
   heated_blanket: ["blanket_layout", "blanket_color", "heat_level_entity", "zone_2_entity", "heat_level_2_entity", "remaining_time_2_entity", "blanket_controls"],
+  bbq_thermometer: ["bbq_layout", "bbq_controls", "ambient_entity", "probe_target", "probe_2_target", "probe_3_entity", "probe_3_target", "probe_3_target_entity", "probe_4_entity", "probe_4_target", "probe_4_target_entity", "probe_area_1_entity", "probe_area_2_entity", "probe_area_3_entity", "probe_area_4_entity", "probe_area_5_entity", "base_battery_entity", "cook_state_entity", "elapsed_time_entity"],
   filament_dryer: ["spool_count", "spool_colors"],
   humidifier: HUMIDIFIER_ONLY_FIELDS,
   water_pump: ["pump_layout", "pressure_entity", "level_entity", "high_level_entity", "level_max", "head_entity", "control_mode_entity", "circulator_model", "max_speed"],
@@ -7998,8 +8001,8 @@ function bbqColor(t, aim) {
 }
 // The meat on a kettle grill, a probe in it for each probe read, smoke
 // rising and the embers glowing while it cooks.
-function bbqMeat(c, n, wireless) {
-  const kt = ntId(), gc = ntId(), mt = ntId(), ms = ntId(), em = ntId(), cooking = c.mode === "cooking" || c.mode === "done";
+function bbqMeat(c, n, wireless, layout) {
+  const kt = ntId(), gc = ntId(), mt = ntId(), ms = ntId(), em = ntId(), cooking = c.mode === "cooking" || c.mode === "done" || c.mode === "resting";
   const bars = []; for (let x = 32; x <= 114; x += 6) bars.push(`<path d="M${x} 76 V110" stroke="#9aa4ab" stroke-width="1.1"/>`);
   const sear = [0, 1, 2, 3, 4].map((i) => `<path d="M${58 + i * 7} 77 l-4 8" stroke="#3e1a08" stroke-width="1.4" opacity=".6" stroke-linecap="round"/>`).join("");
   const smoke = cooking ? [0, 1, 2].map((i) => `<path d="M${64 + i * 11} 68 q-4 -7 0 -14 t0 -14" fill="none" stroke="#b0bec5" stroke-width="1.8" stroke-linecap="round" opacity="0"><animate attributeName="opacity" values="0;.6;0" dur="3.2s" begin="${i * 1.05}s" repeatCount="indefinite"/><animateTransform attributeName="transform" type="translate" values="0 6;0 -8" dur="3.2s" begin="${i * 1.05}s" repeatCount="indefinite"/></path>`).join("") : "";
@@ -8007,6 +8010,9 @@ function bbqMeat(c, n, wireless) {
   const at = (i) => [62 + i * 9 - (n - 1) * 2, 79 + (i % 2) * 2.4];
   const probes = (c.probes || []).slice(0, n).map((p, i) => {
     const [x, base] = at(i);
+    if (layout === "typhur") {
+      return `<path d="M${x} ${base} l2.8 -13.5" stroke="#d7dde1" stroke-width="2.4" stroke-linecap="round"/><path d="M${x + 1.9} ${base - 9.2} l1.7 -7.4" stroke="#1c2024" stroke-width="3" stroke-linecap="round"/><path d="M${x + 2.4} ${base - 11.4} l.5 -2.2" stroke="#d4af37" stroke-width="3" stroke-linecap="butt"/><circle cx="${x + 3.7}" cy="${base - 17}" r="1.25" fill="${p.color}"/>`;
+    }
     return wireless
       ? `<path d="M${x} ${base} l2.6 -13" stroke="#d7dde1" stroke-width="2.6" stroke-linecap="round"/><path d="M${x + 1.8} ${base - 9} l1.6 -7" stroke="#3e2723" stroke-width="2.8" stroke-linecap="round"/><circle cx="${x + 3.5}" cy="${base - 16.4}" r="1.2" fill="${p.color}"/>`
       : `<path d="M${x} ${base} l2 -11" stroke="#d7dde1" stroke-width="1.3" stroke-linecap="round"/><path d="M${x + 2} ${base - 11} l.9 -4.6" stroke="#263238" stroke-width="2.4" stroke-linecap="round"/><circle cx="${x + 2.5}" cy="${base - 13}" r="1.3" fill="${p.color}"/>`;
@@ -8030,8 +8036,8 @@ ${cooking ? `<ellipse cx="73" cy="96" rx="38" ry="11" fill="url(#${em})"><animat
 function ntBbq(c) {
   const layout = BBQ_LAYOUTS.includes(c.layout) ? c.layout : "igrill_mini";
   const n = Math.max(1, Math.min(layout === "igrill_mini" ? 1 : 4, (c.probes || []).length || 1));
-  const wireless = layout === "meater";
-  const m = bbqMeat(c, n, wireless), led = c.led || "#78909c", glow = ntId(), bd = ntId();
+  const wireless = layout === "meater" || layout === "typhur";
+  const m = bbqMeat(c, n, wireless, layout), led = c.led || "#78909c", glow = ntId(), bd = ntId();
   const live = c.mode !== "unav" && c.mode !== "idle";
   const blink = c.mode === "done" ? `<animate attributeName="opacity" values="1;.25;1" dur="1s" repeatCount="indefinite"/>` : "";
   let device = "", jacks = [];
@@ -8067,6 +8073,20 @@ ${ntShadow(22, 118, 22)}
 ${[0, 1, 2, 3].map((i) => `<rect x="${9 + i * 8.4}" y="92.4" width="6" height="2.6" rx="1.2" fill="#5a3b20" opacity=".75"/>`).join("")}
 <rect x="6" y="102" width="24" height="9" rx="1.6" fill="#16191c"/><text x="18" y="108.8" font-size="6" font-weight="bold" text-anchor="middle" fill="${live ? "#e0f2f1" : "#455a64"}" font-family="sans-serif">${live ? c.screen || "--" : "--"}</text>
 <circle cx="35" cy="106.4" r="1.5" fill="${live ? led : "#607d8b"}">${blink}</circle>`;
+  } else if (layout === "typhur") {
+    // A Typhur Sync base station: matte charcoal body, gold probe cradle trim,
+    // high-contrast OLED showing core, target and ambient temperatures.
+    device = `<defs>${ntV(bd, "#353b42", "#16191d")}</defs>
+${ntShadow(22, 118, 21)}
+<rect x="2" y="57" width="40" height="58" rx="6" fill="url(#${bd})" stroke="#4a525c" stroke-width=".8"/>
+<rect x="7" y="60.5" width="30" height="2.4" rx="1.2" fill="#0d0f12"/><rect x="11" y="61.2" width="22" height="1" rx=".5" fill="#d4af37" opacity=".85"/>
+<rect x="5.5" y="66" width="33" height="34" rx="3" fill="#0b0d10" stroke="#2a3038" stroke-width=".7"/>
+<circle cx="10" cy="71" r="1.6" fill="${live ? led : "#455a64"}">${blink}</circle>
+<text x="35.5" y="72.6" font-size="4.8" text-anchor="end" fill="${live && c.ambient ? "#ffb74d" : "#455a64"}" font-family="sans-serif">${live && c.ambient ? c.ambient : ""}</text>
+<text x="22" y="86.5" font-size="11" font-weight="bold" text-anchor="middle" fill="${live ? "#f5f7fa" : "#546e7a"}" font-family="sans-serif">${live ? c.screen || "--" : "--"}</text>
+<text x="22" y="95.5" font-size="4.8" text-anchor="middle" fill="${live ? "#80cbc4" : "#455a64"}" font-family="sans-serif">${live && c.screenAim ? c.screenAim : ""}</text>
+<rect x="14" y="105" width="16" height="3.2" rx="1.6" fill="#23282e"/>
+<circle cx="22" cy="106.6" r="1" fill="${live ? "#d4af37" : "#455a64"}"/>`;
   } else {
     // A box with a screen (Inkbird, ThermoPro): the hottest probe and its target.
     device = `<defs>${ntV(bd, "#383e44", "#16191c")}</defs>
@@ -8077,12 +8097,27 @@ ${ntShadow(21, 118, 20)}
 ${[0, 1, 2, 3].map((i) => `<circle cx="${10 + i * 8}" cy="104" r="2.6" fill="#0b0d0f" stroke="${(c.probes || [])[i] ? c.probes[i].color : "#455a64"}" stroke-width="1.2"/>`).join("")}`;
     jacks = [0, 1, 2, 3].slice(0, n).map((i) => [10 + i * 8, 106]);
   }
+  // Multi-zone thermal profile bar (e.g. Typhur Sync 5 internal probe zones).
+  const zones = Array.isArray(c.zones) ? c.zones.slice(0, 5) : [];
+  let zoneBar = "";
+  if (zones.length) {
+    const bw = 104, x0 = 8, segW = (bw - 4) / zones.length;
+    const segs = zones.map((z, i) => {
+      const sx = x0 + 2 + i * segW;
+      const cx = sx + segW / 2;
+      const col = z.v !== null && z.v !== undefined ? z.color : "#455a64";
+      const lbl = z.v !== null && z.v !== undefined ? `${Math.round(z.v)}\u00b0` : "--";
+      return `<rect x="${(sx + .7).toFixed(1)}" y="124.2" width="${(segW - 1.4).toFixed(1)}" height="3" rx="1.4" fill="${col}"/>
+<text x="${cx.toFixed(1)}" y="133.5" font-size="5" font-weight="bold" text-anchor="middle" fill="${z.v !== null && z.v !== undefined ? "#eceff1" : "#607d8b"}" font-family="sans-serif">${lbl}</text>`;
+    }).join("");
+    zoneBar = `<rect x="${x0}" y="122" width="${bw}" height="14.5" rx="4" fill="#14181d" stroke="#2c333c" stroke-width=".7"/>${segs}`;
+  }
   // A cable from each jack to its probe, over the rim of the grill.
   const cables = wireless ? "" : jacks.map(([x, y], i) => {
     const [ex, ey] = m.ends[i] || m.ends[0];
     return `<path d="M${x} ${y} C${x + 10} ${y + 6} ${ex - 26} ${ey - 30} ${ex} ${ey}" fill="none" stroke="#1f2427" stroke-width="1.1" stroke-linecap="round"/>`;
   }).join("");
-  return `<g transform="translate(0 -14)">${m.scene}${m.probes}${device}${cables}</g>`;
+  return `<g transform="translate(0 -14)">${m.scene}${m.probes}${device}${cables}${zoneBar}</g>`;
 }
 // A heated blanket (#157) over a bed seen from its foot, the two sides apart
 // on a double one, or a folded throw. Quilted in channels; the wire in each
@@ -9508,21 +9543,59 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
     });
     const amb = ntLine(hass, cfg, "bbq_ambient", "mdi:grill", "pg_grill", cfg.ambient_entity);
     if (amb) lines.push(amb);
+    // Multi-zone internal probe temperatures (e.g. Typhur Sync 5-point probe).
+    const areaKeys = ["probe_area_1", "probe_area_2", "probe_area_3", "probe_area_4", "probe_area_5"];
+    const areaIds = areaKeys.map((k) => cfg[`${k}_entity`]).filter(Boolean);
+    const primaryAimC = probes[0] && probes[0].aim !== null ? (fahrenheit ? (probes[0].aim - 32) / 1.8 : probes[0].aim) : null;
+    const zones = areaIds.map((id) => {
+      const v = read(id);
+      const vc = v === null ? null : fahrenheit ? (v - 32) / 1.8 : v;
+      return { id, v, color: bbqColor(vc, primaryAimC) };
+    });
+    if (zones.length) {
+      const liveZones = zones.filter((z) => z.v !== null);
+      lines.push({
+        key: "bbq_zones", icon: "mdi:thermometer-lines", label: t(hass, "bbq_zones"), entity: zones[0].id,
+        value: liveZones.length ? `${zones.map((z) => z.v !== null ? Math.round(z.v) : "--").join(" \u00b7 ")} ${unit}` : t(hass, "bbq_unplugged"),
+      });
+    }
+    if (cfg.elapsed_time_entity) {
+      const es = stateObj(hass, cfg.elapsed_time_entity);
+      const ev = read(cfg.elapsed_time_entity);
+      if (ev !== null && ev > 0) {
+        const eu = String((es && es.attributes && es.attributes.unit_of_measurement) || "s").toLowerCase();
+        const secs = /^h/.test(eu) ? ev * 3600 : /^m/.test(eu) ? ev * 60 : ev;
+        lines.push({ key: "bbq_elapsed", icon: "mdi:timer-outline", label: t(hass, "bbq_elapsed"), entity: cfg.elapsed_time_entity, value: keepTogether(formatDuration(secs, hass)) });
+      }
+    }
     const bv = cfg.battery_entity ? numericState(hass, cfg.battery_entity) : null;
     const bLow = bv !== null && bv <= 20;
     const bl = ntLine(hass, cfg, "bbq_battery", bLow ? "mdi:battery-alert-variant-outline" : "mdi:battery", "section_battery", cfg.battery_entity);
     if (bl) lines.push({ ...bl, caution: bLow });
+    const bbv = cfg.base_battery_entity ? numericState(hass, cfg.base_battery_entity) : null;
+    const bbLow = bbv !== null && bbv <= 20;
+    const bbl = ntLine(hass, cfg, "bbq_base_battery", bbLow ? "mdi:battery-alert-variant-outline" : "mdi:battery-charging-outline", "bbq_base_battery", cfg.base_battery_entity);
+    if (bbl) lines.push({ ...bbl, caution: bbLow });
     const sl = ntLine(hass, cfg, "bbq_signal", "mdi:bluetooth", "section_signal", cfg.signal_entity);
     if (sl) lines.push(sl);
     const live = probes.filter((p) => p.live);
     const warmC = fahrenheit ? 95 : 35;
-    const done = live.some((p) => p.done);
-    const cooking = live.some((p) => p.v >= warmC) || (cfg.ambient_entity && (read(cfg.ambient_entity) || 0) >= (fahrenheit ? 140 : 60));
-    const mode = !live.length && (!st || dead) ? "unav" : done ? "done" : cooking ? "cooking" : live.length ? "ready" : "idle";
+    const csRaw = cfg.cook_state_entity ? String((stateObj(hass, cfg.cook_state_entity) || {}).state || "").toLowerCase() : "";
+    const csValid = csRaw && !HA_OFFLINE_STATES.includes(csRaw);
+    const csDone = csValid && /done|finish|complete|ready.?to.?eat|remove/.test(csRaw);
+    const csRest = csValid && /rest/.test(csRaw);
+    const csCook = csValid && /cook|preheat|heat|grill|smok|active|run/.test(csRaw);
+    const done = live.some((p) => p.done) || csDone;
+    const resting = !done && csRest;
+    const cooking = csCook || live.some((p) => p.v >= warmC) || (cfg.ambient_entity && (read(cfg.ambient_entity) || 0) >= (fahrenheit ? 140 : 60));
+    const mode = !live.length && !zones.some((z) => z.v !== null) && (!st || dead) ? "unav" : done ? "done" : resting ? "resting" : cooking ? "cooking" : live.length ? "ready" : "idle";
     // The light shows the probe nearest its target, else the warmest.
     const lead = live.slice().sort((a, b) => (b.aim ? b.v / b.aim : 0) - (a.aim ? a.v / a.aim : 0) || b.v - a.v)[0];
+    const ambV = cfg.ambient_entity ? read(cfg.ambient_entity) : null;
     const draw = { kind: "bbq", layout, mode, led: lead ? lead.color : "#78909c", probes: probes.map((p) => ({ color: p.live ? p.color : "#607d8b" })),
-      screen: lead ? String(Math.round(lead.v)) + (fahrenheit ? "\u00b0F" : "\u00b0") : "", screenAim: lead && lead.aim ? `\u2192 ${Math.round(lead.aim)}\u00b0` : "", unav: mode === "unav" };
+      screen: lead ? String(Math.round(lead.v)) + (fahrenheit ? "\u00b0F" : "\u00b0") : "", screenAim: lead && lead.aim ? `\u2192 ${Math.round(lead.aim)}\u00b0` : "",
+      ambient: ambV !== null ? String(Math.round(ambV)) + (fahrenheit ? "\u00b0F" : "\u00b0") : "",
+      zones: zones.map((z) => ({ v: z.v, color: z.color })), unav: mode === "unav" };
     // The slider of the target opened, sent when let go.
     const open = cfg.__bbq_slide && lines.find((l) => l.slide === cfg.__bbq_slide);
     const tk = (i) => i === 0 ? "section_probe_target" : `section_probe_${i + 1}_target`;
@@ -9530,6 +9603,7 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
     const withSlider = (r) => open ? { ...r, sliders: [{ entity: open.slide, icon: "mdi:target", label: t(hass, tk(openIdx)) }] } : r;
     if (mode === "unav") return own("unav", "ev_offline", NT_COLORS.unav, draw);
     if (mode === "done") return withSlider(own("done", "bbq_done", NT_COLORS.alarm, draw));
+    if (mode === "resting") return withSlider(own("resting", "bbq_resting", NT_COLORS.warn, draw));
     if (mode === "cooking") return withSlider(own("cooking", "pg_cooking", NT_COLORS.heat, draw));
     return withSlider(own(mode, live.length ? "pg_ready" : "bbq_no_probe", NT_COLORS.idle, draw));
   }
