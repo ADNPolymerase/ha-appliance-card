@@ -1,5 +1,5 @@
 // Built by tools/build.mjs from the files of src/: edit those, not this file.
-const CARD_VERSION = "5.38.0";
+const CARD_VERSION = "5.38.1";
 
 console.info(
   "%c HA-APPLIANCE-CARD %c v" + CARD_VERSION + " ",
@@ -8199,7 +8199,10 @@ function windReadOf(hass, cfg, st, own) {
     point: deg === null ? "" : windPoint(hass, deg), arrow: cvColor(cfg.wind_arrow_color, {}), avgColor: cvColor(cfg.wind_average_color, {}), on: !!force };
   const r = force === null ? own("unav", "ev_offline", NT_COLORS.unav, { ...draw, unav: true }) : own("wind", "wind_speed", windColor(force), draw);
   r.lines = lines;
-  return force === null ? r : { ...r, label: t(hass, "wind_names").split("|")[force] };
+  if (force === null) return r;
+  // Its number beside its name, with the scale.
+  const name = t(hass, "wind_names").split("|")[force];
+  return { ...r, label: draw.scale ? `${name} \u00b7 ${keepTogether(`Bft ${force}`)}` : name };
 }
 function bpReadOf(hass, cfg, st, own) {
   const lines = [], kept = cfg.__bp_last || {};

@@ -7194,10 +7194,12 @@ contains('seche-serviettes : les barres chauffent en boost', twel('heat', { pres
   const svgOf = (h) => (/<svg class="nt-svg"[\s\S]*?<\/svg>/.exec(h) || [''])[0];
   const kindOf = (h) => (h.match(/class="machine [^"]*\bnt-k-([a-z0-9_]+)/) || [])[1];
   const h = w();
-  check('172 : la force nomme l etat', stateLine(h), 'Gentle breeze');
+  check('172 : la force nomme l etat', stateLine(h).replace(/\s/g, ' '), 'Gentle breeze \u00b7 Bft 3');
+  check('172 : sans l echelle, ni numero', stateLine(w({ wind_scale: false })), 'Gentle breeze');
+  check('172 : le numero, de 0 a 12', [0, 40].map((v) => stateLine(w({}, st(v, 0, 'm/s'))).replace(/\s/g, ' ')).join(), 'Calm \u00b7 Bft 0,Hurricane \u00b7 Bft 12');
   check('172 : ses lignes', ['Wind', 'Gusts', 'Strongest gust today', 'Direction', 'Average direction', 'Battery'].every((l) => h.includes(`>${l}</span>`)), true);
   check('172 : la direction en degres et en lettres', /180\u00b0\sS</.test(h) && /205\u00b0\sSSW</.test(h), true);
-  const bft = (v, u) => stateLine(w({}, st(v, 0, u)));
+  const bft = (v, u) => stateLine(w({ wind_scale: false }, st(v, 0, u)));
   check('172 : les seuils de Beaufort', [[0.4, 'm/s'], [0.5, 'm/s'], [10.7, 'm/s'], [10.8, 'm/s'], [40, 'm/s']].map(([v, u]) => bft(v, u)).join(), 'Calm,Light air,Fresh breeze,Strong breeze,Hurricane');
   check('172 : la meme force dans chaque unite', new Set([bft(15, 'm/s'), bft(54, 'km/h'), bft(33.55, 'mph'), bft(29.16, 'kn'), bft(49.2, 'ft/s'), bft(7, 'Beaufort')]).size, 1);
   check('172 : les lettres d une integration', ['SSW', 'ssw', 'South-South-West', '202.5'].map((d) => (/wind_direction|(\d+)\u00b0\sSSW/.exec(w({ wind_direction_average_entity: undefined }, st(12, d))) || [])[1]).join(), '203,203,203,203');
@@ -7211,7 +7213,7 @@ contains('seche-serviettes : les barres chauffent en boost', twel('heat', { pres
   check('172 : l echelle, sa force et masquee', [(svgOf(h).match(/opacity="\.22"/g) || []).length, /opacity="\.22"/.test(svgOf(w({ wind_scale: false })))].join(), '9,false');
   check('172 : les couleurs', /#e53935/.test(svgOf(w({ wind_arrow_color: '#e53935' }))) && /#00ff00/.test(svgOf(w({ wind_average_color: '#00ff00' }))), true);
   check('172 : hors ligne', [stateLine(w({}, { ...st(), 'sensor.v': { state: 'unavailable', attributes: {} } })), bft('unknown')].join(), 'Offline,Offline');
-  const we = render({ appliance_type: 'wind_sensor', state_entity: 'weather.maison' }, { 'weather.maison': { state: 'sunny', attributes: { wind_speed: 30, wind_speed_unit: 'km/h', wind_bearing: 90, wind_gust_speed: 44 } } });
+  const we = render({ appliance_type: 'wind_sensor', state_entity: 'weather.maison', wind_scale: false }, { 'weather.maison': { state: 'sunny', attributes: { wind_speed: 30, wind_speed_unit: 'km/h', wind_bearing: 90, wind_gust_speed: 44 } } });
   check('172 : une entite weather', [stateLine(we), /90\u00b0\sE</.test(we), /44\skm\/h/.test(we)].join(), 'Fresh breeze,true,true');
   const auto = (id, dc) => kindOf(render({ state_entity: id }, { [id]: n(12, 'km/h', dc) }));
   check('172 : reconnu', ['sensor.gw3000a_wind_speed', 'sensor.anemometre', 'sensor.windgeschwindigkeit', 'sensor.vitesse_du_vent'].map((id) => auto(id, '')).concat(auto('sensor.x', 'wind_speed')).every((k) => k === 'wind_rose'), true);
