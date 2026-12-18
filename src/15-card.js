@@ -2848,7 +2848,8 @@ class ApplianceCard extends HTMLElement {
         extraLines.push({ key: "mode", icon: "mdi:tune-variant", label: t(hass, "line_mode"), entity: cfg.state_entity, menu: "th_preset",
           value: attrs.preset_mode && !["none", ""].includes(String(attrs.preset_mode).toLowerCase()) ? attrLabel(hass, climate, "preset_mode", attrs.preset_mode, cfg) : t(hass, "th_preset_none") });
       } else if (mode !== "off" && !preset && !/^(none|home|comfort|confort|manual|manuel)$/i.test(String(attrs.preset_mode || "none"))) modeLine(climate, "preset_mode");
-      thermo = { ...thermoFace(hass, cfg, room, target), mode, eco: !!preset && mode === "idle", layout: thermostatLayoutOf(cfg, st) };
+      thermo = { ...thermoFace(hass, cfg, room, target), mode, eco: !!preset && mode === "idle", layout: thermostatLayoutOf(cfg, st),
+        gauge: cfg.thermostat_gauge === true, lo: numberOrNull(attrs.min_temp), hi: numberOrNull(attrs.max_temp) };
     }
 
     // Towel warmer. Its mode is the pilot wire's: in the climate entity's

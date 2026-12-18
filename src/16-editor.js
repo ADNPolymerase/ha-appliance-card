@@ -1943,7 +1943,8 @@ class ApplianceCardEditor extends HTMLElement {
         ${this._type === "thermostat" ? this._row("section_thermostat_layout", "thermostat_layout", {
           type: "select",
           options: [{ value: "", label: t(hass, "type_auto") }].concat(TH_LAYOUTS.map((v) => ({ value: v, label: t(hass, `layout_th_${v}`) }))),
-        }) + this._row("show_toggle", "show_toggle", { type: "checkbox" }) : ""}
+        }) + this._row("show_toggle", "show_toggle", { type: "checkbox" })
+          + (thermostatLayoutOf(this._config, this._hass && this._hass.states ? this._hass.states[this._config.state_entity] : null) === "round" ? this._row("thermostat_gauge", "thermostat_gauge", { type: "checkbox" }) : "") : ""}
         ${this._type === "iron" ? this._row("section_iron_layout", "iron_layout", {
           type: "select",
           options: [
@@ -2690,6 +2691,8 @@ class ApplianceCardEditor extends HTMLElement {
         }
         // A thermostat's on/off button is the other way round: off by default.
         if (field === "show_toggle" && this._type === "thermostat") { if (!value) delete this._config.show_toggle; }
+        // The round thermostat's colour gauge is off by default (HACF #297).
+        else if (field === "thermostat_gauge") { if (!value) delete this._config.thermostat_gauge; }
         // Shown is the default and is not written: only false is.
         else if (["animations", "show_name", "show_state", "show_lines", "show_controls", "show_toggle", "show_light_button", "large_temperature", "winter_snowfall", "stair_wall", "cover_wall", "cover_drag", "soundbar_tv", "bbq_controls", "blanket_controls", "wind_scale"].includes(field) && value) delete this._config[field];
         // Compact is written the way it always was: true for the card without

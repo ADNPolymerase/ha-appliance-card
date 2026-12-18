@@ -2,7 +2,7 @@
 // The boiler drawing and its CSS, loaded by the card the first time it shows one.
 export default function defineDrawing(deps) {
 // A page still running the card of an earlier release: an arrow to reload.
-if (!deps || deps.__v !== "5.38.1") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
+if (!deps || deps.__v !== "5.38.2") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
 let { ARC_BUTTONS, ARC_COLORS, BATTERY_LAYOUTS, BBQ_LAYOUTS, BLANKET_COLORS, CAMERA_LAYOUTS, CHARGER_MODES, CO2_ALERT, CO2_COLORS, CO2_WARN, CONVECTOR_LAYOUTS, DIFFUSER_LAYOUTS, DOOR_TRANS_S, EV_FLOW_DEFAULT, FT_FLAVORS, GAS_COLORS, HRV_LAYOUTS, LAMP_LAYOUTS, LAMP_SPOTS, LAMP_WARM, LAPTOP_COLORS, MAILBOX_LAYOUTS, MAILBOX_MAX_LETTERS, MB3_PAL, MOWER_COLORS, MW_DISHES, NETATMO_COLORS, NET_LAYOUTS, OVEN_DISHES, RACK_TRANS_S, ROBOT_FLOORS, ROBOT_LAYOUTS, SCREEN_LAYOUTS, SCREEN_LIT, SCREEN_TABLETS, SHADE_COLORS, SHELTER_COLORS, SOFA_COLORS, SOLAR_LAYOUTS, STAIR_MATERIALS, T, TANK_COLORS, TOASTER_LAYOUTS, TOOL_PACK_COLORS, TREE_PALETTES, TV_LIFT_LAYOUTS, VACUUM_COLORS, VEHICLE_COLORS, co2LevelOf, cvF, esc, hueFinishOf, ntPhotoArea, ntTint, numberOrNull, photoH, t, thsColor, zoneColumns } = deps;
 // A thermostat's light and flame, and a valve's radiator giving off its heat.
 const TH_CSS = `
@@ -117,6 +117,14 @@ const apSoft = (cx, cy, rx, ry, op = .22) => { const id = apId(); return `<filte
 const thFlame = (x, y, k) => `<g transform="translate(${x} ${y}) scale(${k})"><path class="th-flame" d="M0 0 C-4 -3 -3 -7 0 -11 C.6 -8 2.4 -7 3.4 -8 C5 -5 4.4 -1.6 0 0 Z" fill="#ff7043"/></g>`;
 const thLeaf = (x, y, k) => `<g transform="translate(${x} ${y}) scale(${k})"><path d="M-4 3 C-4 -3 1 -6 5 -6 C5 -1 2 3 -4 3 Z M-4 3 L2 -3" fill="#26a69a" stroke="#26a69a" stroke-width=".6"/></g>`;
 const thWall = (cx, cy, w, h, r) => `<rect x="${cx - w / 2 + 2}" y="${cy - h / 2 + 3}" width="${w}" height="${h}" rx="${r}" fill="rgba(0,0,0,.08)"/><rect x="${cx - w / 2 + 1}" y="${cy - h / 2 + 1.5}" width="${w}" height="${h}" rx="${r}" fill="rgba(0,0,0,.06)"/>`;
+// The gauge's colour along its range, from cold blue to hot red.
+const TH_GAUGE = [[0, [66, 165, 245]], [0.3, [38, 198, 218]], [0.5, [102, 187, 106]], [0.68, [255, 202, 40]], [0.84, [255, 112, 67]], [1, [229, 57, 53]]];
+function thGaugeColor(f) {
+  const i = Math.max(1, TH_GAUGE.findIndex(([o]) => o >= f));
+  const [o0, c0] = TH_GAUGE[i - 1], [o1, c1] = TH_GAUGE[i];
+  const k = o1 > o0 ? (f - o0) / (o1 - o0) : 0;
+  return `rgb(${c0.map((v, j) => Math.round(v + (c1[j] - v) * k)).join(",")})`;
+}
 const thText = (x, y, size, fill, text, weight = 600) => `<text x="${x}" y="${y}" text-anchor="middle" font-size="${size}" font-weight="${weight}" fill="${fill}">${esc(text)}</text>`;
 function thermoDevice(d) {
   const on = d.mode !== "off", heat = d.mode === "heat", cool = d.mode === "cool";
@@ -133,6 +141,30 @@ function thermoDevice(d) {
       return `<path d="M${(60 + 29 * Math.cos(a)).toFixed(2)} ${(55 + 29 * Math.sin(a)).toFixed(2)} L${(60 + 31 * Math.cos(a)).toFixed(2)} ${(55 + 31 * Math.sin(a)).toFixed(2)}" stroke="rgba(255,255,255,${lit ? 0.95 : 0.28})" stroke-width=".6"/>`;
     }).join("") : "";
     const tick = (tv, c, w) => { if (!isFinite(tv)) return ""; const a = ang(tv); return `<path d="M${(60 + 27 * Math.cos(a)).toFixed(2)} ${(55 + 27 * Math.sin(a)).toFixed(2)} L${(60 + 31 * Math.cos(a)).toFixed(2)} ${(55 + 31 * Math.sin(a)).toFixed(2)}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`; };
+    // A thin gauge in colour around the screen (HACF #297): cold blue at the
+    // bottom of its range to red at the top, lit up to the setpoint, the room
+    // a white dot on it. The screen stays dark: the gauge says it heats.
+    if (d.gauge) {
+      const lo = Number.isFinite(d.lo) ? d.lo : 5, hi = Number.isFinite(d.hi) && d.hi > lo ? d.hi : lo + 25;
+      const frac = (tv) => Math.max(0, Math.min(1, (tv - lo) / (hi - lo)));
+      const gAng = (f) => (-220 + f * 260) * Math.PI / 180;
+      const at = (f, rr) => `${(60 + rr * Math.cos(gAng(f))).toFixed(2)} ${(55 + rr * Math.sin(gAng(f))).toFixed(2)}`;
+      const arc = (f0, f1) => `M${at(f0, 31.2)} A31.2 31.2 0 ${(f1 - f0) * 260 > 180 ? 1 : 0} 1 ${at(f1, 31.2)}`;
+      const lit = on && Number.isFinite(target) ? frac(target) : 0, warm = heat && Number.isFinite(room) ? frac(room) : lit;
+      const N = 52;
+      const segs = Array.from({ length: Math.ceil(lit * N) }, (_, i) => {
+        const f0 = i / N, f1 = Math.min(lit, (i + 1) / N);
+        return `<path class="${f1 > warm + 0.0001 ? "th-pulse" : ""}" d="${arc(f0, f1)}" fill="none" stroke="${thGaugeColor((f0 + f1) / 2)}" stroke-width="2.2" stroke-linecap="round"/>`;
+      }).join("");
+      const dot = on && Number.isFinite(room) ? `<circle cx="${at(frac(room), 31.2).split(" ")[0]}" cy="${at(frac(room), 31.2).split(" ")[1]}" r="1.9" fill="#fff" stroke="rgba(0,0,0,.55)" stroke-width=".6"/>` : "";
+      return `<defs><linearGradient id="${r}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f5f6f7"/><stop offset=".35" stop-color="#9aa3ad"/><stop offset=".55" stop-color="#e9edf0"/><stop offset="1" stop-color="#6d7680"/></linearGradient>
+<radialGradient id="${gl}" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="#2a2f35"/><stop offset="1" stop-color="#07080a"/></radialGradient></defs>
+<circle cx="62" cy="58" r="41" fill="rgba(0,0,0,.09)"/><circle cx="60" cy="55" r="41" fill="url(#${r})"/><circle cx="60" cy="55" r="36" fill="#3a4047"/>
+<circle class="th-screen" cx="60" cy="55" r="34.5" fill="url(#${gl})"/>
+<path d="M38 34 A30 30 0 0 1 72 26" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="2.5" stroke-linecap="round"/>
+<path class="th-track" d="${arc(0, 1)}" fill="none" stroke="rgba(255,255,255,${on ? 0.14 : 0.07})" stroke-width="2.2" stroke-linecap="round"/>${segs}${dot}
+${on ? `${thText(60, 63, 22, "#fff", d.target || d.room, 500)}${heat ? thText(60, 76, 6.5, "#ff7043", "\u25b2", 500) : d.eco ? thLeaf(60, 46, 0.9) : ""}` : thText(60, 60, 10, "#6d7680", "OFF", 500)}`;
+    }
     return `<defs><linearGradient id="${r}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f5f6f7"/><stop offset=".35" stop-color="#9aa3ad"/><stop offset=".55" stop-color="#e9edf0"/><stop offset="1" stop-color="#6d7680"/></linearGradient>
 <radialGradient id="${gl}" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="#2a2f35"/><stop offset="1" stop-color="#07080a"/></radialGradient>
 <radialGradient id="${hot}" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="#ff9e55"/><stop offset="1" stop-color="#e8590c"/></radialGradient></defs>

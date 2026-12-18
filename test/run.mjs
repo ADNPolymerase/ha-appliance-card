@@ -13622,6 +13622,26 @@ function tvT(w) { return { 'switch.tv': { state: 'on', attributes: {} }, 'sensor
   const ed = (cfg) => markup(newEditor(cfg));
   check('editeur thermostat : le modele', ed({ appliance_type: 'thermostat', state_entity: 'climate.th' }).includes('data-field="thermostat_layout"'), true);
   check('editeur chaudiere : le thermostat', ed({ appliance_type: 'boiler', state_entity: 'sensor.code' }).includes('data-toggle="thermostat_entity"'), true);
+  // The round one's colour gauge (HACF #297).
+  const GA = (attrs, state = 'heat', extra = {}) => TH({ min_temp: 5, max_temp: 30, ...attrs }, state, { thermostat_layout: 'round', thermostat_gauge: true, ...extra });
+  const segs = (h) => (h.match(/stroke="rgb\(/g) || []).length;
+  const gHeat = GA({ current_temperature: 19.2, temperature: 20, hvac_action: 'heating' });
+  check('297 : sans l option, pas de jauge', /th-track/.test(TH({ current_temperature: 19.2, temperature: 20, hvac_action: 'heating' }, 'heat', { thermostat_layout: 'round' })), false);
+  check('297 : la jauge', /th-track/.test(gHeat), true);
+  check('297 : allumee jusqu a la consigne', segs(gHeat), 32);
+  check('297 : plus haute, plus longue', segs(GA({ current_temperature: 21, temperature: 25, hvac_action: 'heating' })) > segs(gHeat), true);
+  const rgbs = (h) => [...h.matchAll(/stroke="rgb\((\d+),(\d+),(\d+)\)"/g)].map((m) => [+m[1], +m[3]]);
+  const full = rgbs(GA({ temperature: 30, current_temperature: 20, hvac_action: 'heating' }));
+  check('297 : du bleu au rouge', [full[0][0] < full[0][1], full[full.length - 1][0] > full[full.length - 1][1]].join(), 'true,true');
+  check('297 : la piece, un point blanc', /<circle cx="[\d.]+" cy="[\d.]+" r="1\.9" fill="#fff"/.test(gHeat), true);
+  check('297 : l ecran reste sombre en chauffe', /stop-color="#e8590c"/.test(gHeat), false);
+  check('297 : de la piece a la consigne, ca pulse', (gHeat.match(/class="th-pulse" d=/g) || []).length > 0, true);
+  check('297 : a la consigne, rien ne pulse', /class="th-pulse" d=/.test(GA({ current_temperature: 20.1, temperature: 20, hvac_action: 'idle' })), false);
+  check('297 : eteint, la piste seule', [/th-track/.test(GA({ current_temperature: 18, temperature: 20 }, 'off')), segs(GA({ current_temperature: 18, temperature: 20 }, 'off'))].join(), 'true,0');
+  check('297 : sans min ni max, 5 a 30', segs(TH({ current_temperature: 19, temperature: 17.5, hvac_action: 'heating' }, 'heat', { thermostat_layout: 'round', thermostat_gauge: true })), 26);
+  check('297 : rien sur le carre', /th-track/.test(GA({ current_temperature: 19, temperature: 20 }, 'heat', { thermostat_layout: 'square' })), false);
+  check('297 : editeur, le rond seulement', [ed({ appliance_type: 'thermostat', state_entity: 'climate.th', thermostat_layout: 'round' }).includes('data-field="thermostat_gauge"'),
+    ed({ appliance_type: 'thermostat', state_entity: 'climate.th', thermostat_layout: 'square' }).includes('data-field="thermostat_gauge"')].join(), 'true,false');
 }
 
 // == Compact: the lines under the card, beside the drawing, or behind a chevron
