@@ -1843,6 +1843,8 @@ power_entity: sensor.prise_scie_puissance
 | `light_entity` | volet | La lumière sous une pergola : allumée, un halo descend de sous les poutres et éclaire la terrasse, à la couleur de l'ampoule ; sous un lit électrique, elle éclaire le sol. Une ligne et un bouton. |
 | `foot_entity` / `massage_entity` | volet (lit) | La partie jambes d'un lit électrique, un second `cover` ou un `number` en %, qui relève le genou ; son massage, un interrupteur, une liste ou un nombre, le matelas qui vibre tant qu'il tourne. Chacun en ligne. |
 | `desk_height_entity` | volet (bureau) | Le capteur de hauteur d'un bureau assis-debout (celui de l'IKEA Idasen en mètres, les autres en cm ou en pouces) : une ligne *Hauteur* et le chiffre sur sa télécommande. Sans lui, la télécommande affiche la position. |
+| `presets` | volet | Jusqu'à 4 boutons, scripts ou scènes en boutons ronds sous le dessin, comme les flèches. Sous la forme `{ entity, label?, icon? }` ou d'un simple identifiant, comme `corner_entities`. Sans `icon`, un préréglage montre son numéro, de 1 à 4, comme le clavier d'un bureau. L'étiquette s'affiche au survol et est lue à voix haute, à défaut le nom de l'entité. Pour les positions Assis / Debout d'un bureau, un lit ou un fauteuil. |
+| `cover_buttons` | volet | `arrows` \| `presets` \| `both` : les flèches haut / stop / bas, les préréglages, ou les deux. `both` dès que `presets` est défini, `arrows` sinon : une carte sans préréglage ne change pas. `show_controls: false` masque tout. |
 | `state_entity` d'un pousse-bouton | pousse-bouton | Son interrupteur (Fingerbot sur Zigbee2MQTT, ZHA, Tuya, Tuya BLE, LocalTuya ; Bot de SwitchBot) ou son bouton (SwitchBot Cloud, un Bot en mode appui). En mode appui le bras appuie puis remonte (*Appui*), en mode interrupteur il reste baissé tant qu'il est allumé (*Enfoncé*, *Relâché*). Un bouton affiche *Appui* quelques secondes après un appui, puis une ligne *Dernier appui*. |
 | `fingerbot_layout` | pousse-bouton | `plus` (Fingerbot Plus : Tuya, Adaprox, MOES, Zemismart, son pavé tactile sur le dessus) \| `switchbot` (SwitchBot Bot) \| `classic` (le premier Fingerbot, plus fin). Sans lui, un nom avec SwitchBot ou `bot` dessine le Bot, Adaprox sans Plus le premier modèle, le reste le Plus. |
 | `fingerbot_color` | pousse-bouton | `white` (par défaut) \| `black`, pour le SwitchBot Bot noir. |
@@ -1865,6 +1867,19 @@ power_entity: sensor.prise_scie_puissance
 | `spots` | lampe | Le nombre de spots dessinés, de 1 à 5, pour `spot`, `spot_track` et `spot_surface`, ou de suspensions pour `pendant`, ou de têtes pour `floor_tree`, ou d'appliques pour `stair` (trois sans réglage). Sans réglage, un groupe de lumières dessine un spot par lumière, jusqu'à cinq. |
 | `motion_entity` | lampe | Le détecteur de mouvement d'un projecteur : une ligne, et le détecteur s'allume en rouge avec des ondes quand il détecte. |
 | `timer_entity` | lampe | Un `select` de durées (un minuteur d'extinction) : une pastille qui montre celle choisie et ouvre la liste. |
+
+```yaml
+type: custom:ha-appliance-card
+appliance_type: cover
+cover_layout: desk
+state_entity: cover.standing_desk
+presets:
+  - { entity: button.office_standing_desk_sit, label: Sit, icon: mdi:chair-rolling }
+  - { entity: button.office_standing_desk_stand, label: Stand, icon: mdi:human-handsup }
+  - { entity: button.office_standing_desk_maintenance, label: Maintenance, icon: mdi:wrench }
+  - { entity: button.office_standing_desk_stop, label: Stop, icon: mdi:stop }
+cover_buttons: both
+```
 
 </details>
 

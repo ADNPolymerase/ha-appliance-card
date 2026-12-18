@@ -974,7 +974,7 @@ class ApplianceCardEditor extends HTMLElement {
           ${this._otherList === list.panel ? `<div class="picker-slot" data-slot="__${list.panel}_other"></div>` : ""}
         </div>
         ${chosen.length ? `<div class="section">${chosen.map((e, i) => `
-          <div class="list-choice ${list.panel}"><ha-icon icon="${esc(list.icon(this._hass, e))}"></ha-icon><span>${esc(this._entryName(e))}</span><button type="button" class="list-remove" data-${list.panel}-remove="${i}" title="${esc(t(hass, "list_remove"))}" aria-label="${esc(t(hass, "list_remove"))}"><ha-icon icon="mdi:close"></ha-icon></button></div>`).join("")}
+          <div class="list-choice ${list.panel}"><ha-icon icon="${esc(list.icon(this._hass, e, i))}"></ha-icon><span>${esc(this._entryName(e))}</span><button type="button" class="list-remove" data-${list.panel}-remove="${i}" title="${esc(t(hass, "list_remove"))}" aria-label="${esc(t(hass, "list_remove"))}"><ha-icon icon="mdi:close"></ha-icon></button></div>`).join("")}
         </div>` : ""}
       </details>`;
   }
@@ -2497,6 +2497,10 @@ class ApplianceCardEditor extends HTMLElement {
       <div class="tabpane${this._tab === "actions" ? " on" : ""}" data-pane="actions">
         <div class="section grid2"><div class="brk"></div>
           ${this._row("show_controls", "show_controls", { type: "checkbox", defaultOn: true })}
+          ${this._type === "cover" && alertsArray(this._config.presets).length ? this._row("cover_buttons", "cover_buttons", {
+            type: "select", value: coverButtonsOf(this._config),
+            options: ["arrows", "presets", "both"].map((v) => ({ value: v, label: t(hass, `cover_buttons_${v}`) })),
+          }) : ""}
           ${caps(this._type).readOnly && !this._config.toggle_entity ? "" : this._row("controls_activation", "controls_activation", {
             type: "select",
             value: activationOf(this._config.controls_activation),
