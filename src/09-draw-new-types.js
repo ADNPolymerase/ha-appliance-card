@@ -3,7 +3,7 @@
 // sauna, an aquarium, a Linky meter and a Christmas tree. Drawn in SVG on a 120 x 135 field; what
 // moves moves only on a machine carrying nt-on, staggered through --d0, and
 // the robot's cable and the sump's float follow their SMIL animations.
-const NT_TYPES = ["blood_pressure", "foot_massager", "smart_toilet", "heated_blanket", "gas_cylinder", "bbq_thermometer", "workshop_tool", "steamer", "canister_vacuum", "water_dispenser", "power_strip", "food_processor", "frozen_treat", "drying_rack", "valve", "fingerbot", "cover", "pellet_grill", "water_pump", "floor_heating", "spa", "sauna", "aquarium", "meter", "christmas_tree", "mobility", "irrigation", "litter_box", "detector", "speaker", "console", "streamer", "climate_sensor", "storage_tank", "fresh_water_station", "solar_thermal", "wood_stove", "humidifier", "filament_dryer", "gas_fireplace"];
+const NT_TYPES = ["wind_sensor", "blood_pressure", "foot_massager", "smart_toilet", "heated_blanket", "gas_cylinder", "bbq_thermometer", "workshop_tool", "steamer", "canister_vacuum", "water_dispenser", "power_strip", "food_processor", "frozen_treat", "drying_rack", "valve", "fingerbot", "cover", "pellet_grill", "water_pump", "floor_heating", "spa", "sauna", "aquarium", "meter", "christmas_tree", "mobility", "irrigation", "litter_box", "detector", "speaker", "console", "streamer", "climate_sensor", "storage_tank", "fresh_water_station", "solar_thermal", "wood_stove", "humidifier", "filament_dryer", "gas_fireplace"];
 // How many spools a filament dryer holds (#93).
 const FD_COUNTS = [1, 2, 4];
 const FD_COLORS = ["#43a047", "#fb8c00", "#8e24aa", "#eceff1"];
@@ -110,6 +110,47 @@ function blanketLayoutOf(cfg, st) {
 }
 // Two sides heated apart: a second state or a second level.
 const blanketDual = (cfg) => !!(cfg.zone_2_entity || cfg.heat_level_2_entity);
+// A wind sensor (#172): its speed, its gusts and where it comes from, each
+// from a sensor of its own, or all three from a weather entity.
+const WIND_TURN_MS = 1100;
+const WIND_LAYOUTS = ["rose", "cups"];
+const WIND_NAME_RE = /(^|[^a-z])wind.?(speed|gust|dir|bearing|sensor)|anemom|(^|[^a-z])ws(80|85|90)([^a-z0-9]|$)|windgeschw|windrichtung|windboe|(^|[^a-z])boen([^a-z]|$)|vitesse.{0,6}vent|(^|[^a-z])rafales?([^a-z]|$)|(velocidad|velocidade|rafag\w*|racha\w*|rajada\w*|velocita|raffic\w*|direzione|direccion|direcao).{0,9}(viento|vento)|windsnelheid|windstoot|vind(hast|styrk|mat|mal|kast|by|stod)|wiatr|rychlost.?vetru|vetromer|szel(seb|mer|lok)|ruzgar|\u98ce\u901f|\u98a8\u901f|\u0441\u043a\u043e\u0440\u043e\u0441\u0442\u044c.?\u0432\u0435\u0442\u0440|\u0430\u043d\u0435\u043c\u043e\u043c/;
+// The Beaufort scale: where each force begins, in metres per second.
+const WIND_FORCES = [0.5, 1.6, 3.4, 5.5, 8, 10.8, 13.9, 17.2, 20.8, 24.5, 28.5, 32.7];
+const WIND_SCALE = ["#b0bec5", "#8ecae6", "#4fc3d9", "#12b5c4", "#0fae8a", "#7cb342", "#c0ca33", "#fbc02d", "#ffa000", "#fb8c00", "#f4511e", "#d32f2f", "#ad1457"];
+// The state's own colour, readable on a light card as on a dark one.
+const windColor = (b) => b <= 0 ? "var(--secondary-text-color, #727272)" : b < 4 ? "#1e88e5" : b < 6 ? "#43a047" : b < 8 ? "#ef6c00" : "#e53935";
+function windMs(v, unit) {
+  const u = String(unit || "").trim().toLowerCase().replace(/\s/g, "");
+  if (/^(km\/?h|kmh|kph|\u043a\u043c\/\u0447)$/.test(u)) return v / 3.6;
+  if (/^(mph|mi\/h)$/.test(u)) return v * 0.44704;
+  if (/^(kn|kt|kts|knots?|n\u0153uds?|noeuds?)$/.test(u)) return v * 0.514444;
+  if (/^(ft\/s|fps)$/.test(u)) return v * 0.3048;
+  return v;
+}
+function windForce(v, unit) {
+  if (v === null) return null;
+  if (/beaufort|^bft$/i.test(String(unit || "").trim())) return Math.max(0, Math.min(12, Math.round(v)));
+  const ms = windMs(v, unit), i = WIND_FORCES.findIndex((x) => ms < x);
+  return i < 0 ? 12 : i;
+}
+// Where the wind comes from, in degrees, from a number or from the letters
+// an integration writes: the card's language first, then English.
+function windDegrees(hass, raw) {
+  if (raw === null || raw === undefined) return null;
+  const text = String(raw).trim();
+  const n = /^-?\d+([.,]\d+)?\s*\u00b0?$/.test(text) ? parseFloat(text.replace(",", ".")) : NaN;
+  if (isFinite(n)) return ((n % 360) + 360) % 360;
+  const key = text.toUpperCase().replace(/[\s_-]/g, "");
+  const en = T.en.wind_points.split("|");
+  for (const list of [t(hass, "wind_points").split("|"), en]) {
+    const i = list.findIndex((p) => p.toUpperCase() === key);
+    if (i >= 0) return i * 22.5;
+  }
+  const words = key.toLowerCase().replace(/(north|south|east|west)/g, (w) => w[0]).toUpperCase(), j = en.indexOf(words);
+  return j >= 0 ? j * 22.5 : null;
+}
+const windPoint = (hass, deg) => t(hass, "wind_points").split("|")[Math.round(deg / 22.5) % 16];
 // A blood pressure monitor (#163): its systolic and diastolic pressure and
 // its pulse, each from a sensor of its own, or the pressure as one "118/88"
 // (Viatom BP2); every maker alike. The last measurement stays on its screen
@@ -411,6 +452,7 @@ const FLOOR_LAYOUTS = ["water", "electric"];
 const SPK_RADIO_URI_RE = /^(x-rincon-mp3radio|x-sonosapi-stream|x-sonosapi-radio|x-sonosapi-hls)|^radio[:/]/i;
 const HUMIDIFIER_ONLY_FIELDS = ["mist_level_entity", "low_water_entity", "tank_lifted_entity", "night_light_entity"];
 const NT_ONLY_FIELDS = {
+  wind_sensor: ["wind_layout", "gust_entity", "max_gust_entity", "wind_direction_entity", "wind_direction_average_entity", "wind_scale", "wind_arrow_color", "wind_average_color"],
   blood_pressure: ["bp_layout", "systolic_entity", "diastolic_entity", "irregular_entity", "mean_pressure_entity", "pulse_pressure_entity", "last_measurement_entity"],
   foot_massager: ["heat_entity", "intensity_entity", "air_entity", "duration_entity", "massage_duration"],
   smart_toilet: ["seat_heat_entity", "lid_entity", "presence_entity"],
@@ -531,6 +573,7 @@ const NT_NAME_RES = [
   ["storage_tank", /pufferspeicher|(^|[^a-z])puffer|buffer.?tank|ballon.?tampon|thermal.?store|schichtspeicher|serbatoio.?(inerziale|di.?accumulo)|deposito.?de.?inercia|buffertank|zbiornik.?buforowy/],
   ["solar_thermal", /solar.?therm|solarthermie|solaire.?thermique|thermique.?solaire|kollektor|collector.?temp|capteur.?solaire|solar.?pump|solarpumpe|solar.?collector/],
   ["pellet_grill", /traeger|timberline|ironwood|woodridge|pit.?boss|prime.?polaris|recteq|rec.?tec.?grill|camp.?chef|woodwind|z.?grills|green.?mountain.?grill|(^|[^a-z])gmg([^a-z]|$)|grilla|pifire|smokefire|searwood|pellet.?(grill|smoker)|grill.?a.?pellet|(barbecue|fumoir).?(a.?)?granul/],
+  ["wind_sensor", WIND_NAME_RE],
   ["blood_pressure", BP_NAME_RE],
   ["foot_massager", FM_NAME_RE],
   ["smart_toilet", TOILET_NAME_RE],
@@ -8876,6 +8919,60 @@ ${warm}${roller(50.6, 25, 4, 1, 0)}${roller(57.6, 30, 5, 1.15, .5)}${bag(mx < 0 
   const wells = well(-1) + well(1);
   return `<defs>${shell}</defs>${ntKeep(`<defs>${defs}</defs>`)}${body}${panel}${ntKeep(wells)}${rise}`;
 }
+// The wind (#172). A compass rose: the arrow stands on the rim where the wind
+// comes from and points the way it blows, with faint streaks crossing the
+// dial that way, quicker as it strengthens; a second, hollow mark is the
+// average direction. Under it, the Beaufort scale lit up to the present force.
+const windBar = (c, y) => c.scale === false || c.force === null ? "" : `<g>${WIND_SCALE.slice(1).map((col, i) => `<rect x="${cvF(9 + i * 8.6)}" y="${y}" width="7.4" height="3.6" rx="1.8" fill="${i < c.force ? col : "var(--secondary-text-color, #8a939b)"}"${i < c.force ? "" : ` opacity=".22"`}/>`).join("")}</g>`;
+// Turned about the dial's centre, from where it stood to where it stands.
+const windTurned = (deg, from, body) => from === null || from === undefined ? `<g transform="rotate(${cvF(deg)})">${body}</g>` : `<g class="wn-turn" style="--wn-a:${cvF(from)}deg;--wn-b:${cvF(deg)}deg">${body}</g>`;
+function ntWindRose(c) {
+  const ink = "var(--primary-text-color, #212121)", dim = "var(--secondary-text-color, #727272)", clip = ntId();
+  const arrow = c.arrow || "#03a9f4", avg = c.avgColor || "#90a4ae";
+  const tick = Array.from({ length: 72 }, (_, i) => { const a = i * 5 * Math.PI / 180, r = i % 18 === 0 ? 40 : i % 9 === 0 ? 41 : 43; return `M${cvF(Math.sin(a) * 45.4)} ${cvF(-Math.cos(a) * 45.4)} L${cvF(Math.sin(a) * r)} ${cvF(-Math.cos(a) * r)}`; });
+  // A letter the arrow stands on gives way: the arrow's own point is written
+  // in the middle.
+  const under = (i) => c.deg !== null && Math.abs(((c.deg - i * 45 + 540) % 360) - 180) < 12;
+  const pts = (c.points || []).map((p, i) => { if (under(i)) return ""; const a = i * 45 * Math.PI / 180, big = i % 2 === 0, r = big ? 33.6 : 34.6; return `<text x="${cvF(Math.sin(a) * r)}" y="${cvF(-Math.cos(a) * r + (big ? 2.7 : 1.8))}" text-anchor="middle" font-size="${big ? 7.6 : 4.8}" font-weight="${big ? 700 : 400}" fill="${big ? ink : dim}">${esc(p)}</text>`; }).join("");
+  const f = c.force || 0, dur = cvF(Math.max(.7, 4.4 - f * .42));
+  const flow = c.deg === null || f < 1 ? "" : `<g clip-path="url(#${clip})">${windTurned(c.deg, c.from, [-20, -9, 3, 14, 24].slice(0, Math.min(5, 2 + f)).map((x, i) => `<path class="wn-flow" style="animation-duration:${dur}s;animation-delay:calc(${cvF(-i * dur * .37)}s + var(--anim-offset, 0s))" d="M${x} -46 v${9 + (i % 3) * 4}" stroke="${arrow}" stroke-width="1.3" stroke-linecap="round" opacity=".34"/>`).join(""))}</g>`;
+  const mark = c.deg === null ? "" : windTurned(c.deg, c.from, `<path d="M0 -29 L-6.6 -47.4 L0 -43.4 L6.6 -47.4 Z" fill="${arrow}" stroke="var(--ha-card-background, var(--card-background-color, #fff))" stroke-width="1" stroke-linejoin="round"/>`);
+  const mean = c.avg === null || c.avg === undefined ? "" : `<g transform="rotate(${cvF(c.avg)})"><path d="M0 -38.6 L-3.4 -46.4 L3.4 -46.4 Z" fill="var(--ha-card-background, var(--card-background-color, #fff))" stroke="${avg}" stroke-width="1.7" stroke-linejoin="round"/></g>`;
+  const num = c.speed || "--", fs = num.length > 4 ? 13 : num.length > 3 ? 16 : 19;
+  return `<defs><clipPath id="${clip}"><circle r="45.4"/></clipPath></defs><g transform="translate(60 42)"><circle r="46" fill="${ink}" fill-opacity=".045" stroke="${dim}" stroke-opacity=".55" stroke-width="1.1"/>
+<path d="${tick.join(" ")}" stroke="${dim}" stroke-width=".6" opacity=".7" fill="none"/>${flow}${pts}${mean}${mark}
+<text y="3" text-anchor="middle" font-size="${fs}" font-weight="700" fill="${ink}" ${NT_FONT}>${esc(num)}</text><text y="10.4" text-anchor="middle" font-size="5.6" fill="${dim}" ${NT_FONT}>${esc(c.unit || "")}</text>
+${c.point ? `<text y="18.4" text-anchor="middle" font-size="6.8" font-weight="600" fill="${arrow}" ${NT_FONT}>${esc(c.point)}</text>` : ""}</g>${windBar(c, 103)}`;
+}
+// Three cups on a mast, seen from the south, and the vane beside them: it
+// points into the wind, to the right for the east, towards you for the south.
+function ntWindCups(c) {
+  const metal = ntId(), body = ntId(), cup = ntId();
+  const f = c.force || 0, dur = cvF(Math.max(.5, 5 / (1 + f * .8))), N = 16, R = 17;
+  const cups = [0, 1, 2].map((k) => {
+    const at = Array.from({ length: N + 1 }, (_, i) => { const a = (k / 3 + i / N) * 2 * Math.PI + .5; return { x: cvF(R * Math.cos(a)), y: cvF(R * .3 * Math.sin(a)), s: cvF(-Math.sin(a)), m: cvF(Math.max(.12, Math.abs(Math.cos(a)))), open: Math.cos(a) < 0 ? 1 : 0 }; });
+    const move = (type, vals) => f < 1 ? "" : `<animateTransform attributeName="transform" type="${type}" values="${vals.join(";")}" dur="${dur}s" repeatCount="indefinite"/>`;
+    const z = at[0];
+    return `<g transform="translate(${z.x} ${z.y})">${move("translate", at.map((p) => `${p.x} ${p.y}`))}<g transform="scale(${z.s} 1)">${move("scale", at.map((p) => `${p.s} 1`))}<path d="M0 -6.4 A6.4 6.4 0 0 1 0 6.4 Z" fill="url(#${cup})"/></g>
+<g transform="scale(${z.m} 1)">${move("scale", at.map((p) => `${p.m} 1`))}<circle r="6.4" fill="url(#${cup})" stroke="#2b3036" stroke-width=".4"/><circle r="5.3" fill="#14171a" opacity="${z.open}">${f < 1 ? "" : `<animate attributeName="opacity" calcMode="discrete" values="${at.slice(0, N).map((p) => p.open).join(";")}" dur="${dur}s" repeatCount="indefinite"/>`}</circle></g></g>`;
+  });
+  const arm = [0, 1, 2].map((k) => { const pts = Array.from({ length: N + 1 }, (_, i) => { const a = (k / 3 + i / N) * 2 * Math.PI + .5; return [cvF(Math.cos(a)), cvF(Math.sin(a))]; });
+    const d = ([x, y]) => `M0 0 L${cvF(R * x)} ${cvF(R * .3 * y)}`;
+    return `<path d="${d(pts[0])}" stroke="#59616a" stroke-width="1.6">${f < 1 ? "" : `<animate attributeName="d" values="${pts.map(d).join(";")}" dur="${dur}s" repeatCount="indefinite"/>`}</path>`; }).join("");
+  // The vane, its nose towards where the wind comes from.
+  const a = (c.deg === null ? 90 : c.deg) * Math.PI / 180, vx = Math.sin(a), vy = -Math.cos(a) * .3;
+  const at = (l, dy = 0) => `${cvF(l * vx)} ${cvF(l * vy + dy)}`;
+  const nose = Math.abs(vx) < .25 ? `<circle cx="${cvF(17 * vx)}" cy="${cvF(17 * vy)}" r="2.6" fill="${c.arrow || "#e53935"}"/>` : `<path d="M${at(21)} L${at(13, -3.4)} L${at(13, 3.4)} Z" fill="${c.arrow || "#e53935"}"/>`;
+  const fin = `<path d="M${at(-8, -.8)} L${at(-18, -8)} L${at(-22, -8)} L${at(-20, 0)} L${at(-22, 8)} L${at(-18, 8)} L${at(-8, .8)} Z" fill="url(#${body})" stroke="#2b3036" stroke-width=".5" stroke-linejoin="round"/>`;
+  const rod = `<path d="M${at(-19)} L${at(15)}" stroke="#4a525a" stroke-width="2" stroke-linecap="round"/>`;
+  const vane = vy > 0 ? `${fin}${rod}${nose}` : `${nose}${rod}${fin}`;
+  return `<defs><linearGradient id="${metal}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8f979f"/><stop offset=".4" stop-color="#eef1f3"/><stop offset="1" stop-color="#7b838b"/></linearGradient><linearGradient id="${body}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a626b"/><stop offset="1" stop-color="#2d3238"/></linearGradient><radialGradient id="${cup}" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="#7a838c"/><stop offset="1" stop-color="#2b3036"/></radialGradient></defs>
+${ntShadow(60, 97, 26)}<rect x="57" y="46" width="6" height="51" rx="1.6" fill="url(#${metal})"/><path d="M50 97 H70 L72 100 H48 Z" fill="url(#${metal})" stroke="#6d757d" stroke-width=".4"/>
+<rect x="24" y="44" width="72" height="5" rx="2.5" fill="url(#${body})"/><rect x="54" y="41" width="12" height="11" rx="2.4" fill="url(#${body})"/>
+<rect x="28.4" y="24" width="5.2" height="21" rx="1.8" fill="url(#${body})"/><rect x="86.8" y="21" width="5.2" height="24" rx="1.8" fill="url(#${body})"/>
+<g transform="translate(31 17)">${arm}${cups.join("")}<ellipse cy="-.4" rx="3.6" ry="2.8" fill="#59616a"/></g>
+<g transform="translate(89.4 16)">${vane}<circle r="2.8" fill="#59616a"/></g>${windBar(c, 106)}`;
+}
 // The blood pressure monitors (#163): the Checkme BP2 and its kind, the
 // electronics on the cuff; the Withings BPM Connect, a tube beside its cuff;
 // and the one on a table, its hose and its cuff (Omron M7). The figures are
@@ -8957,7 +9054,7 @@ ${ntKeep(`<rect x="10.4" y="43.4" width="68" height="44" rx="4" fill="#0e1013"/>
 ${btn(89, 50.6, "M89 47.6 V53.6 L91 51.8 L87.2 49.2 M89 47.6 L91 49.4 L87.2 52")}${btn(103, 50.6, "M100.8 48.8 H105.2 M100.8 50.6 H105.2 M100.8 52.4 H103.6")}${btn(89, 62.4, "M90 60.4 L87.8 62.4 L90 64.4")}${btn(103, 62.4, "M102 60.4 L104.2 62.4 L102 64.4")}
 <rect x="83.4" y="71.4" width="25.4" height="14" rx="5" fill="url(#${key})" stroke="#5a616a" stroke-width=".6"/>${bpText(96.1, 77.4, 4.2, "#eef1f4", "START", "middle", `font-weight="700"`)}<path d="M88.4 78.8 H103.8" stroke="#29b6c6" stroke-width=".7"/>${bpText(96.1, 83.2, 4.2, "#eef1f4", "STOP", "middle", `font-weight="700"`)}`)}`;
 }
-const NT_DRAW = { bp_cuff: ntBpCuff, bp_tube: ntBpTube, bp_monitor: ntBpMonitor, foot: ntFootMassager, cov_bed: ntCovBed, cov_recliner: ntCovRecliner, cov_desk: ntCovDesk, cov_zebra: ntCovZebra, pond: ntPond, toilet: ntToilet, spk_turntable: ntSpkTurntable, spk_subwoofer: ntSpkSub, spk_sonos_sub: ntSpkSonosSub, spk_yamaha_sub: ntSpkYamahaSub, spk_focal_cub: ntSpkFocalCub, spk_hifi: ntSpkHifi, spk_dab_radio: ntSpkDab, spk_clock_radio: ntSpkClockRadio, spk_cd_player: ntSpkCd, spk_cassette_deck: ntSpkCassette, str_bluray: strBluray, str_dvd: strDvd, str_vhs: strVhs, con_racing_sim: conRacingSim, blanket: ntBlanket, gas: ntGasCylinder, bbq: ntBbq, tool_compressor: ntToolCompressor, tool_drill_press: ntToolDrillPress, tool_table_saw: ntToolTableSaw, tool_miter_saw: ntToolMiterSaw, tool_cnc: ntToolCnc, tool_lathe: ntToolLathe, tool_router_table: ntToolRouterTable, tool_dust_extractor: ntToolDustExtractor, tool_sandblaster: ntToolSandblaster, tool_planer: ntToolPlaner, tool_band_saw: ntToolBandSaw, tool_scroll_saw: ntToolScrollSaw, tool_bench_grinder: ntToolBenchGrinder, tool_belt_grinder: ntToolBeltGrinder, tool_press: ntToolPress, tool_welder: ntToolWelder, tool_plasma_cutter: ntToolPlasma, steamer: ntSteamer, canister: ntCanister, spk_jukebox: (c) => ntJukebox({ on: c.st !== "off" && c.st !== undefined, playing: c.st === "playing" }), wd_under_sink: ntWdUnderSink, wd_column: ntWdColumn, con_pincab: (c) => arcPincab({ ...c, playing: c.st === "playing" }), con_arcade_bartop: (c) => arcBartop({ ...c, playing: c.st === "playing" }), con_arcade_upright: (c) => arcUpright({ ...c, playing: c.st === "playing" }), strip_shelly: ntStripShelly, strip_classic: ntStripClassic, strip_plug: ntStripPlug, gas_fireplace: ntGasFireplace, fp_tm31: ntFoodTm31, fp_tm6: ntFoodTm6, ft_creami: (c) => ftDraw(c, () => ftCreamiClassic(false)), ft_creami_bar: (c) => ftDraw(c, () => ftCreamiClassic(true)), ft_creami_deluxe: (c) => ftDraw(c, ftCreamiDeluxe), ft_creami_xl: (c) => ftDraw(c, ftCreamiXL), ft_creami_swirl: (c) => ftDraw(c, () => ftCreamiSwirl(false)), ft_creami_scoop_swirl: (c) => ftDraw(c, () => ftCreamiSwirl(true)), ft_slushi: (c) => ftDraw(c, ftSlushi), ft_slushi_duo: (c) => ftDraw(c, ftSlushiDuo), rack_box: ntRackBox, rack_accordion: ntRackAccordion, rack_frame: ntRackFrame, vlv_aqara: ntValveAqara, vlv_tuya: ntValveTuya,  fb_plus: ntFingerbot, fb_switchbot: ntFingerbot, fb_classic: ntFingerbot, ths_co2_eink: ntCo2Eink, ths_switchbot_co2: (c) => ntSbPro(c, true), ths_switchbot_pro: (c) => ntSbPro(c, false), ths_switchbot_meter: (c) => ntSbMeter(c, false), ths_switchbot_plus: (c) => ntSbMeter(c, true), ths_switchbot_outdoor: ntSbOutdoor, ths_co2_box: ntCo2Box, ths_co2_netatmo: (c) => ntCo2Netatmo(c, false), ths_co2_netatmo_module: (c) => ntCo2Netatmo(c, true), cov_shutter: ntCovShutter, cov_blind: ntCovBlind, cov_venetian: (c) => ntCovVenetian(c, false), cov_raffstore: (c) => ntCovVenetian(c, true), cov_pergola: ntCovPergola, cov_awning: ntCovAwning, cov_curtain: ntCovCurtain, pellet_grill: ntPelletGrill, ths_disc: ntThsDisc, ths_square: ntThsSquare, ths_cushion: ntThsCushion, ths_stick: ntThsStick, ths_lcd_stand: ntThsLcdStand, ths_lcd_probe: ntThsLcdProbe, ths_lcd_round: ntThsLcdRound, dryer: ntFilamentDryer, humidifier: ntHumidifier, circulator: ntCirculator, irr_sprinkler: ntIrrSprinkler, irr_tap: ntIrrTap, irr_drip: ntIrrDrip, irr_flowers: ntIrrFlowers, lit_globe: ntLitterGlobe, lit_box: ntLitterBox, det_smoke: ntDetSmoke, det_co: ntDetCo, det_leak: ntDetLeak, det_door: ntDetDoor, det_vibration: ntDetVibration, det_glass: ntDetGlass, spk_smart: ntSpkSmart, spk_homepod_mini: ntSpkMini, spk_sonos_one: ntSpkOne, spk_bookshelf: ntSpkShelf, spk_sonos_move: ntSpkMove, spk_soundbar: ntSpkBar, spk_echo_dot: ntSpkDot, spk_echo_dot_max: ntSpkDotMax, spk_nest_mini: ntSpkNest, spk_sonos_era100: ntSpkEra100, spk_sonos_era300: ntSpkEra300, spk_bose_wave: ntSpkWave, spk_bose_500: ntSpkBose500, spk_bose_soundlink: ntSpkFlex, spk_bose_soundbar: ntSpkBoseBar, spk_sonos_five: ntSpkFive, spk_sonos_play: ntSpkPlay, spk_sonos_roam: ntSpkRoam, spk_sonos_ray: ntSpkRay, spk_sonos_amp: ntSpkAmp, spk_sonos_port: ntSpkPort, spk_bose_ultra: ntSpkBoseUltra, spk_bose_portable: ntSpkBosePortable, spk_bose_amp: ntSpkBoseAmp, spk_focal_bird: ntSpkFocalBird, spk_focal_od6: ntSpkFocalOd6, spk_denon_avr: ntSpkDenon, spk_avr: ntSpkAvr, spk_wiim_amp: ntSpkWiim, spk_smart_clock: ntSpkClock, str_apple_tv: (c) => strZoom(strAppleTv(c), 54, 1.45), str_fire_tv_cube: strFireCube, str_fire_tv_stick: (c) => strStick(c, true), str_google_tv_streamer: strGoogleStreamer, str_chromecast: strChromecast, str_shield: strShield, str_shield_pro: strShieldPro, str_roku: strRoku, str_mi_box: strMiBox, str_freebox: strFreebox, str_decoder: strDecoder, str_box: strBox, str_stick: (c) => strStick(c, false), con_ps1: conPs1, con_ps2: conPs2, con_ps3: conPs3, con_ps4: (c) => conPs4(c, false), con_ps4_pro: (c) => conPs4(c, true), con_ps5: conPs5, con_xbox: conXbox, con_xbox_360: conX360, con_xbox_one: conXone, con_xbox_series_x: conXsx, con_xbox_series_s: conXss, con_switch: (c) => conSwitch(c, false), con_switch_2: (c) => conSwitch(c, true), con_switch_lite: conSwitchLite, con_ps_vita: conVita, con_nes: conNes, con_snes: conSnes, con_n64: conN64, con_gamecube: conGamecube, con_wii: conWii, con_megadrive: conMegadrive, tank: ntTank, fws: ntFresh, solth: ntSolarThermal, wood: ntWoodStove, mob_scooter: mobScooter, mob_offroad: mobOffroad, mob_ebike: mobEbike, mob_gyropode: mobGyropode, mob_motorcycle: mobMotorcycle, mob_charger: mobBatCharger, meter_clamp: ntMeterClamp, meter_box: ntMeterBox, meter_dome: ntMeterDome, meter_gas: ntGas, meter_water: ntWater, booster: ntBooster, sump: ntSump, pool: ntPoolRobot, floor: ntFloor, spa: ntSpa, sauna: ntSauna, aquarium: ntAquarium, linky: ntLinky, tree: ntTree };
+const NT_DRAW = { wind_rose: ntWindRose, wind_cups: ntWindCups, bp_cuff: ntBpCuff, bp_tube: ntBpTube, bp_monitor: ntBpMonitor, foot: ntFootMassager, cov_bed: ntCovBed, cov_recliner: ntCovRecliner, cov_desk: ntCovDesk, cov_zebra: ntCovZebra, pond: ntPond, toilet: ntToilet, spk_turntable: ntSpkTurntable, spk_subwoofer: ntSpkSub, spk_sonos_sub: ntSpkSonosSub, spk_yamaha_sub: ntSpkYamahaSub, spk_focal_cub: ntSpkFocalCub, spk_hifi: ntSpkHifi, spk_dab_radio: ntSpkDab, spk_clock_radio: ntSpkClockRadio, spk_cd_player: ntSpkCd, spk_cassette_deck: ntSpkCassette, str_bluray: strBluray, str_dvd: strDvd, str_vhs: strVhs, con_racing_sim: conRacingSim, blanket: ntBlanket, gas: ntGasCylinder, bbq: ntBbq, tool_compressor: ntToolCompressor, tool_drill_press: ntToolDrillPress, tool_table_saw: ntToolTableSaw, tool_miter_saw: ntToolMiterSaw, tool_cnc: ntToolCnc, tool_lathe: ntToolLathe, tool_router_table: ntToolRouterTable, tool_dust_extractor: ntToolDustExtractor, tool_sandblaster: ntToolSandblaster, tool_planer: ntToolPlaner, tool_band_saw: ntToolBandSaw, tool_scroll_saw: ntToolScrollSaw, tool_bench_grinder: ntToolBenchGrinder, tool_belt_grinder: ntToolBeltGrinder, tool_press: ntToolPress, tool_welder: ntToolWelder, tool_plasma_cutter: ntToolPlasma, steamer: ntSteamer, canister: ntCanister, spk_jukebox: (c) => ntJukebox({ on: c.st !== "off" && c.st !== undefined, playing: c.st === "playing" }), wd_under_sink: ntWdUnderSink, wd_column: ntWdColumn, con_pincab: (c) => arcPincab({ ...c, playing: c.st === "playing" }), con_arcade_bartop: (c) => arcBartop({ ...c, playing: c.st === "playing" }), con_arcade_upright: (c) => arcUpright({ ...c, playing: c.st === "playing" }), strip_shelly: ntStripShelly, strip_classic: ntStripClassic, strip_plug: ntStripPlug, gas_fireplace: ntGasFireplace, fp_tm31: ntFoodTm31, fp_tm6: ntFoodTm6, ft_creami: (c) => ftDraw(c, () => ftCreamiClassic(false)), ft_creami_bar: (c) => ftDraw(c, () => ftCreamiClassic(true)), ft_creami_deluxe: (c) => ftDraw(c, ftCreamiDeluxe), ft_creami_xl: (c) => ftDraw(c, ftCreamiXL), ft_creami_swirl: (c) => ftDraw(c, () => ftCreamiSwirl(false)), ft_creami_scoop_swirl: (c) => ftDraw(c, () => ftCreamiSwirl(true)), ft_slushi: (c) => ftDraw(c, ftSlushi), ft_slushi_duo: (c) => ftDraw(c, ftSlushiDuo), rack_box: ntRackBox, rack_accordion: ntRackAccordion, rack_frame: ntRackFrame, vlv_aqara: ntValveAqara, vlv_tuya: ntValveTuya,  fb_plus: ntFingerbot, fb_switchbot: ntFingerbot, fb_classic: ntFingerbot, ths_co2_eink: ntCo2Eink, ths_switchbot_co2: (c) => ntSbPro(c, true), ths_switchbot_pro: (c) => ntSbPro(c, false), ths_switchbot_meter: (c) => ntSbMeter(c, false), ths_switchbot_plus: (c) => ntSbMeter(c, true), ths_switchbot_outdoor: ntSbOutdoor, ths_co2_box: ntCo2Box, ths_co2_netatmo: (c) => ntCo2Netatmo(c, false), ths_co2_netatmo_module: (c) => ntCo2Netatmo(c, true), cov_shutter: ntCovShutter, cov_blind: ntCovBlind, cov_venetian: (c) => ntCovVenetian(c, false), cov_raffstore: (c) => ntCovVenetian(c, true), cov_pergola: ntCovPergola, cov_awning: ntCovAwning, cov_curtain: ntCovCurtain, pellet_grill: ntPelletGrill, ths_disc: ntThsDisc, ths_square: ntThsSquare, ths_cushion: ntThsCushion, ths_stick: ntThsStick, ths_lcd_stand: ntThsLcdStand, ths_lcd_probe: ntThsLcdProbe, ths_lcd_round: ntThsLcdRound, dryer: ntFilamentDryer, humidifier: ntHumidifier, circulator: ntCirculator, irr_sprinkler: ntIrrSprinkler, irr_tap: ntIrrTap, irr_drip: ntIrrDrip, irr_flowers: ntIrrFlowers, lit_globe: ntLitterGlobe, lit_box: ntLitterBox, det_smoke: ntDetSmoke, det_co: ntDetCo, det_leak: ntDetLeak, det_door: ntDetDoor, det_vibration: ntDetVibration, det_glass: ntDetGlass, spk_smart: ntSpkSmart, spk_homepod_mini: ntSpkMini, spk_sonos_one: ntSpkOne, spk_bookshelf: ntSpkShelf, spk_sonos_move: ntSpkMove, spk_soundbar: ntSpkBar, spk_echo_dot: ntSpkDot, spk_echo_dot_max: ntSpkDotMax, spk_nest_mini: ntSpkNest, spk_sonos_era100: ntSpkEra100, spk_sonos_era300: ntSpkEra300, spk_bose_wave: ntSpkWave, spk_bose_500: ntSpkBose500, spk_bose_soundlink: ntSpkFlex, spk_bose_soundbar: ntSpkBoseBar, spk_sonos_five: ntSpkFive, spk_sonos_play: ntSpkPlay, spk_sonos_roam: ntSpkRoam, spk_sonos_ray: ntSpkRay, spk_sonos_amp: ntSpkAmp, spk_sonos_port: ntSpkPort, spk_bose_ultra: ntSpkBoseUltra, spk_bose_portable: ntSpkBosePortable, spk_bose_amp: ntSpkBoseAmp, spk_focal_bird: ntSpkFocalBird, spk_focal_od6: ntSpkFocalOd6, spk_denon_avr: ntSpkDenon, spk_avr: ntSpkAvr, spk_wiim_amp: ntSpkWiim, spk_smart_clock: ntSpkClock, str_apple_tv: (c) => strZoom(strAppleTv(c), 54, 1.45), str_fire_tv_cube: strFireCube, str_fire_tv_stick: (c) => strStick(c, true), str_google_tv_streamer: strGoogleStreamer, str_chromecast: strChromecast, str_shield: strShield, str_shield_pro: strShieldPro, str_roku: strRoku, str_mi_box: strMiBox, str_freebox: strFreebox, str_decoder: strDecoder, str_box: strBox, str_stick: (c) => strStick(c, false), con_ps1: conPs1, con_ps2: conPs2, con_ps3: conPs3, con_ps4: (c) => conPs4(c, false), con_ps4_pro: (c) => conPs4(c, true), con_ps5: conPs5, con_xbox: conXbox, con_xbox_360: conX360, con_xbox_one: conXone, con_xbox_series_x: conXsx, con_xbox_series_s: conXss, con_switch: (c) => conSwitch(c, false), con_switch_2: (c) => conSwitch(c, true), con_switch_lite: conSwitchLite, con_ps_vita: conVita, con_nes: conNes, con_snes: conSnes, con_n64: conN64, con_gamecube: conGamecube, con_wii: conWii, con_megadrive: conMegadrive, tank: ntTank, fws: ntFresh, solth: ntSolarThermal, wood: ntWoodStove, mob_scooter: mobScooter, mob_offroad: mobOffroad, mob_ebike: mobEbike, mob_gyropode: mobGyropode, mob_motorcycle: mobMotorcycle, mob_charger: mobBatCharger, meter_clamp: ntMeterClamp, meter_box: ntMeterBox, meter_dome: ntMeterDome, meter_gas: ntGas, meter_water: ntWater, booster: ntBooster, sump: ntSump, pool: ntPoolRobot, floor: ntFloor, spa: ntSpa, sauna: ntSauna, aquarium: ntAquarium, linky: ntLinky, tree: ntTree };
 // The card's colour on a drawing made after a real product: its shell, the
 // greys, blacks and whites it is drawn in, takes the colour, lightest to
 // darkest as before; what has a colour of its own (a screen's glow, a
@@ -9082,6 +9179,8 @@ function ntHtml(cls, d) {
 // The new drawings' motion: nothing moves until the machine runs (nt-on),
 // except a meter's LED and an alarm's beacon. Each part's stagger is its --d0.
 const NT_CSS = `
+        .wn-turn{transform:rotate(var(--wn-b));animation:wn-turn 1.1s cubic-bezier(.3,1.25,.5,1) both}@keyframes wn-turn{from{transform:rotate(var(--wn-a))}}
+        .wn-flow{animation:wn-flow 3s linear infinite}@keyframes wn-flow{0%{transform:translateY(-14px)}100%{transform:translateY(98px)}}
         .cv-up{animation:cv-up .9s linear infinite}.cv-down{animation:cv-down .9s linear infinite}
         @keyframes cv-up{from{transform:translateY(0)}to{transform:translateY(calc(-1 * var(--cv-step, 4.2px)))}}
         @keyframes cv-down{from{transform:translateY(0)}to{transform:translateY(var(--cv-step, 4.2px))}}
@@ -9304,6 +9403,41 @@ function blanketZoneOf(hass, id, levelId, watts, threshold) {
   if (on && heating === null) heating = watts !== null && isFinite(threshold) ? watts >= threshold : true;
   return { known: true, on, heating: on && !!heating, level, climate: dom === "climate" && !dead ? s : null };
 }
+// The wind, read (#172): its force names the state.
+function windReadOf(hass, cfg, st, own) {
+  const lines = [], a = (st && st.attributes) || {};
+  const alive = (s) => !!s && !HA_OFFLINE_STATES.includes(String(s.state).trim().toLowerCase());
+  const weather = !!st && domainOf(cfg.state_entity) === "weather";
+  const layout = WIND_LAYOUTS.includes(cfg.wind_layout) ? cfg.wind_layout : "rose";
+  const main = alive(st) ? (weather ? numberOrNull(a.wind_speed) : numberOrNull(st.state)) : null;
+  const unit = weather ? a.wind_speed_unit || "" : unitOf(hass, cfg.state_entity);
+  const num = (v, u) => keepTogether(`${netNumber(hass, v, Math.abs(v) < 100 ? 1 : 0)}${u ? ` ${u}` : ""}`);
+  const dirOf = (id) => { const s = id ? stateObj(hass, id) : null; return alive(s) ? windDegrees(hass, s.state) : null; };
+  const deg = cfg.wind_direction_entity ? dirOf(cfg.wind_direction_entity) : windDegrees(hass, a.wind_bearing);
+  const avg = dirOf(cfg.wind_direction_average_entity);
+  const way = (d) => keepTogether(`${Math.round(d) % 360}\u00b0 ${windPoint(hass, d)}`);
+  const force = windForce(main, unit);
+  if (main !== null) lines.push({ key: "wind_speed", icon: "mdi:weather-windy", label: t(hass, "wind_speed"), value: num(main, unit), entity: cfg.state_entity });
+  const gust = ntLine(hass, cfg, "wind_gust", "mdi:weather-windy-variant", "wind_gust", cfg.gust_entity);
+  if (gust) lines.push(gust);
+  else if (weather && numberOrNull(a.wind_gust_speed) !== null && main !== null) lines.push({ key: "wind_gust", icon: "mdi:weather-windy-variant", label: t(hass, "wind_gust"), value: num(numberOrNull(a.wind_gust_speed), unit), entity: cfg.state_entity });
+  const top = ntLine(hass, cfg, "wind_max_gust", "mdi:arrow-up-bold", "wind_max_gust", cfg.max_gust_entity);
+  if (top) lines.push(top);
+  if (deg !== null) lines.push({ key: "wind_direction", icon: "mdi:compass-outline", label: t(hass, "wind_direction"), value: way(deg), entity: cfg.wind_direction_entity || cfg.state_entity });
+  if (avg !== null) lines.push({ key: "wind_direction_avg", icon: "mdi:compass-rose", label: t(hass, "wind_direction_avg"), value: way(avg), entity: cfg.wind_direction_average_entity });
+  const bv = cfg.battery_entity ? numericState(hass, cfg.battery_entity) : null, low = bv !== null && bv <= 20;
+  const bat = ntLine(hass, cfg, "wind_battery", low ? "mdi:battery-alert-variant-outline" : "mdi:battery", "section_battery", cfg.battery_entity);
+  if (bat) lines.push({ ...bat, caution: low });
+  const points = t(hass, "wind_points").split("|").filter((_, i) => i % 2 === 0);
+  const draw = { kind: `wind_${layout}`, wind: true, points, deg, avg, force, unit, scale: cfg.wind_scale !== false, speed: main === null ? "" : netNumber(hass, main, main < 100 ? 1 : 0),
+    point: deg === null ? "" : windPoint(hass, deg), arrow: cvColor(cfg.wind_arrow_color, {}), avgColor: cvColor(cfg.wind_average_color, {}), on: !!force };
+  const r = force === null ? own("unav", "ev_offline", NT_COLORS.unav, { ...draw, unav: true }) : own("wind", "wind_speed", windColor(force), draw);
+  r.lines = lines;
+  if (force === null) return r;
+  // Its number beside its name, with the scale.
+  const name = t(hass, "wind_names").split("|")[force];
+  return { ...r, label: draw.scale ? `${name} \u00b7 ${keepTogether(`Bft ${force}`)}` : name };
+}
 function bpReadOf(hass, cfg, st, own) {
   const lines = [], kept = cfg.__bp_last || {};
   // An entity's value, live, or the one it last had.
@@ -9427,6 +9561,7 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
     if (mode === "warm") return withSlider(own("warm", "hb_warm", "#fb8c00", draw));
     return withSlider(own("off", "hb_off", NT_COLORS.off, draw));
   }
+  if (type === "wind_sensor") return windReadOf(hass, cfg, st, own);
   if (type === "blood_pressure") return bpReadOf(hass, cfg, st, own);
   if (type === "foot_massager") {
     // A shiatsu foot massager (#158): on or off from its own switch, a helper
