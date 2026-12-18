@@ -5038,6 +5038,12 @@ class ApplianceCard extends HTMLElement {
         .cmp-btns > div { display: flex; gap: 2px; }
         .cmp-hide .cmp-head { display: grid; grid-template-columns: 1fr minmax(0, auto) 1fr; }
         .cmp-hide .cmp-icons.right { justify-self: end; }
+        /* Presets make the buttons wider than a narrow card can spare beside
+           the name, which the grid would squeeze to a letter per line: the
+           line wraps instead, the buttons going under the name, on the right. */
+        ha-card.cmp-hide.has-presets .cmp-head { display: flex; flex-wrap: wrap; row-gap: 6px; }
+        ha-card.cmp-hide.has-presets .cmp-head .top { flex: 1 1 0; min-width: min-content; }
+        ha-card.cmp-hide.has-presets .cmp-icons.right { margin-left: auto; }
         .cmp-side .cmp-wrap { display: flex; gap: 12px; align-items: center; }
         .cmp-side .cmp-pic { flex-shrink: 0; cursor: pointer; }
         .cmp-side .machine.ph-wide { --ph-w: 128px !important; }

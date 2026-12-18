@@ -18121,6 +18121,11 @@ if (RECORD) writeFileSync(process.env.HAC_RECORD, JSON.stringify(RECORD));
     const alone = cv({ presets: four, compact, cover_buttons: 'presets' });
     check(`presets : compact ${compact}, seuls, sur la ligne du nom`, `${nPre(alone)}/${/class="(cmp-btns|actions-row)/.test(alone)}`, '4/false');
   }
+  // A narrow compact card without its drawing: the name and its buttons wrap
+  // rather than the name shrinking to a letter per line.
+  const wrapRule = /ha-card\.cmp-hide\.has-presets \.cmp-head \{[^}]*flex-wrap: wrap/;
+  check('presets : compact sans dessin, la ligne du nom passe a la ligne', wrapRule.test(styleOf(cv({ presets: four, compact: true }))), true);
+  check('presets : le nom garde son mot le plus long', /ha-card\.cmp-hide\.has-presets \.cmp-head \.top \{[^}]*min-width: min-content/.test(styleOf(cv({ presets: four, compact: true }))), true);
   const icons = h => [...h.matchAll(/data-preset="[^"]*"[^>]*>(?:<ha-icon icon="([^"]*)"|<span class="num">(\d)<)/g)].map(m => m[1] || m[2]).join(' ');
   check('presets : leur numero, ou leur icone', icons(cv({ presets: ['button.desk_sit', 'button.desk_stand', { entity: 'script.desk_clean', icon: 'mdi:stop' }] })), '1 2 mdi:stop');
   check('presets : un absent garde leur numero aux autres', icons(cv({ presets: ['button.desk_gone', 'button.desk_stand'] })), '2');
