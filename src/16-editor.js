@@ -321,6 +321,10 @@ const SECTIONS = [
   { field: "massage_entity", types: ["cover"], labelKey: "cov_massage", includeDomains: ["switch", "select", "input_select", "number", "input_number", "input_boolean", "fan", "sensor", "binary_sensor"], when: (c) => coverLayoutOf(c, null) === "bed" },
   { field: "desk_height_entity", types: ["cover"], labelKey: "cov_height", includeDomains: ["sensor", "number", "input_number"], when: (c) => coverLayoutOf(c, null) === "desk" },
   // A blood pressure monitor (#163): its readings, and whatever else it says.
+  { field: "gust_entity", types: ["wind_sensor"], labelKey: "wind_gust", includeDomains: ["sensor", "number", "input_number"] },
+  { field: "max_gust_entity", types: ["wind_sensor"], labelKey: "wind_max_gust", includeDomains: ["sensor", "number", "input_number"] },
+  { field: "wind_direction_entity", types: ["wind_sensor"], labelKey: "wind_direction", includeDomains: ["sensor", "number", "input_number"] },
+  { field: "wind_direction_average_entity", types: ["wind_sensor"], labelKey: "wind_direction_avg", includeDomains: ["sensor", "number", "input_number"] },
   { field: "systolic_entity", types: ["blood_pressure"], labelKey: "bp_sys", includeDomains: ["sensor", "number", "input_number", "input_text"] },
   { field: "diastolic_entity", types: ["blood_pressure"], labelKey: "bp_dia", includeDomains: ["sensor", "number", "input_number"] },
   { field: "pulse_entity", types: ["blood_pressure"], labelKey: "bp_pulse", includeDomains: ["sensor", "number", "input_number"] },
@@ -457,7 +461,7 @@ const SECTIONS = [
   { field: "mail_present_entity", types: ["mailbox"], labelKey: "section_mail_present", includeDomains: ["input_boolean", "binary_sensor", "switch", "sensor"] },
   { field: "front_door_entity", types: ["mailbox"], labelKey: "mb_front_door", includeDomains: ["binary_sensor", "sensor", "input_boolean", "switch"] },
   { field: "back_door_entity", types: ["mailbox"], labelKey: "mb_back_door", includeDomains: ["binary_sensor", "sensor", "input_boolean", "switch"] },
-  { field: "battery_entity", types: ["blood_pressure", "robot", "home_battery", "ups", "camera", "screen", "mobility", "detector", "climate_sensor", "gas_cylinder", "bbq_thermometer", "fingerbot", "valve", "drying_rack"], labelKey: "section_battery", includeDomains: ["sensor", "binary_sensor"],
+  { field: "battery_entity", types: ["wind_sensor", "blood_pressure", "robot", "home_battery", "ups", "camera", "screen", "mobility", "detector", "climate_sensor", "gas_cylinder", "bbq_thermometer", "fingerbot", "valve", "drying_rack"], labelKey: "section_battery", includeDomains: ["sensor", "binary_sensor"],
     when: (c) => !(c.appliance_type === "screen" || SCREEN_ONLY_FIELDS.some((f) => c[f])) || screenIsTablet(c) || screenLayoutOf(c) === "laptop", extra: (c) =>
       (caps(c._currentType()).ups ? c._row("ups_battery_low", "battery_low", { placeholder: String(UPS_BATTERY_LOW) }) : "") },
   // A UPS: the time left on its battery, its load and the mains voltage.
@@ -1939,7 +1943,7 @@ class ApplianceCardEditor extends HTMLElement {
         ${this._type === "thermostat" ? this._row("section_thermostat_layout", "thermostat_layout", {
           type: "select",
           options: [{ value: "", label: t(hass, "type_auto") }].concat(TH_LAYOUTS.map((v) => ({ value: v, label: t(hass, `layout_th_${v}`) }))),
-        }) : ""}
+        }) + this._row("show_toggle", "show_toggle", { type: "checkbox" }) : ""}
         ${this._type === "iron" ? this._row("section_iron_layout", "iron_layout", {
           type: "select",
           options: [
@@ -2036,9 +2040,11 @@ class ApplianceCardEditor extends HTMLElement {
           type: "select",
           options: [{ value: "auto", label: t(hass, "unit_auto") }].concat(CIRC_MODELS.map((v) => ({ value: v, label: v === "generic" ? t(hass, "circ_model_generic") : v === "dab" ? "DAB" : v[0].toUpperCase() + v.slice(1) }))),
         }) : "") : ""}
-        ${[["blood_pressure", "bp_layout", BP_LAYOUTS, "bp"], ["heated_blanket", "blanket_layout", BLANKET_LAYOUTS, "hb"], ["gas_cylinder", "gas_layout", GAS_LAYOUTS, "gas"], ["bbq_thermometer", "bbq_layout", BBQ_LAYOUTS, "bbq"], ["frozen_treat", "frozen_layout", FT_LAYOUTS, "ft"], ["irrigation", "irrigation_layout", IRRIGATION_LAYOUTS, "irr"], ["litter_box", "litter_layout", LITTER_LAYOUTS, "lit"], ["detector", "detector_layout", DETECTOR_LAYOUTS, "det"], ["pellet_grill", "grill_layout", GRILL_LAYOUTS, "pg"], ["speaker", "speaker_layout", SPEAKER_LAYOUTS, "spk"], ["console", "console_layout", CONSOLE_LAYOUTS, "con"], ["streamer", "streamer_layout", STREAMER_LAYOUTS, "str"], ["climate_sensor", "climate_sensor_layout", THS_LAYOUTS, "ths"], ["cover", "cover_layout", COVER_LAYOUTS, "cov"], ["fingerbot", "fingerbot_layout", FINGERBOT_LAYOUTS, "fb"], ["valve", "valve_layout", VALVE_LAYOUTS, "vlv"], ["drying_rack", "rack_layout", RACK_LAYOUTS, "rack"], ["power_strip", "strip_layout", STRIP_LAYOUTS, "strip"], ["water_dispenser", "water_dispenser_layout", WD_LAYOUTS, "wd"], ["food_processor", "food_layout", FP_LAYOUTS, "fp"], ["workshop_tool", "tool_layout", TOOL_LAYOUTS, "tool"]]
+        ${[["wind_sensor", "wind_layout", WIND_LAYOUTS, "wind"], ["blood_pressure", "bp_layout", BP_LAYOUTS, "bp"], ["heated_blanket", "blanket_layout", BLANKET_LAYOUTS, "hb"], ["gas_cylinder", "gas_layout", GAS_LAYOUTS, "gas"], ["bbq_thermometer", "bbq_layout", BBQ_LAYOUTS, "bbq"], ["frozen_treat", "frozen_layout", FT_LAYOUTS, "ft"], ["irrigation", "irrigation_layout", IRRIGATION_LAYOUTS, "irr"], ["litter_box", "litter_layout", LITTER_LAYOUTS, "lit"], ["detector", "detector_layout", DETECTOR_LAYOUTS, "det"], ["pellet_grill", "grill_layout", GRILL_LAYOUTS, "pg"], ["speaker", "speaker_layout", SPEAKER_LAYOUTS, "spk"], ["console", "console_layout", CONSOLE_LAYOUTS, "con"], ["streamer", "streamer_layout", STREAMER_LAYOUTS, "str"], ["climate_sensor", "climate_sensor_layout", THS_LAYOUTS, "ths"], ["cover", "cover_layout", COVER_LAYOUTS, "cov"], ["fingerbot", "fingerbot_layout", FINGERBOT_LAYOUTS, "fb"], ["valve", "valve_layout", VALVE_LAYOUTS, "vlv"], ["drying_rack", "rack_layout", RACK_LAYOUTS, "rack"], ["power_strip", "strip_layout", STRIP_LAYOUTS, "strip"], ["water_dispenser", "water_dispenser_layout", WD_LAYOUTS, "wd"], ["food_processor", "food_layout", FP_LAYOUTS, "fp"], ["workshop_tool", "tool_layout", TOOL_LAYOUTS, "tool"]]
           .filter(([ty]) => this._type === ty).map(([, f, list, p]) => this._row("section_screen_layout", f, { type: "select",
             options: [{ value: "auto", label: t(hass, "unit_auto") }].concat(list.map((v) => ({ value: v, label: p === "ft" ? FT_LAYOUT_NAMES[v] : t(hass, `layout_${p}_${v}`) }))) })).join("")}
+        ${this._type === "wind_sensor" ? this._row("wind_scale", "wind_scale", { type: "checkbox", defaultOn: true })
+          + this._row("wind_arrow_color", "wind_arrow_color", { type: "color", default: "#03a9f4" }) + this._row("wind_average_color", "wind_average_color", { type: "color", default: "#90a4ae" }) : ""}
         ${this._type === "bbq_thermometer" ? this._row("bbq_controls", "bbq_controls", { type: "checkbox", defaultOn: true }) : ""}
         ${this._type === "foot_massager" ? this._row("fm_duration_fixed", "massage_duration", { placeholder: "15" }) : ""}
         ${this._type === "heated_blanket" ? this._row("hb_color", "blanket_color", {
@@ -2686,8 +2692,10 @@ class ApplianceCardEditor extends HTMLElement {
           delete this._config.speed_power_2;
           delete this._config.speed_power_3;
         }
+        // A thermostat's on/off button is the other way round: off by default.
+        if (field === "show_toggle" && this._type === "thermostat") { if (!value) delete this._config.show_toggle; }
         // Shown is the default and is not written: only false is.
-        if (["animations", "show_name", "show_state", "show_lines", "show_controls", "show_toggle", "show_light_button", "large_temperature", "winter_snowfall", "stair_wall", "cover_wall", "cover_drag", "soundbar_tv", "bbq_controls", "blanket_controls"].includes(field) && value) delete this._config[field];
+        else if (["animations", "show_name", "show_state", "show_lines", "show_controls", "show_toggle", "show_light_button", "large_temperature", "winter_snowfall", "stair_wall", "cover_wall", "cover_drag", "soundbar_tv", "bbq_controls", "blanket_controls", "wind_scale"].includes(field) && value) delete this._config[field];
         // Compact is written the way it always was: true for the card without
         // its drawing, nothing at all when it is off.
         if (field === "detector_model" && value === "auto") delete this._config.detector_model;

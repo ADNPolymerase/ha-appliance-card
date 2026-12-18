@@ -49,6 +49,11 @@ const TYPE_AUTO_PATTERNS = {
     super_smoke_entity: /(^|[._])smoke$|super.?smoke|smoke.?(mode|plus)/i,
     keep_warm_entity: /keep.?warm/i,
   },
+  wind_sensor: { gust_entity: /^(?!.*(max|today|daily|jour|tag(es)?|24h)).*(gust|rafale|(^|[._])boen?($|[._])|racha|raffic|rajada|windstoot|vindkast|vindby|poryw|naraz)/i,
+    max_gust_entity: /(?=.*(max|today|daily|jour|tag|24h)).*(gust|rafale|(^|[._])boen?($|[._])|racha|raffic|rajada|windstoot|vindkast|vindby|poryw|naraz)/i,
+    wind_direction_entity: /^(?!.*(avg|average|mean|moyen|mittel|media|gemiddeld|10.?min)).*(wind|vent|viento|vento|vind|wiatr|vetr).*(dir|richt|retning|riktning|bearing|azimut|angle|kierunek|smer)/i,
+    wind_direction_average_entity: /(?=.*(avg|average|mean|moyen|mittel|media|gemiddeld|10.?min)).*(wind|vent|viento|vento|vind|wiatr|vetr).*(dir|richt|retning|riktning|bearing|azimut|angle|kierunek|smer)|(?=.*(avg|average|mean|moyen|mittel|media|gemiddeld)).*(dir|richt|retning|riktning|kierunek|smer).*(wind|vent|viento|vento|vind|wiatr|vetr)/i,
+    battery_entity: /batter/i },
   blood_pressure: { systolic_entity: /systol|sistol|skurcz|szisztol|buyuk|\u6536\u7f29|\u6536\u7e2e|\u0441\u0438\u0441\u0442\u043e\u043b/i, diastolic_entity: /d[iy]astol|rozkurcz|diasztol|kucuk|\u8212\u5f20|\u8212\u5f35|\u0434\u0438\u0430\u0441\u0442\u043e\u043b/i, pulse_entity: /heart.?(rate|pulse)|pulse(?!.?press)|pouls|herzfreq|(^|[._])puls($|[._])|frequenza|frecuencia|hartslag|nabiz|bpm$/i, pulse_pressure_entity: /pulse.?press|pression.?pulse/i, mean_pressure_entity: /mean.?art|(^|[._])map($|[._])|arterielle.?moyenne/i, irregular_entity: /irregul|arr[hy]+th|afib|(^|[._])ihb($|[._])/i, status_entity: /device.?state|(^|[._])(status|state)$|etat/i, last_measurement_entity: /last.?meas|measure(ment)?.?(time|date)|derniere.?mesure|letzte.?mess|(^|[._])time$|timestamp/i, connection_entity: /ble.?conn|connect/i, user_entity: /(^|[._])user(_?id|_?name)?$|utilisateur|benutzer/i, battery_entity: /batter/i, signal_entity: /rssi|signal/i },
   foot_massager: { heat_entity: /heat|warm|chauff|heiz|warme|calor|calore|warmte|varme|ciepl/i, intensity_entity: /knead|intens|shiatsu|petriss|knet|amas|impast|kneed|level|niveau|stufe/i, air_entity: /(^|[._])air|compress|pressure|luft|aria|lucht/i, remaining_time_entity: /remain|restant|left|verbleib|restante|rimanente|resterend/i, duration_entity: /duration|dur[e\u00e9]e|dauer|duracion|durata|duur|(^|[._])time(r)?($|[._])|minut/i },
   smart_toilet: { seat_heat_entity: /seat|siege|sitz|asiento|sedile|zitting/i, lid_entity: /lid|abattant|couvercle|deckel|tapa|coperchio|deksel/i, presence_entity: /presen|occup|motion|person|radar/i },
@@ -949,6 +954,8 @@ const TYPE_CAPS = {
   smart_toilet: {},
   // A blood pressure monitor (#163), read only.
   blood_pressure: { readOnly: true },
+  // The wind (#172), read only.
+  wind_sensor: { readOnly: true },
   // A shiatsu foot massager (#158), often on an IR remote with no feedback.
   foot_massager: {},
   // A propane cylinder and a BBQ thermometer (#154, #156), read only.
@@ -1088,6 +1095,7 @@ const STATE_DOMAINS = {
   console: ["media_player", "sensor", "switch", "binary_sensor", "device_tracker", "input_boolean"],
   streamer: ["media_player", "remote", "switch", "binary_sensor", "input_boolean", "sensor"],
   climate_sensor: ["sensor", "number", "input_number"],
+  wind_sensor: ["sensor", "weather", "number", "input_number"],
   blood_pressure: ["sensor", "binary_sensor", "number", "input_number", "input_text"],
   foot_massager: ["switch", "input_boolean", "binary_sensor", "sensor", "select", "input_select", "fan", "script"],
   smart_toilet: ["switch", "select", "input_select", "sensor", "binary_sensor", "input_boolean", "climate"],
@@ -1217,7 +1225,7 @@ const TYPE_GROUPS = [
   ["laundry", ["washer", "dryer", "iron", "drying_rack"]],
   ["kitchen", ["dishwasher", "oven", "microwave", "hood", "cooktop", "fridge", "kettle", "cooker", "coffee", "rice_cooker", "air_fryer", "toaster", "pellet_grill", "food_processor", "frozen_treat", "water_dispenser", "steamer", "bbq_thermometer"]],
   ["heating", ["water_heater", "boiler", "heat_pump", "thermostat", "pellet_stove", "space_heater", "towel_warmer", "heated_blanket", "floor_heating", "storage_tank", "fresh_water_station", "wood_stove", "gas_fireplace"]],
-  ["air", ["air_conditioner", "dehumidifier", "humidifier", "air_purifier", "fan", "diffuser", "hrv", "climate_sensor"]],
+  ["air", ["air_conditioner", "dehumidifier", "humidifier", "air_purifier", "fan", "diffuser", "hrv", "climate_sensor", "wind_sensor"]],
   ["media", ["screen", "speaker", "console", "streamer"]],
   ["security", ["camera", "detector", "cover", "valve", "mailbox"]],
   ["care", ["robot", "canister_vacuum", "hair_dryer", "scale", "smart_toilet", "foot_massager", "blood_pressure"]],
@@ -1476,6 +1484,8 @@ function detectApplianceType(cfg, st, nameHay) {
   if (/dish|vaisselle|geschirrsp|spuelmasch|spulmasch|lavavajillas|lavastoviglie|vaatwasser|diskmaskin|zmywark|opvaskemaskin|oppvaskmaskin|mycka|astianpesu|lava.?lou(c|\u00e7)a/.test(hay)) return "dishwasher";
   // Not in the word laundry.
   if (/(?<!laun)dry|seche|s\u00e8che|tumble|trockner|secadora|asciugatrice|droger|torktumlare|suszark|susick|torketromm|kuivausrump/.test(hay)) return "dryer";
+  // A wind speed, whatever it is called (#172).
+  if (st && domainOf(cfg.state_entity) === "sensor" && ["wind_speed", "wind_direction"].includes(st.attributes.device_class)) return "wind_sensor";
   // A temperature sensor nothing above has claimed.
   if (st && domainOf(cfg.state_entity) === "sensor" && ["temperature", "carbon_dioxide"].includes(st.attributes.device_class)) return "climate_sensor";
   // A smart plug that says nothing of what it powers (HACF #263): nothing
