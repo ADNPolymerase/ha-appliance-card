@@ -1150,6 +1150,14 @@ function cornerIcon(hass, c) {
   return CORNER_ICONS[kind][cornerOn(st) ? 0 : 1];
 }
 
+// The preset buttons under a cover's drawing: a desk's sit and stand, a
+// bed's positions. Pressed the way the corners are, hence the same list.
+// cover_buttons picks them, the arrows or both; both once presets are set.
+function coverButtonsOf(cfg) {
+  if (["arrows", "presets", "both"].includes(cfg.cover_buttons)) return cfg.cover_buttons;
+  return entityEntries(cfg.presets, CORNERS_MAX).length ? "both" : "arrows";
+}
+
 // What the corners offer: the appliance's own switches and locks. A helper
 // belongs to no appliance, so it is reached through the picker instead.
 function isCornerCandidate(hass, entityId) {
@@ -1177,6 +1185,8 @@ const ENTITY_LISTS = [
     domains: ["binary_sensor", "sensor"], offers: isAlertCandidate, icon: alertIcon },
   { panel: "corners", field: "corner_entities", max: CORNERS_MAX, title: "section_corner_list", add: "corners_add",
     domains: ["switch", "input_boolean", "lock", "light", "fan", "button", "input_button", "script", "scene", "automation"], offers: isCornerCandidate, icon: cornerIcon },
+  { panel: "presets", field: "presets", max: CORNERS_MAX, title: "section_preset_list", add: "presets_add", types: ["cover"],
+    domains: ["button", "input_button", "script", "scene", "automation"], offers: (hass, id) => ["button", "input_button", "script", "scene"].includes(domainOf(id)), icon: (hass, c, i) => c.icon || `mdi:numeric-${i + 1}` },
   // A filament box beside a 3D printer (#93): one entity per spool.
   { panel: "ams", field: "ams_entities", max: 4, title: "section_ams_list", add: "ams_add", types: ["printer_3d"],
     domains: ["sensor", "select", "input_text"], offers: (hass, id) => /tray|spool|bobine|ams|_a[1-4]_colou?r$/.test(id), icon: () => "mdi:printer-3d-nozzle-outline" },

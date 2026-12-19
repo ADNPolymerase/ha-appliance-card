@@ -715,6 +715,7 @@ Sur une prise connectée seule (`power_entity`, avec son interrupteur si elle en
 | `thermostat_entity` / `thermostat_layout` | chaudière | Le thermostat d'ambiance de la chaudière, une entité `climate` : il est dessiné au mur à côté de la chaudière, le haut aligné sur le sien, avec l'ambiante et la consigne à l'écran et une flamme quand il demande la chauffe, et la ligne *Ambiante 19,5 °C → 21 °C* s'ajoute. `thermostat_layout` choisit son dessin, `square`, `round` ou `glass` ; par défaut, le nom du thermostat décide (un Nest est rond, un ecobee en verre noir). |
 | `state_entity` d'un thermostat | thermostat | Une entité `climate`. Sa consigne a un bouton **−** et un bouton **+**, d'un `target_temp_step` à la fois (0,5° par défaut) entre son `min_temp` et son `max_temp`, ou le `number` de `target_temperature_entity` ; aucun quand il est éteint ou tient une plage. Ses presets s'ouvrent en menu depuis la ligne *Mode*. `show_controls: false` masque les boutons. |
 | `thermostat_layout` | thermostat | `square` (un carré blanc à écran sombre : Netatmo, tado, Bosch CT100, Homematic IP) \| `round` (un anneau d'acier autour d'un verre noir qui devient orange en chauffe : Nest, Honeywell) \| `glass` (verre noir avec une barre lumineuse : ecobee, Bosch CT200) \| `valve` (une vanne de radiateur vue de près : Sonoff, Aqara, Tuya, Danfoss, Fritz!). Par défaut, le nom décide, et une entité climate qui donne son ouverture est une vanne. |
+| `thermostat_gauge` | thermostat | `true` dessine une jauge fine en couleur autour de l'écran du thermostat rond, du bleu en bas de sa plage au rouge en haut (`min_temp` à `max_temp`, sinon 5 à 30), allumée jusqu'à la consigne, l'ambiante en point blanc. En chauffe, l'écran reste sombre et la partie entre l'ambiante et la consigne pulse. Modèle rond seulement, désactivée par défaut. Pour le dessiner plus grand, `illustration_size` (jusqu'à `1.6`). |
 | `boiler_layout` | chaudière | `wall` (défaut, une chaudière murale blanche avec son manomètre et son écran) \| `window` (une chaudière dont on voit le brûleur par un hublot). |
 | `towel_warmer_layout` | sèche-serviettes | `ladder` (défaut, des barreaux ronds entre deux montants) \| `panel` (des lames plates anthracite sur un montant). |
 | `diffuser_layout` | diffuseur | `drop` (une goutte en bois, Meross, Asakuki) \| `cone` \| `stone` (galet, Vitruvi, Govee) \| `flame` (un diffuseur effet flamme) \| `nebulizer` (verre sur socle en bois) \| `plugin` (un diffuseur liquide à prise, un anti-moustiques comme Relec ou Raid ; choisi par un nom avec moustique, mosquito, repellent, plug-in, gris par défaut). Sans réglage, le nom décide, sinon une goutte. Bois par défaut pour la goutte, la flamme et le nébuliseur, blanc pour les autres, ou `illustration_color`. |
@@ -1842,6 +1843,8 @@ power_entity: sensor.prise_scie_puissance
 | `light_entity` | volet | La lumière sous une pergola : allumée, un halo descend de sous les poutres et éclaire la terrasse, à la couleur de l'ampoule ; sous un lit électrique, elle éclaire le sol. Une ligne et un bouton. |
 | `foot_entity` / `massage_entity` | volet (lit) | La partie jambes d'un lit électrique, un second `cover` ou un `number` en %, qui relève le genou ; son massage, un interrupteur, une liste ou un nombre, le matelas qui vibre tant qu'il tourne. Chacun en ligne. |
 | `desk_height_entity` | volet (bureau) | Le capteur de hauteur d'un bureau assis-debout (celui de l'IKEA Idasen en mètres, les autres en cm ou en pouces) : une ligne *Hauteur* et le chiffre sur sa télécommande. Sans lui, la télécommande affiche la position. |
+| `presets` | volet | Jusqu'à 4 boutons, scripts ou scènes en boutons ronds sous le dessin, comme les flèches. Sous la forme `{ entity, label?, icon? }` ou d'un simple identifiant, comme `corner_entities`. Sans `icon`, un préréglage montre son numéro, de 1 à 4, comme le clavier d'un bureau. L'étiquette s'affiche au survol et est lue à voix haute, à défaut le nom de l'entité. Pour les positions Assis / Debout d'un bureau, un lit ou un fauteuil. |
+| `cover_buttons` | volet | `arrows` \| `presets` \| `both` : les flèches haut / stop / bas, les préréglages, ou les deux. `both` dès que `presets` est défini, `arrows` sinon : une carte sans préréglage ne change pas. `show_controls: false` masque tout. |
 | `state_entity` d'un pousse-bouton | pousse-bouton | Son interrupteur (Fingerbot sur Zigbee2MQTT, ZHA, Tuya, Tuya BLE, LocalTuya ; Bot de SwitchBot) ou son bouton (SwitchBot Cloud, un Bot en mode appui). En mode appui le bras appuie puis remonte (*Appui*), en mode interrupteur il reste baissé tant qu'il est allumé (*Enfoncé*, *Relâché*). Un bouton affiche *Appui* quelques secondes après un appui, puis une ligne *Dernier appui*. |
 | `fingerbot_layout` | pousse-bouton | `plus` (Fingerbot Plus : Tuya, Adaprox, MOES, Zemismart, son pavé tactile sur le dessus) \| `switchbot` (SwitchBot Bot) \| `classic` (le premier Fingerbot, plus fin). Sans lui, un nom avec SwitchBot ou `bot` dessine le Bot, Adaprox sans Plus le premier modèle, le reste le Plus. |
 | `fingerbot_color` | pousse-bouton | `white` (par défaut) \| `black`, pour le SwitchBot Bot noir. |
@@ -1864,6 +1867,19 @@ power_entity: sensor.prise_scie_puissance
 | `spots` | lampe | Le nombre de spots dessinés, de 1 à 5, pour `spot`, `spot_track` et `spot_surface`, ou de suspensions pour `pendant`, ou de têtes pour `floor_tree`, ou d'appliques pour `stair` (trois sans réglage). Sans réglage, un groupe de lumières dessine un spot par lumière, jusqu'à cinq. |
 | `motion_entity` | lampe | Le détecteur de mouvement d'un projecteur : une ligne, et le détecteur s'allume en rouge avec des ondes quand il détecte. |
 | `timer_entity` | lampe | Un `select` de durées (un minuteur d'extinction) : une pastille qui montre celle choisie et ouvre la liste. |
+
+```yaml
+type: custom:ha-appliance-card
+appliance_type: cover
+cover_layout: desk
+state_entity: cover.standing_desk
+presets:
+  - { entity: button.office_standing_desk_sit, label: Sit, icon: mdi:chair-rolling }
+  - { entity: button.office_standing_desk_stand, label: Stand, icon: mdi:human-handsup }
+  - { entity: button.office_standing_desk_maintenance, label: Maintenance, icon: mdi:wrench }
+  - { entity: button.office_standing_desk_stop, label: Stop, icon: mdi:stop }
+cover_buttons: both
+```
 
 </details>
 

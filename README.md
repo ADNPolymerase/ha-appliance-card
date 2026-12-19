@@ -715,6 +715,7 @@ On a smart plug alone (`power_entity`, with its switch if it has one): *Asleep*,
 | `thermostat_entity` / `thermostat_layout` | boiler | The boiler's room thermostat, a `climate` entity: it is drawn on the wall beside the boiler, its top level with the boiler's, with the room and the setpoint on its screen and a flame while it calls for heat, and the line *Room 19.5 °C → 21 °C* is added. `thermostat_layout` picks its drawing, `square`, `round` or `glass`; by default the thermostat's name decides (a Nest is round, an ecobee black glass). |
 | `state_entity` on a thermostat | thermostat | A `climate` entity. Its setpoint has a **−** and a **+** button, one `target_temp_step` at a time (0.5° by default) within its `min_temp` and `max_temp`, or the `number` set in `target_temperature_entity`; none while it is off or holds a range. Its presets open a menu from the *Mode* line. `show_controls: false` hides the buttons. |
 | `thermostat_layout` | thermostat | `square` (a white square with a dark screen: Netatmo, tado, Bosch CT100, Homematic IP) \| `round` (a steel ring around black glass that turns orange while it heats: Nest, Honeywell) \| `glass` (black glass with a light bar: ecobee, Bosch CT200) \| `valve` (a radiator valve seen close up: Sonoff, Aqara, Tuya, Danfoss, Fritz!). By default the name decides, and a climate entity that reports how far it opens is a valve. |
+| `thermostat_gauge` | thermostat | `true` draws a thin gauge in colour around the round thermostat's screen, from blue at the bottom of its range to red at the top (`min_temp` to `max_temp`, else 5 to 30), lit up to the setpoint, with the room as a white dot. While it heats, the screen stays dark and the part between the room and the setpoint pulses. Round layout only, off by default. To draw it bigger, use `illustration_size` (up to `1.6`). |
 | `boiler_layout` | boiler | `wall` (default, a white wall boiler with its gauge and screen) \| `window` (a boiler whose burner shows through a window). |
 | `towel_warmer_layout` | towel warmer | `ladder` (default, round bars between two uprights) \| `panel` (flat anthracite panels on one upright). |
 | `diffuser_layout` | diffuser | `drop` (a wooden teardrop, Meross, Asakuki) \| `cone` \| `stone` (Vitruvi, Govee) \| `flame` (a flame-effect diffuser) \| `nebulizer` (glass on a wooden base) \| `plugin` (a plug-in liquid diffuser, a mosquito repellent like Relec or Raid; picked by a name with mosquito, repellent, plug-in, grey by default). Left out, the name decides, a teardrop otherwise. Wood by default for the teardrop, the flame and the nebulizer, white for the others, or `illustration_color`. |
@@ -1840,6 +1841,8 @@ power_entity: sensor.table_saw_plug_power
 | `light_entity` | cover | The light under a pergola: while it is on, a glow comes down from under the beams and lights the terrace, in the bulb's colour; under an adjustable bed, it lights the floor. A line and a button. |
 | `foot_entity` / `massage_entity` | cover (bed) | An adjustable bed's foot section, a second `cover` or a `number` in %, raising its knee; its massage, a switch, a select or a number, the mattress humming while it runs. Each is a line. |
 | `desk_height_entity` | cover (desk) | A sit-stand desk's height sensor (IKEA Idasen's in metres, others in cm or inches): a *Height* line and the number on its handset. Without it the handset shows the position. |
+| `presets` | cover | Up to 4 buttons, scripts or scenes as round buttons under the drawing, like the arrows. As `{ entity, label?, icon? }` or a plain id, like `corner_entities`. Without an `icon` a preset shows its number, 1 to 4, like a desk's own keypad. The label shows on hover and is read aloud, the entity's name without one. For a sit-stand desk's Sit / Stand presets, a bed or a recliner. |
+| `cover_buttons` | cover | `arrows` \| `presets` \| `both`: the up / stop / down arrows, the presets, or both. `both` once `presets` is set, `arrows` otherwise, so a card without presets is unchanged. `show_controls: false` hides them all. |
 | `state_entity` on a finger bot | finger bot | Its switch (Fingerbot on Zigbee2MQTT, ZHA, Tuya, Tuya BLE, LocalTuya; SwitchBot's Bot) or its button (SwitchBot Cloud, a Bot in press mode). In click mode the arm presses and lifts again (*Pressing*), in switch mode it stays down while on (*Held down*, *Released*). A button shows *Pressing* for a few seconds after a press, then a *Last press* line. |
 | `fingerbot_layout` | finger bot | `plus` (Fingerbot Plus: Tuya, Adaprox, MOES, Zemismart, its touch pad on top) \| `switchbot` (SwitchBot Bot) \| `classic` (the first, slimmer Fingerbot). Left out, a name with SwitchBot or `bot` draws the Bot, Adaprox without Plus the first one, the rest the Plus. |
 | `fingerbot_color` | finger bot | `white` (default) \| `black`, for the black SwitchBot Bot. |
@@ -1862,6 +1865,19 @@ power_entity: sensor.table_saw_plug_power
 | `spots` | lamp | The number of spots drawn, 1 to 5, for `spot`, `spot_track` and `spot_surface`, or of lamps hanging for `pendant`, or of heads for `floor_tree`, or of wall lights for `stair` (three when left out). Left out, a light group draws one spot per light, up to five. |
 | `motion_entity` | lamp | A floodlight's motion sensor: a line, and its sensor glows red with waves while it detects. |
 | `timer_entity` | lamp | A select of durations (an auto-off timer): a pill showing the one chosen, which opens the list. |
+
+```yaml
+type: custom:ha-appliance-card
+appliance_type: cover
+cover_layout: desk
+state_entity: cover.standing_desk
+presets:
+  - { entity: button.office_standing_desk_sit, label: Sit, icon: mdi:chair-rolling }
+  - { entity: button.office_standing_desk_stand, label: Stand, icon: mdi:human-handsup }
+  - { entity: button.office_standing_desk_maintenance, label: Maintenance, icon: mdi:wrench }
+  - { entity: button.office_standing_desk_stop, label: Stop, icon: mdi:stop }
+cover_buttons: both
+```
 
 </details>
 

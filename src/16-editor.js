@@ -974,7 +974,7 @@ class ApplianceCardEditor extends HTMLElement {
           ${this._otherList === list.panel ? `<div class="picker-slot" data-slot="__${list.panel}_other"></div>` : ""}
         </div>
         ${chosen.length ? `<div class="section">${chosen.map((e, i) => `
-          <div class="list-choice ${list.panel}"><ha-icon icon="${esc(list.icon(this._hass, e))}"></ha-icon><span>${esc(this._entryName(e))}</span><button type="button" class="list-remove" data-${list.panel}-remove="${i}" title="${esc(t(hass, "list_remove"))}" aria-label="${esc(t(hass, "list_remove"))}"><ha-icon icon="mdi:close"></ha-icon></button></div>`).join("")}
+          <div class="list-choice ${list.panel}"><ha-icon icon="${esc(list.icon(this._hass, e, i))}"></ha-icon><span>${esc(this._entryName(e))}</span><button type="button" class="list-remove" data-${list.panel}-remove="${i}" title="${esc(t(hass, "list_remove"))}" aria-label="${esc(t(hass, "list_remove"))}"><ha-icon icon="mdi:close"></ha-icon></button></div>`).join("")}
         </div>` : ""}
       </details>`;
   }
@@ -1943,7 +1943,8 @@ class ApplianceCardEditor extends HTMLElement {
         ${this._type === "thermostat" ? this._row("section_thermostat_layout", "thermostat_layout", {
           type: "select",
           options: [{ value: "", label: t(hass, "type_auto") }].concat(TH_LAYOUTS.map((v) => ({ value: v, label: t(hass, `layout_th_${v}`) }))),
-        }) + this._row("show_toggle", "show_toggle", { type: "checkbox" }) : ""}
+        }) + this._row("show_toggle", "show_toggle", { type: "checkbox" })
+          + (thermostatLayoutOf(this._config, this._hass && this._hass.states ? this._hass.states[this._config.state_entity] : null) === "round" ? this._row("thermostat_gauge", "thermostat_gauge", { type: "checkbox" }) : "") : ""}
         ${this._type === "iron" ? this._row("section_iron_layout", "iron_layout", {
           type: "select",
           options: [
@@ -2496,6 +2497,10 @@ class ApplianceCardEditor extends HTMLElement {
       <div class="tabpane${this._tab === "actions" ? " on" : ""}" data-pane="actions">
         <div class="section grid2"><div class="brk"></div>
           ${this._row("show_controls", "show_controls", { type: "checkbox", defaultOn: true })}
+          ${this._type === "cover" && alertsArray(this._config.presets).length ? this._row("cover_buttons", "cover_buttons", {
+            type: "select", value: coverButtonsOf(this._config),
+            options: ["arrows", "presets", "both"].map((v) => ({ value: v, label: t(hass, `cover_buttons_${v}`) })),
+          }) : ""}
           ${caps(this._type).readOnly && !this._config.toggle_entity ? "" : this._row("controls_activation", "controls_activation", {
             type: "select",
             value: activationOf(this._config.controls_activation),
@@ -2690,6 +2695,8 @@ class ApplianceCardEditor extends HTMLElement {
         }
         // A thermostat's on/off button is the other way round: off by default.
         if (field === "show_toggle" && this._type === "thermostat") { if (!value) delete this._config.show_toggle; }
+        // The round thermostat's colour gauge is off by default (HACF #297).
+        else if (field === "thermostat_gauge") { if (!value) delete this._config.thermostat_gauge; }
         // Shown is the default and is not written: only false is.
         else if (["animations", "show_name", "show_state", "show_lines", "show_controls", "show_toggle", "show_light_button", "large_temperature", "winter_snowfall", "stair_wall", "cover_wall", "cover_drag", "soundbar_tv", "bbq_controls", "blanket_controls", "wind_scale"].includes(field) && value) delete this._config[field];
         // Compact is written the way it always was: true for the card without
