@@ -4929,6 +4929,7 @@ class ApplianceCard extends HTMLElement {
         /* Alarms and timers (#136): a set one's icon lit, a disabled one
            faded, a timer's bar between its label and its countdown. */
         .info-line.lit ha-icon { color: var(--primary-color, #03a9f4); }
+        .info-line.tinted ha-icon, .info-line.tinted > span:not(.label):not(.lbar) { color: var(--line-tint); }
         /* A value inside its range in green, outside in red (pool pH, #217). */
         .info-line.good > span:not(.label) { color: var(--success-color, #43a047); font-weight: 500; }
         .info-line.bad > span:not(.label) { color: var(--error-color, #f44336); font-weight: 500; }
@@ -5173,12 +5174,19 @@ class ApplianceCard extends HTMLElement {
     // carry their entity like every other line, so a tap opens its dialog,
     // which is how a tank or a filter gets reset from the card.
     infoEntities.forEach((e) => {
+      // On, its icon lights up in the theme's colour, as Home Assistant's own
+      // cards do; color_on and color_off pick the colours, icon and value (#174).
+      const onOff = infoOnOff(e.st);
+      const on = onOff === "on", off = onOff === "off";
+      const tint = on ? lineColor(e.color_on) : off ? lineColor(e.color_off) : "";
       lines.push({
         icon: e.icon || e.st.attributes.icon || "mdi:information-outline",
         label: e.label || stripNamePrefix(e.st.attributes.friendly_name, e.entity),
         value: formatInfoValue(e.st, hass, e.value_map, cfg, e.entity, e.hide_unit),
         entity: e.entity,
         key: e.entity,
+        tint,
+        lit: !tint && on && cfg.info_state_color !== false,
       });
     });
 
@@ -5275,7 +5283,7 @@ class ApplianceCard extends HTMLElement {
             const tick = l.tick ? ` data-fire="${l.tick.fire}" data-dur="${l.tick.dur}"` : "";
             if (tick) this._hasTick = true;
             const bar = !armed && l.bar !== undefined && l.bar !== null ? `<span class="lbar"><i${tick} style="width:${Math.round(l.bar * 10) / 10}%"></i></span>` : "";
-            return `<div class="info-line ${armed || l.warn ? "warn" : l.caution ? "caution" : ""}${l.open || l.menu || l.slide || l.toggle || delKey ? " clickable" : ""}${l.menu || l.slide ? " has-menu" : ""}${l.wrap && !bar ? " wrap" : ""}${l.lit ? " lit" : ""}${l.dim ? " dim" : ""}${l.good ? " good" : ""}${l.bad ? " bad" : ""}${l.del ? " timed" : ""}${armed ? " armed" : ""}${bar ? " has-bar" : ""}${!bar && !l.wrap && !l.bare && value && String(value).length <= 14 ? " fit" : ""}"${l.open ? ` data-more="${esc(l.entity)}"` : ""}${l.toggle ? ` data-line-toggle="${esc(l.toggle)}"` : ""}${delKey ? ` data-del="${esc(delKey)}"` : ""}${l.menu ? ` data-line-menu="${l.menu}" aria-expanded="${this._lineMenu === l.menu}"` : ""}${l.slide ? ` data-line-slide="${esc(l.slide)}" aria-expanded="${this._lineSlide === l.slide}"` : ""} title="${esc(l.label)}"><ha-icon icon="${esc(armed ? "mdi:delete" : l.icon)}"></ha-icon>${l.bare && value ? "" : `<span class="label">${esc(l.label)}</span>`}${bar}${value ? `<span${!armed && tick ? ` class="cd"${tick}` : ""}>${esc(value)}</span>` : ""}${l.menu ? `<ha-icon class="chev" icon="mdi:chevron-${this._lineMenu === l.menu ? "up" : "down"}"></ha-icon>` : ""}${l.slide ? `<ha-icon class="chev" icon="mdi:chevron-${this._lineSlide === l.slide ? "up" : "down"}"></ha-icon>` : ""}</div>`;
+            return `<div class="info-line ${armed || l.warn ? "warn" : l.caution ? "caution" : ""}${l.open || l.menu || l.slide || l.toggle || delKey ? " clickable" : ""}${l.menu || l.slide ? " has-menu" : ""}${l.wrap && !bar ? " wrap" : ""}${l.lit ? " lit" : ""}${l.dim ? " dim" : ""}${l.good ? " good" : ""}${l.bad ? " bad" : ""}${l.del ? " timed" : ""}${armed ? " armed" : ""}${bar ? " has-bar" : ""}${l.tint && !armed ? " tinted" : ""}${!bar && !l.wrap && !l.bare && value && String(value).length <= 14 ? " fit" : ""}"${l.tint && !armed ? ` style="--line-tint:${l.tint}"` : ""}${l.open ? ` data-more="${esc(l.entity)}"` : ""}${l.toggle ? ` data-line-toggle="${esc(l.toggle)}"` : ""}${delKey ? ` data-del="${esc(delKey)}"` : ""}${l.menu ? ` data-line-menu="${l.menu}" aria-expanded="${this._lineMenu === l.menu}"` : ""}${l.slide ? ` data-line-slide="${esc(l.slide)}" aria-expanded="${this._lineSlide === l.slide}"` : ""} title="${esc(l.label)}"><ha-icon icon="${esc(armed ? "mdi:delete" : l.icon)}"></ha-icon>${l.bare && value ? "" : `<span class="label">${esc(l.label)}</span>`}${bar}${value ? `<span${!armed && tick ? ` class="cd"${tick}` : ""}>${esc(value)}</span>` : ""}${l.menu ? `<ha-icon class="chev" icon="mdi:chevron-${this._lineMenu === l.menu ? "up" : "down"}"></ha-icon>` : ""}${l.slide ? `<ha-icon class="chev" icon="mdi:chevron-${this._lineSlide === l.slide ? "up" : "down"}"></ha-icon>` : ""}</div>`;
           })
           .join("")}${lineMenuHtml}</div>`
       : "";

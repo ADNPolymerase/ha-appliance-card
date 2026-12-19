@@ -1,5 +1,5 @@
 // Built by tools/build.mjs from the files of src/: edit those, not this file.
-const CARD_VERSION = "5.38.3";
+const CARD_VERSION = "5.38.4";
 
 console.info(
   "%c HA-APPLIANCE-CARD %c v" + CARD_VERSION + " ",
@@ -65,7 +65,7 @@ const T = {
     info_label: "Display name (optional)",
     info_value_map: "Value mapping (optional)",
     info_value_map_placeholder: "One per line, e.g.\n0: Ready\n1: Washing",
-    info_hide_unit: "Hide unit",
+    info_hide_unit: "Hide unit", info_state_colors: "Colours by state", info_color_on: "Colour when on", info_color_off: "Colour when off", info_state_color: "Light up the icon of entities that are on",
     state_map_placeholder: "One per line, e.g.\nReady: idle\nAborting: running\n*: running",
     info_drag: "Drag to reorder",
     section_start: "Start button", section_pause: "Pause button",
@@ -3378,6 +3378,38 @@ const TYPE_AUTO_PATTERNS = {
 // five, the lines tighten up so that eight still read as a card.
 const INFO_MAX = 8;
 const INFO_COMPACT_ABOVE = 5;
+// An info line whose entity is on or off (#174), whatever its kind: a switch,
+// a light, a valve, a cover, a lock, a door, a presence, a player, a vacuum,
+// an alarm, a climate. A state that is neither (a sensor's reading, a
+// select's option) keeps its colour.
+const INFO_ON_STATES = ["on", "true", "open", "opening", "home", "playing", "buffering", "unlocked", "unlocking",
+  "active", "running", "cleaning", "returning", "mowing", "heat", "cool", "heat_cool", "dry", "fan_only", "auto", "heating", "cooling",
+  "triggered", "pending", "arming", "above_horizon"];
+const INFO_OFF_STATES = ["off", "false", "closed", "closing", "not_home", "away", "locked", "locking", "idle", "standby", "paused",
+  "docked", "disarmed", "below_horizon"];
+function infoOnOff(st) {
+  if (!st) return "";
+  const s = String(st.state).trim().toLowerCase();
+  // An alarm armed in any mode.
+  if (s.startsWith("armed_")) return "on";
+  const domain = String(st.entity_id || "").split(".")[0];
+  // A person in any zone: home, or at work.
+  if ((domain === "person" || domain === "device_tracker") && !INFO_OFF_STATES.includes(s) && s !== "unknown") return "on";
+  // A water heater's operation modes all mean it runs.
+  if (domain === "water_heater") return s === "off" ? "off" : "on";
+  return INFO_ON_STATES.includes(s) ? "on" : INFO_OFF_STATES.includes(s) ? "off" : "";
+}
+// The colours a line takes by name; any #rrggbb works too.
+const LINE_COLORS = {
+  green: "var(--success-color, #43a047)", red: "var(--error-color, #f44336)", orange: "var(--warning-color, #ff9800)",
+  amber: "#ffb300", yellow: "#fdd835", blue: "#2196f3", purple: "#9c27b0", grey: "var(--secondary-text-color, #9e9e9e)",
+  primary: "var(--primary-color, #03a9f4)",
+};
+function lineColor(v) {
+  const s = String(v || "").trim().toLowerCase();
+  if (LINE_COLORS[s]) return LINE_COLORS[s];
+  return /^#[0-9a-f]{6}$|^#[0-9a-f]{3}$/.test(s) ? s : "";
+}
 // Under this width a card tightens its padding and its corner icons (#159).
 const NARROW_CARD_PX = 150;
 
@@ -15918,6 +15950,7 @@ class ApplianceCard extends HTMLElement {
         /* Alarms and timers (#136): a set one's icon lit, a disabled one
            faded, a timer's bar between its label and its countdown. */
         .info-line.lit ha-icon { color: var(--primary-color, #03a9f4); }
+        .info-line.tinted ha-icon, .info-line.tinted > span:not(.label):not(.lbar) { color: var(--line-tint); }
         /* A value inside its range in green, outside in red (pool pH, #217). */
         .info-line.good > span:not(.label) { color: var(--success-color, #43a047); font-weight: 500; }
         .info-line.bad > span:not(.label) { color: var(--error-color, #f44336); font-weight: 500; }
@@ -16162,12 +16195,19 @@ class ApplianceCard extends HTMLElement {
     // carry their entity like every other line, so a tap opens its dialog,
     // which is how a tank or a filter gets reset from the card.
     infoEntities.forEach((e) => {
+      // On, its icon lights up in the theme's colour, as Home Assistant's own
+      // cards do; color_on and color_off pick the colours, icon and value (#174).
+      const onOff = infoOnOff(e.st);
+      const on = onOff === "on", off = onOff === "off";
+      const tint = on ? lineColor(e.color_on) : off ? lineColor(e.color_off) : "";
       lines.push({
         icon: e.icon || e.st.attributes.icon || "mdi:information-outline",
         label: e.label || stripNamePrefix(e.st.attributes.friendly_name, e.entity),
         value: formatInfoValue(e.st, hass, e.value_map, cfg, e.entity, e.hide_unit),
         entity: e.entity,
         key: e.entity,
+        tint,
+        lit: !tint && on && cfg.info_state_color !== false,
       });
     });
 
@@ -16264,7 +16304,7 @@ class ApplianceCard extends HTMLElement {
             const tick = l.tick ? ` data-fire="${l.tick.fire}" data-dur="${l.tick.dur}"` : "";
             if (tick) this._hasTick = true;
             const bar = !armed && l.bar !== undefined && l.bar !== null ? `<span class="lbar"><i${tick} style="width:${Math.round(l.bar * 10) / 10}%"></i></span>` : "";
-            return `<div class="info-line ${armed || l.warn ? "warn" : l.caution ? "caution" : ""}${l.open || l.menu || l.slide || l.toggle || delKey ? " clickable" : ""}${l.menu || l.slide ? " has-menu" : ""}${l.wrap && !bar ? " wrap" : ""}${l.lit ? " lit" : ""}${l.dim ? " dim" : ""}${l.good ? " good" : ""}${l.bad ? " bad" : ""}${l.del ? " timed" : ""}${armed ? " armed" : ""}${bar ? " has-bar" : ""}${!bar && !l.wrap && !l.bare && value && String(value).length <= 14 ? " fit" : ""}"${l.open ? ` data-more="${esc(l.entity)}"` : ""}${l.toggle ? ` data-line-toggle="${esc(l.toggle)}"` : ""}${delKey ? ` data-del="${esc(delKey)}"` : ""}${l.menu ? ` data-line-menu="${l.menu}" aria-expanded="${this._lineMenu === l.menu}"` : ""}${l.slide ? ` data-line-slide="${esc(l.slide)}" aria-expanded="${this._lineSlide === l.slide}"` : ""} title="${esc(l.label)}"><ha-icon icon="${esc(armed ? "mdi:delete" : l.icon)}"></ha-icon>${l.bare && value ? "" : `<span class="label">${esc(l.label)}</span>`}${bar}${value ? `<span${!armed && tick ? ` class="cd"${tick}` : ""}>${esc(value)}</span>` : ""}${l.menu ? `<ha-icon class="chev" icon="mdi:chevron-${this._lineMenu === l.menu ? "up" : "down"}"></ha-icon>` : ""}${l.slide ? `<ha-icon class="chev" icon="mdi:chevron-${this._lineSlide === l.slide ? "up" : "down"}"></ha-icon>` : ""}</div>`;
+            return `<div class="info-line ${armed || l.warn ? "warn" : l.caution ? "caution" : ""}${l.open || l.menu || l.slide || l.toggle || delKey ? " clickable" : ""}${l.menu || l.slide ? " has-menu" : ""}${l.wrap && !bar ? " wrap" : ""}${l.lit ? " lit" : ""}${l.dim ? " dim" : ""}${l.good ? " good" : ""}${l.bad ? " bad" : ""}${l.del ? " timed" : ""}${armed ? " armed" : ""}${bar ? " has-bar" : ""}${l.tint && !armed ? " tinted" : ""}${!bar && !l.wrap && !l.bare && value && String(value).length <= 14 ? " fit" : ""}"${l.tint && !armed ? ` style="--line-tint:${l.tint}"` : ""}${l.open ? ` data-more="${esc(l.entity)}"` : ""}${l.toggle ? ` data-line-toggle="${esc(l.toggle)}"` : ""}${delKey ? ` data-del="${esc(delKey)}"` : ""}${l.menu ? ` data-line-menu="${l.menu}" aria-expanded="${this._lineMenu === l.menu}"` : ""}${l.slide ? ` data-line-slide="${esc(l.slide)}" aria-expanded="${this._lineSlide === l.slide}"` : ""} title="${esc(l.label)}"><ha-icon icon="${esc(armed ? "mdi:delete" : l.icon)}"></ha-icon>${l.bare && value ? "" : `<span class="label">${esc(l.label)}</span>`}${bar}${value ? `<span${!armed && tick ? ` class="cd"${tick}` : ""}>${esc(value)}</span>` : ""}${l.menu ? `<ha-icon class="chev" icon="mdi:chevron-${this._lineMenu === l.menu ? "up" : "down"}"></ha-icon>` : ""}${l.slide ? `<ha-icon class="chev" icon="mdi:chevron-${this._lineSlide === l.slide ? "up" : "down"}"></ha-icon>` : ""}</div>`;
           })
           .join("")}${lineMenuHtml}</div>`
       : "";

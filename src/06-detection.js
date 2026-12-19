@@ -512,6 +512,38 @@ const TYPE_AUTO_PATTERNS = {
 // five, the lines tighten up so that eight still read as a card.
 const INFO_MAX = 8;
 const INFO_COMPACT_ABOVE = 5;
+// An info line whose entity is on or off (#174), whatever its kind: a switch,
+// a light, a valve, a cover, a lock, a door, a presence, a player, a vacuum,
+// an alarm, a climate. A state that is neither (a sensor's reading, a
+// select's option) keeps its colour.
+const INFO_ON_STATES = ["on", "true", "open", "opening", "home", "playing", "buffering", "unlocked", "unlocking",
+  "active", "running", "cleaning", "returning", "mowing", "heat", "cool", "heat_cool", "dry", "fan_only", "auto", "heating", "cooling",
+  "triggered", "pending", "arming", "above_horizon"];
+const INFO_OFF_STATES = ["off", "false", "closed", "closing", "not_home", "away", "locked", "locking", "idle", "standby", "paused",
+  "docked", "disarmed", "below_horizon"];
+function infoOnOff(st) {
+  if (!st) return "";
+  const s = String(st.state).trim().toLowerCase();
+  // An alarm armed in any mode.
+  if (s.startsWith("armed_")) return "on";
+  const domain = String(st.entity_id || "").split(".")[0];
+  // A person in any zone: home, or at work.
+  if ((domain === "person" || domain === "device_tracker") && !INFO_OFF_STATES.includes(s) && s !== "unknown") return "on";
+  // A water heater's operation modes all mean it runs.
+  if (domain === "water_heater") return s === "off" ? "off" : "on";
+  return INFO_ON_STATES.includes(s) ? "on" : INFO_OFF_STATES.includes(s) ? "off" : "";
+}
+// The colours a line takes by name; any #rrggbb works too.
+const LINE_COLORS = {
+  green: "var(--success-color, #43a047)", red: "var(--error-color, #f44336)", orange: "var(--warning-color, #ff9800)",
+  amber: "#ffb300", yellow: "#fdd835", blue: "#2196f3", purple: "#9c27b0", grey: "var(--secondary-text-color, #9e9e9e)",
+  primary: "var(--primary-color, #03a9f4)",
+};
+function lineColor(v) {
+  const s = String(v || "").trim().toLowerCase();
+  if (LINE_COLORS[s]) return LINE_COLORS[s];
+  return /^#[0-9a-f]{6}$|^#[0-9a-f]{3}$/.test(s) ? s : "";
+}
 // Under this width a card tightens its padding and its corner icons (#159).
 const NARROW_CARD_PX = 150;
 

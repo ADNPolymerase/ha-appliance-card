@@ -18341,4 +18341,47 @@ if (RECORD) writeFileSync(process.env.HAC_RECORD, JSON.stringify(RECORD));
   }
 }
 
+// ── Info lines coloured by state (#174) ─────────────────────────────
+{
+  const S = (id, state) => ({ entity_id: id, state, attributes: { friendly_name: id.split('.')[1] } });
+  const ids = ['switch.pompe', 'valve.cuisine', 'cover.volet', 'lock.porte', 'binary_sensor.porte', 'person.marc', 'media_player.salon', 'vacuum.robot', 'alarm_control_panel.maison', 'climate.salon', 'sensor.temp'];
+  const on = { 'switch.pompe': 'on', 'valve.cuisine': 'open', 'cover.volet': 'open', 'lock.porte': 'unlocked', 'binary_sensor.porte': 'on', 'person.marc': 'Travail', 'media_player.salon': 'playing', 'vacuum.robot': 'cleaning', 'alarm_control_panel.maison': 'armed_away', 'climate.salon': 'heat', 'sensor.temp': '21' };
+  const off = { 'switch.pompe': 'off', 'valve.cuisine': 'closed', 'cover.volet': 'closed', 'lock.porte': 'locked', 'binary_sensor.porte': 'off', 'person.marc': 'not_home', 'media_player.salon': 'idle', 'vacuum.robot': 'docked', 'alarm_control_panel.maison': 'disarmed', 'climate.salon': 'off', 'sensor.temp': '19' };
+  const states = (m) => ({ 'sensor.washer': S('sensor.washer', 'idle'), ...Object.fromEntries(ids.map((id) => [id, S(id, m[id])])) });
+  const lineOf = (h, id) => (new RegExp(`<div class="info-line[^"]*"[^>]*data-more="${id.replace('.', '\\.')}"[^>]*>`).exec(h) || [''])[0];
+  // Eight lines at most: the kinds go in two cards.
+  const base = { appliance_type: 'washer', state_entity: 'sensor.washer', info_entities: ids.slice(0, 6) };
+  const base2 = { ...base, info_entities: ids.slice(6) };
+  const hOn = render(base, states(on)) + render(base2, states(on)), hOff = render(base, states(off)) + render(base2, states(off));
+  for (const id of ids.slice(0, -1)) {
+    check(`etat colore : ${id} en marche, icone allumee`, /info-line[^"]* lit/.test(lineOf(hOn, id)), true);
+    check(`etat colore : ${id} a l arret, rien`, /lit|tinted/.test(lineOf(hOff, id)), false);
+  }
+  check('etat colore : un capteur jamais', /lit|tinted/.test(lineOf(hOn, 'sensor.temp')), false);
+  { const hF = render({ ...base, info_state_color: false }, states(on)) + render({ ...base2, info_state_color: false }, states(on)); check('etat colore : info_state_color false eteint tout', ids.some((id) => / lit/.test(lineOf(hF, id))), false); }
+  const col = { ...base, info_entities: ['valve.cuisine', 'sensor.temp'].map((e) => ({ entity: e, color_on: 'green', color_off: '#ff0000' })) };
+  const cOn = render(col, states(on)), cOff = render(col, states(off));
+  check('etat colore : color_on', lineOf(cOn, 'valve.cuisine').includes('--line-tint:var(--success-color'), true);
+  check('etat colore : color_off', lineOf(cOff, 'valve.cuisine').includes('--line-tint:#ff0000'), true);
+  check('etat colore : la couleur remplace l allumage', / lit/.test(lineOf(cOn, 'valve.cuisine')), false);
+  check('etat colore : capteur pas teinte', /tinted/.test(lineOf(cOn, 'sensor.temp')), false);
+  check('etat colore : couleur invalide ignoree', /tinted/.test(lineOf(render({ ...base, info_entities: [{ entity: 'valve.cuisine', color_on: 'url(x)' }] }, states(on)), 'valve.cuisine')), false);
+  check('etat colore : css', /\.info-line\.tinted ha-icon[^{]*\{ color: var\(--line-tint\)/.test(styleOf(cOn)), true);
+  const edC = new Editor();
+  edC.setConfig({ type: 'custom:ha-appliance-card', state_entity: 'sensor.washer', info_entities: [{ entity: 'valve.cuisine' }] });
+  edC.hass = HASS(states(on));
+  const slotC = () => edC._root.querySelector('[data-slot="__info_colors_0"]');
+  const boxC = slotC().children[0].children[0];
+  check('etat colore editeur : decochee au depart', boxC.checked, false);
+  fire(boxC, 'change', { target: { checked: true } });
+  check('etat colore editeur : cocher pose vert et rouge', [edC._config.info_entities[0].color_on, edC._config.info_entities[0].color_off].join(' '), '#43a047 #f44336');
+  check('etat colore editeur : deux pastilles', slotC().children[1].children.length, 2);
+  fire(slotC().children[1].children[1].children[1], 'change', { target: { value: '#123456' } });
+  check('etat colore editeur : pastille arret', edC._config.info_entities[0].color_off, '#123456');
+  fire(slotC().children[0].children[0], 'change', { target: { checked: false } });
+  check('etat colore editeur : decocher retire tout', [edC._config.info_entities[0].color_on, edC._config.info_entities[0].color_off].join(' '), ' ');
+  check('etat colore editeur : case de la carte', /data-field="info_state_color"/.test(markup(newEditor({ ...base, info_entities: ['valve.cuisine'] }))), true);
+  for (const f of ['README.md', 'README.fr.md']) { const r = readFileSync(new URL(`../${f}`, import.meta.url), 'utf8'); check(`etat colore ${f}`, r.includes('`color_on`') && r.includes('`info_state_color`'), true); }
+}
+
 report();

@@ -1525,6 +1525,52 @@ class ApplianceCardEditor extends HTMLElement {
     slotEl.appendChild(label);
   }
 
+  // A line's colours by state (#174): one box, and two swatches once ticked,
+  // green when on and red when off to start with.
+  _mountInfoColors(slotEl, index) {
+    if (!slotEl) return;
+    const hass = this._l10n;
+    const current = this._infoEntitiesList()[index] || {};
+    const set = !!(current.color_on || current.color_off);
+    const label = document.createElement("label");
+    const box = document.createElement("input");
+    box.type = "checkbox";
+    box.checked = set;
+    const text = document.createElement("span");
+    text.textContent = " " + t(hass, "info_state_colors");
+    label.appendChild(box);
+    label.appendChild(text);
+    slotEl.appendChild(label);
+    // The swatches are always there, hidden until the box is ticked: no
+    // rebuild of the form under the user's pointer.
+    const row = document.createElement("div");
+    row.className = "row-inline";
+    row.style.display = set ? "" : "none";
+    const picks = {};
+    box.addEventListener("change", (ev) => {
+      const on = !!ev.target.checked;
+      this._updateInfoEntity(index, on ? { color_on: picks.color_on.value, color_off: picks.color_off.value } : { color_on: undefined, color_off: undefined });
+      row.style.display = on ? "" : "none";
+    });
+    for (const key of ["color_on", "color_off"]) {
+      const l = document.createElement("label");
+      const pick = document.createElement("input");
+      pick.type = "color";
+      pick.setAttribute("data-info-color", key);
+      pick.style.cssText = "width: 48px; height: 28px; padding: 0";
+      const v = String(current[key] || "");
+      pick.value = /^#[0-9a-f]{6}$/i.test(v) ? v : key === "color_on" ? "#43a047" : "#f44336";
+      picks[key] = pick;
+      pick.addEventListener("change", (ev) => this._updateInfoEntity(index, { [key]: ev.target.value }));
+      const name = document.createElement("span");
+      name.textContent = t(hass, key === "color_on" ? "info_color_on" : "info_color_off") + " ";
+      l.appendChild(name);
+      l.appendChild(pick);
+      row.appendChild(l);
+    }
+    slotEl.appendChild(row);
+  }
+
   _mountInfoIcon(slotEl, index) {
     const hass = this._l10n;
     const current = this._infoEntitiesList()[index] || {};
@@ -2403,6 +2449,7 @@ class ApplianceCardEditor extends HTMLElement {
               ${Array.from({ length: INFO_MAX + 1 }, (_, n) => n).map((n) => `<option value="${n}" ${n === this._infoCount ? "selected" : ""}>${n}</option>`).join("")}
             </select>
           </div>
+          ${this._row("info_state_color", "info_state_color", { type: "checkbox", defaultOn: true })}
         </div>
         ${Array.from({ length: this._infoCount }, (_, i) => `
           <div class="section info-row" draggable="true" data-drag-index="${i}">
@@ -2413,6 +2460,7 @@ class ApplianceCardEditor extends HTMLElement {
               <div class="picker-slot" data-slot="__info_label_${i}"></div>
               <div class="picker-slot" data-slot="__info_valuemap_${i}"></div>
               <div class="picker-slot" data-slot="__info_hideunit_${i}"></div>
+              <div class="picker-slot" data-slot="__info_colors_${i}"></div>
             </div>
           </div>`).join("")}
       </details>
@@ -2593,6 +2641,7 @@ class ApplianceCardEditor extends HTMLElement {
       this._mountInfoLabel(this._root.querySelector(`[data-slot="__info_label_${i}"]`), i);
       this._mountInfoValueMap(this._root.querySelector(`[data-slot="__info_valuemap_${i}"]`), i);
       this._mountInfoHideUnit(this._root.querySelector(`[data-slot="__info_hideunit_${i}"]`), i);
+      this._mountInfoColors(this._root.querySelector(`[data-slot="__info_colors_${i}"]`), i);
     }
     this._wireInfoDragAndDrop();
 
