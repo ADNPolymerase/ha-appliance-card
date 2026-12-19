@@ -16157,13 +16157,28 @@ if (RECORD) writeFileSync(process.env.HAC_RECORD, JSON.stringify(RECORD));
   check('109 : forme choisie', kindOf(render({ state_entity: 'cover.salon', cover_layout: 'awning' }, sh('open'))), 'cov_awning');
   check('109 : hors ligne', stateLine(render({ state_entity: 'cover.salon' }, { 'cover.salon': s('unavailable', { device_class: 'shutter' }) })), 'Offline');
   // Without the wall behind (#149): the drawing stands on the card's own background.
-  for (const l of ['shutter', 'blind', 'venetian', 'raffstore', 'pergola', 'awning', 'curtain']) {
+  for (const l of ['shutter', 'blind', 'zebra', 'venetian', 'raffstore', 'pergola', 'awning', 'curtain']) {
     const w = svgOf(render({ state_entity: 'cover.salon', cover_layout: l }, sh('open')));
     const n = svgOf(render({ state_entity: 'cover.salon', cover_layout: l, cover_wall: false }, sh('open')));
     check(`149 : ${l}, le mur par defaut`, /<rect x="-6" y="-10" width="132" height="135"/.test(w), true);
     check(`149 : ${l}, sans le mur`, /<rect x="-6" y="-10" width="132" height="135"/.test(n), false);
   }
   check('149 : le type vient du champ', kindOf(render({ state_entity: 'cover.x', cover_wall: false }, { 'cover.x': s('open', { current_position: 100 }) })).startsWith('cov_'), true);
+  // A zebra blind: two layers of bands, behind one another (light through)
+  // or half a step apart (shut), in the last 5 % or with a tilt.
+  const zb = (pos, a = {}, cfg = {}) => svgOf(render({ state_entity: 'cover.k', cover_layout: 'zebra', ...cfg }, { 'cover.k': s(pos ? 'open' : 'closed', { device_class: 'blind', current_position: pos, ...a }) }));
+  const bands = (h) => new Set([...h.matchAll(/y="([-\d.]+)" width="76" height="6" fill="#/g)].map((m) => m[1]));
+  const rows = (h) => [...bands(h)].map(Number).sort((a, b) => a - b).slice(1, 3).reduce((a, b) => +(b - a).toFixed(2));
+  check('zebra : baisse, une bande sur deux voilee', rows(zb(20)), 10);
+  check('zebra : ferme, les bandes se recouvrent', rows(zb(0)), 5);
+  check('zebra : ouvert, rien sous le coffre', /<clipPath id="[^"]*"><rect x="22" y="18" width="76" height="0"/.test(zb(100)), true);
+  check('zebra : l\'orientation ferme les bandes', [rows(zb(40, { current_tilt_position: 0 })), rows(zb(0, { current_tilt_position: 100 }))].join(' '), '5 10');
+  check('zebra : couleurs de la toile et du coffre', /fill="#55595e"/.test(zb(20, {}, { fabric_color: 'anthracite' })) && /fill="#4a5056"/.test(zb(20, {}, { cover_color: 'anthracite' })), true);
+  check('zebra : les bandes defilent', /cv-down" style="--cv-step:10px/.test(svgOf(render({ state_entity: 'cover.k', cover_layout: 'zebra' }, { 'cover.k': s('closing', { current_position: 40 }) }))), true);
+  check('zebra : sur une photo', /<g class="ph-img">/.test(zb(40, {}, { illustration_image: '/local/f.jpg' })) && /fill="#55595e"/.test(zb(40, {}, { illustration_image: '/local/f.jpg', fabric_color: 'anthracite' })), true);
+  const zn = (id, a = {}) => kindOf(render({ state_entity: id }, { [id]: s('open', { current_position: 40, ...a }) }));
+  check('zebra : par son nom', ['cover.zebra_blind', 'cover.doppelrollo_kueche', 'cover.duo_rolgordijn', 'cover.store_jour_nuit', 'cover.day_and_night_blind', 'cover.roleta_dzien_noc'].map((id) => zn(id)).join(' '), Array(6).fill('cov_zebra').join(' '));
+  check('zebra : les voisins gardent leur forme', [zn('cover.rideau_jour_nuit'), zn('cover.rollo_kueche'), zn('cover.volet_jour', { device_class: 'shutter' }), zn('cover.garden_blind')].join(' '), 'cov_curtain cov_blind cov_shutter cov_blind');
   // Curtains (#135): found by their device class or their name, one panel
   // gathering to a side or two from the middle.
   const cu = (a = {}, st = 'open') => ({ 'cover.rideau': s(st, { device_class: 'curtain', current_position: 40, ...a }) });
@@ -16586,7 +16601,7 @@ if (RECORD) writeFileSync(process.env.HAC_RECORD, JSON.stringify(RECORD));
   check('photo : couleur du tablier', /fill="#4a5056"/.test(PH({ illustration_image: '/local/v.jpg', cover_color: 'anthracite' })), true);
   check('photo : pas de teinte sur la photo', /\bnt-photo\b/.test(PH({ illustration_image: '/local/v.jpg', illustration_color: 'red' })), true);
   check('photo : zone hors du cadre ramenee dedans', /<rect x="0" y="-10" width="120" height="135"\/>/.test(PH({ illustration_image: '/local/v.jpg', illustration_area: [-20, -5, 300, 300] }, 'closed', { current_position: 0 }).replace(/<clipPath id="[^"]+">/g, '')), true);
-  for (const lay of ['shutter', 'blind', 'venetian', 'raffstore', 'pergola', 'awning']) for (const [st, a] of [['open', { current_position: 100 }], ['closing', { current_position: 30, current_tilt_position: 50 }], ['closed', { current_position: 0 }]]) {
+  for (const lay of ['shutter', 'blind', 'zebra', 'venetian', 'raffstore', 'pergola', 'awning']) for (const [st, a] of [['open', { current_position: 100 }], ['closing', { current_position: 30, current_tilt_position: 50 }], ['closed', { current_position: 0 }]]) {
     check(`photo ${lay} ${st} : ni NaN ni undefined`, /NaN|undefined/.test(PH({ illustration_image: '/local/v.jpg', cover_layout: lay }, st, a)), false);
   }
   check('photo : le volet gris quand indisponible', /\bnt-unav\b/.test(PH({ illustration_image: '/local/v.jpg' }, 'unavailable', {})), true);
@@ -17447,6 +17462,7 @@ if (RECORD) writeFileSync(process.env.HAC_RECORD, JSON.stringify(RECORD));
   check('155 : volet, en haut ouvert, en bas ferme', [v('cov_shutter', 60, 25), v('cov_shutter', 60, 104), v('cov_shutter', 60, 64.5)].join(' '), '100 0 50');
   check('155 : au-dela de la fenetre, borne', [v('cov_shutter', 60, -5), v('cov_shutter', 60, 130)].join(' '), '100 0');
   check('155 : store enrouleur', v('cov_blind', 60, 63), 50);
+  check('155 : store jour-nuit', v('cov_zebra', 60, 63), 50);
   check('155 : lames, meme sens', [v('cov_venetian', 60, 22), v('cov_raffstore', 60, 104)].join(' '), '100 0');
   check('155 : store banne, vers le bas il se deploie', [v('cov_awning', 60, 26), v('cov_awning', 60, 76), v('cov_awning', 60, 51)].join(' '), '0 100 50');
   check('155 : rideau par le milieu', [v('cov_curtain', 60, 50), v('cov_curtain', 10, 50), v('cov_curtain', 85, 50)].join(' '), '0 100 50');
