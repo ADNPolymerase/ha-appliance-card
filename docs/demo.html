@@ -1945,6 +1945,96 @@ const poolBasinHpRight = pool({ get name() { return L("Pool, heat pump", "Piscin
 const chgCarRed = () => card({ name: L("Car battery", "Batterie de la voiture"), appliance_type: "mobility", mobility_layout: "charger", charger_target: "car", vehicle_color: "red", charger_modes: ["car"],
   state_entity: "switch.chg_plug", power_entity: "sensor.chg_power" },
   [st("switch.chg_plug", "on"), st("sensor.chg_power", 48, { unit_of_measurement: "W", device_class: "power" })]);
+// What came out in December (5.21 to 5.38): new types, new drawings and new
+// options, each on made-up states like the rest of the page.
+const W = (id, v, u, dc) => st(id, v, { unit_of_measurement: u, ...(dc ? { device_class: dc } : {}) });
+const windCard = (name, layout, speed, gust, dir) => () => card({ name, appliance_type: "wind_sensor", wind_layout: layout, state_entity: "sensor.wind_" + layout,
+  gust_entity: "sensor.wind_gust_" + layout, max_gust_entity: "sensor.wind_max_" + layout, wind_direction_entity: "sensor.wind_dir_" + layout, battery_entity: "sensor.wind_bat" },
+  [W("sensor.wind_" + layout, speed, "km/h", "wind_speed"), W("sensor.wind_gust_" + layout, gust, "km/h", "wind_speed"), W("sensor.wind_max_" + layout, gust + 14, "km/h", "wind_speed"),
+   W("sensor.wind_dir_" + layout, dir, "\u00b0"), W("sensor.wind_bat", 88, "%", "battery")]);
+const windRose = windCard(L("Garden", "Jardin"), "rose", 21, 34, 250);
+const windCups = windCard(L("Roof", "Toit"), "cups", 46, 68, 300);
+const thToggle = () => card({ name: L("Bedroom", "Chambre"), appliance_type: "thermostat", state_entity: "climate.th_toggle", thermostat_layout: "square", show_toggle: true },
+  [st("climate.th_toggle", "heat", { hvac_modes: ["heat", "off"], current_temperature: 19.4, temperature: 20, hvac_action: "heating", target_temp_step: 0.5, min_temp: 7, max_temp: 30 })]);
+const thGauge = () => card({ name: "Nest", appliance_type: "thermostat", state_entity: "climate.th_gauge", thermostat_layout: "round", thermostat_gauge: true, show_toggle: true },
+  [st("climate.th_gauge", "heat", { hvac_modes: ["heat", "off"], current_temperature: 18.6, temperature: 21, hvac_action: "heating", min_temp: 9, max_temp: 32 })]);
+const streamBat = (name, layout, pct, w) => () => card({ name, ...BATTERY_BASE, battery_layout: layout, battery_capacity: 1.92 },
+  [W("sensor.battery_level", pct, "%", "battery"), W("sensor.battery_power", w, "W", "power"), W("number.battery_reserve", 23, "%")]);
+const streamUltra = streamBat("STREAM Ultra", "stream", 64, 420);
+const stream5000 = streamBat("STREAM 5000", "stream_5000", 38, -260);
+const powerOcean = streamBat("PowerOcean", "powerocean", 12, -180);
+const detOffline = () => card({ name: L("Kitchen smoke", "Fum\u00e9e cuisine"), appliance_type: "detector", state_entity: "binary_sensor.det_smoke_offline", battery_entity: "sensor.det_off_batt" },
+  [st("binary_sensor.det_smoke_offline", "unavailable", { device_class: "smoke" }), st("sensor.det_off_batt", "unavailable")]);
+const detLeakOffline = () => card({ name: L("Under the sink", "Sous l'\u00e9vier"), appliance_type: "detector", state_entity: "binary_sensor.det_leak_offline" },
+  [st("binary_sensor.det_leak_offline", "unavailable", { device_class: "moisture" })]);
+const warm = { brightness: 220, color_mode: "color_temp", color_temp_kelvin: 2700 };
+const lampPorch = lampCard(L("Porch", "Porche"), "light.porch", warm, { lamp_layout: "wall_porch" });
+const lampGlobe = lampCard(L("Hallway", "Entr\u00e9e"), "light.globe", warm, { lamp_layout: "wall_globe" });
+const lampLantern = lampCard(L("Gallery", "Galerie"), "light.lantern", warm, { lamp_layout: "wall_lantern" });
+const lampStripTv = lampCard(L("TV unit", "Meuble TV"), "light.tv_strip", { brightness: 230, rgb_color: [120, 90, 255] }, { lamp_layout: "strip_tv" });
+const hueCard = (name, layout, attrs) => lampCard(name, "light." + layout, attrs, { lamp_layout: layout });
+const hueGo = hueCard("Hue Go", "hue_go", { brightness: 220, rgb_color: [255, 120, 60] });
+const hueBloom = hueCard("Hue Bloom", "hue_bloom", { brightness: 255, rgb_color: [80, 200, 255] });
+const hueIris = hueCard("Hue Iris", "hue_iris", { brightness: 200, rgb_color: [255, 80, 160] });
+const huePlay = hueCard("Hue Play", "hue_play", { brightness: 255, rgb_color: [60, 120, 255] });
+const hueCalla = hueCard("Hue Calla", "hue_calla", warm);
+const hueBeing = hueCard("Hue Being", "hue_being", warm);
+const hoodCube = () => card({ name: L("Cooker hood", "Hotte"), appliance_type: "hood", hood_layout: "cube", state_entity: "fan.hood_cube", light_entity: "light.hood_cube" },
+  [st("fan.hood_cube", "on", { percentage: 66 }), st("light.hood_cube", "on")]);
+const deskPresets = () => card({ name: L("Desk", "Bureau"), appliance_type: "cover", cover_layout: "desk", state_entity: "cover.desk",
+  presets: [{ entity: "script.desk_sit", label: L("Sit", "Assis"), icon: "mdi:chair-rolling" }, { entity: "script.desk_stand", label: L("Stand", "Debout"), icon: "mdi:human-handsup" }, { entity: "button.desk_stop", label: "Stop", icon: "mdi:stop" }],
+  info_entities: [{ entity: "switch.desk_lamp", icon: "mdi:desk-lamp", label: L("Lamp", "Lampe") }, { entity: "switch.desk_charger", icon: "mdi:battery-charging", label: L("Charger", "Chargeur"), color_on: "green" }] },
+  [st("cover.desk", "open", { current_position: 80, supported_features: 15 }), st("script.desk_sit", "off"), st("script.desk_stand", "off"), st("button.desk_stop", "unknown"),
+   st("switch.desk_lamp", "on"), st("switch.desk_charger", "on")]);
+const spkNoTv = () => card({ name: L("Soundbar", "Barre de son"), appliance_type: "speaker", speaker_layout: "soundbar", soundbar_tv: false, soundbar_sub: true, state_entity: "media_player.bar_notv" },
+  [st("media_player.bar_notv", "playing", { volume_level: 0.45, source: "TV" })]);
+const spkSub = spkCard(L("Subwoofer", "Caisson de basses"), "subwoofer", "playing", { media_title: "Teardrop", media_artist: "Massive Attack" });
+const spkSonosSub = spkCard("Sonos Sub", "sonos_sub", "playing", { media_title: "Around the World", media_artist: "Daft Punk" });
+const spkYamahaSub = spkCard("Yamaha NS-SW700", "yamaha_sub", "playing", { media_title: "Bad Guy", media_artist: "Billie Eilish" });
+const spkCub = spkCard("Focal Cub", "focal_cub", "playing", { media_title: "Seven Nation Army", media_artist: "The White Stripes" });
+const spkHifi = spkCard(L("Hi-fi", "Cha\u00eene hi-fi"), "hifi", "playing", { media_title: "Clocks", media_artist: "Coldplay" });
+const spkDab = spkCard(L("DAB+ radio", "Radio DAB+"), "dab_radio", "playing", { media_title: "France Inter" });
+const spkClockRadio = spkCard(L("Clock radio", "Radio-r\u00e9veil"), "clock_radio", "idle", {});
+const spkCd = spkCard(L("CD player", "Lecteur CD"), "cd_player", "playing", { media_title: "Kind of Blue", media_artist: "Miles Davis" });
+const spkCassette = spkCard(L("Cassette deck", "Platine cassette"), "cassette_deck", "playing", { media_title: "Mixtape 1994" });
+const strBluray = strCard("Blu-ray", "bluray", "playing", { media_title: "Interstellar" });
+const strVhs = strCard("VHS", "vhs", "playing", { media_title: "Back to the Future" });
+const conSim = conCard(L("Racing simulator", "Simulateur de course"), "racing_sim", "playing", { media_title: "Gran Turismo 7" });
+const scrScreen = () => card({ name: L("Home cinema", "Home cin\u00e9ma"), appliance_type: "screen", screen_layout: "projector", screen_image: "space", state_entity: "switch.proj_plug",
+  power_entity: "sensor.proj_power", screen_entity: "cover.proj_screen" },
+  [st("switch.proj_plug", "on"), W("sensor.proj_power", 210, "W", "power"), st("cover.proj_screen", "closed", { current_position: 0 })]);
+const scrLift = () => card({ name: L("Bedroom TV", "T\u00e9l\u00e9 de la chambre"), appliance_type: "screen", screen_layout: "tv_stand", screen_image: "football", state_entity: "switch.lift_plug",
+  power_entity: "sensor.lift_power", lift_entity: "cover.tv_lift" },
+  [st("switch.lift_plug", "on"), W("sensor.lift_power", 90, "W", "power"), st("cover.tv_lift", "open", { current_position: 100 })]);
+const healthBp = () => card({ name: L("Blood pressure", "Tension"), appliance_type: "blood_pressure", bp_layout: "cuff", systolic_entity: "sensor.bp_sys", diastolic_entity: "sensor.bp_dia", pulse_entity: "sensor.bp_pulse", battery_entity: "sensor.bp_bat" },
+  [W("sensor.bp_sys", 124, "mmHg"), W("sensor.bp_dia", 78, "mmHg"), W("sensor.bp_pulse", 66, "bpm"), W("sensor.bp_bat", 72, "%", "battery")]);
+const healthBpMonitor = () => card({ name: "Omron", appliance_type: "blood_pressure", bp_layout: "monitor", systolic_entity: "sensor.om_sys", diastolic_entity: "sensor.om_dia", pulse_entity: "sensor.om_pulse" },
+  [W("sensor.om_sys", 138, "mmHg"), W("sensor.om_dia", 86, "mmHg"), W("sensor.om_pulse", 72, "bpm")]);
+const healthFeet = () => card({ name: L("Foot massager", "Massage des pieds"), appliance_type: "foot_massager", state_entity: "input_boolean.feet", intensity_entity: "input_select.feet_level",
+  air_entity: "input_select.feet_air", heat_entity: "input_boolean.feet_heat", massage_duration: 15 },
+  [st("input_boolean.feet", "on"), st("input_select.feet_level", "High", { options: ["Low", "Medium", "High"] }), st("input_select.feet_air", "Medium", { options: ["Low", "Medium", "High"] }), st("input_boolean.feet_heat", "on")]);
+const healthBlanket = () => card({ name: L("Heated blanket", "Couverture chauffante"), appliance_type: "heated_blanket", state_entity: "switch.blanket_l", heat_level_entity: "number.blanket_l_level",
+  zone_2_entity: "switch.blanket_r", heat_level_2_entity: "number.blanket_r_level", power_entity: "sensor.blanket_power" },
+  [st("switch.blanket_l", "on"), st("number.blanket_l_level", 7, { min: 1, max: 9, step: 1 }), st("switch.blanket_r", "on"), st("number.blanket_r_level", 3, { min: 1, max: 9, step: 1 }), W("sensor.blanket_power", 85, "W", "power")]);
+const healthToilet = () => card({ name: L("Shower toilet", "WC lavant"), appliance_type: "smart_toilet", state_entity: "select.washlet_mode", seat_heat_entity: "switch.washlet_seat", light_entity: "light.washlet_night" },
+  [st("select.washlet_mode", "wash", { options: ["off", "standby", "wash", "dry"] }), st("switch.washlet_seat", "on"), st("light.washlet_night", "on")]);
+const plugAlone = plugCard(L("Smart plug", "Prise connect\u00e9e"), { appliance_type: "power_strip", strip_layout: "plug" }, "on", 1240);
+const chgTool = chgCard(L("Drill battery", "Batterie de perceuse"), "tool", 55, []);
+const wsPlaner = plugCard(L("Planer", "Raboteuse"), { appliance_type: "workshop_tool", tool_layout: "planer" }, "on", 1500);
+const wsWelder = plugCard(L("Welder", "Poste \u00e0 souder"), { appliance_type: "workshop_tool", tool_layout: "welder" }, "on", 1800);
+const wsPlasma = plugCard(L("Plasma cutter", "D\u00e9coupeur plasma"), { appliance_type: "workshop_tool", tool_layout: "plasma_cutter" }, "on", 1900);
+const wsBench = plugCard(L("Bench grinder", "Touret"), { appliance_type: "workshop_tool", tool_layout: "bench_grinder" }, "on", 350);
+Object.assign(EXTRA, {
+  wind_rose: windRose, wind_cups: windCups, th_toggle: thToggle, th_gauge: thGauge,
+  stream_ultra: streamUltra, stream_5000: stream5000, power_ocean: powerOcean, det_offline: detOffline, det_leak_offline: detLeakOffline,
+  desk_presets: deskPresets, lamp_porch: lampPorch, lamp_globe: lampGlobe, lamp_lantern: lampLantern, lamp_strip_tv: lampStripTv, hood_cube: hoodCube,
+  hue_go: hueGo, hue_bloom: hueBloom, hue_iris: hueIris, hue_play: huePlay, hue_calla: hueCalla, hue_being: hueBeing,
+  spk_notv: spkNoTv, spk_sub: spkSub, spk_sonos_sub: spkSonosSub, spk_yamaha_sub: spkYamahaSub, spk_cub: spkCub,
+  spk_hifi: spkHifi, spk_dab: spkDab, spk_clock_radio: spkClockRadio, spk_cd: spkCd, spk_cassette: spkCassette, str_bluray: strBluray, str_vhs: strVhs, con_sim: conSim,
+  scr_screen: scrScreen, scr_lift: scrLift, bp_cuff: healthBp, bp_monitor: healthBpMonitor, feet: healthFeet, blanket: healthBlanket, toilet: healthToilet,
+  plug_alone: plugAlone, chg_tool: chgTool, ws_compressor: wsCompressor, ws_drill: wsDrill, ws_table_saw: wsTableSaw, ws_miter: wsMiter, ws_cnc: wsCnc, ws_lathe: wsLathe,
+  ws_planer: wsPlaner, ws_welder: wsWelder, ws_plasma: wsPlasma, ws_bench: wsBench, gas_11: gas11, gas_5: gas5, gas_33: gas33, bbq_mini: bbqMini, bbq_four: bbqFour, bbq_meater: bbqMeater, bbq_screen: bbqScreen,
+});
 // A finger bot (HACF #163): a Fingerbot Plus on Zigbee2MQTT charged by a
 // plug, one held down in switch mode, a SwitchBot Bot and the first model.
 const fbCard = (name, id, sw, mode, bat, more = {}, a = {}) => () => card({ name, appliance_type: "fingerbot", state_entity: id, bot_mode_entity: id + "_mode",
@@ -2206,8 +2296,8 @@ function liveGallery() {
   const wrap = document.getElementById("wrap");
   wrap.innerHTML = `<header>
     <h1>HA Appliance Card</h1>
-    <p>${L("A Lovelace card for 80 kinds of home appliances, each drawn and animated from its own data. These cards run on made-up states: in Home Assistant every field is an entity you pick.",
-      "Une carte Lovelace pour 80 types d'appareils, chacun dessiné et animé à partir de ses propres données. Ces cartes tournent sur des états inventés : dans Home Assistant, chaque champ est une entité que vous choisissez.")}</p>
+    <p>${L("A Lovelace card for 85 kinds of home appliances, each drawn and animated from its own data. These cards run on made-up states: in Home Assistant every field is an entity you pick.",
+      "Une carte Lovelace pour 85 types d'appareils, chacun dessiné et animé à partir de ses propres données. Ces cartes tournent sur des états inventés : dans Home Assistant, chaque champ est une entité que vous choisissez.")}</p>
     <nav>${link("lang", "en", "English", !fr)}${link("lang", "fr", "Français", fr)}<span></span>${link("theme", "light", L("Light", "Clair"), !dark)}${link("theme", "dark", L("Dark", "Sombre"), dark)}<span></span>${link("plug", "0", L("Integrations", "Intégrations"), !plugOnly)}${link("plug", "1", L("Smart plug only", "Prise connectée seule"), plugOnly)}<span></span>${link("color", "", L("Own colours", "Couleurs d'origine"), !demoColor)}${[["white", "White", "Blanc"], ["grey", "Grey", "Gris"], ["black", "Black", "Noir"], ["red", "Red", "Rouge"]].map(([v, en, f]) => link("color", v, L(en, f), demoColor === v)).join("")}<span></span><a href="https://github.com/ADNPolymerase/ha-appliance-card">GitHub</a></nav>
     <p class="hint">${plugOnly
       ? L("Each card below has nothing but a smart plug: its switch and its power meter. Open “Change the values” and move the power, or press the power button.",
@@ -2216,17 +2306,29 @@ function liveGallery() {
         "Appuyez sur les boutons d’une carte (pause, départ, retour à la base) ou ouvrez « Modifier les valeurs » : la démo joue le rôle de l’appareil.")}</p>
   </header>`;
   const FAMILIES = [
-    [L("New: workshop tools, at work from their plug (HACF #260)", "Nouveau : outils d'atelier, au travail selon leur prise (HACF #260)"), [wsCompressor, wsDrill, wsTableSaw, wsMiter, wsCnc, wsLathe, wsRouter, wsDust, wsBlast], "new"],
-    [L("New: a propane cylinder on its level sensor (#154)", "Nouveau : une bouteille de propane sur son capteur de niveau (#154)"), [gas11, gas5, gas33], "new"],
-    [L("New: a BBQ thermometer, iGrill, MEATER or a screen (#156)", "Nouveau : un thermom\u00e8tre de cuisson, iGrill, MEATER ou \u00e0 \u00e9cran (#156)"), [bbqMini, bbqFour, bbqMeater, bbqScreen], "new"],
-    [L("New: drag a shutter, a blind or a curtain on its drawing (#155)", "Nouveau : glisser un volet, un store ou un rideau sur son dessin (#155)"), [covCard(L("Living room", "Salon"), "shutter", "open", { current_position: 70 }), covCard(L("Bedroom", "Chambre"), "curtain", "open", { current_position: 40 }), covCard(L("Terrace", "Terrasse"), "awning", "open", { current_position: 60 })], "new"],
-    [L("New: LED light bars, on the floor or on a sideboard (#153)", "Nouveau : colonnes LED, au sol ou sur un buffet (#153)"), [lampBar, lampBarFx, lampBarTable, lampBarOff], "new"],
-    [L("New: a food steamer and a canister vacuum (HACF #260)", "Nouveau : un cuit-vapeur et un aspirateur tra\u00eeneau (HACF #260)"), [wsSteamer, wsSteamerReady, wsCanister, wsCanisterOff], "new"],
-    [L("New: wall heaters on a pilot wire, the heat rising while they really heat (HACF #252)", "Nouveau : chauffages muraux sur fil pilote, la chaleur monte quand ils chauffent vraiment (HACF #252)"), [heatConvector, heatConvectorIdle, heatRadiant, heatInertia, heatVertical, heatConvectorOff], "new"],
-    [L("New: intercoms, door stations, handsets and monitors (#148)", "Nouveau : interphones, platines, combin\u00e9s et moniteurs (#148)"), [icAudio, icVideo, icHandset, icMonitor, icMonitorIdle], "new"],
-    [L("New: a thermostat's setpoint (- and +) and presets, a pilot wire's mode from its line (#150, HACF #255)", "Nouveau : la consigne d'un thermostat (- et +) et ses presets, le mode du fil pilote depuis sa ligne (#150, HACF #255)"), [thSquare, heatNodon, heatNodonStop], "new"],
-    [L("New: underfloor heating that cools, the mode picked from its line (#151)", "Nouveau : plancher chauffant qui rafra\u00eechit, le mode choisi depuis sa ligne (#151)"), [floorCooling, floorHeatingMode], "new"],
-    [L("New: covers on the card's own background (#149)", "Nouveau : volets et stores sans le mur derri\u00e8re (#149)"), [covNoWall, covNoWallShutter, covNoWallCurtain], "new"],
+    [L("New: a wind sensor, the Beaufort force named and drawn as a rose or a cup anemometer (#172)", "Nouveau : un an\u00e9mom\u00e8tre, la force Beaufort nomm\u00e9e, en rose des vents ou \u00e0 coupelles (#172)"), [windRose, windCups], "new"],
+    [L("New: thermostats switched on and off from the card, a coloured gauge on the round one (HACF #294, #297)", "Nouveau : thermostats allum\u00e9s et \u00e9teints depuis la carte, jauge de couleur sur le rond (HACF #294, #297)"), [thToggle, thGauge], "new"],
+    [L("New: EcoFlow STREAM and PowerOcean home batteries", "Nouveau : batteries domestiques EcoFlow STREAM et PowerOcean"), [streamUltra, stream5000, powerOcean], "new"],
+    [L("New: safety detectors stand out when offline (#171)", "Nouveau : les d\u00e9tecteurs de s\u00e9curit\u00e9 hors ligne se voient (#171)"), [detOffline, detLeakOffline], "new"],
+    [L("New: a sit-stand desk with its presets, info lines coloured by state (#168, #174)", "Nouveau : un bureau assis-debout et ses positions, lignes color\u00e9es selon l'\u00e9tat (#168, #174)"), [deskPresets], "new"],
+    [L("New: wall lights, a gallery lantern, a cube cooker hood (HACF #282, #290, #292)", "Nouveau : appliques, lanterne de galerie, hotte cube (HACF #282, #290, #292)"), [lampPorch, lampGlobe, lampLantern, hoodCube], "new"],
+    [L("New: Philips Hue lamps, drawn after the real ones", "Nouveau : lampes Philips Hue, dessin\u00e9es d'apr\u00e8s les vraies"), [hueGo, hueBloom, hueIris, huePlay, hueCalla, hueBeing], "new"],
+    [L("New: soundbar without its TV, subwoofers and the Focal Cub (#162, #164, HACF #280)", "Nouveau : barre de son sans t\u00e9l\u00e9, caissons de basses et Focal Cub (#162, #164, HACF #280)"), [spkNoTv, spkSub, spkSonosSub, spkYamahaSub, spkCub], "new"],
+    [L("New: health and comfort, blood pressure, foot massager, heated blanket, shower toilet (#157, #158, #163)", "Nouveau : sant\u00e9 et confort, tensiom\u00e8tre, massage des pieds, couverture chauffante, WC lavant (#157, #158, #163)"), [healthBp, healthBpMonitor, healthFeet, healthBlanket, healthToilet], "new"],
+    [L("New: hi-fi, radios, CD, cassette, Blu-ray, VHS and a racing simulator (HACF #264)", "Nouveau : hi-fi, radios, CD, cassette, Blu-ray, VHS et simulateur de course (HACF #264)"), [spkHifi, spkDab, spkClockRadio, spkCd, spkCassette, strBluray, strVhs, conSim], "new"],
+    [L("New: a projector screen coming down, a TV rising from its cabinet, a LED strip under the TV unit (HACF #264, #161)", "Nouveau : \u00e9cran de projection qui descend, t\u00e9l\u00e9 qui sort de son meuble, ruban sous le meuble TV (HACF #264, #161)"), [scrScreen, scrLift, lampStripTv], "new"],
+    [L("New: a smart plug alone, a tool battery on its charger, more workshop tools (HACF #263, #264)", "Nouveau : une prise seule, une batterie d'outil sur son chargeur, d'autres outils d'atelier (HACF #263, #264)"), [plugAlone, chgTool, wsPlaner, wsWelder, wsPlasma, wsBench], "new"],
+    [L("Workshop tools, at work from their plug (HACF #260)", "Outils d'atelier, au travail selon leur prise (HACF #260)"), [wsCompressor, wsDrill, wsTableSaw, wsMiter, wsCnc, wsLathe, wsRouter, wsDust, wsBlast]],
+    [L("A propane cylinder on its level sensor (#154)", "Une bouteille de propane sur son capteur de niveau (#154)"), [gas11, gas5, gas33]],
+    [L("A BBQ thermometer, iGrill, MEATER or a screen (#156)", "Un thermom\u00e8tre de cuisson, iGrill, MEATER ou \u00e0 \u00e9cran (#156)"), [bbqMini, bbqFour, bbqMeater, bbqScreen]],
+    [L("Drag a shutter, a blind or a curtain on its drawing (#155)", "Glisser un volet, un store ou un rideau sur son dessin (#155)"), [covCard(L("Living room", "Salon"), "shutter", "open", { current_position: 70 }), covCard(L("Bedroom", "Chambre"), "curtain", "open", { current_position: 40 }), covCard(L("Terrace", "Terrasse"), "awning", "open", { current_position: 60 })]],
+    [L("LED light bars, on the floor or on a sideboard (#153)", "Colonnes LED, au sol ou sur un buffet (#153)"), [lampBar, lampBarFx, lampBarTable, lampBarOff]],
+    [L("A food steamer and a canister vacuum (HACF #260)", "Un cuit-vapeur et un aspirateur tra\u00eeneau (HACF #260)"), [wsSteamer, wsSteamerReady, wsCanister, wsCanisterOff]],
+    [L("Wall heaters on a pilot wire, the heat rising while they really heat (HACF #252)", "Chauffages muraux sur fil pilote, la chaleur monte quand ils chauffent vraiment (HACF #252)"), [heatConvector, heatConvectorIdle, heatRadiant, heatInertia, heatVertical, heatConvectorOff]],
+    [L("Intercoms, door stations, handsets and monitors (#148)", "Interphones, platines, combin\u00e9s et moniteurs (#148)"), [icAudio, icVideo, icHandset, icMonitor, icMonitorIdle]],
+    [L("A thermostat's setpoint (- and +) and presets, a pilot wire's mode from its line (#150, HACF #255)", "La consigne d'un thermostat (- et +) et ses presets, le mode du fil pilote depuis sa ligne (#150, HACF #255)"), [thSquare, heatNodon, heatNodonStop]],
+    [L("Underfloor heating that cools, the mode picked from its line (#151)", "Plancher chauffant qui rafra\u00eechit, le mode choisi depuis sa ligne (#151)"), [floorCooling, floorHeatingMode]],
+    [L("Covers on the card's own background (#149)", "Volets et stores sans le mur derri\u00e8re (#149)"), [covNoWall, covNoWallShutter, covNoWallCurtain]],
     [L("Sofa light strip, current clamps, heat pump on the right, vehicle colour (#146, HACF #249)", "Ruban sous le canap\u00e9, pinces amp\u00e8rem\u00e9triques, PAC \u00e0 droite, couleur du v\u00e9hicule (#146, HACF #249)"), [lampSofa, lampSofaBlue, meterClamps, poolBasinHpRight, chgCarRed]],
     [L("Laundry", "Linge"), [washer, dryer, EXTRA.iron, steamGenerator]],
     [L("Kitchen", "Cuisine"), [dishwasher, oven, microwave, hood, cooktop, fridge, kettle, cooker, coffee, coffeeBlack, riceCooker, airFryer, toaster]],
@@ -2322,6 +2424,9 @@ function liveGallery() {
 // A drawing wider than a poster cell, drawn smaller there.
 const POSTER_SIZES = { hrv_one_duct: 0.62, scr_tv: 0.58 };
 const POSTER_NAMES = {
+  ws_compressor: ["Workshop tool", "Outil d'atelier"], gas_11: ["Propane cylinder", "Bouteille de gaz"], bbq_four: ["BBQ thermometer", "Thermom\u00e8tre de cuisson"],
+  wind_rose: ["Wind sensor", "An\u00e9mom\u00e8tre"], bp_cuff: ["Blood pressure", "Tensiom\u00e8tre"], feet: ["Foot massager", "Massage des pieds"],
+  blanket: ["Heated blanket", "Couverture chauffante"], toilet: ["Shower toilet", "WC lavant"],
   towel_panel: ["Panel towel rail", "Radiateur \u00e0 lames"], boiler_thermo: ["Boiler and thermostat", "Chaudi\u00e8re et thermostat"],
   th_square: ["Thermostat", "Thermostat"], th_valve: ["Radiator valve", "T\u00eate thermostatique"],
   box_purifier: ["Heating purifier", "Purificateur chauffant"], ring_purifier: ["Bladeless fan", "Ventilateur sans pales"],

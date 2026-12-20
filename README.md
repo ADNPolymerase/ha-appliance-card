@@ -2,40 +2,35 @@
 
 [![hacs_badge](https://img.shields.io/badge/HACS-Default-41BDF5.svg)](https://github.com/hacs/integration)
 [![GitHub Release](https://img.shields.io/github/v/release/ADNPolymerase/ha-appliance-card?sort=semver)](https://github.com/ADNPolymerase/ha-appliance-card/releases)
-[![HACS Action](https://github.com/ADNPolymerase/ha-appliance-card/actions/workflows/hacs.yml/badge.svg)](https://github.com/ADNPolymerase/ha-appliance-card/actions/workflows/hacs.yml)
-[![HA Version](https://img.shields.io/badge/Home%20Assistant-2024.1%2B-blue.svg)](https://www.home-assistant.io)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/ADNPolymerase/ha-appliance-card/blob/main/LICENSE)
-[![Buy Me A Coffee](https://img.shields.io/badge/Buy%20Me%20A%20Coffee-support-yellow.svg?logo=buy-me-a-coffee)](https://buymeacoffee.com/adnpolymerase)
 
-<p>
-<a href="https://github.com/ADNPolymerase/ha-appliance-card/blob/main/README.fr.md"><img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/lang-fr.svg" alt="Lire en français" height="60"></a>
-<a href="https://buymeacoffee.com/adnpolymerase" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-orange.png" alt="Buy Me A Coffee" height="60"></a>
-<a href="https://adnpolymerase.github.io/HA/" target="_blank"><img src="https://raw.githubusercontent.com/ADNPolymerase/HA/main/assets/site-button.svg" alt="Link to my github.io for my other projects" height="60"></a>
+**Your appliances, drawn and animated from their real state.** The drum turns while the washer runs, the robot leaves its dock, the panels light up in the sun, the fire burns in the fireplace.
+
+<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/hero.gif" alt="Sixteen appliances animated by HA Appliance Card" width="100%">
+
+<p align="center">
+<a href="https://adnpolymerase.github.io/ha-appliance-card/docs/demo.html?view=live"><b>▶ Try the live demo</b></a> (every appliance, light or dark, no Home Assistant needed)
+&nbsp;·&nbsp;
+<a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=ADNPolymerase&repository=ha-appliance-card&category=plugin"><b>Install with HACS</b></a>
 </p>
 
-> [!IMPORTANT]
-> ## 🚨 Breaking news: v5.0.0, a brand new visual editor
-> Pick your appliance's entity (or just a plug 😉): the card suggests the type, then finds the device's other entities on its own. Everything else sits in five clear tabs. **[See the editor](#visual-editor)**
->
-> It is a big rework: bug reports are more than welcome, in an [issue](https://github.com/ADNPolymerase/ha-appliance-card/issues) 🙏
-
-A Lovelace card that draws the appliances of your home and animates them from their real state: household appliances, heating, robots, pool, energy, network, lamps, cameras and many more.
-
-**[Try the live demo](https://adnpolymerase.github.io/ha-appliance-card/docs/demo.html?view=live)**: every appliance animated in your browser, light or dark, no Home Assistant needed.
-
-> Feedback and issues welcome.
-
-<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/screenshot.png" alt="HA Appliance Card screenshot" width="100%">
+<p>
+<a href="https://github.com/ADNPolymerase/ha-appliance-card/blob/main/README.fr.md"><img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/lang-fr.svg" alt="Lire en français" height="48"></a>
+<a href="https://buymeacoffee.com/adnpolymerase" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-orange.png" alt="Buy Me A Coffee" height="48"></a>
+<a href="https://adnpolymerase.github.io/HA/" target="_blank"><img src="https://raw.githubusercontent.com/ADNPolymerase/HA/main/assets/site-button.svg" alt="Link to my github.io for my other projects" height="48"></a>
+</p>
 
 ## Features
 
-- **80 appliance types, more than 180 models drawn**, animated while they work and still when they stop. The type is detected on its own, from the entity and from the maker and model of its device, or set with `appliance_type`.
+- **85 appliance types, more than 180 models drawn**, animated while they work and still when they stop. The type is detected on its own, from the entity and from the maker and model of its device, or set with `appliance_type`.
 - **Any integration**: every field is an entity you pick. A plain smart plug is enough, its power tells whether the appliance heats, washes or spins.
 - **State understood**: `Idle`, `RUNNING`, `wash`… become idle, running, paused, finished, delayed or error, with the step of the cycle (wash, rinse, spin…).
 - **What matters for each appliance**: program, time left, door, alerts, levels, temperatures, energy and cost, today's running time.
 - **Controls** (start, pause, stop, switch on) with protection against stray taps.
 - **Full or compact**, in Home Assistant's light or dark theme.
 - **17 languages** and a visual editor in five tabs: pick the entity, the card suggests the type and fills in the rest from the device.
+
+<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/screenshot.png" alt="HA Appliance Card screenshot" width="100%">
 
 ## Related projects
 
@@ -307,6 +302,27 @@ Click a family to see its appliances at work. The drawings are shown with `illus
 <summary><b>Screens and tablets</b></summary>
 
 <img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-screens.gif" alt="Screens and tablets">
+
+</details>
+
+<details>
+<summary><b>Health and comfort: blood pressure monitors, foot massager, heated blanket, shower toilet</b></summary>
+
+<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-health.gif" alt="Health and comfort: blood pressure monitors, foot massager, heated blanket, shower toilet">
+
+</details>
+
+<details>
+<summary><b>Workshop: tools at work from their plug, a smart plug, a tool battery</b></summary>
+
+<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-workshop.gif" alt="Workshop: tools at work from their plug, a smart plug, a tool battery">
+
+</details>
+
+<details>
+<summary><b>Outdoors: wind sensors, propane cylinders, BBQ thermometers</b></summary>
+
+<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-outdoor.gif" alt="Outdoors: wind sensors, propane cylinders, BBQ thermometers">
 
 </details>
 

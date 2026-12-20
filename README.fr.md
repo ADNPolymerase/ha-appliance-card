@@ -2,40 +2,35 @@
 
 [![hacs_badge](https://img.shields.io/badge/HACS-Default-41BDF5.svg)](https://github.com/hacs/integration)
 [![GitHub Release](https://img.shields.io/github/v/release/ADNPolymerase/ha-appliance-card?sort=semver)](https://github.com/ADNPolymerase/ha-appliance-card/releases)
-[![HACS Action](https://github.com/ADNPolymerase/ha-appliance-card/actions/workflows/hacs.yml/badge.svg)](https://github.com/ADNPolymerase/ha-appliance-card/actions/workflows/hacs.yml)
-[![HA Version](https://img.shields.io/badge/Home%20Assistant-2024.1%2B-blue.svg)](https://www.home-assistant.io)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/ADNPolymerase/ha-appliance-card/blob/main/LICENSE)
-[![Buy Me A Coffee](https://img.shields.io/badge/Buy%20Me%20A%20Coffee-support-yellow.svg?logo=buy-me-a-coffee)](https://buymeacoffee.com/adnpolymerase)
 
-<p>
-<a href="https://github.com/ADNPolymerase/ha-appliance-card/blob/main/README.md"><img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/lang-en.svg" alt="Read in English" height="60"></a>
-<a href="https://buymeacoffee.com/adnpolymerase" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-orange.png" alt="Buy Me A Coffee" height="60"></a>
-<a href="https://adnpolymerase.github.io/HA/" target="_blank"><img src="https://raw.githubusercontent.com/ADNPolymerase/HA/main/assets/site-button.svg" alt="Lien vers mon github.io pour mes autres projets" height="60"></a>
+**Vos appareils, dessinés et animés selon leur état réel.** Le tambour tourne pendant la lessive, le robot quitte sa base, les panneaux s'allument au soleil, le feu brûle dans la cheminée.
+
+<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/hero.gif" alt="Seize appareils animés par HA Appliance Card" width="100%">
+
+<p align="center">
+<a href="https://adnpolymerase.github.io/ha-appliance-card/docs/demo.html?view=live&lang=fr"><b>▶ Essayer la démo en ligne</b></a> (tous les appareils, en clair ou en sombre, sans Home Assistant)
+&nbsp;·&nbsp;
+<a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=ADNPolymerase&repository=ha-appliance-card&category=plugin"><b>Installer avec HACS</b></a>
 </p>
 
-> [!IMPORTANT]
-> ## 🚨 Breaking news : v5.0.0, l'éditeur visuel entièrement repensé
-> Choisis l'entité de ton appareil (ou juste une prise 😉) : la carte propose le type, puis va chercher toute seule les autres entités de l'appareil. Tout le reste se règle dans cinq onglets clairs. **[Voir l'éditeur](#éditeur-visuel)**
->
-> C'est une grosse refonte : vos retours sur les bugs sont attendus, dans une [issue](https://github.com/ADNPolymerase/ha-appliance-card/issues) 🙏
-
-Une carte Lovelace qui dessine les appareils de la maison et les anime selon leur état réel : électroménager, chauffage, robots, piscine, énergie, réseau, lampes, caméras et bien d'autres.
-
-**[Essayer la démo en ligne](https://adnpolymerase.github.io/ha-appliance-card/docs/demo.html?view=live&lang=fr)** : tous les appareils animés dans votre navigateur, en clair ou en sombre, sans Home Assistant.
-
-> Retours et issues bienvenus.
-
-<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/screenshot.fr.png" alt="HA Appliance Card screenshot" width="100%">
+<p>
+<a href="https://github.com/ADNPolymerase/ha-appliance-card/blob/main/README.md"><img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/lang-en.svg" alt="Read in English" height="48"></a>
+<a href="https://buymeacoffee.com/adnpolymerase" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-orange.png" alt="Buy Me A Coffee" height="48"></a>
+<a href="https://adnpolymerase.github.io/HA/" target="_blank"><img src="https://raw.githubusercontent.com/ADNPolymerase/HA/main/assets/site-button.svg" alt="Lien vers mon github.io pour mes autres projets" height="48"></a>
+</p>
 
 ## Fonctionnalités
 
-- **80 types d'appareils, plus de 180 modèles dessinés**, animés pendant qu'ils travaillent et figés à l'arrêt. Le type est reconnu tout seul, d'après l'entité et la marque et le modèle de son appareil, ou choisi avec `appliance_type`.
+- **85 types d'appareils, plus de 180 modèles dessinés**, animés pendant qu'ils travaillent et figés à l'arrêt. Le type est reconnu tout seul, d'après l'entité et la marque et le modèle de son appareil, ou choisi avec `appliance_type`.
 - **Toutes les intégrations** : chaque champ est une entité à choisir. Une simple prise connectée suffit, sa puissance dit si l'appareil chauffe, lave ou essore.
 - **L'état compris** : `Idle`, `RUNNING`, `En marche`… deviennent veille, en cours, pause, terminé, différé ou erreur, avec l'étape du cycle (lavage, rinçage, essorage…).
 - **Ce qui compte pour chaque appareil** : programme, temps restant, porte, alertes, niveaux, températures, énergie et coût, marche du jour.
 - **Des commandes** (démarrer, pause, stop, allumer) avec protection contre les appuis accidentels.
 - **Complète ou compacte**, au thème clair ou sombre de Home Assistant.
 - **17 langues** et un éditeur visuel en cinq onglets : on choisit l'entité, la carte propose le type et remplit le reste depuis l'appareil.
+
+<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/screenshot.fr.png" alt="HA Appliance Card screenshot" width="100%">
 
 ## Projets liés
 
@@ -307,6 +302,27 @@ Clique sur une famille pour voir ses appareils en marche. Les dessins sont montr
 <summary><b>Écrans et tablettes</b></summary>
 
 <img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-screens.fr.gif" alt="Écrans et tablettes">
+
+</details>
+
+<details>
+<summary><b>Santé et confort : tensiomètres, massage des pieds, couverture chauffante, WC lavant</b></summary>
+
+<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-health.fr.gif" alt="Santé et confort : tensiomètres, massage des pieds, couverture chauffante, WC lavant">
+
+</details>
+
+<details>
+<summary><b>Atelier : outils au travail selon leur prise, prise seule, batterie d'outil</b></summary>
+
+<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-workshop.fr.gif" alt="Atelier : outils au travail selon leur prise, prise seule, batterie d'outil">
+
+</details>
+
+<details>
+<summary><b>Dehors : anémomètres, bouteilles de propane, thermomètres de cuisson</b></summary>
+
+<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-outdoor.fr.gif" alt="Dehors : anémomètres, bouteilles de propane, thermomètres de cuisson">
 
 </details>
 
