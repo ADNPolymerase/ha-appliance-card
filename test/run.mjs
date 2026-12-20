@@ -18384,4 +18384,224 @@ if (RECORD) writeFileSync(process.env.HAC_RECORD, JSON.stringify(RECORD));
   for (const f of ['README.md', 'README.fr.md']) { const r = readFileSync(new URL(`../${f}`, import.meta.url), 'utf8'); check(`etat colore ${f}`, r.includes('`color_on`') && r.includes('`info_state_color`'), true); }
 }
 
+// ── Auto-fill on real integrations' names (audit of 20/12) ─────────────────
+// Each device below copies the names a real integration gives, in the
+// language Home Assistant writes them in, so a pattern that only knows the
+// English word is caught. Entities are given as [id, state, attrs].
+function suggestOf(type, stateId, list) {
+  const states = {}, entities = {};
+  for (const [id, state, attributes = {}] of list) { states[id] = { state, attributes }; entities[id] = { device_id: 'dev' }; }
+  const ed = new Editor();
+  ed.setConfig({ type: 'custom:ha-appliance-card', ...(type ? { appliance_type: type } : {}), state_entity: stateId });
+  ed.hass = { ...HASS(states), entities };
+  return ed.events.at(-1)?.detail?.config || {};
+}
+{
+  // Electrolux: a "finish_in" flag worth 1 and the next cycle's settings,
+  // unknown, come before the real time left and the programme in use.
+  const s = suggestOf('washer', 'sensor.lavelinge_appliance_state', [
+    ['sensor.lavelinge_appliance_state', 'Idle'],
+    ['sensor.lavelinge_appliance_feature_finish_in', '1'],
+    ['select.lavelinge_cycle_personalization_program_uid', 'unknown'],
+    ['select.lavelinge_cycle_personalization_analog_spin_speed', 'unknown'],
+    ['select.lavelinge_analog_spin_speed', '1600 Rpm'],
+    ['select.lavelinge_program_uid', 'Cotton Pr Eco40-60'],
+    ['sensor.lavelinge_cycle_phase', 'Unavailable'],
+    ['sensor.lavelinge_cycle_sub_phase', 'Not Available'],
+    ['sensor.lavelinge_time_to_end', 'unknown', { device_class: 'duration', unit_of_measurement: 'min' }],
+  ]);
+  check('audit electrolux : le temps restant, pas le drapeau finish_in', s.remaining_time_entity, 'sensor.lavelinge_time_to_end');
+  check('audit electrolux : le programme en cours', s.program_entity, 'select.lavelinge_program_uid');
+  check('audit electrolux : la phase et pas la sous-phase', s.phase_entity, 'sensor.lavelinge_cycle_phase');
+  check('audit electrolux : l essorage reglé', (s.info_entities || []).some((e) => e.entity === 'select.lavelinge_analog_spin_speed'), true);
+}
+{
+  // Worx: the battery's cycles counter is no charge.
+  const s = suggestOf('robot', 'lawn_mower.tondeuse', [
+    ['lawn_mower.tondeuse', 'docked'],
+    ['sensor.tondeuse_cycles_de_batterie_total', '349'],
+    ['sensor.tondeuse_batterie', '100', { device_class: 'battery', unit_of_measurement: '%' }],
+  ]);
+  check('audit worx : la batterie, pas ses cycles', s.battery_entity, 'sensor.tondeuse_batterie');
+  // Without a class, only the name tells them apart.
+  const n = suggestOf('robot', 'lawn_mower.tondeuse', [
+    ['lawn_mower.tondeuse', 'docked'],
+    ['sensor.tondeuse_cycles_de_batterie_total', '349'],
+    ['sensor.tondeuse_batterie', '100'],
+  ]);
+  check('audit worx : sans classe non plus', n.battery_entity, 'sensor.tondeuse_batterie');
+}
+{
+  // A printer's pages left are no time left.
+  const s = suggestOf('printer_3d', 'sensor.imprimante_status', [
+    ['sensor.imprimante_status', 'ready'],
+    ['sensor.imprimante_cyan_pages_remaining', '800', { unit_of_measurement: 'pages' }],
+  ]);
+  check('audit hp : pas de pages pour un temps restant', s.remaining_time_entity, undefined);
+}
+{
+  // A calibration is a setting, and Bosch's flow_control a word.
+  const s = suggestOf('climate_sensor', 'sensor.sonde_temperature', [
+    ['sensor.sonde_temperature', '21', { device_class: 'temperature', unit_of_measurement: '°C' }],
+    ['number.sonde_temperature_calibration', '0', { unit_of_measurement: '°C' }],
+  ]);
+  check('audit sonde : pas la calibration', s.temperature_entity, undefined);
+  const b = suggestOf('boiler', 'sensor.chaudiere_status_code', [
+    ['sensor.chaudiere_status_code', '203'],
+    ['sensor.chaudiere_flow_control', 'not present'],
+    ['sensor.chaudiere_flow_temperature', '42', { device_class: 'temperature', unit_of_measurement: '°C' }],
+  ]);
+  check('audit bosch : pas un texte pour une temperature', b.temperature_entity, 'sensor.chaudiere_flow_temperature');
+}
+{
+  // EcoFlow names both an AC socket's input and the battery's whole input.
+  const s = suggestOf('home_battery', 'sensor.station_battery_level', [
+    ['sensor.station_battery_level', '45', { device_class: 'battery', unit_of_measurement: '%' }],
+    ['sensor.station_ac_in_power', '0', { device_class: 'power', unit_of_measurement: 'W' }],
+    ['sensor.station_ac_out_power', '0', { device_class: 'power', unit_of_measurement: 'W' }],
+    ['sensor.station_total_in_power', '0', { device_class: 'power', unit_of_measurement: 'W' }],
+    ['sensor.station_total_out_power', '0', { device_class: 'power', unit_of_measurement: 'W' }],
+  ]);
+  check('audit ecoflow : toute l entree', s.charge_power_entity, 'sensor.station_total_in_power');
+  check('audit ecoflow : toute la sortie', s.discharge_power_entity, 'sensor.station_total_out_power');
+}
+{
+  // Aqara's feeder: the size it is set to serve, not the last one served,
+  // and its feed select even unknown.
+  const s = suggestOf('pet_feeder', 'sensor.distributeur_portions_per_day', [
+    ['sensor.distributeur_portions_per_day', '12'],
+    ['select.distributeur_feed', 'unknown'],
+    ['select.distributeur_mode', 'manual'],
+    ['sensor.distributeur_feeding_size', '3', { unit_of_measurement: 'portion' }],
+    ['number.distributeur_serving_size', '3', { unit_of_measurement: 'portion' }],
+  ]);
+  check('audit aqara : la quantite reglee', s.serving_size_entity, 'number.distributeur_serving_size');
+  check('audit aqara : le bouton nourrir', s.start_entity, 'select.distributeur_feed');
+}
+{
+  // Aarlo names a camera's spotlight after the camera itself.
+  const s = suggestOf('camera', 'camera.jardin', [
+    ['camera.jardin', 'idle'],
+    ['light.jardin', 'off'],
+  ]);
+  check('audit arlo : le projecteur', s.spotlight_entity, 'light.jardin');
+}
+
+// Names read in the integrations themselves (HA 2026.12 translations and
+// HACS repos), in the language Home Assistant wrote the id in.
+{
+  const B = { device_class: 'battery', unit_of_measurement: '%' };
+  // Roomba in French, then in German.
+  const fr = suggestOf('robot', 'vacuum.robot', [['vacuum.robot', 'docked'],
+    ['sensor.robot_cycles_de_la_batterie', '120'], ['sensor.robot_batterie', '90', B],
+    ['button.robot_vider_le_bac_a_poussiere', 'unknown'], ['binary_sensor.robot_bac_plein', 'off']]);
+  check('integrations roomba fr : bac plein', fr.robot_bin_entity, 'binary_sensor.robot_bac_plein');
+  check('integrations roomba fr : batterie', fr.battery_entity, 'sensor.robot_batterie');
+  const de = suggestOf('robot', 'vacuum.robot', [['vacuum.robot', 'docked'], ['binary_sensor.robot_behalter_voll', 'off'],
+    ['sensor.robot_niveau_du_reservoir_de_la_station', '50', { unit_of_measurement: '%' }]]);
+  check('integrations roomba de : behalter voll', de.robot_bin_entity, 'binary_sensor.robot_behalter_voll');
+  check('integrations roomba : le reservoir de la station n est pas celui du robot', de.robot_water_entity, undefined);
+  // Worx Vision in German says Akku, and so do its cycles and voltage.
+  const w = suggestOf('robot', 'lawn_mower.tondeuse', [['lawn_mower.tondeuse', 'docked'],
+    ['sensor.tondeuse_akkuzyklen_gesamt', '349'], ['sensor.tondeuse_akkuspannung', '20', { unit_of_measurement: 'V' }],
+    ['sensor.tondeuse_akku', '80'], ['number.tondeuse_regenverzogerung', '60'], ['sensor.tondeuse_verbleibende_regenverzogerung', '0']]);
+  check('integrations worx de : akku', w.battery_entity, 'sensor.tondeuse_akku');
+  check('integrations worx : la pluie restante plutot que son reglage', w.robot_rain_entity, 'sensor.tondeuse_verbleibende_regenverzogerung');
+}
+{
+  const T = { device_class: 'temperature', unit_of_measurement: '°C' };
+  // Bambu Lab in French: the drying time left is the AMS's.
+  const s = suggestOf('printer_3d', 'sensor.p1s_etat_de_l_impression', [['sensor.p1s_etat_de_l_impression', 'running'],
+    ['sensor.p1s_temps_de_sechage_restant', '0', { device_class: 'duration', unit_of_measurement: 'min' }],
+    ['sensor.p1s_temps_restant', '30', { device_class: 'duration', unit_of_measurement: 'min' }],
+    ['sensor.p1s_nom_de_la_tache', 'cube'], ['sensor.p1s_etape_actuelle', 'printing'],
+    ['sensor.p1s_taille_de_la_buse', '0.4'],
+    ['sensor.p1s_temperature_de_la_buse', '220', T], ['sensor.p1s_temperature_cible_de_la_buse', '220', T],
+    ['sensor.p1s_temperature_du_lit', '60', T], ['sensor.p1s_temperature_cible_du_lit', '60', T],
+    ['sensor.p1s_temperature_de_la_chambre', '35', T],
+    ['sensor.p1s_couche_actuelle', '10'], ['sensor.p1s_nombre_total_de_couches', '100']]);
+  check('integrations bambu fr : temps restant, pas le sechage', s.remaining_time_entity, 'sensor.p1s_temps_restant');
+  check('integrations bambu fr : la tache', s.program_entity, 'sensor.p1s_nom_de_la_tache');
+  check('integrations bambu fr : l etape', s.phase_entity, 'sensor.p1s_etape_actuelle');
+  check('integrations bambu fr : la buse', s.nozzle_temperature_entity, 'sensor.p1s_temperature_de_la_buse');
+  check('integrations bambu fr : sa cible', s.nozzle_target_entity, 'sensor.p1s_temperature_cible_de_la_buse');
+  check('integrations bambu fr : le lit', s.bed_temperature_entity, 'sensor.p1s_temperature_du_lit');
+  check('integrations bambu fr : sa cible', s.bed_target_entity, 'sensor.p1s_temperature_cible_du_lit');
+  check('integrations bambu fr : la chambre', s.chamber_temperature_entity, 'sensor.p1s_temperature_de_la_chambre');
+  check('integrations bambu fr : couche', s.current_layer_entity, 'sensor.p1s_couche_actuelle');
+  check('integrations bambu fr : couches', s.total_layers_entity, 'sensor.p1s_nombre_total_de_couches');
+  // PrusaLink in German.
+  const d = suggestOf('printer_3d', 'sensor.mk4', [['sensor.mk4', 'printing'],
+    ['sensor.mk4_dusentemperatur', '215', T], ['sensor.mk4_dusen_soll_temperatur', '215', T],
+    ['sensor.mk4_heizbetttemperatur', '60', T], ['sensor.mk4_heizbett_soll_temperatur', '60', T]]);
+  check('integrations prusa de : duse', d.nozzle_temperature_entity, 'sensor.mk4_dusentemperatur');
+  check('integrations prusa de : soll', d.nozzle_target_entity, 'sensor.mk4_dusen_soll_temperatur');
+  check('integrations prusa de : heizbett', d.bed_temperature_entity, 'sensor.mk4_heizbetttemperatur');
+  // Elegoo's Canvas: the colours, not the grams.
+  const e = suggestOf('printer_3d', 'sensor.cc_current_status', [['sensor.cc_current_status', 'idle'],
+    ['sensor.cc_a1_grams', '100'], ['sensor.cc_a1_color', '#fff'], ['sensor.cc_a2_color', '#000'],
+    ['sensor.cc_a3_color', '#f00'], ['sensor.cc_a4_color', '#0f0'], ['sensor.cc_active_tray_id', '0'],
+    ['binary_sensor.cc_canvas_connected', 'on', { device_class: 'connectivity' }], ['sensor.cc_print_status', 'idle']]);
+  check('integrations elegoo : les 4 couleurs', JSON.stringify(e.ams_entities), JSON.stringify(['sensor.cc_a1_color', 'sensor.cc_a2_color', 'sensor.cc_a3_color', 'sensor.cc_a4_color']));
+  check('integrations elegoo : emplacement actif', e.ams_active_entity, 'sensor.cc_active_tray_id');
+  check('integrations elegoo : canvas', e.ams_connected_entity, 'binary_sensor.cc_canvas_connected');
+  check('integrations elegoo : sa pause est dans print_status', e.phase_entity, 'sensor.cc_print_status');
+}
+{
+  const W = { device_class: 'power', unit_of_measurement: 'W' };
+  // Zendure: its pack's input is the battery giving.
+  const z = suggestOf('home_battery', 'sensor.hyper_electric_level', [['sensor.hyper_electric_level', '50', { unit_of_measurement: '%' }],
+    ['sensor.hyper_pack_input_power', '300', W], ['sensor.hyper_output_pack_power', '0', W]]);
+  check('integrations zendure : charge = sortie du pack', z.charge_power_entity, 'sensor.hyper_output_pack_power');
+  check('integrations zendure : decharge = entree du pack', z.discharge_power_entity, 'sensor.hyper_pack_input_power');
+  // Anker Solix in German.
+  const a = suggestOf('home_battery', 'sensor.solix_status', [['sensor.solix_status', 'ok'],
+    ['sensor.solix_ladestand', '70', { unit_of_measurement: '%' }],
+    ['sensor.solix_aufladeleistung', '100', W], ['sensor.solix_entladeleistung', '0', W]]);
+  check('integrations anker de : ladestand', a.battery_entity, 'sensor.solix_ladestand');
+  check('integrations anker de : aufladeleistung', a.charge_power_entity, 'sensor.solix_aufladeleistung');
+  check('integrations anker de : entladeleistung', a.discharge_power_entity, 'sensor.solix_entladeleistung');
+}
+{
+  // Reolink: its status LED is a light, its floodlight the spotlight.
+  const r = suggestOf('camera', 'camera.porte', [['camera.porte', 'idle'], ['light.porte_status_led', 'on'], ['light.porte_flutlicht', 'off']]);
+  check('integrations reolink de : le projecteur', r.spotlight_entity, 'light.porte_flutlicht');
+  const r2 = suggestOf('camera', 'camera.porte', [['camera.porte', 'idle'], ['light.porte_led_d_etat', 'on']]);
+  check('integrations reolink : la led n est pas un projecteur', r2.spotlight_entity, undefined);
+  // Dyson in French.
+  const d = suggestOf('air_purifier', 'fan.salon', [['fan.salon', 'off'], ['switch.salon_mode_nuit', 'on']]);
+  check('integrations dyson fr : mode nuit', d.night_mode_entity, 'switch.salon_mode_nuit');
+}
+
+{
+  // hass-dyson in French: the indoor index, not the outdoor one, its
+  // category or its 15 minutes mean; the HEPA life, not its type.
+  const d = suggestOf('air_purifier', 'fan.salon', [['fan.salon', 'off'],
+    ['sensor.salon_indice_de_qualite_de_l_air_exterieur', '76'], ['sensor.salon_categorie_de_qualite_de_l_air', 'good'],
+    ['sensor.salon_indoor_aqi_15_min', '17'], ['sensor.salon_indice_de_qualite_de_l_air', '33'],
+    ['sensor.salon_type_de_filtre_hepa', 'GHEP'], ['sensor.salon_duree_de_vie_du_filtre_hepa', '28', { unit_of_measurement: '%' }],
+    ['sensor.salon_duree_de_vie_du_filtre_a_charbon', '28', { unit_of_measurement: '%' }],
+    ['number.salon_minuterie_de_veille', '0'], ['switch.salon_mode_nuit', 'on'],
+    ['binary_sensor.salon_erreur_de_l_appareil', 'off', { device_class: 'problem' }]]);
+  check('integrations dyson fr : indice interieur', d.air_quality_entity, 'sensor.salon_indice_de_qualite_de_l_air');
+  check('integrations dyson fr : filtre hepa', d.filter_life_entity, 'sensor.salon_duree_de_vie_du_filtre_hepa');
+  check('integrations dyson fr : filtre a charbon', d.filter2_life_entity, 'sensor.salon_duree_de_vie_du_filtre_a_charbon');
+  check('integrations dyson fr : erreur de l appareil', d.alerts_entity, 'binary_sensor.salon_erreur_de_l_appareil');
+  // VeSync: its night light is no night mode; Xiaomi's filter hours no life.
+  const v = suggestOf('air_purifier', 'fan.levoit', [['fan.levoit', 'on'], ['light.levoit_night_light', 'off'],
+    ['select.levoit_night_light_level', 'off'], ['switch.levoit_night_light', 'off'], ['number.levoit_sleep_timer', '0'], ['binary_sensor.levoit_niveau_d_eau_bas', 'off', { device_class: 'problem' }],
+    ['sensor.levoit_utilisation_du_filtre', '120', { device_class: 'duration', unit_of_measurement: 'h' }],
+    ['sensor.levoit_duree_de_vie_du_filtre', '80', { unit_of_measurement: '%' }]]);
+  check('integrations vesync : pas la veilleuse', v.night_mode_entity, undefined);
+  const h = suggestOf('humidifier', 'humidifier.levoit', [['humidifier.levoit', 'on'],
+    ['binary_sensor.levoit_niveau_d_eau_bas', 'off', { device_class: 'problem' }], ['binary_sensor.levoit_reservoir_d_eau_souleve', 'off']]);
+  check('integrations vesync fr : eau basse', h.low_water_entity, 'binary_sensor.levoit_niveau_d_eau_bas');
+  check('integrations vesync fr : reservoir souleve', h.tank_lifted_entity, 'binary_sensor.levoit_reservoir_d_eau_souleve');
+  check('integrations vesync fr : vie du filtre, pas ses heures', v.filter_life_entity, 'sensor.levoit_duree_de_vie_du_filtre');
+  // Tuya's dehumidifier in French.
+  const t = suggestOf('dehumidifier', 'humidifier.cave', [['humidifier.cave', 'on', { device_class: 'dehumidifier' }],
+    ['binary_sensor.cave_reservoir_plein', 'off', { device_class: 'problem' }]]);
+  check('integrations tuya fr : reservoir plein', t.tank_entity, 'binary_sensor.cave_reservoir_plein');
+}
+
 report();

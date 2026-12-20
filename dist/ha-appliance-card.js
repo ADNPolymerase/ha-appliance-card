@@ -1,5 +1,5 @@
 // Built by tools/build.mjs from the files of src/: edit those, not this file.
-const CARD_VERSION = "5.38.4";
+const CARD_VERSION = "5.38.5";
 
 console.info(
   "%c HA-APPLIANCE-CARD %c v" + CARD_VERSION + " ",
@@ -2970,7 +2970,7 @@ const TYPE_AUTO_PATTERNS = {
     person_entity: /^binary_sensor\..*(person|personne|human|people)/i,
     vehicle_detection_entity: /^binary_sensor\..*(vehicle|vehicule|fahrzeug|vehiculo|veicolo|voertuig)/i,
     animal_entity: /^binary_sensor\..*(animal|(^|[._])pet([._]|$)|tier)/i,
-    spotlight_entity: /^(light|switch)\..*(floodlight|spotlight|projecteur|scheinwerfer|foco|faro)/i,
+    spotlight_entity: /^(light|switch)\..*(floodlight|spotlight|projecteur|scheinwerfer|flutlicht|foco|faro)/i,
     siren_entity: /^(siren|switch)\..*(siren|sirene)(?!.*(event|evenement|on.?motion))/i,
     tracking_entity: /^switch\..*(auto.?track|suivi.?auto|tracking)/i,
     door_release_entity: /^(button|lock|switch|script)\..*(door|porte|tuer|t\u00fcr|deur|puerta|porta|gate|gache|g\u00e2che|unlock|release|ouvr|open)/i,
@@ -3004,13 +3004,16 @@ const TYPE_AUTO_PATTERNS = {
   },
   home_battery: {
     // Tesla's Powerwall names it charge alone.
-    battery_entity: /battery_?level|state_?of_?charge|(^|[._])soc([._]|$)|batter|(^|[._])charge$/i,
+    // Anker's French and German, Zendure's electric level, Tesla's percentage.
+    battery_entity: /battery_?level|state_?of_?charge|(^|[._])soc([._]|$)|batter|(^|[._])charge$|niveau.?de.?charge|ladestand|ladezustand|percentage.?charged|electric.?level/i,
     // One signed power, the battery's and nobody else's (Huawei, Tesla).
     power_entity: /^(?!.*(solar|pv\d?_|grid|load|house|home_)).*(charge.?(or.?)?discharge.?power|(batter|storage).*(power|watt))/i,
     // Huawei's charge/discharge power is one signed sensor: it is power_entity.
     // An EcoFlow STREAM's own are in_power and out_power, nothing before.
-    charge_power_entity: /^(?!.*dis)(?!.*out).*(charg|input|(^|[._])in_|total_in).*(power|watt)/i,
-    discharge_power_entity: /^(?!.*charge.?(or.?)?discharge)(?!.*in.?out).*(discharg|output|(^|[._])out_|total_out).*(power|watt)/i,
+    // Zendure names them the other way round: its pack's input is what the
+    // battery gives, its output what the battery takes.
+    charge_power_entity: /^(?!.*(dis|pack_input|entlade)).*(output_pack.*power|(?!.*out)(charg|input|(^|[._])in_|total_in|auflade).*(power|watt|leistung))/i,
+    discharge_power_entity: /^(?!.*charge.?(or.?)?discharge)(?!.*in.?out)(?!.*output_pack).*(pack_input.*power|(discharg|output|(^|[._])out_|total_out|entlade).*(power|watt|leistung)|puissance.?de.?decharge)/i,
     reserve_entity: /reserve|backup/i,
     charge_limit_entity: /charge_?limit|max_?charge|charge_?level_?max/i,
     battery_alert_entity: /error|fault|alarm|defaut/i,
@@ -3053,12 +3056,13 @@ const TYPE_AUTO_PATTERNS = {
     robot_status_entity: /status|activity|phase|etat|(^|[._])state$/i,
     battery_entity: /batter|akku/i,
     // A station's dust bag, not how long it lasts.
-    robot_bin_entity: /^(?!.*(life|usage|left|remain|time|hours)).*(bin_?full|dust_?bin_?full|box_?full|dust.?bag.?(full|status))/i,
+    // Roomba's "Bin full" in French and German; emptying it is a button.
+    robot_bin_entity: /^(?!.*(life|usage|left|remain|time|hours|lifespan|duree|lebensdauer|vider|entleer|dry|sechage|trockn)).*(bin_?full|dust_?bin_?full|box_?full|dust.?bag.?(full|status)|bac.?plein|behalter.?voll|sac.?a.?poussiere|staubbeutel)/i,
     // Roborock's water_box_attached is on while the box is in place, its
     // dirty_box_full the wrong tank.
-    robot_water_entity: /^(?!.*(attached|carriage|dirty)).*(water_?(shortage|box|tank|level)|low_?water|mop_?water|clean_?water|(^|[._])tank_level)/i,
-    robot_clean_mode_entity: /clean\w*.?mode|mode.?(de.?)?nettoy|reinigungs.?modus/i,
-    robot_error_entity: /error|erreur|fault/i,
+    robot_water_entity: /^(?!.*(attached|carriage|dirty|fixe|angebracht|sale|schmutz|station|dock)).*(water_?(shortage|box|tank|level)|low_?water|mop_?water|clean_?water|(^|[._])tank_level|reservoir.?d.?eau|niveau.?du.?reservoir|wassertank|tankfullstand|penurie.?d.?eau|wasserknappheit)/i,
+    robot_clean_mode_entity: /clean\w*.?mode|work.?mode|mode.?(de.?)?(nettoy|travail)|reinigungs.?modus|betriebsmodus/i,
+    robot_error_entity: /error|erreur|fault|fehler/i,
     robot_rain_entity: /rain|pluie|regen/i,
   },
   oven: {
@@ -3147,19 +3151,23 @@ const TYPE_AUTO_PATTERNS = {
   // sensor that OctoPrint and Bambu Lab also have.
   printer_3d: {
     progress_entity: /progress|percent_?complete|job_percentage/i,
-    remaining_time_entity: /remaining|time_left|estimated_finish|print_finish|end_time|print_eta/i,
-    program_entity: /task_name|gcode_file|file_?name|current_file(?!_size)|job_name/i,
-    phase_entity: /current_stage/i,
-    nozzle_temperature_entity: /^sensor\.(?!.*(target|min|max)).*(nozzle|extruder|hotend|tool0).*temp/i,
-    nozzle_target_entity: /(nozzle|extruder|hotend|tool0).*target|target.*(nozzle|extruder|hotend|tool0)/i,
-    bed_temperature_entity: /^sensor\.(?!.*target).*(heatbed|hotbed|[._]bed).*temp/i,
-    bed_target_entity: /(heatbed|hotbed|[._]bed).*target|target.*(heatbed|hotbed|[._]bed)/i,
-    chamber_temperature_entity: /^sensor\.(?!.*target).*(chamber|box|enclosure).*temp/i,
-    current_layer_entity: /current_layer|working_layer/i,
-    total_layers_entity: /total_layer/i,
+    // Bambu's AMS drying, Elegoo's layers left and Moonraker's slicer
+    // estimate are no time left of the print.
+    remaining_time_entity: /^(?!.*(dry|sechage|trockn|layer|couche|schicht|slicer)).*(remaining|restant|verbleib|time_left|estimated_finish|print_finish|end_time|print_eta)/i,
+    program_entity: /task_name|gcode_file|file_?name|current_file(?!_size)|job_name|nom_de_la_tache|name_der_aufgabe|fichier_g_?code|nom_de_fichier|dateiname/i,
+    // Bambu's stage, Elegoo's print status (its pause is only there),
+    // Moonraker's print state.
+    phase_entity: /current_stage|etape_actuelle|arbeitsschritt|print_status|statut_d_impression|druckstatus|print_state|etat_d_impression/i,
+    nozzle_temperature_entity: /^sensor\.(?!.*(target|min|max|cible|ziel|soll|diam|size|taille|grosse)).*((nozzle|extruder|extrudeur|hotend|tool0|buse|duse).*temp|temp.*(buse|duse|extrud))/i,
+    nozzle_target_entity: /(nozzle|extruder|extrudeur|hotend|tool0|buse|duse).*(target|cible|ziel|soll)|(target|cible|ziel|soll).*(nozzle|extruder|extrudeur|hotend|tool0|buse|duse)/i,
+    bed_temperature_entity: /^sensor\.(?!.*(target|cible|ziel|soll)).*((heatbed|hotbed|[._]bed|druckbett|heizbett|[._]bett).*temp|temp.*([._]lit([._]|$)|plateau|bett))/i,
+    bed_target_entity: /(heatbed|hotbed|[._]bed|druckbett|heizbett|[._]bett|[._]lit([._]|$)|plateau).*(target|cible|ziel|soll)|(target|cible|ziel|soll).*(heatbed|hotbed|[._]bed|druckbett|heizbett|[._]bett|[._]lit([._]|$)|plateau)/i,
+    chamber_temperature_entity: /^sensor\.(?!.*(target|cible|ziel)).*((chamber|box|enclosure).*temp|temp.*(chambre|druckraum|caisson)|druckraum.*temp)/i,
+    current_layer_entity: /current_layer|working_layer|couche_actuelle|aktuelle_schicht/i,
+    total_layers_entity: /total_layer|total_de_couches|gesamtzahl_der_schichten/i,
     ams_humidity_entity: /^sensor\..*ams.*humidity(?!.?index)/i,
     ams_drying_entity: /^binary_sensor\..*ams.*drying/i,
-    ams_active_entity: /^sensor\..*active_tray/i,
+    ams_active_entity: /^sensor\..*(active_tray|emplacement_actif|aktiver_slot)/i,
     ams_connected_entity: /^binary_sensor\..*(canvas|ams).*connect/i,
     light_entity: /^(light|switch)\..*(light|led)/i,
     start_entity: /^(button|script)\.(?!.*restart).*start/i,
@@ -3174,15 +3182,15 @@ const TYPE_AUTO_PATTERNS = {
   // a Python repr, which belongs in a template rather than on a card.
   pet_feeder: {
     camera_entity: /^camera\./i,
-    start_entity: /^(button|script|automation|select|number)\.(?!.*(cancel|disable|enable|delete|skip|schedule|plan|reset|desiccant|restart)).*(feed|start|distribu|croquette|portion)/i,
-    portions_today_entity: /portions?.?(per.?day|today|du.?jour)|distributions?.?(per.?day|today|du.?jour)|today.?s.?feeding.?times/i,
-    weight_today_entity: /weight.?(per.?day|today)|poids.?du.?jour|today.?s.?feeding.?quantity|food.?dispensed.?today/i,
-    last_feed_entity: /last.?(feed|feeding|meal)/i,
+    start_entity: /^(button|script|automation|select|number)\.(?!.*(cancel|annuler|disable|enable|delete|skip|schedule|plan|reset|desiccant|restart|alarm)).*(feed|start|distribu|croquette|portion|alimentation)/i,
+    portions_today_entity: /portions?.?(per.?day|today|du.?jour)|distributions?.?(per.?day|today|du.?jour)|today.?s.?feeding.?times|times.?dispensed|nombre_de_fois_distribue/i,
+    weight_today_entity: /weight.?(per.?day|today)|poids.?du.?jour|today.?s.?feeding.?quantity|food.?dispensed.?today|nourriture_distribuee_aujourd|heute_ausgegebenes_futter/i,
+    last_feed_entity: /^(?!.*next).*(last.?(feed|feeding|meal)|dernier_repas|letzte_futterung)/i,
     portion_weight_entity: /portion.?weight|poids.?(d.)?une?.?portion/i,
-    serving_size_entity: /serving.?size|feeding.?size|taille.*portion/i,
+    serving_size_entity: /serving.?size|feeding.?size|taille.*portion|meal.?insert.?size/i,
     schedule_entity: /schedule.?(pretty|text|readable)|planning/i,
-    error_entity: /error|fault|defaut/i,
-    level_entity: /food.?(level|remain|status|low)|level.?(of.)?food|lack.?of.?food|niveau.*croquette|remaining.?food/i,
+    error_entity: /error|fault|defaut|erreur|fehler/i,
+    level_entity: /^(?!.*(alarm|alerte)).*(food.?(level|remain|status|low|left)|level.?(of.)?food|lack.?of.?food|niveau.*(croquette|nourriture)|remaining.?food|nourriture_restante|futter.?fullstand)/i,
   },
   // A fountain's wear counters and their reset buttons, by the words the
   // Tuya, Petkit and Xiaomi integrations use.
@@ -3226,13 +3234,13 @@ const TYPE_AUTO_PATTERNS = {
     mist_level_entity: /mist|fog.?level|spray(ing)?.?(level|volume)|brume/i,
     night_light_entity: /night.?light|mood.?light|veilleuse|ambient.?light/i,
     display_entity: /^(?!.*auto.?off).*(display|screen|backlight|[._]led($|_)|ecran)/i,
-    low_water_entity: /low.?water|water.?(lack|shortage|empty)|no.?water|tank.?empty|manque.?d.?eau/i,
-    tank_lifted_entity: /lifted|detached|tank.?(removed|missing|off)|water.?tank$/i,
-    water_level_entity: /water.?level|niveau.?d.?eau/i,
+    low_water_entity: /low.?water|water.?(lack|shortage|empty)|no.?water|tank.?empty|manque.?d.?eau|reservoir.?d.?eau.?vide|niveau.?d.?eau.?bas|wassertank.?leer|wasserstand.?niedrig/i,
+    tank_lifted_entity: /lifted|detached|tank.?(removed|missing|off)|water.?tank$|souleve|angehoben/i,
+    water_level_entity: /^(?!.*(bas|low|niedrig|set|reglage|einstell)).*(water.?level|niveau.?d.?eau|wasserstand)/i,
   },
   // Midea LAN and Tuya keep the tank apart, as a contact or a level.
   dehumidifier: {
-    tank_entity: /tank.?(full|level)|water.?(tank|level|full)|bucket|full.?tank/i,
+    tank_entity: /tank.?(full|level|status|voll)|water.?(tank|level|full)|bucket|full.?tank|reservoir.?plein|behalter.?status|niveau.?d.?eau|wasserstand/i,
     current_humidity_entity: /(current|indoor|room).?humid/i,
     fan_speed_entity: /fan.?(speed|mode|level)|wind.?speed|(^|_)speed$|^fan\./i,
     power_entity: /power$|power_w$|watt/i,
@@ -3240,24 +3248,27 @@ const TYPE_AUTO_PATTERNS = {
   // The air a purifier measures, its night mode and its heater, by the names
   // VeSync, Philips, Dyson, Winix and Xiaomi give them.
   air_purifier: {
-    air_quality_entity: /^sensor\..*(pm.?2.?5|air.?quality|aqi|allergen)/i,
-    night_mode_entity: /^(switch|binary_sensor)\..*(night|sleep)/i,
+    // Not the outdoor index, a category, a raw reading or a 15 minutes mean.
+    air_quality_entity: /^sensor\.(?!.*(outdoor|exterieur|aussen|categor|kategor|level|niveau|stufe|raw|brut|roh|15_?min)).*(pm.?2.?5|air.?quality|aqi|allergen|qualite.?de.?l.?air|luftqualit)/i,
+    // A night light or a sleep timer is no night mode.
+    night_mode_entity: /^(switch|binary_sensor)\.(?!.*(light|lumiere|veilleuse|nachtlicht|leuchte|timer|minuterie)).*(night|sleep|nuit|nacht|schlaf|notte|noche|nocturn|sommeil)/i,
     heater_entity: /^climate\./i,
     humidifier_entity: /^humidifier\./i,
     deep_clean_entity: /deep.?clean/i,
-    low_water_entity: /low.?water|water.?(lack|shortage|empty)|no.?water|tank.?empty|fault.?water/i,
-    tank_lifted_entity: /lifted|detached|tank.?(removed|missing|off)/i,
-    water_level_entity: /^(?!.*fault).*water.?level/i,
+    low_water_entity: /low.?water|water.?(lack|shortage|empty)|no.?water|tank.?empty|fault.?water|reservoir.?d.?eau.?vide|niveau.?d.?eau.?bas|wassertank.?leer|wasserstand.?niedrig/i,
+    tank_lifted_entity: /lifted|detached|tank.?(removed|missing|off)|souleve|angehoben/i,
+    water_level_entity: /^(?!.*(fault|defaut|fehler|bas|low|set|reglage)).*(water.?level|niveau.?d.?eau|wasserstand)/i,
     // A Dyson's failed self-check (#141).
-    alerts_entity: /product.?error/i,
-    // A Dyson has a HEPA and a carbon filter: the carbon one goes second.
-    filter_life_entity: /^(sensor|number)\.(?!.*(type|carbon|charbon|charcoal|kohle|fault|replace)).*(filter|filtre|filtro)/i,
+    alerts_entity: /product.?error|erreur.?de.?l.?appareil|geratefehler/i,
+    // A Dyson has a HEPA and a carbon filter: the carbon one goes second. Its
+    // type, its hours used and its cleaning state are no life left.
+    filter_life_entity: /^(sensor|number)\.(?!.*(type|carbon|charbon|charcoal|kohle|fault|defaut|fehler|replace|remplacement|wechsel|used|usage|utilis|verbrauch|nutzung|hours|heures|stunden|status|etat|clean|nettoy|reinig)).*(filter|filtre|filtro)/i,
     filter_reset_entity: /^(button|script|switch)\..*(reset.?filter|filter.?reset)/i,
     filter2_life_entity: /^(sensor|number)\.(?!.*(type|fault|replace)).*(filter|filtre|filtro).*(carbon|charbon|charcoal|kohle)|^(sensor|number)\.(?!.*(type|fault|replace)).*(carbon|charbon|charcoal|kohle).*(filter|filtre|filtro)/i,
   },
   fan: {
     light_entity: /^light\./i,
-    night_mode_entity: /^(switch|binary_sensor)\..*(night|sleep)/i,
+    night_mode_entity: /^(switch|binary_sensor)\..*(night|sleep|nuit|nacht|schlaf|notte|noche|nocturn|veille_nocturne)/i,
   },
   // Names read in the integrations: Panasonic Comfort Cloud keeps its vanes
   // and nanoe in selects and switches, Midea LAN its wind angles, and most
@@ -3556,6 +3567,11 @@ function classFits(hass, field, id) {
   const a = (st && st.attributes) || {};
   const dc = a.device_class;
   if (field === "power_entity") return dom === "sensor" && dc === "power";
+  if (field === "battery_entity") return dom === "sensor" && dc === "battery";
+  // A camera's only light is its spotlight (Aarlo names it after the camera).
+  // Reolink's status LED and infrared lights are lights too.
+  if (field === "spotlight_entity") return dom === "light" && !/status|led|infra|(^|[._])ir([._]|$)|night|nuit|nacht/.test(id);
+  if (field === "charging_entity") return dom === "binary_sensor" && dc === "battery_charging";
   if (field === "energy_entity") return dom === "sensor" && dc === "energy" && ["total_increasing", "total"].includes(a.state_class);
   if (field === "door_entity") return (dom === "binary_sensor" && ["door", "opening"].includes(dc)) || (dom === "sensor" && Array.isArray(a.options) && a.options.some((o) => ["open", "opened"].includes(String(o).toLowerCase())));
   if (field === "remaining_time_entity") {
@@ -3564,6 +3580,38 @@ function classFits(hass, field, id) {
   }
   return false;
 }
+// What a field prefers among the ids its pattern takes: EcoFlow names both
+// a socket's and the whole battery's input, and a feeder both what it last
+// served and what it is set to serve.
+const FIELD_PREFERS = {
+  charge_power_entity: /total/,
+  discharge_power_entity: /total/,
+  serving_size_entity: /^(number|input_number|select)\./,
+  // A rain delay's setting and what is left of it share their name.
+  robot_rain_entity: /^sensor\./,
+};
+function liveState(hass, id) {
+  const st = hass.states[id];
+  // Home Assistant's own words, in lower case: Electrolux's "Unavailable"
+  // phase is a value.
+  return !!st && !["unknown", "unavailable", ""].includes(String(st.state));
+}
+const ACTION_FIELD_RE = /^(start|pause|resume|stop|toggle|restart|reload|delay_set|filter_reset|pump_reset|refill|test|door_release)_entity$/;
+function bestFit(hass, field, ids) {
+  if (!ids.length) return undefined;
+  const prefer = FIELD_PREFERS[field];
+  // A button or a command has no value to show: its being unknown says nothing.
+  const action = ACTION_FIELD_RE.test(field);
+  const score = (id) => (prefer && prefer.test(id) ? 4 : 0) + (classFits(hass, field, id) ? 2 : 0) + (!action && liveState(hass, id) ? 1 : 0);
+  let best = ids[0], top = score(best);
+  for (const id of ids.slice(1)) { const v = score(id); if (v > top) { best = id; top = v; } }
+  return best;
+}
+// The fields that read a number: a sensor whose value is a word (Bosch's
+// flow_control, "not present") reads none of them.
+const NUMERIC_FIELD_RE = /(temperature|power|humidity|battery|progress|energy|air_quality)_entity$/;
+// A calibration or an offset is a setting, never a reading.
+const SETTING_ID_RE = /calibrat|offset|correction|kalibrier|taratura|compens/i;
 function fieldFits(hass, field, id) {
   const dom = domainOf(id);
   const a = (hass.states[id] && hass.states[id].attributes) || {};
@@ -3571,13 +3619,18 @@ function fieldFits(hass, field, id) {
   if (field === "battery_entity" && dom === "binary_sensor") return dc === "battery";
   if (!["sensor", "number", "input_number"].includes(dom)) return true;
   const u = String(a.unit_of_measurement || "").toLowerCase();
+  if (SETTING_ID_RE.test(id) && !/target|set|limit|reserve|size|weight/.test(field)) return false;
+  if (NUMERIC_FIELD_RE.test(field) && liveState(hass, id) && !Number.isFinite(Number(hass.states[id].state))) return false;
+  // A battery's charge cycles are a count, not its charge, nor are its
+  // voltage, its temperature or its service due (Worx, Landroid, Automower).
+  if (field === "battery_entity" && /cycl|zyklus|zyklen|ciclo|cykl|charges|volt|tension|spannung|temp|service|entretien|wartung|charging_time|temps_de_charge|ladezeit/i.test(id)) return false;
   if (/temperature_entity$/.test(field)) return (!u || /\u00b0|^c$|^f$|^k$/.test(u)) && (!dc || dc === "temperature");
   if (field === "battery_entity") return (!u || u === "%") && (!dc || dc === "battery");
   if (/(^|_)power_entity$/.test(field)) return (!u || /^(m|k|g)?w$/.test(u)) && (!dc || dc === "power");
   if (field === "energy_entity") return (!u || /^(m|k)?wh$/.test(u)) && (!dc || dc === "energy");
   if (/humidity_entity$/.test(field)) return (!u || u === "%") && (!dc || dc === "humidity");
   if (field === "progress_entity") return !u || u === "%";
-  if (field === "remaining_time_entity") return !["%", "w", "kw", "kwh", "wh", "l", "kg", "g", "km", "m"].includes(u) && !/\u00b0/.test(u);
+  if (field === "remaining_time_entity") return !["%", "pages", "page", "sheets", "doses", "dose", "w", "kw", "kwh", "wh", "l", "kg", "g", "km", "m"].includes(u) && !/\u00b0/.test(u);
   return true;
 }
 
@@ -3622,7 +3675,7 @@ function autoSuggest(hass, cfg, sectionsFor) {
   // trays, humidity and drying are on it.
   if (type === "printer_3d") siblings = [...new Set(siblings.concat(childDeviceEntities(hass, cfg.state_entity)))];
   const amsTrays = type === "printer_3d" && !entityEntries(cfg.ams_entities, 4).length
-    ? siblings.filter((id) => /^sensor\..*ams.*tray_?[1-4]$/i.test(id) && hass.states[id]).sort().slice(0, 4) : [];
+    ? siblings.filter((id) => /^sensor\.(.*ams.*(tray|emplacement|slot)_?[1-4]|.*[._]a[1-4]_colou?r)$/i.test(id) && hass.states[id]).sort().slice(0, 4) : [];
   // Only ever fill fields the current type actually shows: a suggestion the
   // editor then hides is just a stray key in the user's YAML. Nor one its own
   // picker would refuse: a sensor whose name says start is no start button.
@@ -3665,7 +3718,12 @@ function autoSuggest(hass, cfg, sectionsFor) {
     // signed power: any power at hand would take the place of its charge.
     const twoPowers = type === "home_battery" && field === "power_entity"
       && fit.some((id) => patterns.charge_power_entity.test(bare(id))) && fit.some((id) => patterns.discharge_power_entity.test(bare(id)));
-    const match = fit.find((id) => re.test(bare(id))) || fit.find((id) => re.test(id)) || (twoPowers ? undefined : fit.find((id) => classFits(hass, field, id)));
+    // Of the ids the pattern takes, the best: the one whose class says it
+    // (a duration before a "finish_in" flag), then one with a value (a
+    // programme in use before the next cycle's setting, still unknown).
+    const byName = fit.filter((id) => re.test(bare(id)));
+    const named = byName.length ? byName : fit.filter((id) => re.test(id));
+    const match = bestFit(hass, field, named) || (twoPowers ? undefined : bestFit(hass, field, fit.filter((id) => classFits(hass, field, id))));
     if (match) patch[field] = match;
   }
   // ha-google-home puts a speaker's alarms and timers on a device of its
@@ -3696,7 +3754,8 @@ function autoSuggest(hass, cfg, sectionsFor) {
     const taken = takenIds();
     const infos = [];
     for (const { re, icon } of INFO_PATTERNS) {
-      const match = siblings.find((id) => re.test(id) && !taken.has(id));
+      const all = siblings.filter((id) => re.test(id) && !taken.has(id) && !SETTING_ID_RE.test(id));
+      const match = all.find((id) => liveState(hass, id)) || all[0];
       if (match) infos.push({ entity: match, icon });
     }
     if (infos.length) patch.info_entities = infos;
