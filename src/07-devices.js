@@ -356,11 +356,14 @@ function netDiskState(hass, entityId, anchorDevice) {
 // drawing can show: the station emptying the bin or washing and drying the
 // pads, rain keeping a mower home, its edge cut.
 const ROBOT_LAYOUTS = ["vacuum", "mop", "combo", "mower", "stick", "floor_washer", "pool"];
-const ROBOT_STATIONS = ["station", "box", "base"];
+const ROBOT_STATIONS = ["station", "box", "tower", "base"];
 // A rectangular station's front, as the brands make them (#69).
 const ROBOT_BOX_COLORS = ["white", "black", "gold"];
+// The tall station (#175): dark stone by default, or plain black or white.
+const ROBOT_TOWER_COLORS = ["stone", "black", "white"];
 const ROBOT_ONLY_FIELDS = ["robot_layout", "robot_station", "robot_station_color", "robot_camera", "robot_shelter", "robot_shelter_style", "mower_style", "mower_color", "robot_shelter_color", "robot_floor", "robot_controls", "away_threshold", "robot_status_entity", "robot_bin_entity",
-  "shortcut_entities", "robot_water_entity", "robot_clean_mode_entity", "robot_clean_tank_entity", "robot_dirty_tank_entity", "robot_rain_entity", "robot_error_entity", "robot_winter", "robot_winter_entity"];
+  "shortcut_entities", "robot_water_entity", "robot_clean_mode_entity", "robot_clean_tank_entity", "robot_dirty_tank_entity", "robot_rain_entity", "robot_error_entity", "robot_winter", "robot_winter_entity",
+  "robot_detergent_entity", "robot_lds_entity", "robot_drying_progress_entity", "robot_drying_left_entity"];
 // A robot by its name, its maker's or its integration's. A robot cook is a
 // cooker, so the word robot needs what it does.
 const ROBOT_NAME_RE = /winbot|dolphin|sileno|tapo.?rv\d+|proscenic|hombot|ambrogio|tineco|aspirateur.?balai|floor.?one|ifloor|laveur.?de.?sol|floor.?washer|nass.?trocken|lavapavimenti|stick.?vac|cordless.?vac|akkusauger|stielsauger|roomba|braava|roborock|ecovacs|deebot|dreame|neato|eufy.?clean|robovac|xiaomi.?vacuum|conga|robot.?(vacuum|aspir|mop|laveur|mower|tondeuse)|robot.?(clean|sweep)|vacuum|aspirateur|saugroboter|staubsauger|wischroboter|aspiradora|aspirapolvere|robotstofzuiger|stofzuiger|dammsugare|st(o|\u00f8)vsuger|odkurzacz|vysavac|landroid|automower|mammotion|navimow|(^|[^a-z])luba([^a-z]|$)|lawn.?mower|(^|[^a-z])mower|tondeuse|m(a|ae|\u00e4)hroboter|robotmaaier|grasmaaier|cortac(e|\u00e9)sped|tosaerba|corta.?relva|robotgr(a|\u00e4)sklipp|robotgressklipp|robotpl(a|\u00e6)neklipp|kosiarka|sekacka|\u626b\u5730|\u5438\u5c18|\u62d6\u5730|\u5272\u8349|\u043f\u044b\u043b\u0435\u0441\u043e\u0441|\u0433\u0430\u0437\u043e\u043d\u043e\u043a\u043e\u0441/;
@@ -379,12 +382,15 @@ const robotOkWord = (v) => ROBOT_OK_RE.test(stripAccents(String(v)).trim().toLow
 // what the station does, then the way home, a pause, the work and the base.
 const ROBOT_WORDS = [
   ["error", /error|fault|problem|stuck|trapped|escaped|jam|blocked|cliff|lifted|wheel_?susp|erreur|fehler/],
+  // On its way back for anything, emptying or washing included (Dreame's
+  // returning_to_wash, returning_auto_empty, returning_install_mop...).
+  ["returning", /^returning_|heading_to/],
   ["empty", /water_?(shortage|empty|low|lack)|no_?water|lack_?of_?water|tank_?empty|manque_?d_?eau/],
   ["full", /bin_?full|(dust_?)?bin_?full|box_?full|full_?bin|bac_?plein/],
   ["emptying", /emptying|empty_?(dust|bin|box)|evac|auto_?empt|dust_?collect|collecting_?dust|vidage/],
   // On the way to the dock to wash its mop, it is still on its way (Dreame).
   ["returning", /go(ing)?_?to_?wash/],
-  ["washing", /wash|mop_?clean|(clean(ing)?|rins(e|ing))_?(the_?)?(mop|pad)|self_?clean|lavage/],
+  ["washing", /wash|mop_?clean|(clean(ing)?|rins(e|ing))_?(the_?)?(mop|pad)|self_?clean|station_?clean|lavage/],
   ["drying", /dry|sechage|trockn/],
   ["rain", /(^|_)rain|pluie|regen/],
   // A return paused halfway is paused (Sunseeker).
@@ -392,6 +398,8 @@ const ROBOT_WORDS = [
   ["returning", /return|back_?to|go(ing)?_?(home|back|to_?(dock|base|station))|homing|hm_?(usr|mid|post)?_?(dock|msn)|searching_?(base|dock|station)|retour/],
   ["edgecut", /edge_?cut|edgecut|border|bordure|kante/],
   ["cleaning", /clean|mow|vacuum|sweep|mop|zon|spot|segment|room|(^|_)run|work|leav|starting|edge/],
+  // Charged and resting on its base: docked, not charging (#175).
+  ["docked", /charg(ing|e)_?(completed?|finished|done|full)|fully_?charged|charge_terminee|(^|_)charged($|_)|aufgeladen|vollstandig_geladen/],
   ["charging", /charg|dock|base|home|station/],
   ["idle", /idle|ready|standby|stop|sleep|wait/],
 ];
@@ -612,8 +620,10 @@ function robotModeOf(hass, cfg, st, layout) {
   else if (mode !== "error") {
     if (["emptying", "washing", "drying"].includes(detail)) mode = detail;
     else if (detail === "returning" && ["cleaning", "idle"].includes(mode)) mode = "returning";
+    // Charged on its base, as Dreame's state says it (#175).
+    else if (detail === "docked" && ["charging", "idle"].includes(mode)) mode = "docked";
     else if (edge && mode === "cleaning" && layout === "mower") mode = "edgecut";
-    else if (["full", "empty", "rain"].includes(detail) && ["charging", "idle", "paused"].includes(mode)) mode = detail;
+    else if (["full", "empty", "rain"].includes(detail) && ["charging", "docked", "idle", "paused"].includes(mode)) mode = detail;
   }
   if (mode === "rain" && layout !== "mower") mode = "charging";
   const errorNotice = !!cfg.robot_error_entity && !!robotEntityNotice(hass, cfg.robot_error_entity);
@@ -625,7 +635,7 @@ function robotModeOf(hass, cfg, st, layout) {
     const n = robotNoticeOf(hass, cfg, st);
     if (n) mode = n === "battery" ? "idle" : "charging";
   }
-  const atRest = ["charging", "idle", "paused"].includes(mode);
+  const atRest = ["charging", "docked", "idle", "paused"].includes(mode);
   if (atRest && layout === "mower" && cfg.robot_rain_entity && robotRaised(hass, cfg.robot_rain_entity, /rain|pluie|regen|delay/)) mode = "rain";
   if (atRest && cfg.robot_bin_entity && !robotEntityBag(hass, cfg.robot_bin_entity) && robotRaised(hass, cfg.robot_bin_entity, /full|plein|voll/)) mode = "full";
   if (atRest && cfg.robot_water_entity) {

@@ -3,7 +3,7 @@
 export default function defineEditor(deps) {
 // A page still running the card of an earlier release, the files of this one
 // on the server: its helpers are not these, so say to reload the page.
-if (!deps || deps.__v !== "5.38.6") {
+if (!deps || deps.__v !== "5.39.0") {
   if (!customElements.get("ha-appliance-card-editor")) customElements.define("ha-appliance-card-editor", class extends HTMLElement {
     setConfig() {}
     connectedCallback() {
@@ -13,7 +13,7 @@ if (!deps || deps.__v !== "5.38.6") {
   });
   return;
 }
-let { t, onLanguageLoaded, LANGUAGE_NAMES, localizedHass, activationOf, TH_LAYOUTS, thermostatLayoutOf, EV_POWER_THRESHOLD, stateObj, parseValueMap, stringifyValueMap, alertsArray, entityEntries, coverButtonsOf, LIST_OTHER, ENTITY_LISTS, listCandidates, defaultCardName, stripDeviceName, domainOf, INFO_MAX, autoSuggest, APPLIANCE_TYPES, STATE_DOMAINS, SCREEN_ONLY_FIELDS, PRINT_PARTS, illustrationSizeOf, illustrationBackdropOf, fontScaleOf, compactModeOf, TYPE_GROUPS, caps, detectApplianceType, SCREEN_STANDBY_W, SCREEN_LAYOUTS, TV_LIFT_LAYOUTS, SCREEN_IMAGES, screenLayoutOf, screenIsTablet, HD_HEAT_W, PLUG_THRESHOLDS, ZONE_POWER_W, PLUG_SOURCE_TYPES, plugSourceOf, DW_DRY_MIN, WASH_HEAT_W, WASH_SPIN_W, DRYER_HEAT_W, ST_READY_C, NET_LAYOUTS, SWITCH_PORTS, NET_BAYS, NET_BUSY_MBIT, NET_TEMP_ALERT, ROUTER_STYLES, netLayoutOf, ROBOT_LAYOUTS, ROBOT_STATIONS, ROBOT_BOX_COLORS, ROBOT_FLOORS, ROBOT_SERVICES, STICK_AWAY_W, robotLayoutOf, PRINTER_STYLES, printerStyleOf, POOL_PRESSURE_ALERT, WINTER_TYPES, SOLAR_LAYOUTS, BATTERY_LAYOUTS, BATTERY_MODEL_NAMES, BATTERY_IDLE_W, DIFFUSER_LAYOUTS, illustrationTapOf, UNIT_FILTERS, fieldUnits, unitFilterAccepts, HRV_LAYOUTS, hrvLayoutOf, CAMERA_LAYOUTS, cameraLayoutOf, MAILBOX_LAYOUTS, MAILBOX_SIDES, mailboxLayoutOf, MAILBOX_COLORS_3D, SOFA_COLOR_NAMES, SHADE_COLORS, LAMP_LAYOUTS, HUE_NAMES, HUE_FINISHES, hueFinishOf, LAMP_SPOTS, LAMP_SPOT_ROWS, CURTAIN_COLORS, lampColorOf, lampLayoutOf, STAIR_MATERIAL_NAMES, FD_COUNTS, CONSOLE_LAYOUTS, IRRIGATION_LAYOUTS, TAP_MODELS, TAP_WALLS, LITTER_LAYOUTS, DETECTOR_LAYOUTS, SAFETY_DETECTORS, DETECTOR_MODELS, DOOR_STYLES, gateLeavesOf, gateSideOf, PHOTO_CONTACT_SIDES, PHOTO_CORNERS, photoContactOf, photoVibrationOf, WINDOW_STYLES, FRAME_COLORS, FINGERBOT_LAYOUTS, VALVE_LAYOUTS, RACK_LAYOUTS, STRIP_LAYOUTS, STRIP_ORIENTATIONS, STRIP_MAX, FP_LAYOUTS, FP_COOK_W, GAS_LAYOUTS, GAS_COLORS, GAS_LOW, GAS_CRITICAL, gasLayoutOf, BBQ_LAYOUTS, BLANKET_LAYOUTS, BLANKET_COLORS, blanketLayoutOf, blanketDual, WIND_LAYOUTS, BP_LAYOUTS, TOOL_LAYOUTS, toolLayoutOf, WD_LAYOUTS, WD_COOL_W, WD_CARB_W, VALVE_HANDLE_COLORS, VALVE_FLUIDS, FINGERBOT_COLORS, GRILL_LAYOUTS, SPEAKER_BARS, SPEAKER_LAYOUTS, STREAMER_LAYOUTS, THS_LAYOUTS, thsLayoutOf, MOBILITY_LAYOUTS, PUMP_LAYOUTS, CIRC_MODELS, FLOOR_LAYOUTS, NT_ONLY_FIELDS, OPT_LINES, METER_LAYOUTS, meterLayoutOf, irrigationLayoutOf, fpLayoutOf, stripLayoutOf, detectorLayoutOf, doorStyleOf, speakerLayoutOf, consoleLayoutOf, mobilityLayoutOf, TREE_PALETTES, TREE_PRESENTS, pumpLayoutOf, CHARGER_TARGETS, chargerTargetOf, VEHICLE_COLOR_NAMES, CHARGER_MODES, SPK_COLORS, CO2_WARN, CO2_ALERT, NETATMO_COLORS, COVER_LAYOUTS, CURTAIN_OPENINGS, curtainOpeningOf, COVER_COLORS, FABRIC_COLORS, coverLayoutOf, PHOTO_TYPES, PHOTO_RATIOS, photoRatioOf, photoRatioValue, photoSize, photoAreaFor, photoUrlOf, photoBoxOf, PHOTO_AREAS_MAX, photoAreasOf, photoAreasValue, photoCoverCrop, photoShrink, ARC_COLORS, ARC_BUTTONS, FT_LAYOUTS, FT_LAYOUT_NAMES, FT_FLAVORS, TANK_COLORS, TOOL_PACK_COLORS, VACUUM_COLORS, COLLECTOR_STYLES, UPS_BATTERY_LOW, HISTORY_HOURS, BODY_COLORS, esc, MOWER_STYLES, MOWER_COLORS, mowerStyleOf, HOOD_LAYOUTS, SHELTER_STYLES, SHELTER_COLORS, LAPTOP_COLORS, LAPTOP_STYLES, drawn, LINES_LAYOUTS, stateFreeSource } = deps;
+let { t, onLanguageLoaded, LANGUAGE_NAMES, localizedHass, activationOf, TH_LAYOUTS, thermostatLayoutOf, EV_POWER_THRESHOLD, stateObj, parseValueMap, stringifyValueMap, alertsArray, entityEntries, coverButtonsOf, LIST_OTHER, ENTITY_LISTS, listCandidates, defaultCardName, stripDeviceName, domainOf, INFO_MAX, autoSuggest, APPLIANCE_TYPES, STATE_DOMAINS, SCREEN_ONLY_FIELDS, PRINT_PARTS, illustrationSizeOf, illustrationBackdropOf, fontScaleOf, compactModeOf, TYPE_GROUPS, caps, detectApplianceType, SCREEN_STANDBY_W, SCREEN_LAYOUTS, TV_LIFT_LAYOUTS, SCREEN_IMAGES, screenLayoutOf, screenIsTablet, HD_HEAT_W, PLUG_THRESHOLDS, ZONE_POWER_W, PLUG_SOURCE_TYPES, plugSourceOf, DW_DRY_MIN, WASH_HEAT_W, WASH_SPIN_W, DRYER_HEAT_W, ST_READY_C, NET_LAYOUTS, SWITCH_PORTS, NET_BAYS, NET_BUSY_MBIT, NET_TEMP_ALERT, ROUTER_STYLES, netLayoutOf, ROBOT_LAYOUTS, ROBOT_STATIONS, ROBOT_BOX_COLORS, ROBOT_TOWER_COLORS, ROBOT_FLOORS, ROBOT_SERVICES, STICK_AWAY_W, robotLayoutOf, PRINTER_STYLES, printerStyleOf, POOL_PRESSURE_ALERT, WINTER_TYPES, SOLAR_LAYOUTS, BATTERY_LAYOUTS, BATTERY_MODEL_NAMES, BATTERY_IDLE_W, DIFFUSER_LAYOUTS, illustrationTapOf, UNIT_FILTERS, fieldUnits, unitFilterAccepts, HRV_LAYOUTS, hrvLayoutOf, CAMERA_LAYOUTS, cameraLayoutOf, MAILBOX_LAYOUTS, MAILBOX_SIDES, mailboxLayoutOf, MAILBOX_COLORS_3D, SOFA_COLOR_NAMES, SHADE_COLORS, LAMP_LAYOUTS, HUE_NAMES, HUE_FINISHES, hueFinishOf, LAMP_SPOTS, LAMP_SPOT_ROWS, CURTAIN_COLORS, lampColorOf, lampLayoutOf, STAIR_MATERIAL_NAMES, FD_COUNTS, CONSOLE_LAYOUTS, IRRIGATION_LAYOUTS, TAP_MODELS, TAP_WALLS, LITTER_LAYOUTS, DETECTOR_LAYOUTS, SAFETY_DETECTORS, DETECTOR_MODELS, DOOR_STYLES, gateLeavesOf, gateSideOf, PHOTO_CONTACT_SIDES, PHOTO_CORNERS, photoContactOf, photoVibrationOf, WINDOW_STYLES, FRAME_COLORS, FINGERBOT_LAYOUTS, VALVE_LAYOUTS, RACK_LAYOUTS, STRIP_LAYOUTS, STRIP_ORIENTATIONS, STRIP_MAX, FP_LAYOUTS, FP_COOK_W, GAS_LAYOUTS, GAS_COLORS, GAS_LOW, GAS_CRITICAL, gasLayoutOf, BBQ_LAYOUTS, BLANKET_LAYOUTS, BLANKET_COLORS, blanketLayoutOf, blanketDual, WIND_LAYOUTS, BP_LAYOUTS, TOOL_LAYOUTS, toolLayoutOf, WD_LAYOUTS, WD_COOL_W, WD_CARB_W, VALVE_HANDLE_COLORS, VALVE_FLUIDS, FINGERBOT_COLORS, GRILL_LAYOUTS, SPEAKER_BARS, SPEAKER_LAYOUTS, STREAMER_LAYOUTS, THS_LAYOUTS, thsLayoutOf, MOBILITY_LAYOUTS, PUMP_LAYOUTS, CIRC_MODELS, FLOOR_LAYOUTS, NT_ONLY_FIELDS, OPT_LINES, METER_LAYOUTS, meterLayoutOf, irrigationLayoutOf, fpLayoutOf, stripLayoutOf, detectorLayoutOf, doorStyleOf, speakerLayoutOf, consoleLayoutOf, mobilityLayoutOf, TREE_PALETTES, TREE_PRESENTS, pumpLayoutOf, CHARGER_TARGETS, chargerTargetOf, VEHICLE_COLOR_NAMES, CHARGER_MODES, SPK_COLORS, CO2_WARN, CO2_ALERT, NETATMO_COLORS, COVER_LAYOUTS, CURTAIN_OPENINGS, curtainOpeningOf, COVER_COLORS, FABRIC_COLORS, coverLayoutOf, PHOTO_TYPES, PHOTO_RATIOS, photoRatioOf, photoRatioValue, photoSize, photoAreaFor, photoUrlOf, photoBoxOf, PHOTO_AREAS_MAX, photoAreasOf, photoAreasValue, photoCoverCrop, photoShrink, ARC_COLORS, ARC_BUTTONS, FT_LAYOUTS, FT_LAYOUT_NAMES, FT_FLAVORS, TANK_COLORS, TOOL_PACK_COLORS, VACUUM_COLORS, COLLECTOR_STYLES, UPS_BATTERY_LOW, HISTORY_HOURS, BODY_COLORS, esc, MOWER_STYLES, MOWER_COLORS, mowerStyleOf, HOOD_LAYOUTS, SHELTER_STYLES, SHELTER_COLORS, LAPTOP_COLORS, LAPTOP_STYLES, drawn, LINES_LAYOUTS, stateFreeSource } = deps;
 // ---------------------------------------------------------------------------
 // Editor
 // ---------------------------------------------------------------------------
@@ -77,7 +77,7 @@ const SECTIONS = [
       ],
     }) + c._row("remaining_time_hide_when_idle", "remaining_time_hide_when_idle", { type: "checkbox" })
       + c._row("remaining_time_split", "remaining_time_split", { type: "checkbox" }) },
-  { field: "progress_entity", types: CYCLE_TYPES, labelKey: "section_progress", includeDomains: ["sensor", "input_number"] },
+  { field: "progress_entity", types: [...CYCLE_TYPES, "robot"], labelKey: "section_progress", includeDomains: ["sensor", "input_number"] },
   // The step of the cycle, for the machines that keep their state at
   // "Running" throughout and name the step in an entity of their own.
   { field: "phase_entity", types: ["washer", "dryer", "dishwasher"], labelKey: "section_cycle_phase", includeDomains: ["sensor", "input_select"] },
@@ -494,6 +494,16 @@ const SECTIONS = [
     when: (c) => ["mower", "pool"].includes(robotLayoutOf(c, null)),
     extra: (c) => c._row("winter_snowfall", "winter_snowfall", { type: "checkbox", defaultOn: true }) },
   { field: "robot_error_entity", types: ["robot"], labelKey: "section_robot_error", includeDomains: ["sensor", "binary_sensor"] },
+  // Dreame and Mova (#175): the station's detergent, the laser turret, the
+  // pads' drying.
+  { field: "robot_detergent_entity", types: ["robot"], labelKey: "section_robot_detergent", includeDomains: ["sensor", "binary_sensor"],
+    when: (c) => ["vacuum", "mop", "combo"].includes(robotLayoutOf(c, null)) },
+  { field: "robot_lds_entity", types: ["robot"], labelKey: "section_robot_lds", includeDomains: ["binary_sensor", "switch", "input_boolean"],
+    when: (c) => ["vacuum", "combo"].includes(robotLayoutOf(c, null)) },
+  { field: "robot_drying_progress_entity", types: ["robot"], labelKey: "section_robot_drying_progress", includeDomains: ["sensor", "input_number"],
+    when: (c) => ["vacuum", "mop", "combo"].includes(robotLayoutOf(c, null)) },
+  { field: "robot_drying_left_entity", types: ["robot"], labelKey: "section_robot_drying_left", includeDomains: ["sensor", "timer"],
+    when: (c) => ["vacuum", "mop", "combo"].includes(robotLayoutOf(c, null)) },
   { field: "night_mode_entity", types: ["air_purifier", "fan"], labelKey: "pf_night", includeDomains: ["switch", "binary_sensor", "input_boolean"] },
   { field: "heater_entity", types: ["air_purifier", "fan"], labelKey: "section_heater", includeDomains: ["climate", "switch", "select", "binary_sensor"] },
 
@@ -2309,9 +2319,9 @@ class ApplianceCardEditor extends HTMLElement {
             : this._row("section_robot_station", "robot_station", {
               type: "select",
               options: ROBOT_STATIONS.map((v) => ({ value: v, label: t(hass, `robot_station_${v}`) })),
-            }) + (this._config.robot_station === "box" ? this._row("robot_station_color", "robot_station_color", {
+            }) + (["box", "tower"].includes(this._config.robot_station) ? this._row("robot_station_color", "robot_station_color", {
               type: "select",
-              options: ROBOT_BOX_COLORS.map((v) => ({ value: v, label: t(hass, `color_${v}`) })),
+              options: (this._config.robot_station === "tower" ? ROBOT_TOWER_COLORS : ROBOT_BOX_COLORS).map((v) => ({ value: v, label: t(hass, `color_${v}`) })),
             }) : "") + this._row("robot_camera", "robot_camera", { type: "checkbox" }) + this._row("section_robot_floor", "robot_floor", {
               type: "select",
               options: [{ value: "auto", label: t(hass, "unit_auto") }].concat(ROBOT_FLOORS.map((v) => ({ value: v, label: t(hass, `floor_${v}`) }))),

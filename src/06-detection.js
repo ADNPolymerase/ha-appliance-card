@@ -198,6 +198,13 @@ const TYPE_AUTO_PATTERNS = {
     robot_clean_mode_entity: /clean\w*.?mode|work.?mode|mode.?(de.?)?(nettoy|travail)|reinigungs.?modus|betriebsmodus/i,
     robot_error_entity: /error|erreur|fault|fehler/i,
     robot_rain_entity: /rain|pluie|regen/i,
+    // Dreame and Mova (#175): the cleaning's progress, the pads' drying,
+    // the station's detergent and the laser turret.
+    progress_entity: /^(?!.*(dry|sechage|trockn)).*(cleaning_?progress|progression_du_nettoyage|reinigungsfortschritt)/i,
+    robot_drying_progress_entity: /drying_?progress|progression_du_sechage|trocknungsfortschritt/i,
+    robot_drying_left_entity: /drying_?(left|remaining|time_?left)|temps_restant_de_sechage|sechage_restant|restliche_trocknungszeit/i,
+    robot_detergent_entity: /^(sensor|binary_sensor)\.(?!.*(auto_?add|dosing|switch)).*(detergent|detergente|reinigungsmittel|nettoyant)/i,
+    robot_lds_entity: /(^|[._])lds([._]|$)/i,
   },
   oven: {
     // A meat probe has a target and a reading of its own.

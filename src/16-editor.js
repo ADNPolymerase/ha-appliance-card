@@ -68,7 +68,7 @@ const SECTIONS = [
       ],
     }) + c._row("remaining_time_hide_when_idle", "remaining_time_hide_when_idle", { type: "checkbox" })
       + c._row("remaining_time_split", "remaining_time_split", { type: "checkbox" }) },
-  { field: "progress_entity", types: CYCLE_TYPES, labelKey: "section_progress", includeDomains: ["sensor", "input_number"] },
+  { field: "progress_entity", types: [...CYCLE_TYPES, "robot"], labelKey: "section_progress", includeDomains: ["sensor", "input_number"] },
   // The step of the cycle, for the machines that keep their state at
   // "Running" throughout and name the step in an entity of their own.
   { field: "phase_entity", types: ["washer", "dryer", "dishwasher"], labelKey: "section_cycle_phase", includeDomains: ["sensor", "input_select"] },
@@ -485,6 +485,16 @@ const SECTIONS = [
     when: (c) => ["mower", "pool"].includes(robotLayoutOf(c, null)),
     extra: (c) => c._row("winter_snowfall", "winter_snowfall", { type: "checkbox", defaultOn: true }) },
   { field: "robot_error_entity", types: ["robot"], labelKey: "section_robot_error", includeDomains: ["sensor", "binary_sensor"] },
+  // Dreame and Mova (#175): the station's detergent, the laser turret, the
+  // pads' drying.
+  { field: "robot_detergent_entity", types: ["robot"], labelKey: "section_robot_detergent", includeDomains: ["sensor", "binary_sensor"],
+    when: (c) => ["vacuum", "mop", "combo"].includes(robotLayoutOf(c, null)) },
+  { field: "robot_lds_entity", types: ["robot"], labelKey: "section_robot_lds", includeDomains: ["binary_sensor", "switch", "input_boolean"],
+    when: (c) => ["vacuum", "combo"].includes(robotLayoutOf(c, null)) },
+  { field: "robot_drying_progress_entity", types: ["robot"], labelKey: "section_robot_drying_progress", includeDomains: ["sensor", "input_number"],
+    when: (c) => ["vacuum", "mop", "combo"].includes(robotLayoutOf(c, null)) },
+  { field: "robot_drying_left_entity", types: ["robot"], labelKey: "section_robot_drying_left", includeDomains: ["sensor", "timer"],
+    when: (c) => ["vacuum", "mop", "combo"].includes(robotLayoutOf(c, null)) },
   { field: "night_mode_entity", types: ["air_purifier", "fan"], labelKey: "pf_night", includeDomains: ["switch", "binary_sensor", "input_boolean"] },
   { field: "heater_entity", types: ["air_purifier", "fan"], labelKey: "section_heater", includeDomains: ["climate", "switch", "select", "binary_sensor"] },
 
@@ -2300,9 +2310,9 @@ class ApplianceCardEditor extends HTMLElement {
             : this._row("section_robot_station", "robot_station", {
               type: "select",
               options: ROBOT_STATIONS.map((v) => ({ value: v, label: t(hass, `robot_station_${v}`) })),
-            }) + (this._config.robot_station === "box" ? this._row("robot_station_color", "robot_station_color", {
+            }) + (["box", "tower"].includes(this._config.robot_station) ? this._row("robot_station_color", "robot_station_color", {
               type: "select",
-              options: ROBOT_BOX_COLORS.map((v) => ({ value: v, label: t(hass, `color_${v}`) })),
+              options: (this._config.robot_station === "tower" ? ROBOT_TOWER_COLORS : ROBOT_BOX_COLORS).map((v) => ({ value: v, label: t(hass, `color_${v}`) })),
             }) : "") + this._row("robot_camera", "robot_camera", { type: "checkbox" }) + this._row("section_robot_floor", "robot_floor", {
               type: "select",
               options: [{ value: "auto", label: t(hass, "unit_auto") }].concat(ROBOT_FLOORS.map((v) => ({ value: v, label: t(hass, `floor_${v}`) }))),

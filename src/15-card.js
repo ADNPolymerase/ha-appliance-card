@@ -4362,6 +4362,21 @@ class ApplianceCard extends HTMLElement {
           const cm = stateObj(hass, cfg.robot_clean_mode_entity);
           extraLines.push({ key: "robot_clean_mode", icon: "mdi:broom", label: t(hass, "section_robot_clean_mode"), value: formatInfoValue(cm, hass, null, cfg, cfg.robot_clean_mode_entity), entity: cfg.robot_clean_mode_entity });
         }
+        // The station's detergent (#175): its level, or what the integration
+        // says of it (Dreame: installed, disabled, low), flagged when low.
+        const det = stateObj(hass, cfg.robot_detergent_entity);
+        if (det && !["unknown", "unavailable", ""].includes(String(det.state))) {
+          const dn = numericEntity(hass, cfg.robot_detergent_entity);
+          const low = dn ? Number(dn.state) <= 15 : /low|faible|niedrig|bajo|basso|laag|baixo|lag|lav|niski|nizk|alacsony|dusuk|\u4f4e/.test(stripAccents(String(det.state)).toLowerCase());
+          extraLines.push({ key: "robot_detergent", icon: "mdi:bottle-tonic-outline", label: t(hass, "section_robot_detergent"),
+            value: formatInfoValue(det, hass, null, cfg, cfg.robot_detergent_entity), entity: cfg.robot_detergent_entity, ...(low ? { warn: true } : {}) });
+        }
+        // The pads drying on the station (#175): the time left as a line.
+        if (mode === "drying" && cfg.robot_drying_left_entity) {
+          const secs = ntRemaining(hass, cfg.robot_drying_left_entity);
+          if (secs !== null && secs > 0) extraLines.push({ key: "robot_drying_left", icon: "mdi:timer-sand", label: t(hass, "section_robot_drying_left"),
+            value: keepTogether(formatDuration(secs, hass)), entity: cfg.robot_drying_left_entity });
+        }
         for (const [key, tk, id] of [["robot_clean_tank", cleanTank, cfg.robot_clean_tank_entity], ["robot_dirty_tank", dirtyTank, cfg.robot_dirty_tank_entity]]) {
           if (!tk) continue;
           const clean = key === "robot_clean_tank";
@@ -4401,7 +4416,15 @@ class ApplianceCard extends HTMLElement {
       }
       robot = { layout, mode, water: notice === "water" && ["mop", "combo"].includes(layout) ? 0 : water, cleanMode, battery, poolTime, floor: cfg.robot_floor, base: cfg.robot_station === "base", shelter: cfg.robot_shelter ? (SHELTER_STYLES.includes(cfg.robot_shelter_style) ? cfg.robot_shelter_style : "lean_to") : "",
         shelterColor: cfg.robot_shelter_color, mowerStyle: mowerStyleOf(cfg, st), mowerColor: cfg.mower_color,
-        box: cfg.robot_station === "box", boxColor: cfg.robot_station_color, camera: !!cfg.robot_camera, cleanTank: drawClean, dirtyTank: drawDirty, bag, notice };
+        box: cfg.robot_station === "box", tower: cfg.robot_station === "tower", boxColor: cfg.robot_station_color, camera: !!cfg.robot_camera, cleanTank: drawClean, dirtyTank: drawDirty, bag, notice,
+        // The laser turret some robots lower into their body (#175): off is down.
+        ldsIn: !!cfg.robot_lds_entity && String((stateObj(hass, cfg.robot_lds_entity) || {}).state).toLowerCase() === "off" };
+      // The cleaning's progress comes from progress_entity like a cycle's;
+      // while the pads dry, the bar shows the drying instead (#175).
+      if (mode === "drying" && cfg.robot_drying_progress_entity) {
+        const dp = numericState(hass, cfg.robot_drying_progress_entity);
+        if (dp !== null) progressPct = Math.max(0, Math.min(100, dp));
+      }
     }
 
     // The last cycle, on request: how long it ran and when it ended. Shown

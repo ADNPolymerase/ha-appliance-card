@@ -2035,6 +2035,18 @@ Object.assign(EXTRA, {
   plug_alone: plugAlone, chg_tool: chgTool, ws_compressor: wsCompressor, ws_drill: wsDrill, ws_table_saw: wsTableSaw, ws_miter: wsMiter, ws_cnc: wsCnc, ws_lathe: wsLathe,
   ws_planer: wsPlaner, ws_welder: wsWelder, ws_plasma: wsPlasma, ws_bench: wsBench, gas_11: gas11, gas_5: gas5, gas_33: gas33, bbq_mini: bbqMini, bbq_four: bbqFour, bbq_meater: bbqMeater, bbq_screen: bbqScreen,
 });
+// A Mova Z70 on its tall station, read from the Dreame Vacuum integration (#175).
+const movaCard = (name, vac, state, extra = {}, more = []) => () => card({ name, appliance_type: "robot", robot_layout: "combo", robot_station: "tower", state_entity: "vacuum.z70",
+  robot_status_entity: "sensor.z70_state", battery_entity: "sensor.z70_battery", progress_entity: "sensor.z70_cleaning_progress", robot_drying_progress_entity: "sensor.z70_drying_progress",
+  robot_drying_left_entity: "sensor.z70_drying_left", robot_detergent_entity: "sensor.z70_detergent_status", robot_lds_entity: "binary_sensor.z70_lds_status", ...extra },
+  [st("vacuum.z70", vac), st("sensor.z70_state", state), W("sensor.z70_battery", vac === "cleaning" ? 64 : 100, "%", "battery"),
+   st("sensor.z70_cleaning_progress", vac === "cleaning" ? 42 : "unavailable", { unit_of_measurement: "%" }), st("sensor.z70_drying_progress", state === "drying" ? 35 : "unavailable", { unit_of_measurement: "%" }),
+   st("sensor.z70_drying_left", state === "drying" ? 78 : "unavailable", { unit_of_measurement: "min" }), st("sensor.z70_detergent_status", "installed"), st("binary_sensor.z70_lds_status", vac === "cleaning" ? "on" : "off"), ...more]);
+const movaDocked = movaCard("Mova Z70", "docked", "charging_completed");
+const movaCleaning = movaCard("Mova Z70", "cleaning", "sweeping_and_mopping");
+const movaDrying = movaCard(L("Mova Z70, drying", "Mova Z70, s\u00e9chage"), "docked", "drying");
+const movaWhite = movaCard(L("Mova, white", "Mova, blanche"), "docked", "charging", { robot_station_color: "white" }, [st("sensor.z70_detergent_status", "low_detergent")]);
+Object.assign(EXTRA, { mova_docked: movaDocked, mova_cleaning: movaCleaning, mova_drying: movaDrying, mova_white: movaWhite });
 // A finger bot (HACF #163): a Fingerbot Plus on Zigbee2MQTT charged by a
 // plug, one held down in switch mode, a SwitchBot Bot and the first model.
 const fbCard = (name, id, sw, mode, bat, more = {}, a = {}) => () => card({ name, appliance_type: "fingerbot", state_entity: id, bot_mode_entity: id + "_mode",
@@ -2306,6 +2318,7 @@ function liveGallery() {
         "Appuyez sur les boutons d’une carte (pause, départ, retour à la base) ou ouvrez « Modifier les valeurs » : la démo joue le rôle de l’appareil.")}</p>
   </header>`;
   const FAMILIES = [
+    [L("New: Mova and Dreame on their tall station, read from the Dreame Vacuum integration (#175)", "Nouveau : Mova et Dreame sur leur station haute, lus depuis l'int\u00e9gration Dreame Vacuum (#175)"), [movaDocked, movaCleaning, movaDrying, movaWhite], "new"],
     [L("New: a wind sensor, the Beaufort force named and drawn as a rose or a cup anemometer (#172)", "Nouveau : un an\u00e9mom\u00e8tre, la force Beaufort nomm\u00e9e, en rose des vents ou \u00e0 coupelles (#172)"), [windRose, windCups], "new"],
     [L("New: thermostats switched on and off from the card, a coloured gauge on the round one (HACF #294, #297)", "Nouveau : thermostats allum\u00e9s et \u00e9teints depuis la carte, jauge de couleur sur le rond (HACF #294, #297)"), [thToggle, thGauge], "new"],
     [L("New: EcoFlow STREAM and PowerOcean home batteries", "Nouveau : batteries domestiques EcoFlow STREAM et PowerOcean"), [streamUltra, stream5000, powerOcean], "new"],

@@ -18604,4 +18604,60 @@ function suggestOf(type, stateId, list) {
   check('integrations tuya fr : reservoir plein', t.tank_entity, 'binary_sensor.cave_reservoir_plein');
 }
 
+// ── Dreame / Mova (#175): the tall station, its state words, its lines ──
+{
+  const s = (state, attributes = {}) => ({ state, attributes });
+  const base = { state_entity: 'vacuum.z70', robot_layout: 'combo', robot_status_entity: 'sensor.z70_state' };
+  const z = (vac, status, cfg = {}, more = {}) => render({ ...base, ...cfg }, { 'vacuum.z70': s(vac, { battery_level: 100 }), 'sensor.z70_state': s(status), ...more });
+  // At 98 % the vacuum alone would read Charging: the status settles it.
+  check('dreame : charge terminee = a la base', stateLine(render({ ...base }, { 'vacuum.z70': s('docked', { battery_level: 98 }), 'sensor.z70_state': s('charging_completed') })), 'Docked');
+  check('dreame : charge terminee en etat principal', stateLine(render({ state_entity: 'sensor.z70_state', robot_layout: 'combo' }, { 'sensor.z70_state': s('charging_completed') })), 'Docked');
+  check('dreame : retour pour laver = retour', stateLine(z('cleaning', 'returning_to_wash')), 'Returning to base');
+  check('dreame : retour pour vider = retour', stateLine(z('cleaning', 'returning_auto_empty')), 'Returning to base');
+  check('dreame : nettoyage de la station = lavage', stateLine(z('docked', 'station_cleaning')), 'Washing the pads');
+  check('dreame : en charge reste en charge', stateLine(render({ ...base }, { 'vacuum.z70': s('docked', { battery_level: 60 }), 'sensor.z70_state': s('charging') })), 'Charging');
+
+  const tw = z('docked', 'charging_completed', { robot_station: 'tower' });
+  check('station haute : dessinee', /class="rbx rtw"/.test(tw), true);
+  check('station haute : classe de station', machineCls(tw).includes('rbt-tower'), true);
+  check('station haute : pierre par defaut', machineCls(tw).includes('rbx-stone'), true);
+  check('station haute : bandeau du robot', /class="rbt-tled"/.test(tw), true);
+  check('station haute : blanche au choix', machineCls(z('docked', 'charging', { robot_station: 'tower', robot_station_color: 'white' })).includes('rbx-white'), true);
+  check('station haute : pas de bandeau sans elle', /class="rbt-tled"/.test(z('docked', 'charging', { robot_station: 'box' })), false);
+
+  const lds = (v) => machineCls(z('docked', 'charging', { robot_lds_entity: 'binary_sensor.lds' }, { 'binary_sensor.lds': s(v) })).includes('rbt-lds-in');
+  check('lds : rentre quand eteint', lds('off'), true);
+  check('lds : sorti quand allume', lds('on'), false);
+
+  const det = (v) => z('docked', 'charging', { robot_detergent_entity: 'sensor.det' }, { 'sensor.det': s(v) });
+  check('detergent : une ligne', /Detergent/.test(det('installed')), true);
+  const detLine = (h) => (h.match(/<div class="(?:info-)?line[^"]*"[^>]*>(?:(?!<div class="(?:info-)?line).)*?Detergent(?:(?!<div class="(?:info-)?line).)*/s) || [''])[0];
+  check('detergent : faible signale', /warn/.test(detLine(det('low_detergent'))), true);
+  check('detergent : installe sans alerte', /warn/.test(detLine(det('installed'))), false);
+  check('detergent : rien si indisponible', /Detergent/.test(det('unavailable')), false);
+
+  const dry = render({ ...base, robot_drying_progress_entity: 'sensor.dp', robot_drying_left_entity: 'sensor.dl' },
+    { 'vacuum.z70': s('docked', { battery_level: 100 }), 'sensor.z70_state': s('drying'), 'sensor.dp': s(35, { unit_of_measurement: '%' }), 'sensor.dl': s(78, { unit_of_measurement: 'min' }) });
+  check('sechage : la barre suit le sechage', /width:\s*35%/.test(barStyle(dry)), true);
+  check('sechage : le temps restant en ligne', /Drying time left/.test(dry), true);
+  const clean = render({ ...base, progress_entity: 'sensor.cp' }, { 'vacuum.z70': s('cleaning', { battery_level: 70 }), 'sensor.z70_state': s('sweeping'), 'sensor.cp': s(42, { unit_of_measurement: '%' }) });
+  check('nettoyage : la barre suit la progression', /width:\s*42%/.test(barStyle(clean)), true);
+
+  const sg = suggestOf('robot', 'vacuum.z70_ultra_roller_complete', [
+    ['vacuum.z70_ultra_roller_complete', 'docked'],
+    ['sensor.z70_ultra_roller_complete_state', 'charging_completed'],
+    ['sensor.z70_ultra_roller_complete_cleaning_progress', 'unavailable', { unit_of_measurement: '%' }],
+    ['sensor.z70_ultra_roller_complete_drying_progress', 'unavailable', { unit_of_measurement: '%' }],
+    ['sensor.z70_ultra_roller_complete_drying_left', 'unavailable', { unit_of_measurement: 'min' }],
+    ['sensor.z70_ultra_roller_complete_detergent_status', 'installed'],
+    ['switch.z70_ultra_roller_complete_auto_add_detergent', 'on'],
+    ['binary_sensor.z70_ultra_roller_complete_lds_status', 'off'],
+  ]);
+  check('dreame auto : progression du nettoyage', sg.progress_entity, 'sensor.z70_ultra_roller_complete_cleaning_progress');
+  check('dreame auto : progression du sechage', sg.robot_drying_progress_entity, 'sensor.z70_ultra_roller_complete_drying_progress');
+  check('dreame auto : sechage restant', sg.robot_drying_left_entity, 'sensor.z70_ultra_roller_complete_drying_left');
+  check('dreame auto : detergent, pas le dosage auto', sg.robot_detergent_entity, 'sensor.z70_ultra_roller_complete_detergent_status');
+  check('dreame auto : tourelle laser', sg.robot_lds_entity, 'binary_sensor.z70_ultra_roller_complete_lds_status');
+}
+
 report();

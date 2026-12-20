@@ -2639,11 +2639,20 @@ ${AIR_KEYFRAMES}        @keyframes ac-drop {
         .rbx-dust circle:nth-child(3){--d0:.6s}
         @keyframes rbx-dust{0%{transform:translateY(0);opacity:0}20%{opacity:1}100%{transform:translateY(-10px);opacity:0}}
         @keyframes rbx-fill{0%{transform:scaleY(1)}100%{transform:scaleY(1.7)}}
+        .rtw-led{fill:#5d666e}
+        .rbt-tower .rbt-ring{display:none}
+        .rbt-m-cleaning .rtw-led,.rbt-m-returning .rtw-led{fill:#eaf8ff;filter:drop-shadow(0 0 1.2px #bfe9ff)}
+        .rbt-tled{display:block;left:13px;top:12.4px;width:26px;height:1.2px;border-radius:.6px;background:linear-gradient(90deg,#1a8fa3 0 18%,#0f4f5a 18% 82%,#1a8fa3 82%)}
+        .rbt-m-cleaning .rbt-tled,.rbt-m-returning .rbt-tled{background:linear-gradient(90deg,#4ff0ff 0 18%,#22d3ee 18% 82%,#4ff0ff 82%);box-shadow:0 0 3px rgba(34,211,238,.8)}
+        .rbt-lid,.rbt-lidw{transition:transform .6s ease,opacity .6s ease}
+        .rbt-lds-in .rbt-lid{transform:translateY(2.6px) scaleY(.7)}
+        .rbt-lds-in .rbt-lidw{opacity:0}
         .rbx-led{fill:#9aa3ab}
         .rbx-black .rbx-led{fill:#5a636b}
         .rbt-m-charging .rbx-led,.rbt-m-emptying .rbx-led,.rbt-m-washing .rbx-led,.rbt-m-drying .rbx-led{fill:#2ecc71;animation:rbt-breathe 2.4s ease-in-out infinite}
         .rbt-m-full .rbx-led,.rbt-m-empty .rbx-led{fill:#ff9800}
         .rbt-m-error .rbx-led{fill:#f44336;animation:rbt-blink 1s steps(1) infinite}
+        .rbt-tower.rbt-m-charging .rtw-led{fill:#eaf8ff}
         .rbt-cam{display:block;left:19px;top:18.5px;width:14px;height:5px;border-radius:2px;background:#111417;box-shadow:inset 0 0 0 .5px rgba(255,255,255,.22)}
         .rbt-cam::before{content:"";position:absolute;left:3.4px;top:1.2px;width:2.6px;height:2.6px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#9fd3f0,#2d6b8f 45%,#0d1b24)}
         .rbt-cam::after{content:"";position:absolute;left:8.6px;top:1.8px;width:1.4px;height:1.4px;border-radius:50%;background:#e53935}
