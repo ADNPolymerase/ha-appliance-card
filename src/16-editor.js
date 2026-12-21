@@ -491,6 +491,8 @@ const SECTIONS = [
     when: (c) => ["vacuum", "mop", "combo"].includes(robotLayoutOf(c, null)) },
   { field: "robot_lds_entity", types: ["robot"], labelKey: "section_robot_lds", includeDomains: ["binary_sensor", "switch", "input_boolean"],
     when: (c) => ["vacuum", "combo"].includes(robotLayoutOf(c, null)) },
+  { field: "robot_room_entity", types: ["robot"], labelKey: "section_robot_room", includeDomains: ["sensor", "select", "input_select"],
+    when: (c) => ["vacuum", "mop", "combo"].includes(robotLayoutOf(c, null)) },
   { field: "robot_drying_progress_entity", types: ["robot"], labelKey: "section_robot_drying_progress", includeDomains: ["sensor", "input_number"],
     when: (c) => ["vacuum", "mop", "combo"].includes(robotLayoutOf(c, null)) },
   { field: "robot_drying_left_entity", types: ["robot"], labelKey: "section_robot_drying_left", includeDomains: ["sensor", "timer"],
@@ -2310,9 +2312,9 @@ class ApplianceCardEditor extends HTMLElement {
             : this._row("section_robot_station", "robot_station", {
               type: "select",
               options: ROBOT_STATIONS.map((v) => ({ value: v, label: t(hass, `robot_station_${v}`) })),
-            }) + (["box", "tower"].includes(this._config.robot_station) ? this._row("robot_station_color", "robot_station_color", {
+            }) + (["box", "tower", "roborock"].includes(this._config.robot_station) ? this._row("robot_station_color", "robot_station_color", {
               type: "select",
-              options: (this._config.robot_station === "tower" ? ROBOT_TOWER_COLORS : ROBOT_BOX_COLORS).map((v) => ({ value: v, label: t(hass, `color_${v}`) })),
+              options: (this._config.robot_station === "tower" ? ROBOT_TOWER_COLORS : this._config.robot_station === "roborock" ? ROBOT_ROBOROCK_COLORS : ROBOT_BOX_COLORS).map((v) => ({ value: v, label: t(hass, `color_${v}`) })),
             }) : "") + this._row("robot_camera", "robot_camera", { type: "checkbox" }) + this._row("section_robot_floor", "robot_floor", {
               type: "select",
               options: [{ value: "auto", label: t(hass, "unit_auto") }].concat(ROBOT_FLOORS.map((v) => ({ value: v, label: t(hass, `floor_${v}`) }))),

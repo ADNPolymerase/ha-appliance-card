@@ -205,6 +205,8 @@ const TYPE_AUTO_PATTERNS = {
     robot_drying_left_entity: /drying_?(left|remaining|time_?left)|temps_restant_de_sechage|sechage_restant|restliche_trocknungszeit/i,
     robot_detergent_entity: /^(sensor|binary_sensor)\.(?!.*(auto_?add|dosing|switch)).*(detergent|detergente|reinigungsmittel|nettoyant)/i,
     robot_lds_entity: /(^|[._])lds([._]|$)/i,
+    // Dreame and Roborock name the room being cleaned.
+    robot_room_entity: /^sensor\..*(current_?room|piece_actuelle|aktueller_raum)$/i,
   },
   oven: {
     // A meat probe has a target and a reading of its own.

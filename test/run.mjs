@@ -18658,6 +18658,32 @@ function suggestOf(type, stateId, list) {
   check('dreame auto : sechage restant', sg.robot_drying_left_entity, 'sensor.z70_ultra_roller_complete_drying_left');
   check('dreame auto : detergent, pas le dosage auto', sg.robot_detergent_entity, 'sensor.z70_ultra_roller_complete_detergent_status');
   check('dreame auto : tourelle laser', sg.robot_lds_entity, 'binary_sensor.z70_ultra_roller_complete_lds_status');
+
+  // Its own words on request (#175): the detailed status, not the vacuum's.
+  const own = (vac, st, c = {}) => stateLine(z(vac, st, { state_show_raw: true, ...c }));
+  check('texte brut : les mots de l etat detaille', own('cleaning', 'returning_to_wash'), 'returning to wash');
+  check('texte brut : station en nettoyage', own('docked', 'station_cleaning'), 'station cleaning');
+  check('texte brut : charge terminee reste a la base', own('docked', 'charging_completed'), 'Docked');
+  check('texte brut : etat detaille indisponible, celui de l aspirateur', own('docked', 'unavailable'), 'docked');
+  check('texte brut : sans etat detaille, inchange', stateLine(render({ state_entity: 'vacuum.z70', state_show_raw: true }, { 'vacuum.z70': s('returning') })), 'returning');
+
+  // The room it is in, off its base only.
+  const room = (vac, st, v) => z(vac, st, { robot_room_entity: 'sensor.room' }, { 'sensor.room': s(v) });
+  check('piece : en ligne pendant le nettoyage', /Current room[\s\S]{0,200}Kitchen/.test(room('cleaning', 'sweeping', 'Kitchen')), true);
+  check('piece : rien sur la base', /Current room/.test(room('docked', 'charging', 'Kitchen')), false);
+  check('piece : rien si inconnue', /Current room/.test(room('cleaning', 'sweeping', 'unknown')), false);
+  const rg = suggestOf('robot', 'vacuum.s8', [['vacuum.s8', 'docked'], ['sensor.s8_current_room', 'Salon'], ['sensor.s8_room_count', '4']]);
+  check('piece : trouvee toute seule', rg.robot_room_entity, 'sensor.s8_current_room');
+
+  // Roborock's Ultra dock (HACF #301).
+  const rr = z('docked', 'charging', { robot_station: 'roborock' });
+  check('roborock : dessinee', /class="rbx rrk"/.test(rr), true);
+  check('roborock : blanche par defaut', /rbt-rrk rbx-white/.test(machineCls(rr)), true);
+  check('roborock : noire au choix', /rbt-rrk rbx-black/.test(machineCls(z('docked', 'charging', { robot_station: 'roborock', robot_station_color: 'black' }))), true);
+  check('roborock : pas de jauges sans reservoirs', /class="rbx-lv/.test(rr), false);
+  check('roborock : jauges avec un reservoir', /class="rbx-lv rbx-c/.test(z('docked', 'charging', { robot_station: 'roborock', robot_clean_tank_entity: 'sensor.ct' }, { 'sensor.ct': s(40, { unit_of_measurement: '%' }) })), true);
+  check('roborock : laveur aussi', /class="rbx rrk"/.test(z('docked', 'charging', { robot_station: 'roborock', robot_layout: 'mop' })), true);
+  check('cristal : la colonne laisse voir la station', /stop-opacity=".35"/.test(tw), true);
 }
 
 report();

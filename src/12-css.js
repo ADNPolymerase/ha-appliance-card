@@ -2641,6 +2641,14 @@ ${AIR_KEYFRAMES}        @keyframes ac-drop {
         @keyframes rbx-fill{0%{transform:scaleY(1)}100%{transform:scaleY(1.7)}}
         .rtw-led{fill:#5d666e}
         .rbt-tower .rbt-ring{display:none}
+        .rbt-rrk .rbt-ring{display:none}
+        .rbt-rrk .rbt-rb .rbt-tp{background:linear-gradient(115deg,var(--bh,#fff) 8%,#c3cacf 42%,#eef1f3 68%,#aab2b8 100%)}
+        .rbt-rrk .rbt-rb .rbt-lid{background:radial-gradient(ellipse at 45% 35%,#fff,#dfe4e7 85%);box-shadow:0 0 0 .5px rgba(60,68,75,.45)}
+        .rbt-rrk .rbt-rb .rbt-lidw{height:6px;background:linear-gradient(180deg,#d7dde1 0 42%,#23282c 42% 74%,#e3e8eb 74%);box-shadow:0 0 0 .5px rgba(60,68,75,.45)}
+        .rbt-rrk.rbx-black .rbt-rb .rbt-tp{background:linear-gradient(115deg,#4a5158 8%,#2b3035 42%,#575f66 68%,#23282c 100%)}
+        .rbt-rrk.rbx-black .rbt-rb .rbt-lid{background:radial-gradient(ellipse at 45% 35%,#5a6269,#30363b 85%)}
+        .rbt-rrk.rbx-black .rbt-rb .rbt-lidw{background:linear-gradient(180deg,#3d444a 0 34%,#0e1012 34% 72%,#33393e 72%)}
+        .rbt-rrk.rbt-nowater .rbt-tank{display:none}
         .rbt-m-cleaning .rtw-led,.rbt-m-returning .rtw-led{fill:#eaf8ff;filter:drop-shadow(0 0 1.2px #bfe9ff)}
         .rbt-tled{display:block;left:13px;top:12.4px;width:26px;height:1.2px;border-radius:.6px;background:linear-gradient(90deg,#1a8fa3 0 18%,#0f4f5a 18% 82%,#1a8fa3 82%)}
         .rbt-m-cleaning .rbt-tled,.rbt-m-returning .rbt-tled{background:linear-gradient(90deg,#4ff0ff 0 18%,#22d3ee 18% 82%,#4ff0ff 82%);box-shadow:0 0 3px rgba(34,211,238,.8)}

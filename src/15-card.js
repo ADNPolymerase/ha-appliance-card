@@ -4324,6 +4324,12 @@ class ApplianceCard extends HTMLElement {
       // Put away for the winter, it reads so whatever its integration says,
       // often nothing at all once it is unplugged (#80).
       if (["mower", "pool"].includes(layout) && robotWinter(hass, cfg)) mode = "winter";
+      // Asked for the entity's own words, the detailed status has more of them
+      // than the vacuum: Returning to wash, Station cleaning. Charged on its
+      // base, the robot still reads Docked (#175).
+      const own = cfg.state_show_raw && !["unav", "winter"].includes(mode) && cfg.robot_status_entity && !numericEntity(hass, cfg.robot_status_entity)
+        && entityUsable(hass, cfg.robot_status_entity) ? stateObj(hass, cfg.robot_status_entity) : null;
+      if (own) stateLabel = mode === "docked" ? t(hass, "robot_docked") : translatedOrClean(hass, own, own.state, cfg);
       if (!cfg.state_show_raw || mode === "unav") {
         const washer = layout === "floor_washer" ? { washing: "fw_self_cleaning", full: "fw_dirty_full", empty: "fw_clean_empty" } : {};
         stateLabel = t(hass, mode === "cleaning" ? ROBOT_WORK_LABELS[layout] : stick && mode === "docked" ? "stick_charged" : washer[mode] || ROBOT_LABELS[mode]);
@@ -4361,6 +4367,12 @@ class ApplianceCard extends HTMLElement {
         if (cleanMode) {
           const cm = stateObj(hass, cfg.robot_clean_mode_entity);
           extraLines.push({ key: "robot_clean_mode", icon: "mdi:broom", label: t(hass, "section_robot_clean_mode"), value: formatInfoValue(cm, hass, null, cfg, cfg.robot_clean_mode_entity), entity: cfg.robot_clean_mode_entity });
+        }
+        // The room it is in (#175), while it is off its base.
+        const room = ROBOT_AT_BASE.includes(mode) ? null : stateObj(hass, cfg.robot_room_entity);
+        if (room && !["unknown", "unavailable", "none", ""].includes(String(room.state).toLowerCase())) {
+          extraLines.push({ key: "robot_room", icon: "mdi:floor-plan", label: t(hass, "section_robot_room"),
+            value: formatInfoValue(room, hass, null, cfg, cfg.robot_room_entity), entity: cfg.robot_room_entity });
         }
         // The station's detergent (#175): its level, or what the integration
         // says of it (Dreame: installed, disabled, low), flagged when low.
@@ -4416,7 +4428,7 @@ class ApplianceCard extends HTMLElement {
       }
       robot = { layout, mode, water: notice === "water" && ["mop", "combo"].includes(layout) ? 0 : water, cleanMode, battery, poolTime, floor: cfg.robot_floor, base: cfg.robot_station === "base", shelter: cfg.robot_shelter ? (SHELTER_STYLES.includes(cfg.robot_shelter_style) ? cfg.robot_shelter_style : "lean_to") : "",
         shelterColor: cfg.robot_shelter_color, mowerStyle: mowerStyleOf(cfg, st), mowerColor: cfg.mower_color,
-        box: cfg.robot_station === "box", tower: cfg.robot_station === "tower", boxColor: cfg.robot_station_color, camera: !!cfg.robot_camera, cleanTank: drawClean, dirtyTank: drawDirty, bag, notice,
+        box: cfg.robot_station === "box", tower: cfg.robot_station === "tower", roborock: cfg.robot_station === "roborock", boxColor: cfg.robot_station_color, camera: !!cfg.robot_camera, cleanTank: drawClean, dirtyTank: drawDirty, bag, notice,
         // The laser turret some robots lower into their body (#175): off is down.
         ldsIn: !!cfg.robot_lds_entity && String((stateObj(hass, cfg.robot_lds_entity) || {}).state).toLowerCase() === "off" };
       // The cleaning's progress comes from progress_entity like a cycle's;
