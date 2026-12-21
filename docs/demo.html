@@ -2054,7 +2054,11 @@ const rockDocked = rockCard("Roborock S8 Pro Ultra", "docked", "charging_complet
 const rockCleaning = rockCard("Roborock S8 Pro Ultra", "cleaning", "segment_cleaning");
 const rockEmptying = rockCard(L("Roborock, emptying", "Roborock, vidage"), "docked", "emptying_the_bin");
 const rockBlack = rockCard(L("Roborock, black", "Roborock, noir"), "docked", "washing_the_mop", { robot_station_color: "black" });
-Object.assign(EXTRA, { mova_docked: movaDocked, rock_docked: rockDocked, rock_cleaning: rockCleaning, rock_emptying: rockEmptying, rock_black: rockBlack, mova_cleaning: movaCleaning, mova_drying: movaDrying, mova_white: movaWhite });
+const movaWashing = movaCard(L("Mova Z70, washing", "Mova Z70, lavage"), "docked", "washing");
+// A plain white robot with its laser turret, on its charging base (#175).
+const turretCard = (vac) => () => card({ name: L("White robot", "Robot blanc"), appliance_type: "robot", state_entity: "vacuum.white", robot_style: "turret", robot_station: "base" }, [st("vacuum.white", vac, { battery_level: vac === "cleaning" ? 58 : 100 })]);
+const turretDocked = turretCard("docked"), turretCleaning = turretCard("cleaning");
+Object.assign(EXTRA, { mova_docked: movaDocked, mova_washing: movaWashing, turret_docked: turretDocked, turret_cleaning: turretCleaning, rock_docked: rockDocked, rock_cleaning: rockCleaning, rock_emptying: rockEmptying, rock_black: rockBlack, mova_cleaning: movaCleaning, mova_drying: movaDrying, mova_white: movaWhite });
 // A finger bot (HACF #163): a Fingerbot Plus on Zigbee2MQTT charged by a
 // plug, one held down in switch mode, a SwitchBot Bot and the first model.
 const fbCard = (name, id, sw, mode, bat, more = {}, a = {}) => () => card({ name, appliance_type: "fingerbot", state_entity: id, bot_mode_entity: id + "_mode",
@@ -2327,7 +2331,8 @@ function liveGallery() {
   </header>`;
   const FAMILIES = [
     [L("New: the Roborock Ultra dock, white or black (HACF #301)", "Nouveau : la station Roborock Ultra, blanche ou noire (HACF #301)"), [rockDocked, rockCleaning, rockEmptying, rockBlack], "new"],
-    [L("New: Mova and Dreame on their tall station, read from the Dreame Vacuum integration (#175)", "Nouveau : Mova et Dreame sur leur station haute, lus depuis l'int\u00e9gration Dreame Vacuum (#175)"), [movaDocked, movaCleaning, movaDrying, movaWhite], "new"],
+    [L("New: Mova and Dreame on their tall station, read from the Dreame Vacuum integration (#175)", "Nouveau : Mova et Dreame sur leur station haute, lus depuis l'int\u00e9gration Dreame Vacuum (#175)"), [movaDocked, movaCleaning, movaWashing, movaDrying, movaWhite], "new"],
+    [L("New: a white robot with a raised laser turret (#175)", "Nouveau : un robot blanc \u00e0 tourelle laser en relief (#175)"), [turretDocked, turretCleaning], "new"],
     [L("New: a wind sensor, the Beaufort force named and drawn as a rose or a cup anemometer (#172)", "Nouveau : un an\u00e9mom\u00e8tre, la force Beaufort nomm\u00e9e, en rose des vents ou \u00e0 coupelles (#172)"), [windRose, windCups], "new"],
     [L("New: thermostats switched on and off from the card, a coloured gauge on the round one (HACF #294, #297)", "Nouveau : thermostats allum\u00e9s et \u00e9teints depuis la carte, jauge de couleur sur le rond (HACF #294, #297)"), [thToggle, thGauge], "new"],
     [L("New: EcoFlow STREAM and PowerOcean home batteries", "Nouveau : batteries domestiques EcoFlow STREAM et PowerOcean"), [streamUltra, stream5000, powerOcean], "new"],

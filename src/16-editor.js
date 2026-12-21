@@ -2315,6 +2315,9 @@ class ApplianceCardEditor extends HTMLElement {
             }) + (["box", "tower", "roborock"].includes(this._config.robot_station) ? this._row("robot_station_color", "robot_station_color", {
               type: "select",
               options: (this._config.robot_station === "tower" ? ROBOT_TOWER_COLORS : this._config.robot_station === "roborock" ? ROBOT_ROBOROCK_COLORS : ROBOT_BOX_COLORS).map((v) => ({ value: v, label: t(hass, `color_${v}`) })),
+            }) : "") + (layout !== "mop" ? this._row("section_robot_style", "robot_style", {
+              type: "select",
+              options: ROBOT_STYLES.map((v) => ({ value: v, label: t(hass, `robot_style_${v}`) })),
             }) : "") + this._row("robot_camera", "robot_camera", { type: "checkbox" }) + this._row("section_robot_floor", "robot_floor", {
               type: "select",
               options: [{ value: "auto", label: t(hass, "unit_auto") }].concat(ROBOT_FLOORS.map((v) => ({ value: v, label: t(hass, `floor_${v}`) }))),

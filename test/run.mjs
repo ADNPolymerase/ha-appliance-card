@@ -15049,13 +15049,13 @@ function tvT(w) { return { 'switch.tv': { state: 'on', attributes: {} }, 'sensor
   check('combo : son modele', /rbt-l-combo/.test(rb()), true);
   check('combo : la brosse', /class="rbt-brush"/.test(rb()), true);
   check('combo : le patin', /class="rbt-rb"[^]*class="rbt-pad"/.test(rb()), true);
-  check('combo : le reservoir sur le robot', /class="rbt-rb"[^]*class="rbt-tank"/.test(rb()), true);
+  check('combo : pas de niveau d\'eau sans capteur', /class="rbt-tank"|class="rbt-wg/.test(rb()), false);
   check('combo : le sol mouille', /class="rbt-trace rbt-t1 rbt-wet"/.test(rb()), true);
   check('combo : le carrelage par defaut', /rbt-floor rbt-tiles/.test(rb()), true);
   check('combo : un sol choisi', /rbt-floor rbt-parquet/.test(rb({ robot_floor: 'parquet' })), true);
   check('combo : la station lave et vide', /class="rbt-mdock"[^]*class="rbt-tk rbt-c"[^]*class="rbt-bin"/.test(rb()), true);
   check('combo : les bulles', /class="rbt-bubbles"/.test(rb()), true);
-  check('combo : son niveau d\'eau', /class="rbt-rb" style="--lvl: 40%"/.test(rb({ robot_water_entity: 'sensor.w' }, 'cleaning', { 'sensor.w': s('40') })), true);
+  check('combo : son niveau d\'eau', /class="rbt-wg" style="--lvl: 40%"/.test(rb({ robot_water_entity: 'sensor.w' }, 'cleaning', { 'sensor.w': s('40') })), true);
   check('combo : les cuves en lignes', /^60\s%$/.test(infoLine(rb({ robot_clean_tank_entity: 'sensor.c' }, 'docked', { 'sensor.c': s('60') }), 'Clean water')), true);
   check('combo : station boite sans tour', /class="rbt-mdock"/.test(rb({ robot_station: 'box' }, 'docked')), false);
   check('combo : ses cuves sur la station boite', /class="rbx-lv rbx-c"/.test(rb({ robot_station: 'box' }, 'docked')), true);
@@ -18683,6 +18683,22 @@ function suggestOf(type, stateId, list) {
   check('roborock : pas de jauges sans reservoirs', /class="rbx-lv/.test(rr), false);
   check('roborock : jauges avec un reservoir', /class="rbx-lv rbx-c/.test(z('docked', 'charging', { robot_station: 'roborock', robot_clean_tank_entity: 'sensor.ct' }, { 'sensor.ct': s(40, { unit_of_measurement: '%' }) })), true);
   check('roborock : laveur aussi', /class="rbx rrk"/.test(z('docked', 'charging', { robot_station: 'roborock', robot_layout: 'mop' })), true);
+  // The robot's own water, on a gauge beside the drawing (#175).
+  const wg = (v) => z('docked', 'charging', { robot_water_entity: 'sensor.w' }, { 'sensor.w': s(v, { unit_of_measurement: '%' }) });
+  check('eau du robot : jauge a cote', /class="rbt-wg" style="--lvl: 55%"/.test(wg(55)), true);
+  check('eau du robot : basse en orange', /class="rbt-wg rbt-low"/.test(wg(10)), true);
+  check('eau du robot : vide sans capteur', /class="rbt-wg rbt-low"/.test(z('docked', 'water_shortage')), true);
+  // The mop roller out of the robot on the tall station.
+  check('rouleau : sur la station haute', /class="rbt-roll"/.test(tw), true);
+  check('rouleau : pas sur les autres', /class="rbt-roll"/.test(z('docked', 'washing', { robot_station: 'box' })), false);
+  contains('rouleau : tourne au lavage', tw, '.rbt-m-washing .rbt-roll i{animation:rbt-rollup');
+  contains('rouleau : cache au repos', tw, '.rbt-roll,.rbt-drops{display:none');
+  // The raised laser turret of the first Xiaomi and Roborock robots.
+  const tu = (c) => machineCls(render({ state_entity: 'vacuum.w', ...c }, { 'vacuum.w': s('docked', { battery_level: 100 }) }));
+  check('tourelle : au choix', tu({ robot_style: 'turret' }).includes('rbt-turret'), true);
+  check('tourelle : pas par defaut', tu({}).includes('rbt-turret'), false);
+  check('tourelle : pas sur une tondeuse', tu({ robot_style: 'turret', robot_layout: 'mower' }).includes('rbt-turret'), false);
+
   // The station's tanks, wide enough to read, only with a sensor.
   const tk = (station, cfg = {}, more = {}) => z('docked', 'charging', { robot_station: station, robot_clean_tank_entity: 'sensor.ct', robot_dirty_tank_entity: 'sensor.dt', ...cfg },
     { 'sensor.ct': s(40, { unit_of_measurement: '%' }), 'sensor.dt': s(90, { unit_of_measurement: '%' }), ...more });

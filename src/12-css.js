@@ -2448,9 +2448,35 @@ ${AIR_KEYFRAMES}        @keyframes ac-drop {
         .rbt-m-cleaning .rbt-rb .rbt-pad{background:#81d4fa}
         .rbt-cm-vacuum.rbt-m-cleaning .rbt-rb .rbt-pad{background:#cfd8dc}
         .rbt-cm-mop.rbt-m-cleaning .rbt-rb .rbt-brush i{animation:none}
-        .rbt-rb .rbt-tank{left:5px;top:3.6px;width:14px;height:8.4px;border-radius:3px;background:rgba(15,18,22,.6);overflow:hidden;box-shadow:inset 0 0 0 1px rgba(255,255,255,.3)}
-        .rbt-rb .rbt-tank i{position:absolute;left:0;right:0;bottom:0;height:var(--lvl,70%);background:linear-gradient(180deg,#81d4fa,#29b6f6)}
-        .rbt-m-empty .rbt-rb .rbt-tank i{background:#ff9800;height:12%}
+        .rbt-l-combo.rbt-m-charging .rbt-rb .rbt-pad,.rbt-l-combo.rbt-m-emptying .rbt-rb .rbt-pad{display:none}
+        .rbt-wg{left:2px;top:14px;width:8px;height:46px}
+        .rbt-wg svg{position:absolute;left:.5px;top:0;width:7px;height:8px;fill:#29b6f6}
+        .rbt-wg span{position:absolute;left:0;top:10px;width:8px;height:36px;box-sizing:border-box;border-radius:4px;border:1px solid #8d979f;background:#1f252a;overflow:hidden}
+        .rbt-wg i{position:absolute;left:0;right:0;bottom:0;height:var(--lvl,70%);background:linear-gradient(180deg,#81d4fa,#29b6f6)}
+        .rbt-wg.rbt-low svg{fill:#ff7043}
+        .rbt-wg.rbt-low i{background:#ff7043}
+        .rbt-wg span::after{content:"";position:absolute;left:1.4px;top:3px;bottom:3px;width:.9px;border-radius:1px;background:rgba(255,255,255,.4)}
+        .rbt-roll,.rbt-drops{display:none;position:absolute}
+        .rbt-tower.rbt-m-washing .rbt-roll,.rbt-tower.rbt-m-drying .rbt-roll{display:block;left:2px;top:73px;width:30px;height:9px;border-radius:4.5px;overflow:hidden;background:#e7c9b8;box-shadow:0 0 0 .5px rgba(90,60,45,.7),0 0 5px 1px rgba(255,150,70,.75)}
+        .rbt-roll i{position:absolute;left:0;right:0;top:0;height:18px;background:radial-gradient(circle at 25% 25%,#b98f7c 0 .55px,transparent .8px) 0 0/3px 3px,radial-gradient(circle at 75% 75%,#fff3ea 0 .6px,transparent .85px) 0 0/3px 3px,repeating-linear-gradient(115deg,rgba(150,105,85,.28) 0 1px,transparent 1px 4.5px)}
+        .rbt-roll::after{content:"";position:absolute;inset:0;border-radius:4.5px;background:linear-gradient(180deg,rgba(255,255,255,.55),transparent 40%,rgba(90,50,30,.45))}
+        .rbt-m-washing .rbt-roll i{animation:rbt-rollup .5s linear infinite}
+        .rbt-m-drying .rbt-roll i{animation:rbt-rollup 3s linear infinite}
+        @keyframes rbt-rollup{0%{transform:translateY(-9px)}100%{transform:translateY(0)}}
+        .rbt-tower.rbt-m-washing .rbt-drops{display:block;left:2px;top:80px;width:28px;height:8px}
+        .rbt-drops b{position:absolute;top:0;width:2px;height:3px;border-radius:50% 50% 50% 50%/65% 65% 35% 35%;background:#4fc3f7;opacity:0;animation:rbt-dropf .9s ease-in infinite;animation-delay:var(--d0,0s)}
+        .rbt-drops b:nth-child(1){left:5px}
+        .rbt-drops b:nth-child(2){left:13px;--d0:.3s}
+        .rbt-drops b:nth-child(3){left:20px;--d0:.6s}
+        @keyframes rbt-dropf{0%{transform:translateY(-1px);opacity:0}20%{opacity:1}100%{transform:translateY(8px);opacity:0}}
+        .rbt-tower .rbt-bubbles{display:none}
+        .rbt-tower.rbt-m-washing .rbt-rb .rbt-pad,.rbt-tower.rbt-m-drying .rbt-rb .rbt-pad{display:none}
+        .rbt-tower .rbt-vapor{left:-4px;top:58px;width:34px}
+        .machine.rbt.rbt-turret{--b:var(--ac-body,#f1f3f5);--bh:var(--ac-body-hi,#ffffff);--bl:var(--ac-body-lo,#b9c0c6)}
+        .rbt-turret .rbt-rb .rbt-tp{background:radial-gradient(circle at 35% 84%,transparent 0 .8px,rgba(110,120,128,.65) .9px 1.3px,transparent 1.5px),radial-gradient(circle at 65% 84%,transparent 0 .8px,rgba(110,120,128,.65) .9px 1.3px,transparent 1.5px),linear-gradient(170deg,transparent 0 48.6%,rgba(110,120,128,.55) 49% 51%,transparent 51.4%),radial-gradient(ellipse at 45% 40%,var(--bh),var(--b) 80%)}
+        .rbt-turret .rbt-rb .rbt-lid{left:18.5px;top:-2.5px;width:15px;height:6px;background:radial-gradient(ellipse at 42% 35%,var(--bh),var(--b) 85%);box-shadow:0 0 0 .5px rgba(90,98,105,.6)}
+        .rbt-turret .rbt-rb .rbt-lidw{left:18.5px;top:.5px;width:15px;height:8px;border-radius:0 0 7.5px 7.5px/0 0 3px 3px;background:linear-gradient(180deg,var(--b) 0 34%,#f4622a 34% 66%,var(--b) 66%);box-shadow:0 0 0 .5px rgba(90,98,105,.6)}
+        .rbt-turret .rbt-rb .rbt-ring{left:23.5px;top:12.4px;width:5px;height:2.6px;background:var(--bh)}
         .rbt-l-combo.rbt-m-empty .rbt-rb{transform:translate(-16px,14px)}
         .rbt-l-combo .rbt-mdock .rbt-tk{height:19px}
         .rbt-mdock .rbt-bin{left:13px;top:26px;width:26px;height:14px}
@@ -2649,8 +2675,7 @@ ${AIR_KEYFRAMES}        @keyframes ac-drop {
         .rbt-rrk.rbx-black .rbt-rb .rbt-tp{background:linear-gradient(115deg,#4a5158 8%,#2b3035 42%,#575f66 68%,#23282c 100%)}
         .rbt-rrk.rbx-black .rbt-rb .rbt-lid{background:radial-gradient(ellipse at 45% 35%,#5a6269,#30363b 85%)}
         .rbt-rrk.rbx-black .rbt-rb .rbt-lidw{background:linear-gradient(180deg,#3d444a 0 34%,#0e1012 34% 72%,#33393e 72%)}
-        .rbt-rrk.rbt-nowater .rbt-tank{display:none}
-        .rbt-m-cleaning .rtw-led,.rbt-m-returning .rtw-led{fill:#eaf8ff;filter:drop-shadow(0 0 1.2px #bfe9ff)}
+        .rbt-tower.rbt-m-cleaning .rtw-led,.rbt-tower.rbt-m-returning .rtw-led{fill:#35e0ff;filter:drop-shadow(0 0 1.6px #35e0ff)}
         .rbt-tled{display:block;left:13px;top:12.4px;width:26px;height:1.2px;border-radius:.6px;background:linear-gradient(90deg,#1a8fa3 0 18%,#0f4f5a 18% 82%,#1a8fa3 82%)}
         .rbt-m-cleaning .rbt-tled,.rbt-m-returning .rbt-tled{background:linear-gradient(90deg,#4ff0ff 0 18%,#22d3ee 18% 82%,#4ff0ff 82%);box-shadow:0 0 3px rgba(34,211,238,.8)}
         .rbt-lid,.rbt-lidw{transition:transform .6s ease,opacity .6s ease}
@@ -2661,7 +2686,10 @@ ${AIR_KEYFRAMES}        @keyframes ac-drop {
         .rbt-m-charging .rbx-led,.rbt-m-emptying .rbx-led,.rbt-m-washing .rbx-led,.rbt-m-drying .rbx-led{fill:#2ecc71;animation:rbt-breathe 2.4s ease-in-out infinite}
         .rbt-m-full .rbx-led,.rbt-m-empty .rbx-led{fill:#ff9800}
         .rbt-m-error .rbx-led{fill:#f44336;animation:rbt-blink 1s steps(1) infinite}
-        .rbt-tower.rbt-m-charging .rtw-led{fill:#eaf8ff}
+        .rbt-tower.rbt-m-charging .rtw-led,.rbt-tower.rbt-m-emptying .rtw-led,.rbt-tower.rbt-m-washing .rtw-led{fill:#35e0ff}
+        .rbt-tower.rbt-m-charging .rtw-led,.rbt-tower.rbt-m-emptying .rtw-led,.rbt-tower.rbt-m-washing .rtw-led,.rbt-tower.rbt-m-drying .rtw-led{animation-name:rtw-breathe}
+        @keyframes rtw-breathe{0%,100%{opacity:1}50%{opacity:.5}}
+        .rbt-tower.rbt-m-drying .rtw-led,.rbt-tower.rbt-m-paused .rtw-led{fill:#ff9800}
         .rbt-cam{display:block;left:19px;top:18.5px;width:14px;height:5px;border-radius:2px;background:#111417;box-shadow:inset 0 0 0 .5px rgba(255,255,255,.22)}
         .rbt-cam::before{content:"";position:absolute;left:3.4px;top:1.2px;width:2.6px;height:2.6px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#9fd3f0,#2d6b8f 45%,#0d1b24)}
         .rbt-cam::after{content:"";position:absolute;left:8.6px;top:1.8px;width:1.4px;height:1.4px;border-radius:50%;background:#e53935}
