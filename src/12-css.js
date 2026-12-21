@@ -2448,7 +2448,7 @@ ${AIR_KEYFRAMES}        @keyframes ac-drop {
         .rbt-m-cleaning .rbt-rb .rbt-pad{background:#81d4fa}
         .rbt-cm-vacuum.rbt-m-cleaning .rbt-rb .rbt-pad{background:#cfd8dc}
         .rbt-cm-mop.rbt-m-cleaning .rbt-rb .rbt-brush i{animation:none}
-        .rbt-rb .rbt-tank{left:6px;top:5px;width:11px;height:7px;border-radius:2.5px;background:rgba(15,18,22,.35);overflow:hidden;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
+        .rbt-rb .rbt-tank{left:5px;top:3.6px;width:14px;height:8.4px;border-radius:3px;background:rgba(15,18,22,.6);overflow:hidden;box-shadow:inset 0 0 0 1px rgba(255,255,255,.3)}
         .rbt-rb .rbt-tank i{position:absolute;left:0;right:0;bottom:0;height:var(--lvl,70%);background:linear-gradient(180deg,#81d4fa,#29b6f6)}
         .rbt-m-empty .rbt-rb .rbt-tank i{background:#ff9800;height:12%}
         .rbt-l-combo.rbt-m-empty .rbt-rb{transform:translate(-16px,14px)}
@@ -2601,7 +2601,8 @@ ${AIR_KEYFRAMES}        @keyframes ac-drop {
         .rbt-l-vacuum .rbt-floor,.rbt-l-mop .rbt-floor,.rbt-l-combo .rbt-floor{left:0;width:78px;clip-path:none;overflow:hidden;transform:skewX(-28deg);transform-origin:50% 100%}
         .machine.rbt.rbx-white,.machine.rbt.rbx-gold{--b:var(--ac-body,#eef1f3);--bh:var(--ac-body-hi,#ffffff);--bl:var(--ac-body-lo,#aab3ba);--dk:#3a4046;--dkh:#555c63}
         .rbx-lv.rbx-c{fill:#29b6f6}
-        .rbx-lv.rbx-d{fill:#8d6e4f}
+        .rbx-lv.rbx-c.rbx-low{fill:#ff7043}
+        .rbx-lv.rbx-d{fill:#a07c58}
         .rbx-win{display:none}
         .rbt-m-emptying .rbx-win,.rbt-m-full .rbx-win{display:inline}
         .rbx-dustlv{transform-box:fill-box;transform-origin:50% 100%}

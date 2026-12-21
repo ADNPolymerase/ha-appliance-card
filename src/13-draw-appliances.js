@@ -2319,8 +2319,27 @@ const ROBOT_TOWER_SKINS = {
   black: { f0: "#3c4146", f1: "#202428", side: "#15181b", top: "#3a3f44", edge: "rgba(0,0,0,.55)", speck: "", bay: "#0d0f11", bay2: "#25282c" },
   white: { f0: "#ffffff", f1: "#e1e6ea", side: "#c4ccd2", top: "#f3f5f7", edge: "rgba(0,0,0,.2)", speck: "", bay: "#2b3035", bay2: "#555c63" },
 };
+// The tanks a sensor tells the level of, as windows wide enough to read at the
+// card's size: the clean water in blue, orange when it runs low, the dirty in
+// brown. A tank without a sensor has no window.
+function robotTankWindows(r, clean, dirty) {
+  const win = (cls, [x, y, w, h], pct, low) => {
+    const lv = Math.max(10, Math.min(100, pct)) / 100 * (h - 1.6);
+    return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2.2" fill="#1f252a" stroke="#8d979f" stroke-width=".7"/>`
+      + `<rect class="rbx-lv ${cls}${low ? " rbx-low" : ""}" x="${x + .8}" y="${(y + h - .8 - lv).toFixed(2)}" width="${w - 1.6}" height="${lv.toFixed(2)}" rx="${Math.min(1.5, lv / 2).toFixed(2)}"/>`
+      + `<path d="M${x + 1.8} ${y + 2.2} V${y + h - 2.6}" stroke="rgba(255,255,255,.35)" stroke-width=".7" stroke-linecap="round"/>`;
+  };
+  const c = r.cleanTank ? tankLevel(r.cleanTank, 75, 5) : null, d = r.dirtyTank ? tankLevel(r.dirtyTank, 20, 95) : null;
+  return (d !== null ? win("rbx-d", dirty, d, false) : "") + (c !== null ? win("rbx-c", clean, c, c <= 15) : "");
+}
+// Where each station shows them: the clean water's window, then the dirty's.
+const ROBOT_TANK_WINS = {
+  box: [[20.5, 13, 17, 18], [58.5, 13, 17, 18]],
+  roborock: [[38.5, 14, 16, 20], [20, 14, 16, 20]],
+  tower: [[21, 13, 17, 15.5], [51, 13, 17, 15.5]],
+};
 let robotTowerN = 0;
-function robotTowerHtml(color) {
+function robotTowerHtml(color, wins = "") {
   const c = ROBOT_TOWER_SKINS[color] || ROBOT_TOWER_SKINS.stone;
   const g = `rtw${robotTowerN++}`;
   const X0 = 17, X1 = 79, Y0 = 10, Y1 = 74, DX = 9, DY = -5.5, BT = 52, CX = 72.4;
@@ -2339,7 +2358,7 @@ function robotTowerHtml(color) {
 <path d="M${X0} ${Y0} L${X0 + DX} ${Y0 + DY} H${X1 + DX} L${X1} ${Y0} Z" fill="${c.top}" stroke="${c.edge}" stroke-width=".45"/>
 <rect x="${X0}" y="${Y0}" width="${CX - X0}" height="${BT - Y0}" fill="url(#${g}f)" stroke="${c.edge}" stroke-width=".45"/>
 <g fill="${c.speck || "none"}">${specks}</g>
-<path d="M${X0} 31 H${CX}" stroke="${c.edge}" stroke-width=".55"/>
+<path d="M${X0} 31 H${CX}" stroke="${c.edge}" stroke-width=".55"/>${wins}
 <rect x="${CX}" y="${Y0}" width="${X1 - CX}" height="${BT - Y0 + 1}" fill="${c.f1}"/>
 <rect x="${CX}" y="${Y0}" width="${X1 - CX}" height="${BT - Y0 + 1}" fill="url(#${g}c)" stroke="rgba(0,0,0,.35)" stroke-width=".35"/>
 <path d="M${CX} ${Y0 + 9} L${X1} ${Y0 + 3} V${Y0 + 7} L${CX} ${Y0 + 14} Z M${CX} 37 L${X1} 30 V32 L${CX} 39.4 Z" fill="rgba(255,255,255,.3)"/>
@@ -2358,7 +2377,7 @@ const ROBOT_ROBOROCK_SKINS = {
   black: { f0: "#474d53", f1: "#2a2f34", side: "#1b1f23", top: "#24292d", lid: "#4d545b", lidf: "#30363b", frame: "#7b838a", edge: "rgba(0,0,0,.55)", mark: "rgba(255,255,255,.5)" },
 };
 let robotRoborockN = 0;
-function robotRoborockHtml(color, tanks) {
+function robotRoborockHtml(color, wins = "") {
   const c = ROBOT_ROBOROCK_SKINS[color] || ROBOT_ROBOROCK_SKINS.white;
   const g = `rrk${robotRoborockN++}`;
   const X0 = 17, X1 = 79, Y0 = 10, Y1 = 74, DX = 9, DY = -5.5, BT = 47;
@@ -2366,9 +2385,6 @@ function robotRoborockHtml(color, tanks) {
   const lid = (a, b, h, stroke) => `<path d="M${a} ${Y0 - .3} V${Y0 - h} L${a + 6.4} ${Y0 - h - 4} H${b + 6.4} V${Y0 - 4.2} L${b} ${Y0 - .3} Z" fill="${c.lidf}" stroke="${stroke}" stroke-width=".5" stroke-linejoin="round"/>`
     + `<path d="M${a} ${Y0 - h} L${a + 6.4} ${Y0 - h - 4} H${b + 6.4} L${b} ${Y0 - h} Z" fill="${c.lid}" stroke="${stroke}" stroke-width=".4" stroke-linejoin="round"/>`;
   const drop = (x, y, col) => `<path d="M${x} ${y - 1.1} q1.3 1.1 0 1.7 q-1.5 -.5 0 -1.7 Z" fill="none" stroke="${col}" stroke-width=".4"/>`;
-  const tank = (cls, x, pct) => `<rect x="${x}" y="14.5" width="3.6" height="13" rx="1.6" fill="rgba(0,0,0,.14)" stroke="${c.edge}" stroke-width=".3"/>`
-    + `<rect class="rbx-lv ${cls}" x="${x + .6}" y="${15.1 + 11.8 * (1 - pct / 100)}" width="2.4" height="${11.8 * pct / 100}" rx="1"/>`;
-  const gauges = tanks ? tank("rbx-d", X0 + 7, tanks[1]) + tank("rbx-c", X0 + 24, tanks[0]) : "";
   return `<svg class="rbx rrk" viewBox="0 0 96 106" aria-hidden="true"><defs>
 <linearGradient id="${g}f" x1="0" x2="1"><stop offset="0" stop-color="${c.f1}"/><stop offset=".25" stop-color="${c.f0}"/><stop offset=".8" stop-color="${c.f0}"/><stop offset="1" stop-color="${c.f1}"/></linearGradient>
 <linearGradient id="${g}h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b4046"/><stop offset=".4" stop-color="#23272b"/><stop offset="1" stop-color="#0e1012"/></linearGradient></defs>
@@ -2377,8 +2393,8 @@ function robotRoborockHtml(color, tanks) {
 <path d="M${X0} ${Y0} L${X0 + DX} ${Y0 + DY} H${X1 + DX} L${X1} ${Y0} Z" fill="${c.top}" stroke="${c.edge}" stroke-width=".45"/>
 ${lid(18.2, 35.4, 2.6, c.frame)}${lid(37, 54, 2.2, c.edge)}${lid(55.8, 77.8, 1.6, c.edge)}
 ${drop(24.4, 6.2, c.mark)}${drop(42.6, 6.6, "#3fa7e8")}<path d="M65 6.6 L67 5.3 H76.4 L74.4 6.6 Z" fill="#15181b"/>
-<path d="M${X0} ${Y0} H${X1} V${BT - 2} Q${X1} ${BT} ${X1 - 2} ${BT} H${X0 + 2} Q${X0} ${BT} ${X0} ${BT - 2} Z" fill="url(#${g}f)" stroke="${c.edge}" stroke-width=".45"/>${gauges}
-<path d="M43.5 17.6 H52.5" stroke="${c.mark}" stroke-width=".9" stroke-linecap="round" stroke-dasharray="1.1 .75"/>
+<path d="M${X0} ${Y0} H${X1} V${BT - 2} Q${X1} ${BT} ${X1 - 2} ${BT} H${X0 + 2} Q${X0} ${BT} ${X0} ${BT - 2} Z" fill="url(#${g}f)" stroke="${c.edge}" stroke-width=".45"/>${wins}
+<path d="M${wins ? "61.5 17.6 H70.5" : "43.5 17.6 H52.5"}" stroke="${c.mark}" stroke-width=".9" stroke-linecap="round" stroke-dasharray="1.1 .75"/>
 <g class="rbx-win"><rect x="56" y="24" width="19" height="13" rx="1.8" fill="rgba(40,46,52,.5)"/><rect class="rbx-dustlv" x="56" y="30.6" width="19" height="6.4" rx="1.2" fill="rgba(150,125,90,.85)"/>
 <g class="rbx-dust" fill="#a1886a"><circle cx="61" cy="46" r=".9"/><circle cx="65.5" cy="47" r=".8"/><circle cx="70" cy="46" r=".9"/></g></g>
 <rect class="rbx-led" x="45.4" y="41.4" width="5.2" height="1.2" rx=".6"/>
@@ -2401,7 +2417,7 @@ function tankVars(r) {
   return v.length ? ` style="${v.join("; ")}"` : "";
 }
 let robotBoxN = 0;
-function robotBoxHtml(color, tanks) {
+function robotBoxHtml(color, tanks, wins = "") {
   const k = ROBOT_BOX_SKINS[color] ? color : "white";
   const c = ROBOT_BOX_SKINS[k];
   const g = `rbx${robotBoxN++}`;
@@ -2410,7 +2426,7 @@ function robotBoxHtml(color, tanks) {
   // A level window: its frame, then the water at its height.
   const tank = (cls, x, pct) => `<rect x="${x}" y="15" width="4.4" height="16" rx="1.8" fill="rgba(0,0,0,.2)" stroke="${c.edge}" stroke-width=".35"/>`
     + `<rect class="rbx-lv ${cls}" x="${x + .7}" y="${15.7 + 14.6 * (1 - pct / 100)}" width="3" height="${14.6 * pct / 100}" rx="1.2"/>`;
-  const gauges = tanks ? tank("rbx-c", X0 + 5, tanks[0]) + tank("rbx-d", X1 - 9.4, tanks[1]) : "";
+  const gauges = wins || (tanks ? tank("rbx-c", X0 + 5, tanks[0]) + tank("rbx-d", X1 - 9.4, tanks[1]) : "");
   return `<svg class="rbx" viewBox="0 0 96 106" aria-hidden="true"><defs>
 <linearGradient id="${g}g" x1="0" x2="1"><stop offset="0" stop-color="#c9b68a"/><stop offset=".45" stop-color="#f1e6c8"/><stop offset="1" stop-color="#b6a274"/></linearGradient>
 <linearGradient id="${g}f" x1="0" x2="1"><stop offset="0" stop-color="${c.f1}"/><stop offset=".35" stop-color="${c.f0}"/><stop offset="1" stop-color="${c.f1}"/></linearGradient>
@@ -2486,6 +2502,7 @@ function robotHtml(cls, r) {
   const err = ROBOT_MANGA + ROBOT_ANGER + robotAskHtml(r.notice);
   // The camera module some robots carry on their bumper (#69).
   const cam = r.camera ? `<i class="rbt-cam"></i><i class="rbt-camb"></i>` : "";
+  const wins = ([clean, dirty]) => robotTankWindows(r, clean, dirty);
   let inner;
   if (layout === "mower") {
     const sh = r.shelter ? shelterHtml(r.shelter, r.shelterColor) : { back: "", front: "" };
@@ -2496,8 +2513,8 @@ function robotHtml(cls, r) {
   } else if (layout === "mop") {
     const lvl = r.water !== null && r.water !== undefined ? ` style="--lvl: ${Math.round(r.water)}%"` : "";
     const tk = tankVars(r);
-    const dock = r.tower ? robotTowerHtml(r.boxColor) : r.roborock ? robotRoborockHtml(r.boxColor, r.cleanTank || r.dirtyTank ? [tankLevel(r.cleanTank, 75, 5), tankLevel(r.dirtyTank, 20, 95)] : null)
-      : r.box ? robotBoxHtml(r.boxColor, [tankLevel(r.cleanTank, 75, 5), tankLevel(r.dirtyTank, 20, 95)])
+    const dock = r.tower ? robotTowerHtml(r.boxColor, wins(ROBOT_TANK_WINS.tower)) : r.roborock ? robotRoborockHtml(r.boxColor, wins(ROBOT_TANK_WINS.roborock))
+      : r.box ? robotBoxHtml(r.boxColor, [75, 20], wins(ROBOT_TANK_WINS.box))
       : `<div class="rbt-mcap"></div><div class="rbt-mdock"${tk}><div class="rbt-tk rbt-c"><i></i></div><div class="rbt-tk rbt-d"><i></i></div><i class="rbt-dled"></i></div>
           <div class="rbt-plate"></div><div class="rbt-pcap"></div>`;
     inner = `<div class="${floorCls}"><i class="rbt-trace rbt-t1 rbt-wet"></i><i class="rbt-trace rbt-t2 rbt-wet"></i></div>
@@ -2508,9 +2525,8 @@ function robotHtml(cls, r) {
   } else {
     const combo = layout === "combo";
     const lvl = r.water !== null && r.water !== undefined ? ` style="--lvl: ${Math.round(r.water)}%"` : "";
-    const tanks = combo || r.cleanTank || r.dirtyTank ? [tankLevel(r.cleanTank, 75, 5), tankLevel(r.dirtyTank, 20, 95)] : null;
-    const dock = r.tower ? robotTowerHtml(r.boxColor) : r.roborock ? robotRoborockHtml(r.boxColor, r.cleanTank || r.dirtyTank ? tanks : null)
-      : r.box ? robotBoxHtml(r.boxColor, tanks)
+    const dock = r.tower ? robotTowerHtml(r.boxColor, wins(ROBOT_TANK_WINS.tower)) : r.roborock ? robotRoborockHtml(r.boxColor, wins(ROBOT_TANK_WINS.roborock))
+      : r.box ? robotBoxHtml(r.boxColor, combo ? [75, 20] : null, wins(ROBOT_TANK_WINS.box))
       : combo ? `<div class="rbt-mcap"></div><div class="rbt-mdock"${tankVars(r)}><div class="rbt-tk rbt-c"><i></i></div><div class="rbt-tk rbt-d"><i></i></div><i class="rbt-dled"></i><div class="rbt-bin"><div class="rbt-fill"></div>${"<b></b>".repeat(3)}</div></div>
           <div class="rbt-plate"></div><div class="rbt-pcap"></div>`
       : `<div class="rbt-dock"><i class="rbt-dled"></i><div class="rbt-bin"><div class="rbt-fill"></div>${"<b></b>".repeat(3)}</div></div><div class="rbt-dcap"></div>${ROBOT_TOWER_SPILL}

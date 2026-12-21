@@ -10747,14 +10747,14 @@ check('borne : ni un statut reconnu', evMode(evR('SuspendedEVSE', { power_entity
   check('station : le robot apres la caisse', /class="rbx"[\s\S]*class="rbt-rb"/.test(box()), true);
   check('station : le bac au vidage', machineCls(box({ robot_status_entity: 'sensor.st' }, 'docked', { 'sensor.st': s('emptying') })).includes('rbt-m-emptying'), true);
   // The tanks: on a mop's station always, on a vacuum's when an entity says.
-  const lv = (h, c) => { const m = h.match(new RegExp(`rbx-lv ${c}" x="[\\d.]+" y="[\\d.]+" width="3" height="([\\d.]+)"`)); return m ? Number(m[1]) : null; };
+  const lv = (h, c) => { const m = h.match(new RegExp(`rbx-lv ${c}" x="[\\d.]+" y="[\\d.]+" width="(?:3|15\\.4)" height="([\\d.]+)"`)); return m ? Number(m[1]) : null; };
   check('station : pas de cuves sans entite sur un aspirateur', /class="rbx-lv/.test(box()), false);
   check('station : cuves du laveur', lv(box({ robot_layout: 'mop' }), 'rbx-c'), 10.95);
   check('station : eau sale du laveur', lv(box({ robot_layout: 'mop' }), 'rbx-d'), 2.92);
   const tk = box({ robot_clean_tank_entity: 'sensor.c', robot_dirty_tank_entity: 'binary_sensor.d' }, 'docked',
     { 'sensor.c': s(70, { unit_of_measurement: '%' }), 'binary_sensor.d': s('on') });
-  check('station : eau propre a 70 %', lv(tk, 'rbx-c'), 10.22);
-  check('station : eau sale pleine', lv(tk, 'rbx-d'), 13.87);
+  check('station : eau propre a 70 %', lv(tk, 'rbx-c'), 11.48);
+  check('station : eau sale pleine', lv(tk, 'rbx-d'), 15.58);
   check('station : ligne eau propre', infoLine(tk, 'Clean water'), `70${NB}%`);
   check('station : ligne eau sale', infoLine(tk, 'Dirty water'), 'Full');
   check('station : eau sale pleine signalee', /rbt-dirty_tank|warn/.test(tk.split('Dirty water')[0].slice(-400)), true);
@@ -18683,6 +18683,18 @@ function suggestOf(type, stateId, list) {
   check('roborock : pas de jauges sans reservoirs', /class="rbx-lv/.test(rr), false);
   check('roborock : jauges avec un reservoir', /class="rbx-lv rbx-c/.test(z('docked', 'charging', { robot_station: 'roborock', robot_clean_tank_entity: 'sensor.ct' }, { 'sensor.ct': s(40, { unit_of_measurement: '%' }) })), true);
   check('roborock : laveur aussi', /class="rbx rrk"/.test(z('docked', 'charging', { robot_station: 'roborock', robot_layout: 'mop' })), true);
+  // The station's tanks, wide enough to read, only with a sensor.
+  const tk = (station, cfg = {}, more = {}) => z('docked', 'charging', { robot_station: station, robot_clean_tank_entity: 'sensor.ct', robot_dirty_tank_entity: 'sensor.dt', ...cfg },
+    { 'sensor.ct': s(40, { unit_of_measurement: '%' }), 'sensor.dt': s(90, { unit_of_measurement: '%' }), ...more });
+  const lvOf = (h, c) => { const m = h.match(new RegExp('<rect class="rbx-lv ' + c + '[^"]*" x="[^"]*" y="[^"]*" width="([\\d.]+)" height="([\\d.]+)"')); return m ? [Number(m[1]), Number(m[2])] : [0, 0]; };
+  for (const w of ['box', 'roborock', 'tower']) {
+    const h = tk(w);
+    check(`reservoirs ${w} : fenetre large`, lvOf(h, 'rbx-c')[0] >= 14, true);
+    check(`reservoirs ${w} : le niveau suit`, lvOf(h, 'rbx-d')[1] > lvOf(h, 'rbx-c')[1] * 2, true);
+    check(`reservoirs ${w} : pas de fenetre sans capteur`, /class="rbx-lv rbx-d/.test(tk(w, { robot_dirty_tank_entity: undefined })), false);
+    check(`reservoirs ${w} : eau propre basse en orange`, /rbx-c rbx-low/.test(tk(w, {}, { 'sensor.ct': s(8, { unit_of_measurement: '%' }) })), true);
+    check(`reservoirs ${w} : pas d orange a 40 %`, /class="[^"]*rbx-low"/.test(h), false);
+  }
   check('cristal : la colonne laisse voir la station', /stop-opacity=".35"/.test(tw), true);
 }
 
