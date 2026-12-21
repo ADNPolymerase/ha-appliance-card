@@ -2449,13 +2449,15 @@ ${AIR_KEYFRAMES}        @keyframes ac-drop {
         .rbt-cm-vacuum.rbt-m-cleaning .rbt-rb .rbt-pad{background:#cfd8dc}
         .rbt-cm-mop.rbt-m-cleaning .rbt-rb .rbt-brush i{animation:none}
         .rbt-l-combo.rbt-m-charging .rbt-rb .rbt-pad,.rbt-l-combo.rbt-m-emptying .rbt-rb .rbt-pad{display:none}
-        .rbt-wg{left:2px;top:14px;width:8px;height:46px}
-        .rbt-wg svg{position:absolute;left:.5px;top:0;width:7px;height:8px;fill:#29b6f6}
-        .rbt-wg span{position:absolute;left:0;top:10px;width:8px;height:36px;box-sizing:border-box;border-radius:4px;border:1px solid #8d979f;background:#1f252a;overflow:hidden}
-        .rbt-wg i{position:absolute;left:0;right:0;bottom:0;height:var(--lvl,70%);background:linear-gradient(180deg,#81d4fa,#29b6f6)}
-        .rbt-wg.rbt-low svg{fill:#ff7043}
-        .rbt-wg.rbt-low i{background:#ff7043}
-        .rbt-wg span::after{content:"";position:absolute;left:1.4px;top:3px;bottom:3px;width:.9px;border-radius:1px;background:rgba(255,255,255,.4)}
+        .rbt-wg{left:2px;top:14px;width:9px;height:51.75px}
+        .rbt-wg svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+        .rwg-drop,.rwg-lv{fill:#29b6f6}
+        .rwg-top{fill:none;stroke:#a5e1fb;stroke-width:1.1}
+        .rbt-low .rwg-drop,.rbt-low .rwg-lv{fill:#ff7043}
+        .rbt-low .rwg-top{stroke:#ffb59e}
+        .rbt-wgd .rwg-drop,.rbt-wgd .rwg-lv{fill:#a1805a}
+        .rbt-wgd .rwg-top{stroke:#d0b594}
+        .rbt-vials .rbt-mdock .rbt-tk{display:none}
         .rbt-roll,.rbt-drops{display:none;position:absolute}
         .rbt-tower.rbt-m-washing .rbt-roll,.rbt-tower.rbt-m-drying .rbt-roll{display:block;left:2px;top:73px;width:30px;height:9px;border-radius:4.5px;overflow:hidden;background:#e7c9b8;box-shadow:0 0 0 .5px rgba(90,60,45,.7),0 0 5px 1px rgba(255,150,70,.75)}
         .rbt-roll i{position:absolute;left:0;right:0;top:0;height:18px;background:radial-gradient(circle at 25% 25%,#b98f7c 0 .55px,transparent .8px) 0 0/3px 3px,radial-gradient(circle at 75% 75%,#fff3ea 0 .6px,transparent .85px) 0 0/3px 3px,repeating-linear-gradient(115deg,rgba(150,105,85,.28) 0 1px,transparent 1px 4.5px)}
@@ -2473,9 +2475,9 @@ ${AIR_KEYFRAMES}        @keyframes ac-drop {
         .rbt-tower.rbt-m-washing .rbt-rb .rbt-pad,.rbt-tower.rbt-m-drying .rbt-rb .rbt-pad{display:none}
         .rbt-tower .rbt-vapor{left:-4px;top:58px;width:34px}
         .machine.rbt.rbt-turret{--b:var(--ac-body,#f1f3f5);--bh:var(--ac-body-hi,#ffffff);--bl:var(--ac-body-lo,#b9c0c6)}
-        .rbt-turret .rbt-rb .rbt-tp{background:radial-gradient(circle at 35% 84%,transparent 0 .8px,rgba(110,120,128,.65) .9px 1.3px,transparent 1.5px),radial-gradient(circle at 65% 84%,transparent 0 .8px,rgba(110,120,128,.65) .9px 1.3px,transparent 1.5px),linear-gradient(170deg,transparent 0 48.6%,rgba(110,120,128,.55) 49% 51%,transparent 51.4%),radial-gradient(ellipse at 45% 40%,var(--bh),var(--b) 80%)}
+        .rbt-turret .rbt-rb .rbt-tp{background:radial-gradient(circle at 35% 84%,transparent 0 .8px,rgba(110,120,128,.65) .9px 1.3px,transparent 1.5px),radial-gradient(circle at 65% 84%,transparent 0 .8px,rgba(110,120,128,.65) .9px 1.3px,transparent 1.5px),radial-gradient(ellipse 10.5px 4.2px at 26px 5.5px,#e6e9ec 0 86%,rgba(110,120,128,.55) 89% 96%,transparent 100%),linear-gradient(170deg,transparent 0 48.6%,rgba(110,120,128,.55) 49% 51%,transparent 51.4%),radial-gradient(ellipse at 45% 40%,var(--bh),var(--b) 80%)}
         .rbt-turret .rbt-rb .rbt-lid{left:18.5px;top:-2.5px;width:15px;height:6px;background:radial-gradient(ellipse at 42% 35%,var(--bh),var(--b) 85%);box-shadow:0 0 0 .5px rgba(90,98,105,.6)}
-        .rbt-turret .rbt-rb .rbt-lidw{left:18.5px;top:.5px;width:15px;height:8px;border-radius:0 0 7.5px 7.5px/0 0 3px 3px;background:linear-gradient(180deg,var(--b) 0 34%,#f4622a 34% 66%,var(--b) 66%);box-shadow:0 0 0 .5px rgba(90,98,105,.6)}
+        .rbt-turret .rbt-rb .rbt-lidw{left:18.5px;top:.5px;width:15px;height:8px;border-radius:0 0 7.5px 7.5px/0 0 3px 3px;background:linear-gradient(180deg,var(--b) 0 .3px,transparent .3px),radial-gradient(ellipse 7.5px 3px at 50% .3px,var(--b) 0 98%,transparent 100%),linear-gradient(90deg,transparent 0 33%,var(--b) 33% 37%,transparent 37% 67%,var(--b) 67% 71%,transparent 71%),linear-gradient(180deg,#f4622a 0 2.8px,transparent 2.8px),radial-gradient(ellipse 7.5px 3px at 50% 2.8px,#f4622a 0 98%,transparent 100%),var(--b);box-shadow:0 0 0 .5px rgba(90,98,105,.6)}
         .rbt-turret .rbt-rb .rbt-ring{left:23.5px;top:12.4px;width:5px;height:2.6px;background:var(--bh)}
         .rbt-l-combo.rbt-m-empty .rbt-rb{transform:translate(-16px,14px)}
         .rbt-l-combo .rbt-mdock .rbt-tk{height:19px}

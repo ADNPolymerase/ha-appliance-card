@@ -2332,6 +2332,20 @@ function robotTankWindows(r, clean, dirty) {
   const c = r.cleanTank ? tankLevel(r.cleanTank, 75, 5) : null, d = r.dirtyTank ? tankLevel(r.dirtyTank, 20, 95) : null;
   return (d !== null ? win("rbx-d", dirty, d, false) : "") + (c !== null ? win("rbx-c", clean, c, c <= 15) : "");
 }
+// A level beside the drawing, in a little glass vial under its drop: the
+// robot's own water, or the station's tanks when they are wanted there (#175).
+let robotVialN = 0;
+function robotVial(pct, left = null, dirty = false) {
+  const lv = Math.max(6, Math.min(100, Math.round(pct))), g = `rwg${robotVialN++}`;
+  const y = +(35.6 - 27.6 * lv / 100).toFixed(2);
+  return `<div class="rbt-wg${dirty ? " rbt-wgd" : pct <= 15 ? " rbt-low" : ""}" style="--lvl: ${lv}%${left === null ? "" : `; left: ${left}px`}"><svg viewBox="0 0 8 46" aria-hidden="true">`
+    + `<defs><clipPath id="${g}"><path d="M2.9 11 V14.2 Q.9 15.4 .9 18.4 V41.6 Q.9 44.6 4 44.6 Q7.1 44.6 7.1 41.6 V18.4 Q7.1 15.4 5.1 14.2 V11 Z"/></clipPath></defs>`
+    + `<path class="rwg-drop" d="M4 .4 C4 .4 1.3 3.5 1.3 5 A2.7 2.7 0 0 0 6.7 5 C6.7 3.5 4 .4 4 .4 Z"/>`
+    + `<g clip-path="url(#${g})"><rect width="8" height="46" fill="rgba(160,180,192,.22)"/><rect class="rwg-lv" y="${+(y + 9).toFixed(2)}" width="8" height="${+(37 - y).toFixed(2)}"/><path class="rwg-top" d="M0 ${+(y + 9).toFixed(2)} H8"/></g>`
+    + `<path d="M2.6 11 V14 Q.5 15.2 .5 18.4 V41.6 Q.5 45 4 45 Q7.5 45 7.5 41.6 V18.4 Q7.5 15.2 5.4 14 V11" fill="none" stroke="#7d8a93" stroke-width=".7"/>`
+    + `<rect x="1.7" y="9.7" width="4.6" height="1.6" rx=".7" fill="#c3ccd2" stroke="#7d8a93" stroke-width=".5"/>`
+    + `<path d="M1.9 19 V40" stroke="rgba(255,255,255,.6)" stroke-width=".8" stroke-linecap="round"/><path d="M5.4 22 H7 M5.9 27 H7 M5.4 32 H7 M5.9 37 H7" stroke="rgba(60,72,80,.6)" stroke-width=".45"/></svg></div>`;
+}
 // Where each station shows them: the clean water's window, then the dirty's.
 const ROBOT_TANK_WINS = {
   box: [[20.5, 13, 17, 18], [58.5, 13, 17, 18]],
@@ -2503,7 +2517,11 @@ function robotHtml(cls, r) {
   const err = ROBOT_MANGA + ROBOT_ANGER + robotAskHtml(r.notice);
   // The camera module some robots carry on their bumper (#69).
   const cam = r.camera ? `<i class="rbt-cam"></i><i class="rbt-camb"></i>` : "";
-  const wins = ([clean, dirty]) => robotTankWindows(r, clean, dirty);
+  // Or both tanks as vials on the left, the station then keeping none.
+  const vials = !!r.vials && layout !== "mower" && !!(r.cleanTank || r.dirtyTank);
+  const wins = ([clean, dirty]) => vials ? "" : robotTankWindows(r, clean, dirty);
+  const side = vials
+    ? (r.cleanTank ? robotVial(tankLevel(r.cleanTank, 75, 5), r.dirtyTank ? -1.5 : 4) : "") + (r.dirtyTank ? robotVial(tankLevel(r.dirtyTank, 20, 95), r.cleanTank ? 7.5 : 4, true) : "") : "";
   let inner;
   if (layout === "mower") {
     const sh = r.shelter ? shelterHtml(r.shelter, r.shelterColor) : { back: "", front: "" };
@@ -2515,18 +2533,18 @@ function robotHtml(cls, r) {
     const lvl = r.water !== null && r.water !== undefined ? ` style="--lvl: ${Math.round(r.water)}%"` : "";
     const tk = tankVars(r);
     const dock = r.tower ? robotTowerHtml(r.boxColor, wins(ROBOT_TANK_WINS.tower)) : r.roborock ? robotRoborockHtml(r.boxColor, wins(ROBOT_TANK_WINS.roborock))
-      : r.box ? robotBoxHtml(r.boxColor, [75, 20], wins(ROBOT_TANK_WINS.box))
+      : r.box ? robotBoxHtml(r.boxColor, vials ? null : [75, 20], wins(ROBOT_TANK_WINS.box))
       : `<div class="rbt-mcap"></div><div class="rbt-mdock"${tk}><div class="rbt-tk rbt-c"><i></i></div><div class="rbt-tk rbt-d"><i></i></div><i class="rbt-dled"></i></div>
           <div class="rbt-plate"></div><div class="rbt-pcap"></div>`;
     inner = `<div class="${floorCls}"><i class="rbt-trace rbt-t1 rbt-wet"></i><i class="rbt-trace rbt-t2 rbt-wet"></i></div>
-          ${dock}
+          ${dock}${side}
           <div class="rbt-rm"${lvl}><div class="rbt-pad"></div><div class="rbt-sd"></div><div class="rbt-tp"></div><div class="rbt-tank"><i></i></div><div class="rbt-ring"></div>${cam}${err}</div>
           ${airFlow("rbt-vapor", 44, 17)}
           <div class="rbt-bubbles">${"<b></b>".repeat(4)}</div>`;
   } else {
     const combo = layout === "combo";
     const dock = r.tower ? robotTowerHtml(r.boxColor, wins(ROBOT_TANK_WINS.tower)) : r.roborock ? robotRoborockHtml(r.boxColor, wins(ROBOT_TANK_WINS.roborock))
-      : r.box ? robotBoxHtml(r.boxColor, combo ? [75, 20] : null, wins(ROBOT_TANK_WINS.box))
+      : r.box ? robotBoxHtml(r.boxColor, combo && !vials ? [75, 20] : null, wins(ROBOT_TANK_WINS.box))
       : combo ? `<div class="rbt-mcap"></div><div class="rbt-mdock"${tankVars(r)}><div class="rbt-tk rbt-c"><i></i></div><div class="rbt-tk rbt-d"><i></i></div><i class="rbt-dled"></i><div class="rbt-bin"><div class="rbt-fill"></div>${"<b></b>".repeat(3)}</div></div>
           <div class="rbt-plate"></div><div class="rbt-pcap"></div>`
       : `<div class="rbt-dock"><i class="rbt-dled"></i><div class="rbt-bin"><div class="rbt-fill"></div>${"<b></b>".repeat(3)}</div></div><div class="rbt-dcap"></div>${ROBOT_TOWER_SPILL}
@@ -2535,20 +2553,20 @@ function robotHtml(cls, r) {
     const wash = combo ? `${airFlow("rbt-vapor", 44, 17)}
           <div class="rbt-bubbles">${"<b></b>".repeat(4)}</div>` : "";
     // The water left, on a gauge beside the drawing, only when a sensor or the
-    // robot itself says it (#175).
+    // robot itself says it (#175): on the right when the tanks are on the left.
     const left = mode === "empty" ? 0 : r.water;
     const water = combo && left !== null && left !== undefined
-      ? `<div class="rbt-wg${left <= 15 ? " rbt-low" : ""}" style="--lvl: ${Math.max(6, Math.round(left))}%"><svg viewBox="0 0 8 9" aria-hidden="true"><path d="M4 .6 C4 .6 .9 4.2 .9 5.8 A3.1 3.1 0 0 0 7.1 5.8 C7.1 4.2 4 .6 4 .6 Z"/></svg><span><i></i></span></div>` : "";
+      ? robotVial(left, vials ? 90 : null) : "";
     // The mop roller, out of the robot's side while the station washes or
     // dries it, turning in hot water (#175).
     const roller = combo && r.tower ? `<div class="rbt-roll"><i></i></div><div class="rbt-drops">${"<b></b>".repeat(3)}</div>` : "";
     inner = `<div class="${floorCls}">${wet}</div>
-          ${dock}${water}${roller}
+          ${dock}${side}${water}${roller}
           <div class="rbt-rb">${combo ? `<div class="rbt-pad"></div>` : ""}<div class="rbt-brush"><i></i></div><div class="rbt-sd"></div><div class="rbt-bmp"></div><div class="rbt-tp"></div><div class="rbt-lidw"></div><div class="rbt-lid"></div><div class="rbt-ring"></div>${r.tower ? `<i class="rbt-tled"></i>` : ""}${cam}${err}</div>
           ${wash}`;
   }
   return `
-        <div class="machine ${cls} rbt rbt-l-${layout} rbt-m-${draw}${r.cleanMode ? ` rbt-cm-${r.cleanMode}` : ""}${r.base ? " rbt-base" : ""}${r.turret && ["vacuum", "combo"].includes(layout) ? " rbt-turret" : ""}${r.bag ? " rbt-bag" : ""}${r.notice && r.notice !== "bag" ? ` rbt-n-${r.notice}` : ""}${r.tower && layout !== "mower" ? ` rbt-box rbt-tower rbx-${ROBOT_TOWER_SKINS[r.boxColor] ? r.boxColor : "stone"}` : r.roborock && layout !== "mower" ? ` rbt-box rbt-rrk rbx-${r.boxColor === "black" ? "black" : "white"}` : r.box && layout !== "mower" ? ` rbt-box rbx-${ROBOT_BOX_SKINS[r.boxColor] ? r.boxColor : "white"}` : ""}${r.ldsIn ? " rbt-lds-in" : ""}${r.shelter ? ` rbt-roof rbt-sh-${r.shelter}` : ""}">
+        <div class="machine ${cls} rbt rbt-l-${layout} rbt-m-${draw}${r.cleanMode ? ` rbt-cm-${r.cleanMode}` : ""}${r.base ? " rbt-base" : ""}${r.turret && ["vacuum", "combo"].includes(layout) ? " rbt-turret" : ""}${vials ? " rbt-vials" : ""}${r.bag ? " rbt-bag" : ""}${r.notice && r.notice !== "bag" ? ` rbt-n-${r.notice}` : ""}${r.tower && layout !== "mower" ? ` rbt-box rbt-tower rbx-${ROBOT_TOWER_SKINS[r.boxColor] ? r.boxColor : "stone"}` : r.roborock && layout !== "mower" ? ` rbt-box rbt-rrk rbx-${r.boxColor === "black" ? "black" : "white"}` : r.box && layout !== "mower" ? ` rbt-box rbx-${ROBOT_BOX_SKINS[r.boxColor] ? r.boxColor : "white"}` : ""}${r.ldsIn ? " rbt-lds-in" : ""}${r.shelter ? ` rbt-roof rbt-sh-${r.shelter}` : ""}">
           ${inner}
         </div>`;
 }

@@ -4428,7 +4428,7 @@ class ApplianceCard extends HTMLElement {
       }
       robot = { layout, mode, water: notice === "water" && ["mop", "combo"].includes(layout) ? 0 : water, cleanMode, battery, poolTime, floor: cfg.robot_floor, base: cfg.robot_station === "base", shelter: cfg.robot_shelter ? (SHELTER_STYLES.includes(cfg.robot_shelter_style) ? cfg.robot_shelter_style : "lean_to") : "",
         shelterColor: cfg.robot_shelter_color, mowerStyle: mowerStyleOf(cfg, st), mowerColor: cfg.mower_color,
-        box: cfg.robot_station === "box", tower: cfg.robot_station === "tower", roborock: cfg.robot_station === "roborock", boxColor: cfg.robot_station_color, camera: !!cfg.robot_camera, turret: cfg.robot_style === "turret", cleanTank: drawClean, dirtyTank: drawDirty, bag, notice,
+        box: cfg.robot_station === "box", tower: cfg.robot_station === "tower", roborock: cfg.robot_station === "roborock", boxColor: cfg.robot_station_color, camera: !!cfg.robot_camera, turret: cfg.robot_style === "turret", vials: cfg.robot_tanks === "side", cleanTank: drawClean, dirtyTank: drawDirty, bag, notice,
         // The laser turret some robots lower into their body (#175): off is down.
         ldsIn: !!cfg.robot_lds_entity && String((stateObj(hass, cfg.robot_lds_entity) || {}).state).toLowerCase() === "off" };
       // The cleaning's progress comes from progress_entity like a cycle's;

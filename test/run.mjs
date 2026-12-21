@@ -18696,6 +18696,9 @@ function suggestOf(type, stateId, list) {
   // The raised laser turret of the first Xiaomi and Roborock robots.
   const tu = (c) => machineCls(render({ state_entity: 'vacuum.w', ...c }, { 'vacuum.w': s('docked', { battery_level: 100 }) }));
   check('tourelle : au choix', tu({ robot_style: 'turret' }).includes('rbt-turret'), true);
+  check('tourelle : la bande orange suit l arrondi', /rbt-turret \.rbt-rb \.rbt-lidw\{[^}]*radial-gradient\(ellipse 7\.5px 3px at 50% 2\.8px,#f4622a/.test(tw), true);
+  check('tourelle : les montants blancs coupent la fenetre', /rbt-turret \.rbt-rb \.rbt-lidw\{[^}]*var\(--b\) 33% 37%/.test(tw), true);
+  check('tourelle : posee dans un anneau creux', /rbt-turret \.rbt-rb \.rbt-tp\{[^}]*radial-gradient\(ellipse 10\.5px 4\.2px at 26px 5\.5px,#e6e9ec/.test(tw), true);
   check('tourelle : pas par defaut', tu({}).includes('rbt-turret'), false);
   check('tourelle : pas sur une tondeuse', tu({ robot_style: 'turret', robot_layout: 'mower' }).includes('rbt-turret'), false);
 
@@ -18711,6 +18714,28 @@ function suggestOf(type, stateId, list) {
     check(`reservoirs ${w} : eau propre basse en orange`, /rbx-c rbx-low/.test(tk(w, {}, { 'sensor.ct': s(8, { unit_of_measurement: '%' }) })), true);
     check(`reservoirs ${w} : pas d orange a 40 %`, /class="[^"]*rbx-low"/.test(h), false);
   }
+  // The tanks as vials on the left, at will (#175).
+  const vial = (h, dirty) => { const m = h.match(new RegExp('class="rbt-wg' + (dirty ? ' rbt-wgd' : '(?: rbt-low)?') + '" style="--lvl: (\\d+)%; left: (-?[\\d.]+)px"')); return m ? [Number(m[1]), Number(m[2])] : null; };
+  for (const w of ['box', 'roborock', 'tower', 'station']) {
+    const h = tk(w, { robot_tanks: 'side' });
+    check(`fioles ${w} : l eau propre`, vial(h)[0], 40);
+    check(`fioles ${w} : l eau sale`, vial(h, true)[0], 90);
+    check(`fioles ${w} : cote a cote`, vial(h, true)[1] - vial(h)[1] >= 9, true);
+    check(`fioles ${w} : plus rien sur la station`, /class="rbx-lv/.test(h), false);
+  }
+  check('fioles : cuves de la station simple cachees', /rbt-vials/.test(machineCls(tk('station', { robot_tanks: 'side' }))), true);
+  check('fioles : pas par defaut', /class="rbt-wg/.test(tk('tower')), false);
+  check('fioles : une seule cuve connue', vial(tk('tower', { robot_tanks: 'side', robot_dirty_tank_entity: undefined }), true), null);
+  check('fioles : propre basse en orange', /class="rbt-wg rbt-low" style="--lvl: 8%/.test(tk('tower', { robot_tanks: 'side' }, { 'sensor.ct': s(8, { unit_of_measurement: '%' }) })), true);
+  check('fioles : l eau du robot a droite', /--lvl: 55%; left: 90px/.test(tk('tower', { robot_tanks: 'side', robot_water_entity: 'sensor.w' }, { 'sensor.w': s(55, { unit_of_measurement: '%' }) })), true);
+  check('fioles : sur un laveur aussi', vial(tk('tower', { robot_tanks: 'side', robot_layout: 'mop' }))?.[0], 40);
+  const edF = (c) => /data-field="robot_tanks"/.test(markup(newEditor({ state_entity: 'vacuum.x', appliance_type: 'robot', ...c })));
+  check('fioles : au choix dans l editeur', edF({ robot_dirty_tank_entity: 'sensor.d' }), true);
+  check('fioles : rien a choisir sans cuve', edF({}), false);
+  check('fioles : jauges de la boite gardees sans capteur', /class="rbx-lv rbx-c"/.test(z('docked', 'charging', { robot_station: 'box', robot_tanks: 'side' })), true);
+  // The seam across the turret robot is level, seen from the front,
+  // and goes round its turret (#175).
+
   check('cristal : la colonne laisse voir la station', /stop-opacity=".35"/.test(tw), true);
 }
 

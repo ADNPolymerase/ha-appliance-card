@@ -2058,7 +2058,9 @@ const movaWashing = movaCard(L("Mova Z70, washing", "Mova Z70, lavage"), "docked
 // A plain white robot with its laser turret, on its charging base (#175).
 const turretCard = (vac) => () => card({ name: L("White robot", "Robot blanc"), appliance_type: "robot", state_entity: "vacuum.white", robot_style: "turret", robot_station: "base" }, [st("vacuum.white", vac, { battery_level: vac === "cleaning" ? 58 : 100 })]);
 const turretDocked = turretCard("docked"), turretCleaning = turretCard("cleaning");
-Object.assign(EXTRA, { mova_docked: movaDocked, mova_washing: movaWashing, turret_docked: turretDocked, turret_cleaning: turretCleaning, rock_docked: rockDocked, rock_cleaning: rockCleaning, rock_emptying: rockEmptying, rock_black: rockBlack, mova_cleaning: movaCleaning, mova_drying: movaDrying, mova_white: movaWhite });
+// The station's tanks as vials on the left (#175).
+const movaVials = movaCard("Mova Z70", "docked", "charging", { robot_tanks: "side", robot_clean_tank_entity: "sensor.mova_clean", robot_dirty_tank_entity: "sensor.mova_dirty" }, [W("sensor.mova_clean", 70, "%"), W("sensor.mova_dirty", 25, "%")]);
+Object.assign(EXTRA, { mova_vials: movaVials, mova_docked: movaDocked, mova_washing: movaWashing, turret_docked: turretDocked, turret_cleaning: turretCleaning, rock_docked: rockDocked, rock_cleaning: rockCleaning, rock_emptying: rockEmptying, rock_black: rockBlack, mova_cleaning: movaCleaning, mova_drying: movaDrying, mova_white: movaWhite });
 // A finger bot (HACF #163): a Fingerbot Plus on Zigbee2MQTT charged by a
 // plug, one held down in switch mode, a SwitchBot Bot and the first model.
 const fbCard = (name, id, sw, mode, bat, more = {}, a = {}) => () => card({ name, appliance_type: "fingerbot", state_entity: id, bot_mode_entity: id + "_mode",
