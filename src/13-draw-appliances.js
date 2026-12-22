@@ -2506,7 +2506,8 @@ function robotHtml(cls, r) {
   const layout = ROBOT_LAYOUTS.includes(r.layout) ? r.layout : "vacuum";
   // The floor it works on: the one of its kind, or the one chosen (#49).
   const floor = ROBOT_FLOORS.includes(r.floor) ? r.floor : layout === "mop" || layout === "combo" ? "tiles" : "rug";
-  const floorCls = `rbt-floor rbt-${floor}`;
+  const shade = Object.prototype.hasOwnProperty.call(ROBOT_FLOOR_COLORS, r.floorColor || "") ? ROBOT_FLOOR_COLORS[r.floorColor] : null;
+  const floorAt = `class="rbt-floor rbt-${floor}${shade ? ` rbt-flc" style="--fl: ${shade[0]}; --fj: ${shade[1] ? "255, 255, 255" : "0, 0, 0"}` : ""}"`;
   const mode = r.mode || "idle";
   const draw = mode === "edgecut" ? "cleaning" : mode === "docked" ? "charging" : mode === "rain" ? "charging rbt-m-raining" : mode;
   // Winter (#80): snow on the lawn, on the base and on the mower, and
@@ -2520,8 +2521,12 @@ function robotHtml(cls, r) {
   // Or both tanks as vials on the left, the station then keeping none.
   const vials = !!r.vials && layout !== "mower" && !!(r.cleanTank || r.dirtyTank);
   const wins = ([clean, dirty]) => vials ? "" : robotTankWindows(r, clean, dirty);
+  // Two vials take their room from the right: the whole drawing moves over,
+  // less so when the robot's own water has one there.
+  const two = vials && !!r.cleanTank && !!r.dirtyTank;
+  const three = two && layout === "combo" && (mode === "empty" || (r.water !== null && r.water !== undefined));
   const side = vials
-    ? (r.cleanTank ? robotVial(tankLevel(r.cleanTank, 75, 5), r.dirtyTank ? -1.5 : 4) : "") + (r.dirtyTank ? robotVial(tankLevel(r.dirtyTank, 20, 95), r.cleanTank ? 7.5 : 4, true) : "") : "";
+    ? (r.cleanTank ? robotVial(tankLevel(r.cleanTank, 75, 5), r.dirtyTank ? (three ? -5.5 : -7.5) : 2) : "") + (r.dirtyTank ? robotVial(tankLevel(r.dirtyTank, 20, 95), r.cleanTank ? (three ? 5 : 3.8) : 2, true) : "") : "";
   let inner;
   if (layout === "mower") {
     const sh = r.shelter ? shelterHtml(r.shelter, r.shelterColor) : { back: "", front: "" };
@@ -2536,7 +2541,7 @@ function robotHtml(cls, r) {
       : r.box ? robotBoxHtml(r.boxColor, vials ? null : [75, 20], wins(ROBOT_TANK_WINS.box))
       : `<div class="rbt-mcap"></div><div class="rbt-mdock"${tk}><div class="rbt-tk rbt-c"><i></i></div><div class="rbt-tk rbt-d"><i></i></div><i class="rbt-dled"></i></div>
           <div class="rbt-plate"></div><div class="rbt-pcap"></div>`;
-    inner = `<div class="${floorCls}"><i class="rbt-trace rbt-t1 rbt-wet"></i><i class="rbt-trace rbt-t2 rbt-wet"></i></div>
+    inner = `<div ${floorAt}><i class="rbt-trace rbt-t1 rbt-wet"></i><i class="rbt-trace rbt-t2 rbt-wet"></i></div>
           ${dock}${side}
           <div class="rbt-rm"${lvl}><div class="rbt-pad"></div><div class="rbt-sd"></div><div class="rbt-tp"></div><div class="rbt-tank"><i></i></div><div class="rbt-ring"></div>${cam}${err}</div>
           ${airFlow("rbt-vapor", 44, 17)}
@@ -2556,17 +2561,17 @@ function robotHtml(cls, r) {
     // robot itself says it (#175): on the right when the tanks are on the left.
     const left = mode === "empty" ? 0 : r.water;
     const water = combo && left !== null && left !== undefined
-      ? robotVial(left, vials ? 90 : null) : "";
+      ? robotVial(left, vials ? (three ? 89.5 : 90) : null) : "";
     // The mop roller, out of the robot's side while the station washes or
     // dries it, turning in hot water (#175).
     const roller = combo && r.tower ? `<div class="rbt-roll"><i></i></div><div class="rbt-drops">${"<b></b>".repeat(3)}</div>` : "";
-    inner = `<div class="${floorCls}">${wet}</div>
+    inner = `<div ${floorAt}>${wet}</div>
           ${dock}${side}${water}${roller}
           <div class="rbt-rb">${combo ? `<div class="rbt-pad"></div>` : ""}<div class="rbt-brush"><i></i></div><div class="rbt-sd"></div><div class="rbt-bmp"></div><div class="rbt-tp"></div><div class="rbt-lidw"></div><div class="rbt-lid"></div><div class="rbt-ring"></div>${r.tower ? `<i class="rbt-tled"></i>` : ""}${cam}${err}</div>
           ${wash}`;
   }
   return `
-        <div class="machine ${cls} rbt rbt-l-${layout} rbt-m-${draw}${r.cleanMode ? ` rbt-cm-${r.cleanMode}` : ""}${r.base ? " rbt-base" : ""}${r.turret && ["vacuum", "combo"].includes(layout) ? " rbt-turret" : ""}${vials ? " rbt-vials" : ""}${r.bag ? " rbt-bag" : ""}${r.notice && r.notice !== "bag" ? ` rbt-n-${r.notice}` : ""}${r.tower && layout !== "mower" ? ` rbt-box rbt-tower rbx-${ROBOT_TOWER_SKINS[r.boxColor] ? r.boxColor : "stone"}` : r.roborock && layout !== "mower" ? ` rbt-box rbt-rrk rbx-${r.boxColor === "black" ? "black" : "white"}` : r.box && layout !== "mower" ? ` rbt-box rbx-${ROBOT_BOX_SKINS[r.boxColor] ? r.boxColor : "white"}` : ""}${r.ldsIn ? " rbt-lds-in" : ""}${r.shelter ? ` rbt-roof rbt-sh-${r.shelter}` : ""}">
+        <div class="machine ${cls} rbt rbt-l-${layout} rbt-m-${draw}${r.cleanMode ? ` rbt-cm-${r.cleanMode}` : ""}${r.base ? " rbt-base" : ""}${r.turret && ["vacuum", "combo"].includes(layout) ? " rbt-turret" : ""}${vials ? " rbt-vials" : ""}${two ? ` rbt-v${three ? 3 : 2}` : ""}${r.bag ? " rbt-bag" : ""}${r.notice && r.notice !== "bag" ? ` rbt-n-${r.notice}` : ""}${r.tower && layout !== "mower" ? ` rbt-box rbt-tower rbx-${ROBOT_TOWER_SKINS[r.boxColor] ? r.boxColor : "stone"}` : r.roborock && layout !== "mower" ? ` rbt-box rbt-rrk rbx-${r.boxColor === "black" ? "black" : "white"}` : r.box && layout !== "mower" ? ` rbt-box rbx-${ROBOT_BOX_SKINS[r.boxColor] ? r.boxColor : "white"}` : ""}${r.ldsIn ? " rbt-lds-in" : ""}${r.shelter ? ` rbt-roof rbt-sh-${r.shelter}` : ""}">
           ${inner}
         </div>`;
 }

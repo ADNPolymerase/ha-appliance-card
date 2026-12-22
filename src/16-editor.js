@@ -2328,6 +2328,9 @@ class ApplianceCardEditor extends HTMLElement {
             }) : "") + this._row("robot_camera", "robot_camera", { type: "checkbox" }) + this._row("section_robot_floor", "robot_floor", {
               type: "select",
               options: [{ value: "auto", label: t(hass, "unit_auto") }].concat(ROBOT_FLOORS.map((v) => ({ value: v, label: t(hass, `floor_${v}`) }))),
+            }) + this._row("section_robot_floor_color", "robot_floor_color", {
+              type: "select",
+              options: [{ value: "auto", label: t(hass, "unit_auto") }].concat(Object.keys(ROBOT_FLOOR_COLORS).map((v) => ({ value: v, label: t(hass, ROBOT_FLOOR_COLORS[v][2]) }))),
             }))
             + (ROBOT_SERVICES[domainOf(this._config.state_entity)] ? this._row("robot_controls", "robot_controls", { type: "checkbox" }) : "")
             + this._row("battery_corner", "battery_corner", { type: "checkbox" });

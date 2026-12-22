@@ -2,8 +2,8 @@
 // The robot drawing and its CSS, loaded by the card the first time it shows one.
 export default function defineDrawing(deps) {
 // A page still running the card of an earlier release: an arrow to reload.
-if (!deps || deps.__v !== "5.40.0") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
-let { ARC_BUTTONS, ARC_COLORS, BATTERY_LAYOUTS, BBQ_LAYOUTS, BLANKET_COLORS, CAMERA_LAYOUTS, CHARGER_MODES, CO2_ALERT, CO2_COLORS, CO2_WARN, CONVECTOR_LAYOUTS, DIFFUSER_LAYOUTS, DOOR_TRANS_S, EV_FLOW_DEFAULT, FT_FLAVORS, GAS_COLORS, HRV_LAYOUTS, LAMP_LAYOUTS, LAMP_SPOTS, LAMP_WARM, LAPTOP_COLORS, MAILBOX_LAYOUTS, MAILBOX_MAX_LETTERS, MB3_PAL, MOWER_COLORS, MW_DISHES, NETATMO_COLORS, NET_LAYOUTS, OVEN_DISHES, RACK_TRANS_S, ROBOT_FLOORS, ROBOT_LAYOUTS, SCREEN_LAYOUTS, SCREEN_LIT, SCREEN_TABLETS, SHADE_COLORS, SHELTER_COLORS, SOFA_COLORS, SOLAR_LAYOUTS, STAIR_MATERIALS, T, TANK_COLORS, TOASTER_LAYOUTS, TOOL_PACK_COLORS, TREE_PALETTES, TV_LIFT_LAYOUTS, VACUUM_COLORS, VEHICLE_COLORS, co2LevelOf, cvF, esc, hueFinishOf, ntPhotoArea, ntTint, numberOrNull, photoH, t, thsColor, zoneColumns } = deps;
+if (!deps || deps.__v !== "5.40.1") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
+let { ARC_BUTTONS, ARC_COLORS, BATTERY_LAYOUTS, BBQ_LAYOUTS, BLANKET_COLORS, CAMERA_LAYOUTS, CHARGER_MODES, CO2_ALERT, CO2_COLORS, CO2_WARN, CONVECTOR_LAYOUTS, DIFFUSER_LAYOUTS, DOOR_TRANS_S, EV_FLOW_DEFAULT, FT_FLAVORS, GAS_COLORS, HRV_LAYOUTS, LAMP_LAYOUTS, LAMP_SPOTS, LAMP_WARM, LAPTOP_COLORS, MAILBOX_LAYOUTS, MAILBOX_MAX_LETTERS, MB3_PAL, MOWER_COLORS, MW_DISHES, NETATMO_COLORS, NET_LAYOUTS, OVEN_DISHES, RACK_TRANS_S, ROBOT_FLOORS, ROBOT_FLOOR_COLORS, ROBOT_LAYOUTS, SCREEN_LAYOUTS, SCREEN_LIT, SCREEN_TABLETS, SHADE_COLORS, SHELTER_COLORS, SOFA_COLORS, SOLAR_LAYOUTS, STAIR_MATERIALS, T, TANK_COLORS, TOASTER_LAYOUTS, TOOL_PACK_COLORS, TREE_PALETTES, TV_LIFT_LAYOUTS, VACUUM_COLORS, VEHICLE_COLORS, co2LevelOf, cvF, esc, hueFinishOf, ntPhotoArea, ntTint, numberOrNull, photoH, t, thsColor, zoneColumns } = deps;
 // Moving air: each line slides along its way and fades at both ends, so the
 // loop has no seam. Only transform and opacity move: the browser's compositor
 // does it alone, where running the dashes (stroke-dashoffset) repainted the
@@ -643,7 +643,8 @@ function robotHtml(cls, r) {
   const layout = ROBOT_LAYOUTS.includes(r.layout) ? r.layout : "vacuum";
   // The floor it works on: the one of its kind, or the one chosen (#49).
   const floor = ROBOT_FLOORS.includes(r.floor) ? r.floor : layout === "mop" || layout === "combo" ? "tiles" : "rug";
-  const floorCls = `rbt-floor rbt-${floor}`;
+  const shade = Object.prototype.hasOwnProperty.call(ROBOT_FLOOR_COLORS, r.floorColor || "") ? ROBOT_FLOOR_COLORS[r.floorColor] : null;
+  const floorAt = `class="rbt-floor rbt-${floor}${shade ? ` rbt-flc" style="--fl: ${shade[0]}; --fj: ${shade[1] ? "255, 255, 255" : "0, 0, 0"}` : ""}"`;
   const mode = r.mode || "idle";
   const draw = mode === "edgecut" ? "cleaning" : mode === "docked" ? "charging" : mode === "rain" ? "charging rbt-m-raining" : mode;
   // Winter (#80): snow on the lawn, on the base and on the mower, and
@@ -657,8 +658,12 @@ function robotHtml(cls, r) {
   // Or both tanks as vials on the left, the station then keeping none.
   const vials = !!r.vials && layout !== "mower" && !!(r.cleanTank || r.dirtyTank);
   const wins = ([clean, dirty]) => vials ? "" : robotTankWindows(r, clean, dirty);
+  // Two vials take their room from the right: the whole drawing moves over,
+  // less so when the robot's own water has one there.
+  const two = vials && !!r.cleanTank && !!r.dirtyTank;
+  const three = two && layout === "combo" && (mode === "empty" || (r.water !== null && r.water !== undefined));
   const side = vials
-    ? (r.cleanTank ? robotVial(tankLevel(r.cleanTank, 75, 5), r.dirtyTank ? -1.5 : 4) : "") + (r.dirtyTank ? robotVial(tankLevel(r.dirtyTank, 20, 95), r.cleanTank ? 7.5 : 4, true) : "") : "";
+    ? (r.cleanTank ? robotVial(tankLevel(r.cleanTank, 75, 5), r.dirtyTank ? (three ? -5.5 : -7.5) : 2) : "") + (r.dirtyTank ? robotVial(tankLevel(r.dirtyTank, 20, 95), r.cleanTank ? (three ? 5 : 3.8) : 2, true) : "") : "";
   let inner;
   if (layout === "mower") {
     const sh = r.shelter ? shelterHtml(r.shelter, r.shelterColor) : { back: "", front: "" };
@@ -673,7 +678,7 @@ function robotHtml(cls, r) {
       : r.box ? robotBoxHtml(r.boxColor, vials ? null : [75, 20], wins(ROBOT_TANK_WINS.box))
       : `<div class="rbt-mcap"></div><div class="rbt-mdock"${tk}><div class="rbt-tk rbt-c"><i></i></div><div class="rbt-tk rbt-d"><i></i></div><i class="rbt-dled"></i></div>
           <div class="rbt-plate"></div><div class="rbt-pcap"></div>`;
-    inner = `<div class="${floorCls}"><i class="rbt-trace rbt-t1 rbt-wet"></i><i class="rbt-trace rbt-t2 rbt-wet"></i></div>
+    inner = `<div ${floorAt}><i class="rbt-trace rbt-t1 rbt-wet"></i><i class="rbt-trace rbt-t2 rbt-wet"></i></div>
           ${dock}${side}
           <div class="rbt-rm"${lvl}><div class="rbt-pad"></div><div class="rbt-sd"></div><div class="rbt-tp"></div><div class="rbt-tank"><i></i></div><div class="rbt-ring"></div>${cam}${err}</div>
           ${airFlow("rbt-vapor", 44, 17)}
@@ -693,17 +698,17 @@ function robotHtml(cls, r) {
     // robot itself says it (#175): on the right when the tanks are on the left.
     const left = mode === "empty" ? 0 : r.water;
     const water = combo && left !== null && left !== undefined
-      ? robotVial(left, vials ? 90 : null) : "";
+      ? robotVial(left, vials ? (three ? 89.5 : 90) : null) : "";
     // The mop roller, out of the robot's side while the station washes or
     // dries it, turning in hot water (#175).
     const roller = combo && r.tower ? `<div class="rbt-roll"><i></i></div><div class="rbt-drops">${"<b></b>".repeat(3)}</div>` : "";
-    inner = `<div class="${floorCls}">${wet}</div>
+    inner = `<div ${floorAt}>${wet}</div>
           ${dock}${side}${water}${roller}
           <div class="rbt-rb">${combo ? `<div class="rbt-pad"></div>` : ""}<div class="rbt-brush"><i></i></div><div class="rbt-sd"></div><div class="rbt-bmp"></div><div class="rbt-tp"></div><div class="rbt-lidw"></div><div class="rbt-lid"></div><div class="rbt-ring"></div>${r.tower ? `<i class="rbt-tled"></i>` : ""}${cam}${err}</div>
           ${wash}`;
   }
   return `
-        <div class="machine ${cls} rbt rbt-l-${layout} rbt-m-${draw}${r.cleanMode ? ` rbt-cm-${r.cleanMode}` : ""}${r.base ? " rbt-base" : ""}${r.turret && ["vacuum", "combo"].includes(layout) ? " rbt-turret" : ""}${vials ? " rbt-vials" : ""}${r.bag ? " rbt-bag" : ""}${r.notice && r.notice !== "bag" ? ` rbt-n-${r.notice}` : ""}${r.tower && layout !== "mower" ? ` rbt-box rbt-tower rbx-${ROBOT_TOWER_SKINS[r.boxColor] ? r.boxColor : "stone"}` : r.roborock && layout !== "mower" ? ` rbt-box rbt-rrk rbx-${r.boxColor === "black" ? "black" : "white"}` : r.box && layout !== "mower" ? ` rbt-box rbx-${ROBOT_BOX_SKINS[r.boxColor] ? r.boxColor : "white"}` : ""}${r.ldsIn ? " rbt-lds-in" : ""}${r.shelter ? ` rbt-roof rbt-sh-${r.shelter}` : ""}">
+        <div class="machine ${cls} rbt rbt-l-${layout} rbt-m-${draw}${r.cleanMode ? ` rbt-cm-${r.cleanMode}` : ""}${r.base ? " rbt-base" : ""}${r.turret && ["vacuum", "combo"].includes(layout) ? " rbt-turret" : ""}${vials ? " rbt-vials" : ""}${two ? ` rbt-v${three ? 3 : 2}` : ""}${r.bag ? " rbt-bag" : ""}${r.notice && r.notice !== "bag" ? ` rbt-n-${r.notice}` : ""}${r.tower && layout !== "mower" ? ` rbt-box rbt-tower rbx-${ROBOT_TOWER_SKINS[r.boxColor] ? r.boxColor : "stone"}` : r.roborock && layout !== "mower" ? ` rbt-box rbt-rrk rbx-${r.boxColor === "black" ? "black" : "white"}` : r.box && layout !== "mower" ? ` rbt-box rbx-${ROBOT_BOX_SKINS[r.boxColor] ? r.boxColor : "white"}` : ""}${r.ldsIn ? " rbt-lds-in" : ""}${r.shelter ? ` rbt-roof rbt-sh-${r.shelter}` : ""}">
           ${inner}
         </div>`;
 }
@@ -770,6 +775,10 @@ css: () => `${NT_CSS}${MINI_LCD_CSS}
         .rbt-smooth{background:radial-gradient(ellipse at 50% 15%,rgba(255,255,255,.75),transparent 60%),linear-gradient(180deg,#e7ebee,#cfd6dc)}
         .rbt-rug{background:repeating-linear-gradient(90deg,#c8b79c 0 3px,#bfae92 3px 6px)}
         .rbt-tiles{background:linear-gradient(90deg,rgba(0,0,0,.08) 1px,transparent 1px) 0 0/12px 100%,linear-gradient(180deg,rgba(0,0,0,.08) 1px,transparent 1px) 0 0/100% 9px,#dfe4e8}
+        .rbt-flc.rbt-parquet{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='12'%3E%3Crect y='6' width='30' height='6' fill='%23000' fill-opacity='.09'/%3E%3Cpath d='M0 0 V6 M15 6 V12 M0 6 H30 M0 12 H30' stroke='%23000' stroke-opacity='.28' stroke-width='.8'/%3E%3Cpath d='M3 2 H11 M19 3.5 H27 M6 9 H13 M20 8.5 H25' stroke='%23000' stroke-opacity='.14' stroke-width='.5'/%3E%3C/svg%3E") 0 0/30px 12px,var(--fl)}
+        .rbt-flc.rbt-smooth{background:radial-gradient(ellipse at 50% 15%,rgba(255,255,255,.35),transparent 60%),linear-gradient(180deg,transparent,rgba(0,0,0,.12)),var(--fl)}
+        .rbt-flc.rbt-rug{background:repeating-linear-gradient(90deg,transparent 0 3px,rgba(0,0,0,.08) 3px 6px),var(--fl)}
+        .rbt-flc.rbt-tiles{background:linear-gradient(90deg,rgba(var(--fj),.22) 1px,transparent 1px) 0 0/12px 100%,linear-gradient(180deg,rgba(var(--fj),.22) 1px,transparent 1px) 0 0/100% 9px,var(--fl)}
         .rbt-lawn{left:0;right:0;top:60px;height:46px;clip-path:polygon(10% 0,90% 0,100% 100%,0 100%);background:radial-gradient(ellipse at 50% 0,#6db457,#559d41 70%,#4a8f37)}
         .rbt-trace{height:9px;width:0;opacity:0}
         .rbt-trace.rbt-t1{left:6px;top:80px}
@@ -836,6 +845,8 @@ css: () => `${NT_CSS}${MINI_LCD_CSS}
         .rbt-wgd .rwg-drop,.rbt-wgd .rwg-lv{fill:#a1805a}
         .rbt-wgd .rwg-top{stroke:#d0b594}
         .rbt-vials .rbt-mdock .rbt-tk{display:none}
+        .rbt-v2>*{margin-left:5px}
+        .rbt-v3>*{margin-left:2px}
         .rbt-roll,.rbt-drops{display:none;position:absolute}
         .rbt-tower.rbt-m-washing .rbt-roll,.rbt-tower.rbt-m-drying .rbt-roll{display:block;left:2px;top:73px;width:30px;height:9px;border-radius:4.5px;overflow:hidden;background:#e7c9b8;box-shadow:0 0 0 .5px rgba(90,60,45,.7),0 0 5px 1px rgba(255,150,70,.75)}
         .rbt-roll i{position:absolute;left:0;right:0;top:0;height:18px;background:radial-gradient(circle at 25% 25%,#b98f7c 0 .55px,transparent .8px) 0 0/3px 3px,radial-gradient(circle at 75% 75%,#fff3ea 0 .6px,transparent .85px) 0 0/3px 3px,repeating-linear-gradient(115deg,rgba(150,105,85,.28) 0 1px,transparent 1px 4.5px)}
@@ -853,7 +864,7 @@ css: () => `${NT_CSS}${MINI_LCD_CSS}
         .rbt-tower.rbt-m-washing .rbt-rb .rbt-pad,.rbt-tower.rbt-m-drying .rbt-rb .rbt-pad{display:none}
         .rbt-tower .rbt-vapor{left:-4px;top:58px;width:34px}
         .machine.rbt.rbt-turret{--b:var(--ac-body,#f1f3f5);--bh:var(--ac-body-hi,#ffffff);--bl:var(--ac-body-lo,#b9c0c6)}
-        .rbt-turret .rbt-rb .rbt-tp{background:radial-gradient(circle at 35% 84%,transparent 0 .8px,rgba(110,120,128,.65) .9px 1.3px,transparent 1.5px),radial-gradient(circle at 65% 84%,transparent 0 .8px,rgba(110,120,128,.65) .9px 1.3px,transparent 1.5px),radial-gradient(ellipse 10.5px 4.2px at 26px 5.5px,#e6e9ec 0 86%,rgba(110,120,128,.55) 89% 96%,transparent 100%),linear-gradient(170deg,transparent 0 48.6%,rgba(110,120,128,.55) 49% 51%,transparent 51.4%),radial-gradient(ellipse at 45% 40%,var(--bh),var(--b) 80%)}
+        .rbt-turret .rbt-rb .rbt-tp{background:radial-gradient(circle at 35% 84%,transparent 0 .8px,rgba(110,120,128,.65) .9px 1.3px,transparent 1.5px),radial-gradient(circle at 65% 84%,transparent 0 .8px,rgba(110,120,128,.65) .9px 1.3px,transparent 1.5px),radial-gradient(ellipse 10.5px 4.2px at 26px 5.5px,#e6e9ec 0 86%,rgba(110,120,128,.55) 89% 96%,transparent 100%),linear-gradient(180deg,transparent 0 5.2px,rgba(110,120,128,.55) 5.3px 5.9px,transparent 6px),radial-gradient(ellipse at 45% 40%,var(--bh),var(--b) 80%)}
         .rbt-turret .rbt-rb .rbt-lid{left:18.5px;top:-2.5px;width:15px;height:6px;background:radial-gradient(ellipse at 42% 35%,var(--bh),var(--b) 85%);box-shadow:0 0 0 .5px rgba(90,98,105,.6)}
         .rbt-turret .rbt-rb .rbt-lidw{left:18.5px;top:.5px;width:15px;height:8px;border-radius:0 0 7.5px 7.5px/0 0 3px 3px;background:linear-gradient(180deg,var(--b) 0 .3px,transparent .3px),radial-gradient(ellipse 7.5px 3px at 50% .3px,var(--b) 0 98%,transparent 100%),linear-gradient(90deg,transparent 0 33%,var(--b) 33% 37%,transparent 37% 67%,var(--b) 67% 71%,transparent 71%),linear-gradient(180deg,#f4622a 0 2.8px,transparent 2.8px),radial-gradient(ellipse 7.5px 3px at 50% 2.8px,#f4622a 0 98%,transparent 100%),var(--b);box-shadow:0 0 0 .5px rgba(90,98,105,.6)}
         .rbt-turret .rbt-rb .rbt-ring{left:23.5px;top:12.4px;width:5px;height:2.6px;background:var(--bh)}

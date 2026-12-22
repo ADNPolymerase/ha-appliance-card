@@ -11169,6 +11169,13 @@ check('borne : ni un statut reconnu', evMode(evR('SuspendedEVSE', { power_entity
   check('sol : auto revient au defaut', floorOf({ state_entity: 'vacuum.braava', robot_floor: 'auto' }, { 'vacuum.braava': s('cleaning') }), 'tiles');
   check('sol : les traces du laveur restent sur le parquet',
     /rbt-floor rbt-parquet"><i class="rbt-trace/.test(render({ state_entity: 'vacuum.braava', robot_floor: 'parquet' }, { 'vacuum.braava': s('cleaning') })), true);
+  const shadeOf = (cfg) => (/class="rbt-floor[^>]*>/.exec(render({ state_entity: 'vacuum.x', ...cfg }, { 'vacuum.x': s('cleaning') })) || [''])[0];
+  check('sol : sans teinte, sa couleur', shadeOf({ robot_floor: 'parquet' }), 'class="rbt-floor rbt-parquet">');
+  check('sol : une teinte inconnue ne change rien', shadeOf({ robot_floor: 'parquet', robot_floor_color: 'toString' }), 'class="rbt-floor rbt-parquet">');
+  check('sol : une teinte', shadeOf({ robot_floor: 'parquet', robot_floor_color: 'walnut' }), 'class="rbt-floor rbt-parquet rbt-flc" style="--fl: #7d583b; --fj: 255, 255, 255">');
+  check('sol : une teinte sur le sol par defaut', shadeOf({ robot_floor_color: 'grey' }), 'class="rbt-floor rbt-rug rbt-flc" style="--fl: #a7adb3; --fj: 0, 0, 0">');
+  { const h = render({ state_entity: 'vacuum.x' }, { 'vacuum.x': s('cleaning') });
+    check('sol : chaque sol sait prendre une teinte', ['rug', 'tiles', 'parquet', 'smooth'].every((f) => new RegExp(`\\.rbt-flc\\.rbt-${f}\\{[^}]*var\\(--fl\\)`).test(h)), true); }
   check('sol : la tondeuse garde sa pelouse', /class="rbt-floor/.test(render({ state_entity: 'lawn_mower.x', robot_floor: 'parquet' }, { 'lawn_mower.x': s('mowing') })), false);
   check('sol : un champ de robot', /class="machine [^"]*\brbt\b/.test(render({ state_entity: 'sensor.x', robot_floor: 'parquet' }, { 'sensor.x': s('idle') })), true);
 
@@ -11239,6 +11246,7 @@ check('borne : ni un statut reconnu', evMode(evR('SuspendedEVSE', { power_entity
   check('editeur robot : le sol', /data-field="robot_floor"/.test(ed), true);
   check('editeur robot : les boutons', /data-field="robot_controls"/.test(ed), true);
   check('editeur robot : la batterie en coin', /data-field="battery_corner"/.test(ed), true);
+  check('editeur robot : la teinte du sol', (/data-field="robot_floor_color"[\s\S]*?<\/select>/.exec(ed) || [''])[0].split('<option').length - 1, 11);
   check('editeur robot : pas de sans sol', /value="none"/.test((/data-field="robot_floor"[\s\S]*?<\/select>/.exec(ed) || [''])[0]), false);
   const edMow = markup(newEditor({ state_entity: 'lawn_mower.x' }));
   check('editeur tondeuse : pas de sol', /data-field="robot_floor"/.test(edMow), false);
@@ -18763,6 +18771,7 @@ function suggestOf(type, stateId, list) {
   check('tourelle : la bande orange suit l arrondi', /rbt-turret \.rbt-rb \.rbt-lidw\{[^}]*radial-gradient\(ellipse 7\.5px 3px at 50% 2\.8px,#f4622a/.test(tw), true);
   check('tourelle : les montants blancs coupent la fenetre', /rbt-turret \.rbt-rb \.rbt-lidw\{[^}]*var\(--b\) 33% 37%/.test(tw), true);
   check('tourelle : posee dans un anneau creux', /rbt-turret \.rbt-rb \.rbt-tp\{[^}]*radial-gradient\(ellipse 10\.5px 4\.2px at 26px 5\.5px,#e6e9ec/.test(tw), true);
+  contains('tourelle : trait horizontal', tw, 'linear-gradient(180deg,transparent 0 5.2px,rgba(110,120,128,.55)');
   check('tourelle : pas par defaut', tu({}).includes('rbt-turret'), false);
   check('tourelle : pas sur une tondeuse', tu({ robot_style: 'turret', robot_layout: 'mower' }).includes('rbt-turret'), false);
 
@@ -18791,7 +18800,9 @@ function suggestOf(type, stateId, list) {
   check('fioles : pas par defaut', /class="rbt-wg/.test(tk('tower')), false);
   check('fioles : une seule cuve connue', vial(tk('tower', { robot_tanks: 'side', robot_dirty_tank_entity: undefined }), true), null);
   check('fioles : propre basse en orange', /class="rbt-wg rbt-low" style="--lvl: 8%/.test(tk('tower', { robot_tanks: 'side' }, { 'sensor.ct': s(8, { unit_of_measurement: '%' }) })), true);
-  check('fioles : l eau du robot a droite', /--lvl: 55%; left: 90px/.test(tk('tower', { robot_tanks: 'side', robot_water_entity: 'sensor.w' }, { 'sensor.w': s(55, { unit_of_measurement: '%' }) })), true);
+  check('fioles : deux, le dessin se decale', /class="machine [^"]*\brbt-v2\b/.test(tk('tower', { robot_tanks: 'side' })), true);
+  check('fioles : une seule, il ne bouge pas', /class="machine [^"]*\brbt-v[23]\b/.test(tk('tower', { robot_tanks: 'side', robot_dirty_tank_entity: '' })), false);
+  check('fioles : l eau du robot a droite', /--lvl: 55%; left: 89.5px/.test(tk('tower', { robot_tanks: 'side', robot_water_entity: 'sensor.w' }, { 'sensor.w': s(55, { unit_of_measurement: '%' }) })), true);
   check('fioles : sur un laveur aussi', vial(tk('tower', { robot_tanks: 'side', robot_layout: 'mop' }))?.[0], 40);
   const edF = (c) => /data-field="robot_tanks"/.test(markup(newEditor({ state_entity: 'vacuum.x', appliance_type: 'robot', ...c })));
   check('fioles : au choix dans l editeur', edF({ robot_dirty_tank_entity: 'sensor.d' }), true);

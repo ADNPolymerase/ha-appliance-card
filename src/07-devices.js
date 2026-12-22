@@ -369,7 +369,7 @@ const ROBOT_STYLES = ["classic", "turret"];
 // Where the station's water tanks are drawn: on its front, or as vials on the
 // left of the drawing (#175).
 const ROBOT_TANKS = ["station", "side"];
-const ROBOT_ONLY_FIELDS = ["robot_style", "robot_tanks", "robot_layout", "robot_station", "robot_station_color", "robot_camera", "robot_shelter", "robot_shelter_style", "mower_style", "mower_color", "robot_shelter_color", "robot_floor", "robot_controls", "away_threshold", "robot_status_entity", "robot_bin_entity",
+const ROBOT_ONLY_FIELDS = ["robot_style", "robot_tanks", "robot_layout", "robot_station", "robot_station_color", "robot_camera", "robot_shelter", "robot_shelter_style", "mower_style", "mower_color", "robot_shelter_color", "robot_floor", "robot_floor_color", "robot_controls", "away_threshold", "robot_status_entity", "robot_bin_entity",
   "shortcut_entities", "robot_water_entity", "robot_clean_mode_entity", "robot_clean_tank_entity", "robot_dirty_tank_entity", "robot_rain_entity", "robot_error_entity", "robot_winter", "robot_winter_entity",
   "robot_detergent_entity", "robot_lds_entity", "robot_drying_progress_entity", "robot_drying_left_entity", "robot_room_entity"];
 // A robot by its name, its maker's or its integration's. A robot cook is a
@@ -429,6 +429,13 @@ const ROBOT_COLORS = {
 
 // The floors a vacuum or a mop can be drawn on. A mower has its lawn.
 const ROBOT_FLOORS = ["rug", "tiles", "parquet", "smooth"];
+// The shade of that floor, any with any (#175): its colour, whether its joints
+// are drawn light on it, and the name it already has elsewhere on the card.
+const ROBOT_FLOOR_COLORS = {
+  white: ["#f3f4f5", 0, "color_white"], beige: ["#dfd0b4", 0, "color_beige"], grey: ["#a7adb3", 0, "color_grey"], anthracite: ["#50565c", 1, "cov_c_anthracite"],
+  oak: ["#d6ae7b", 0, "stair_mat_oak"], walnut: ["#7d583b", 1, "stair_mat_walnut"], terracotta: ["#c0714f", 0, "cov_f_terracotta"],
+  blue: ["#6f93b5", 0, "color_blue"], green: ["#83a084", 0, "color_green"], red: ["#a8484a", 1, "gas_c_red"],
+};
 // The robot's own controls, called on its entity (#49): Home Assistant names
 // them differently for a vacuum and a mower, and each shows when it has
 // something to do.
