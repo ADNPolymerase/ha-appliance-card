@@ -3,7 +3,7 @@
 export default function defineEditor(deps) {
 // A page still running the card of an earlier release, the files of this one
 // on the server: its helpers are not these, so say to reload the page.
-if (!deps || deps.__v !== "5.39.4") {
+if (!deps || deps.__v !== "5.40.0") {
   if (!customElements.get("ha-appliance-card-editor")) customElements.define("ha-appliance-card-editor", class extends HTMLElement {
     setConfig() {}
     connectedCallback() {
@@ -412,6 +412,8 @@ const SECTIONS = [
   { field: "app_entity", types: ["streamer"], labelKey: "str_app", includeDomains: ["sensor", "media_player", "input_text", "select"] },
   // A buffer tank (#81): its own charge, when its controller counts it.
   { field: "charge_entity", types: ["storage_tank"], labelKey: "tank_charge", includeDomains: ["sensor", "number", "input_number"] },
+  // What the tank is heated to: full is at that temperature (#178).
+  { field: "charge_target_entity", types: ["storage_tank", "water_heater"], labelKey: "section_target_temperature", includeDomains: ["sensor", "number", "input_number", "climate", "water_heater"] },
   // A fresh water station (#82): the outlet, its setpoint, the tank's supply
   // and the cold water, the primary pump, the circulation and a fault.
   { field: "temperature_entity", types: ["fresh_water_station"], labelKey: "fws_outlet", includeDomains: ["sensor", "number", "input_number"] },
@@ -644,7 +646,7 @@ const SECTIONS = [
   { field: "vane_horizontal_entity", types: ["air_conditioner"], labelKey: "section_vane_horizontal", includeDomains: ["select", "sensor", "input_select"] },
   { field: "purifier_entity", types: ["air_conditioner"], labelKey: "section_purifier", includeDomains: ["switch", "binary_sensor", "select", "sensor", "input_boolean"] },
   { field: "outdoor_temperature_entity", types: ["air_conditioner"], labelKey: "section_outdoor_temperature", includeDomains: ["sensor"] },
-  { field: "defrost_entity", types: ["air_conditioner"], labelKey: "section_defrost", includeDomains: ["binary_sensor", "sensor"] },
+  { field: "defrost_entity", types: ["air_conditioner", "heat_pump"], labelKey: "section_defrost", includeDomains: ["binary_sensor", "sensor"] },
 
   // 3D printer. A target may be a sensor or a number, as the integrations
   // put it; Creality keeps it as an attribute of the reading instead.
@@ -2262,7 +2264,9 @@ class ApplianceCardEditor extends HTMLElement {
           type: "select",
           options: TREE_PRESENTS.map((v) => ({ value: v, label: t(hass, `presents_${v}`) })),
         }) : ""}
-        ${this._type === "storage_tank" ? this._row("tank_min_temp", "charge_min_temp", { placeholder: "30" }) + this._row("tank_max_temp", "charge_max_temp", { placeholder: "60" })
+        ${this._type === "water_heater" ? this._row("tank_min_temp", "charge_min_temp", { placeholder: "15" }) + this._row("tank_max_temp", "charge_max_temp", { placeholder: "65" }) : ""}
+        ${this._type === "storage_tank" ? this._row("tank_show_charge", "show_charge", { type: "checkbox", defaultOn: true })
+          + this._row("tank_min_temp", "charge_min_temp", { placeholder: "30" }) + this._row("tank_max_temp", "charge_max_temp", { placeholder: "60" })
           + this._row("tank_volume", "tank_volume", { placeholder: "750" }) : ""}
         ${this._type === "solar_thermal" ? this._row("section_screen_layout", "collector_style", {
           type: "select",
@@ -2774,7 +2778,7 @@ class ApplianceCardEditor extends HTMLElement {
         // The round thermostat's colour gauge is off by default (HACF #297).
         else if (field === "thermostat_gauge") { if (!value) delete this._config.thermostat_gauge; }
         // Shown is the default and is not written: only false is.
-        else if (["animations", "show_name", "show_state", "show_lines", "show_controls", "show_toggle", "show_light_button", "large_temperature", "winter_snowfall", "stair_wall", "cover_wall", "cover_drag", "soundbar_tv", "bbq_controls", "blanket_controls", "wind_scale"].includes(field) && value) delete this._config[field];
+        else if (["animations", "show_name", "show_state", "show_lines", "show_controls", "show_toggle", "show_light_button", "large_temperature", "winter_snowfall", "stair_wall", "cover_wall", "cover_drag", "soundbar_tv", "bbq_controls", "blanket_controls", "wind_scale", "show_charge"].includes(field) && value) delete this._config[field];
         // Compact is written the way it always was: true for the card without
         // its drawing, nothing at all when it is off.
         if (field === "detector_model" && value === "auto") delete this._config.detector_model;

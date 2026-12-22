@@ -2,16 +2,18 @@
 // The water_heater drawing and its CSS, loaded by the card the first time it shows one.
 export default function defineDrawing(deps) {
 // A page still running the card of an earlier release: an arrow to reload.
-if (!deps || deps.__v !== "5.39.4") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
+if (!deps || deps.__v !== "5.40.0") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
 let { ARC_BUTTONS, ARC_COLORS, BATTERY_LAYOUTS, BBQ_LAYOUTS, BLANKET_COLORS, CAMERA_LAYOUTS, CHARGER_MODES, CO2_ALERT, CO2_COLORS, CO2_WARN, CONVECTOR_LAYOUTS, DIFFUSER_LAYOUTS, DOOR_TRANS_S, EV_FLOW_DEFAULT, FT_FLAVORS, GAS_COLORS, HRV_LAYOUTS, LAMP_LAYOUTS, LAMP_SPOTS, LAMP_WARM, LAPTOP_COLORS, MAILBOX_LAYOUTS, MAILBOX_MAX_LETTERS, MB3_PAL, MOWER_COLORS, MW_DISHES, NETATMO_COLORS, NET_LAYOUTS, OVEN_DISHES, RACK_TRANS_S, ROBOT_FLOORS, ROBOT_LAYOUTS, SCREEN_LAYOUTS, SCREEN_LIT, SCREEN_TABLETS, SHADE_COLORS, SHELTER_COLORS, SOFA_COLORS, SOLAR_LAYOUTS, STAIR_MATERIALS, T, TANK_COLORS, TOASTER_LAYOUTS, TOOL_PACK_COLORS, TREE_PALETTES, TV_LIFT_LAYOUTS, VACUUM_COLORS, VEHICLE_COLORS, co2LevelOf, cvF, esc, hueFinishOf, ntPhotoArea, ntTint, numberOrNull, photoH, t, thsColor, zoneColumns } = deps;
 
 
 return {
 draw: (cls, ctx) => {
     // Hot water sits on top of a real tank, so the warm layer grows down from
-    // the dome as the water heats: 15 degrees is a cold tank, 65 a full one.
+    // the dome as the water heats: 15 degrees is a cold tank, 65 a full one,
+    // or the bounds it was given (#178).
+    const { lo, hi } = ctx.tankScale || { lo: 15, hi: 65 };
     const hot = ctx.tankTemp === null || ctx.tankTemp === undefined
-      ? 0 : Math.max(0, Math.min(1, (ctx.tankTemp - 15) / 50));
+      ? 0 : Math.max(0, Math.min(1, (ctx.tankTemp - lo) / (hi - lo)));
     const lcd = ctx.display ? `<div class="wh-lcd">${esc(ctx.display)}</div>` : "";
     return `
         <div class="machine ${cls}" style="--wh-hot: ${hot.toFixed(2)}">

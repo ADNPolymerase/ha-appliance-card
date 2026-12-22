@@ -1,5 +1,5 @@
 // Built by tools/build.mjs from the files of src/: edit those, not this file.
-const CARD_VERSION = "5.39.4";
+const CARD_VERSION = "5.40.0";
 
 console.info(
   "%c HA-APPLIANCE-CARD %c v" + CARD_VERSION + " ",
@@ -163,7 +163,7 @@ const T = {
     layout_robot_floor_washer: "Floor washer", stick_away: "Off the base", stick_away_threshold: "Off the base below this power (W)",
     type_diffuser: "Essential oil diffuser", dif_mist: "Diffusing", dif_inter: "Intermittent", dif_low: "Light mist", dif_empty: "Tank empty", dif_mode: "Mist mode", layout_dif_drop: "Teardrop", layout_dif_cone: "Cone", layout_dif_stone: "Pebble", layout_dif_flame: "Flame", layout_dif_nebulizer: "Nebulizer", layout_dif_plugin: "Plug-in (mosquito repellent)", section_tank_empty: "Empty tank sensor", type_hrv: "Heat recovery ventilation (HRV/ERV)", hrv_run: "Ventilating", hrv_boost: "Boost", hrv_bypass: "Bypass", hrv_defrost: "Defrosting", hrv_filter: "Replace filter", hrv_away: "Away", hrv_recirc: "Recirculation", hrv_humidity: "Humidity control", hrv_inter: "Intermittent", hrv_inter_paused: "Intermittent, paused", hrv_mode: "Mode", hrv_speed: "Speed", section_speed_list: "Speeds (one entity per speed)", speeds_add: "Add a speed", section_active_mode: "Active mode (when it differs from the one set)", hrv_supply_fan: "Supply fan", hrv_exhaust_fan: "Exhaust fan", section_supply_fan: "Supply fan speed (rpm)", section_exhaust_fan: "Exhaust fan speed (rpm)", fan_max_rpm: "Fan top speed (rpm)", exhaust_fan_max_rpm: "Exhaust fan top speed (rpm)", section_exhaust_airflow: "Exhaust airflow", section_target_humidity: "Humidity setpoint", section_humidity_control: "Humidity control switch", layout_hrv_diagram: "Air flows", layout_hrv_box: "Unit, ports on top", layout_hrv_one_duct: "Wall unit, one duct", layout_hrv_pair: "Through-wall pair", section_supply_temperature: "Supply air temperature", section_extract_temperature: "Extract air temperature", section_exhaust_temperature: "Exhaust air temperature", section_bypass: "Bypass", section_airflow: "Airflow", hrv_t_outdoor: "fresh air", hrv_t_supply: "supply", hrv_t_extract: "extract", hrv_t_exhaust: "exhaust", hrv_outside: "outside", hrv_room: "room", layout_hrv_single: "Extract only (single flow)", hrv_low_speed: "Low speed", hrv_high_speed: "High speed", section_high_speed: "High speed switch", wp_off: "Switched off", layout_hrv_single_box: "Extract unit alone",
     type_camera: "Camera", cam_idle: "Idle", cam_live: "Streaming", cam_rec: "Recording", cam_motion: "Motion detected", cam_off: "Off", cam_line_last_motion: "Last motion", cam_line_night: "Night vision", cam_line_signal: "Signal", section_motion: "Motion sensor", section_recording: "Recording sensor", section_night_vision: "Night vision", section_privacy: "Privacy mode", section_signal: "Signal strength", layout_cam_indoor: "Indoor, pan and tilt", layout_cam_tube: "Indoor tube", layout_cam_outdoor: "Outdoor", layout_cam_dome: "Dome", layout_cam_doorbell: "Doorbell", cam_ring: "Ringing", cam_line_last_ring: "Last ring", section_ring: "Doorbell button", type_mailbox: "Mailbox", mb_empty: "Empty", mb_mail: "Mail", mb_front_open: "Front door open", mb_back_open: "Back door open", mb_line_count: "Mail received", mb_parcel: "Parcels", section_parcel_count: "Parcel counter", mb_line_last: "Last mail", mb_front_door: "Front door", mb_back_door: "Back door", mb_open: "Open", mb_closed: "Closed", section_mail_count: "Mail counter", layout_mb_through: "Through the wall", layout_mb_classic: "Classic", mb_street: "street", mb_house: "house", mb_front_side: "Street side", mb_side_left: "Left", mb_side_right: "Right", type_water_pump: "Water pump", type_floor_heating: "Underfloor heating", type_spa: "Spa", type_sauna: "Sauna", type_aquarium: "Aquarium", type_meter: "Electricity meter", type_christmas_tree: "Christmas tree", layout_chest: "Chest freezer", layout_drawers: "Drawer freezer", layout_pump_booster: "Booster set", layout_pump_sump: "Sump pump", layout_floor_water: "Hot water", layout_floor_electric: "Electric", layout_robot_pool: "Pool robot", wp_pumping: "Pumping", wp_high: "High level", spa_bubbles: "Bubbles", sauna_ready: "Ready", aq_lit: "Light on", aq_dark: "Light off", meter_low: "Low use", meter_high: "High use", layout_meter_linky: "Linky", layout_meter_box: "Electricity meter", layout_meter_dome: "Round meter", layout_meter_gas: "Gas meter", layout_meter_water: "Water meter", section_today_use: "Today's use (kWh, m\u00b3)", section_meter_index: "Meter index", meter_index: "Index", meter_flowing: "In use", meter_idle: "No use", meter_export: "Feeding in", meter_export_index: "Export index", meter_direction: "Power direction", meter_dir_auto: "Auto (negative = feed-in)", meter_dir_import: "Consumption only", meter_dir_export: "Feed-in only", meter_dir_inverted: "Inverted (positive is fed in)", meter_flow: "Flow", section_pressure: "Pressure", section_water_level: "Water level", section_high_level: "High level alarm", level_max: "Level when full", section_bubbles: "Bubbles", section_tariff: "Tariff period", high_power: "High use from (W or VA)", tree_palette: "Colours", palette_multicolor: "Multicolour", palette_red_gold: "Red and gold", palette_red_silver: "Red and silver", palette_gold_silver: "Gold and silver", palette_blue_silver: "Blue and silver", palette_white_silver: "White and silver", palette_red_green: "Red and green", presents: "Presents", presents_auto: "On 24 and 25 December", presents_show: "Always", presents_hide: "Never", tree_on: "On", tree_off: "Off",
-    type_lamp: "Lamp", lamp_off: "Off", lamp_on: "On", lamp_line_brightness: "Brightness", lamp_line_color_temp: "Colour temperature", lamp_line_effect: "Effect", lamp_timer: "Timer", show_toggle: "On/off button", show_light_button: "Light button", line_hide: "Hide this line", line_show: "Show this line", illustration_tap_action: "Tap on the drawing", pic_tap_default: "Card's own", pic_tap_toggle: "Toggle", pic_tap_more: "Details", pic_tap_none: "Nothing", lamp_spots: "Number of spots", layout_lamp_bulb: "Bulb", layout_lamp_bedside: "Bedside lamp", layout_lamp_floor: "Arc floor lamp", layout_lamp_floor_tree: "Tree floor lamp", layout_lamp_light_bar: "LED light bar (floor)", layout_lamp_light_bar_table: "LED light bar (table)", layout_lamp_torch: "Torchiere", layout_lamp_pendant: "Pendant", layout_lamp_ceiling: "Ceiling light", layout_lamp_ceiling_panel: "LED panel", layout_lamp_ceiling_ring: "Ring ceiling light", layout_lamp_strip: "LED strip (shelf)", layout_lamp_spot: "Recessed spots", layout_lamp_spot_track: "Track spots", layout_lamp_spot_surface: "Surface-mounted spots", layout_lamp_spot_updown: "Up/down wall light", layout_lamp_panels: "Light panels", layout_lamp_desk: "Desk lamp", layout_lamp_wall: "Wall lantern", layout_lamp_wall_lantern: "Gallery lantern", layout_lamp_wall_porch: "Porch light", layout_lamp_wall_globe: "Globe wall light", layout_hood_pyramid: "Pyramid", layout_hood_cube: "Glass cube", layout_lamp_stair: "Stair wall lights", layout_lamp_stair_under: "Lights under the steps", stair_material: "Steps", stair_wall: "Wall behind the stairs", cover_wall: "Wall behind", cover_drag: "Drag the drawing to move it", type_gas_cylinder: "Gas cylinder (propane)", type_bbq_thermometer: "BBQ thermometer", layout_bbq_display: "With a screen (Inkbird)", gas_color: "Cylinder colour", gas_c_grey: "Grey", gas_c_red: "Red", gas_c_green: "Green", gas_c_blue: "Blue", gas_c_yellow: "Yellow", gas_c_white: "White", gas_capacity: "Gas capacity (kg)", gas_low: "Low below (%)", gas_critical: "Almost empty below (%)", gas_remaining: "Gas left", gas_level: "Level", gas_height: "Liquid height", gas_st_ok: "{pct} % left", gas_st_low: "Low, {pct} % left", gas_st_critical: "Almost empty, {pct} %", bbq_done: "Target reached", bbq_unplugged: "Unplugged", bbq_no_probe: "No probe", bbq_target_value: "Target temperature", section_probe_3: "Probe 3", section_probe_3_target: "Probe 3 target", section_probe_4: "Probe 4", section_probe_4_target: "Probe 4 target", layout_gas_5kg: "5 kg", layout_gas_11kg: "11 kg", layout_gas_33kg: "33 kg", layout_bbq_igrill_mini: "iGrill Mini", layout_bbq_igrill: "iGrill 2 / 3", layout_bbq_meater: "MEATER", stair_mat_oak: "Light oak", stair_mat_walnut: "Walnut", stair_mat_white: "Painted white", stair_mat_concrete: "Concrete", stair_mat_black: "Black", layout_lamp_garden_spot: "Garden spotlight", layout_lamp_flood: "Floodlight", layout_lamp_flood_pir: "Floodlight with motion sensor", layout_lamp_garden_tree: "Tree uplight", layout_lamp_bollard: "Garden bollard", layout_lamp_string: "String lights", layout_lamp_curtain: "Curtain lights", layout_lamp_icicle: "Icicle lights", layout_lamp_festoon: "Festoon lights", layout_lamp_squares: "Pixel squares", type_irrigation: "Watering", type_litter_box: "Self-cleaning litter box", type_detector: "Detector: smoke, CO, CO2, leak, door, window", type_speaker: "Speaker", type_console: "Game console", con_playing: "Playing", con_on: "On", con_rest: "Rest mode", con_off: "Off", con_game: "Game", con_playtime: "Play time today", con_playtime_left: "Play time left", layout_con_ps1: "PlayStation", layout_con_ps2: "PlayStation 2", layout_con_ps3: "PlayStation 3", layout_con_ps4: "PlayStation 4", layout_con_ps4_pro: "PlayStation 4 Pro", layout_con_ps5: "PlayStation 5", layout_con_xbox: "Xbox", layout_con_xbox_360: "Xbox 360", layout_con_xbox_one: "Xbox One", layout_con_xbox_series_x: "Xbox Series X", layout_con_xbox_series_s: "Xbox Series S", layout_con_switch: "Nintendo Switch", layout_con_switch_2: "Nintendo Switch 2", layout_con_switch_lite: "Nintendo Switch Lite", layout_con_ps_vita: "PS Vita", layout_con_nes: "NES", layout_con_snes: "Super Nintendo", layout_con_n64: "Nintendo 64", layout_con_gamecube: "GameCube", layout_con_wii: "Wii", layout_con_megadrive: "Mega Drive", layout_irr_sprinkler: "Pop-up sprinkler", layout_irr_tap: "Tap timer", layout_lit_globe: "Rotating globe", layout_lit_box: "Closed box", layout_det_smoke: "Smoke detector", layout_det_co: "CO alarm", layout_det_leak: "Water leak sensor", layout_spk_smart: "Smart speaker (HomePod)", layout_spk_bookshelf: "Bookshelf speaker", layout_spk_soundbar: "Soundbar", layout_spk_homepod_mini: "HomePod mini", layout_spk_sonos_one: "Compact (Sonos One)", layout_spk_sonos_move: "Portable (Sonos Move)", layout_spk_echo_dot: "Sphere (Echo Dot)", layout_spk_nest_mini: "Puck (Nest Mini)", layout_spk_sonos_era100: "Sonos Era 100", layout_spk_sonos_era300: "Sonos Era 300", layout_spk_bose_wave: "Bose Wave SoundTouch", layout_spk_bose_500: "Bose Home Speaker 500", layout_spk_sonos_five: "Sonos Five", layout_spk_sonos_play: "Sonos Play", layout_spk_sonos_roam: "Sonos Roam", layout_spk_sonos_ray: "Sonos Ray", layout_spk_sonos_amp: "Sonos Amp", layout_spk_sonos_port: "Sonos Port", layout_spk_bose_ultra: "Bose Lifestyle Ultra", layout_spk_bose_portable: "Bose Portable Smart Speaker", layout_spk_bose_amp: "Bose Music Amplifier", layout_spk_focal_bird: "Focal Bird", layout_spk_focal_od6: "Focal 100 OD6", layout_spk_denon_avr: "Denon AVR", layout_spk_avr: "AV receiver", layout_spk_wiim_amp: "WiiM Amp", layout_spk_smart_clock: "Smart clock (Lenovo)", layout_spk_echo_dot_max: "Echo Dot Max", type_streamer: "Streaming box", robot_shortcut: "Shortcut", robot_shortcut_pick: "Choose", robot_shortcut_list: "Shortcuts", robot_shortcut_add: "Add a shortcut", type_climate_sensor: "Temperature, humidity or CO\u2082 sensor", layout_ths_disc: "Disc", layout_ths_square: "Square", layout_ths_cushion: "Cushion (Aqara)", layout_ths_stick: "Stick", layout_ths_lcd_stand: "Screen on a stand", layout_ths_lcd_probe: "Screen with a probe", layout_ths_lcd_round: "Round screen", str_playing: "Playing", str_paused: "Paused", str_home: "Home screen", str_standby: "Standby", str_off: "Off", str_app: "App", str_series: "Series", str_channel: "Channel", str_left: "Time left", layout_str_box: "Android TV box", layout_str_stick: "HDMI stick", layout_str_decoder: "Set-top box", layout_str_apple_tv: "Apple TV", layout_str_fire_tv_cube: "Fire TV Cube", layout_str_fire_tv_stick: "Fire TV Stick", layout_str_google_tv_streamer: "Google TV Streamer", layout_str_chromecast: "Chromecast", layout_str_shield: "NVIDIA Shield TV", layout_str_shield_pro: "NVIDIA Shield TV Pro", layout_str_roku: "Roku", layout_str_mi_box: "Xiaomi TV Box", layout_str_freebox: "Freebox Player", layout_spk_bose_soundlink: "Portable (Bose SoundLink)", layout_spk_bose_soundbar: "Soundbar (Bose)", speaker_color: "Speaker colour", soundbar_tv: "TV above the soundbar", soundbar_sub: "Subwoofer", irr_watering: "Watering", irr_waiting: "Waiting", irr_rain: "Rain delay", irr_zone: "Zone", section_rain_delay: "Rain delay", section_soil_moisture: "Soil moisture", section_next_run: "Next watering", lit_ready: "Ready", lit_cleaning: "Cleaning", lit_cat: "Cat inside", lit_full: "Drawer full", lit_fault: "Fault", lit_sleep: "Sleeping", sec_waste_drawer: "Waste drawer", sec_litter_level: "Litter level", sec_pet_weight: "Cat's weight", sec_visits: "Visits", sec_last_use: "Last visit", sec_cat_present: "Cat sensor", det_ok: "All clear", det_smoke: "Smoke detected", det_co: "CO detected", det_smoke_co: "Smoke/CO detected", sec_co_alarm: "CO alarm", det_line_detected: "Detected", det_line_clear: "Clear", det_leak: "Leak detected", sec_test: "Test button", sec_co_level: "CO level", spk_playing: "Playing", spk_paused: "Paused", spk_idle: "Idle", spk_off: "Off", spk_title: "Title", spk_artist: "Artist", spk_source: "Source", spk_station: "Station", spk_sound_mode: "Sound mode", pf_humidifying: "Humidifying", layout_purifier_ring_humidify: "Ring with water tank", layout_purifier_ring_heat: "Ring with heating", layout_purifier_ring_desk: "Round desk ring", layout_purifier_ring_heater: "Ring heater, no filter", layout_purifier_ring_tower: "Slim tower ring", section_humidifier: "Humidifier", pf_deep_clean: "Deep clean", pf_clean_due: "Due", spk_volume: "Volume", spk_muted: "Muted", play_pause: "Play/pause", opt_low: "Low", opt_ok: "OK", opt_running: "Running", opt_stopped: "Stopped", lock_locked: "Locked", lock_unlocked: "Unlocked", sec_meat_probe: "Meat probe", sec_meat_probe_target: "Probe target", sec_detergent: "Detergent level", sec_softener: "Softener level", sec_wash_temp: "Wash temperature", sec_spin: "Spin speed", sec_heater_mode: "Mode", sec_showers: "Showers available", sec_pilot_mode: "Pilot wire mode", sec_window: "Window", sec_range: "Range", sec_vehicle_lock: "Lock", sec_water_chlorine: "Chlorine", sec_aq_filter: "Filter pump", type_storage_tank: "Buffer tank", type_fresh_water_station: "Fresh water station", type_solar_thermal: "Solar thermal", type_wood_stove: "Wood stove", heat_delta: "Difference", heat_fault: "Fault", heat_fault_state: "Fault", heat_pump_mod: "Pump modulation", tank_charge: "Charge", tank_energy: "Stored energy", tank_sources: "Sources", tank_consumers: "Consumers", tank_none: "None", tank_loading: "Loading", tank_charged: "Charged", tank_partly: "Partly charged", tank_discharged: "Discharged", tank_temps_list: "Tank temperatures (top to bottom)", tank_temps_add: "Add a temperature", tank_sources_add: "Add a source", tank_consumers_add: "Add a consumer", tank_min_temp: "Cold temperature (0 %)", tank_max_temp: "Charged temperature (100 %)", tank_volume: "Volume (litres)", fws_flow: "Flow", fws_outlet: "Outlet temperature", fws_supply: "Tank supply", fws_cold: "Cold water", fws_circ_mode: "Circulation mode", fws_drawing: "Drawing hot water", fws_too_cold: "Supply too cold", fws_circulating: "Circulating", fws_standby: "Standby", fws_pump: "Primary pump", fws_circulation: "Circulation pump", sth_collector: "Collector", sth_tank: "Tank", sth_power: "Heat output", sth_today: "Yield today", sth_stagnation: "Stagnation", sth_loading: "Loading", sth_full: "Tank full", sth_frost: "Frost", sth_standby: "Standby", sth_stagnation_temp: "Stagnation temperature", layout_sth_flat: "Flat plates", layout_sth_tubes: "Evacuated tubes", wood_temp: "Stove temperature", wood_flow: "Flow", wood_return: "Return", wood_pump: "Pump", wood_valve: "Valve", wood_room: "Room", wood_last_fire: "Last fire", wood_overheat: "Overheating", wood_burning: "Burning", wood_embers: "Embers", wood_cold: "Cold", wood_water_jacket: "Water jacket", wood_burning_temp: "Burning from (temperature)", wood_embers_temp: "Embers from (temperature)", wood_overheat_temp: "Overheat above (water)", wood_scale: "Temperature scale (multiplier)", section_mail_present: "Mail inside (on: mail, off: empty)", layout_mb_through_3d: "Through the wall, 3/4 view", mb_color: "Colour", mb_color_anthracite: "Anthracite", mb_color_white: "White", mb_color_grey: "Aluminium grey", mb_color_green: "Green", mb_color_brown: "Brown", layout_irr_drip: "Vegetable patch, drip line", layout_irr_flowers: "Flower bed, micro-sprayers", irr_model: "Tap timer model", irr_model_generic: "Generic", irr_model_sonoff: "Sonoff (black and orange)", irr_wall: "Wall", irr_wall_brick: "Brick", irr_wall_render: "White render", irr_wall_none: "None (standpipe)", irr_duration: "Watering duration", fws_supply_margin: "Supply margin over the setpoint (K)", layout_hrv_single_basement: "Extract unit in the basement", section_hrv_floors: "Floors", zone_valves_list: "Zone dampers", zone_valves_add: "Add a damper", hrv_zones: "Dampers", hrv_zone_open: "open", hrv_zone_shut: "closed", layout_pump_circulator: "Heating circulator", circ_running: "Running", circ_nodata: "No data", circ_speed: "Speed", circ_max_speed: "Maximum speed", circ_head: "Head", circ_voltage: "Voltage", circ_mode: "Control mode", circ_model: "Brand", circ_model_generic: "Generic", type_humidifier: "Humidifier", hum_running: "Humidifying", hum_empty: "Add water", hum_lifted: "Tank removed", hum_mist: "Mist level", hum_night: "Night light", hum_display: "Display", hum_low_water: "Low water", layout_lamp_strip_cove: "LED strip (ceiling cove)", layout_lamp_strip_plinth: "LED strip (kitchen plinth)", layout_lamp_strip_baseboard: "LED strip (skirting board)", layout_lamp_strip_slats: "LED strip (wall slats)", layout_lamp_strip_sofa: "LED strip (under a sofa)", layout_lamp_strip_tv: "LED strip (under a TV unit)", sofa_color: "Sofa colour",
+    type_lamp: "Lamp", lamp_off: "Off", lamp_on: "On", lamp_line_brightness: "Brightness", lamp_line_color_temp: "Colour temperature", lamp_line_effect: "Effect", lamp_timer: "Timer", show_toggle: "On/off button", show_light_button: "Light button", line_hide: "Hide this line", line_show: "Show this line", illustration_tap_action: "Tap on the drawing", pic_tap_default: "Card's own", pic_tap_toggle: "Toggle", pic_tap_more: "Details", pic_tap_none: "Nothing", lamp_spots: "Number of spots", layout_lamp_bulb: "Bulb", layout_lamp_bedside: "Bedside lamp", layout_lamp_floor: "Arc floor lamp", layout_lamp_floor_tree: "Tree floor lamp", layout_lamp_light_bar: "LED light bar (floor)", layout_lamp_light_bar_table: "LED light bar (table)", layout_lamp_torch: "Torchiere", layout_lamp_pendant: "Pendant", layout_lamp_ceiling: "Ceiling light", layout_lamp_ceiling_panel: "LED panel", layout_lamp_ceiling_ring: "Ring ceiling light", layout_lamp_strip: "LED strip (shelf)", layout_lamp_spot: "Recessed spots", layout_lamp_spot_track: "Track spots", layout_lamp_spot_surface: "Surface-mounted spots", layout_lamp_spot_updown: "Up/down wall light", layout_lamp_panels: "Light panels", layout_lamp_desk: "Desk lamp", layout_lamp_wall: "Wall lantern", layout_lamp_wall_lantern: "Gallery lantern", layout_lamp_wall_porch: "Porch light", layout_lamp_wall_globe: "Globe wall light", layout_hood_pyramid: "Pyramid", layout_hood_cube: "Glass cube", layout_lamp_stair: "Stair wall lights", layout_lamp_stair_under: "Lights under the steps", stair_material: "Steps", stair_wall: "Wall behind the stairs", cover_wall: "Wall behind", cover_drag: "Drag the drawing to move it", type_gas_cylinder: "Gas cylinder (propane)", type_bbq_thermometer: "BBQ thermometer", layout_bbq_display: "With a screen (Inkbird)", gas_color: "Cylinder colour", gas_c_grey: "Grey", gas_c_red: "Red", gas_c_green: "Green", gas_c_blue: "Blue", gas_c_yellow: "Yellow", gas_c_white: "White", gas_capacity: "Gas capacity (kg)", gas_low: "Low below (%)", gas_critical: "Almost empty below (%)", gas_remaining: "Gas left", gas_level: "Level", gas_height: "Liquid height", gas_st_ok: "{pct} % left", gas_st_low: "Low, {pct} % left", gas_st_critical: "Almost empty, {pct} %", bbq_done: "Target reached", bbq_unplugged: "Unplugged", bbq_no_probe: "No probe", bbq_target_value: "Target temperature", section_probe_3: "Probe 3", section_probe_3_target: "Probe 3 target", section_probe_4: "Probe 4", section_probe_4_target: "Probe 4 target", layout_gas_5kg: "5 kg", layout_gas_11kg: "11 kg", layout_gas_33kg: "33 kg", layout_bbq_igrill_mini: "iGrill Mini", layout_bbq_igrill: "iGrill 2 / 3", layout_bbq_meater: "MEATER", stair_mat_oak: "Light oak", stair_mat_walnut: "Walnut", stair_mat_white: "Painted white", stair_mat_concrete: "Concrete", stair_mat_black: "Black", layout_lamp_garden_spot: "Garden spotlight", layout_lamp_flood: "Floodlight", layout_lamp_flood_pir: "Floodlight with motion sensor", layout_lamp_garden_tree: "Tree uplight", layout_lamp_bollard: "Garden bollard", layout_lamp_string: "String lights", layout_lamp_curtain: "Curtain lights", layout_lamp_icicle: "Icicle lights", layout_lamp_festoon: "Festoon lights", layout_lamp_squares: "Pixel squares", type_irrigation: "Watering", type_litter_box: "Self-cleaning litter box", type_detector: "Detector: smoke, CO, CO2, leak, door, window", type_speaker: "Speaker", type_console: "Game console", con_playing: "Playing", con_on: "On", con_rest: "Rest mode", con_off: "Off", con_game: "Game", con_playtime: "Play time today", con_playtime_left: "Play time left", layout_con_ps1: "PlayStation", layout_con_ps2: "PlayStation 2", layout_con_ps3: "PlayStation 3", layout_con_ps4: "PlayStation 4", layout_con_ps4_pro: "PlayStation 4 Pro", layout_con_ps5: "PlayStation 5", layout_con_xbox: "Xbox", layout_con_xbox_360: "Xbox 360", layout_con_xbox_one: "Xbox One", layout_con_xbox_series_x: "Xbox Series X", layout_con_xbox_series_s: "Xbox Series S", layout_con_switch: "Nintendo Switch", layout_con_switch_2: "Nintendo Switch 2", layout_con_switch_lite: "Nintendo Switch Lite", layout_con_ps_vita: "PS Vita", layout_con_nes: "NES", layout_con_snes: "Super Nintendo", layout_con_n64: "Nintendo 64", layout_con_gamecube: "GameCube", layout_con_wii: "Wii", layout_con_megadrive: "Mega Drive", layout_irr_sprinkler: "Pop-up sprinkler", layout_irr_tap: "Tap timer", layout_lit_globe: "Rotating globe", layout_lit_box: "Closed box", layout_det_smoke: "Smoke detector", layout_det_co: "CO alarm", layout_det_leak: "Water leak sensor", layout_spk_smart: "Smart speaker (HomePod)", layout_spk_bookshelf: "Bookshelf speaker", layout_spk_soundbar: "Soundbar", layout_spk_homepod_mini: "HomePod mini", layout_spk_sonos_one: "Compact (Sonos One)", layout_spk_sonos_move: "Portable (Sonos Move)", layout_spk_echo_dot: "Sphere (Echo Dot)", layout_spk_nest_mini: "Puck (Nest Mini)", layout_spk_sonos_era100: "Sonos Era 100", layout_spk_sonos_era300: "Sonos Era 300", layout_spk_bose_wave: "Bose Wave SoundTouch", layout_spk_bose_500: "Bose Home Speaker 500", layout_spk_sonos_five: "Sonos Five", layout_spk_sonos_play: "Sonos Play", layout_spk_sonos_roam: "Sonos Roam", layout_spk_sonos_ray: "Sonos Ray", layout_spk_sonos_amp: "Sonos Amp", layout_spk_sonos_port: "Sonos Port", layout_spk_bose_ultra: "Bose Lifestyle Ultra", layout_spk_bose_portable: "Bose Portable Smart Speaker", layout_spk_bose_amp: "Bose Music Amplifier", layout_spk_focal_bird: "Focal Bird", layout_spk_focal_od6: "Focal 100 OD6", layout_spk_denon_avr: "Denon AVR", layout_spk_avr: "AV receiver", layout_spk_wiim_amp: "WiiM Amp", layout_spk_smart_clock: "Smart clock (Lenovo)", layout_spk_echo_dot_max: "Echo Dot Max", type_streamer: "Streaming box", robot_shortcut: "Shortcut", robot_shortcut_pick: "Choose", robot_shortcut_list: "Shortcuts", robot_shortcut_add: "Add a shortcut", type_climate_sensor: "Temperature, humidity or CO\u2082 sensor", layout_ths_disc: "Disc", layout_ths_square: "Square", layout_ths_cushion: "Cushion (Aqara)", layout_ths_stick: "Stick", layout_ths_lcd_stand: "Screen on a stand", layout_ths_lcd_probe: "Screen with a probe", layout_ths_lcd_round: "Round screen", str_playing: "Playing", str_paused: "Paused", str_home: "Home screen", str_standby: "Standby", str_off: "Off", str_app: "App", str_series: "Series", str_channel: "Channel", str_left: "Time left", layout_str_box: "Android TV box", layout_str_stick: "HDMI stick", layout_str_decoder: "Set-top box", layout_str_apple_tv: "Apple TV", layout_str_fire_tv_cube: "Fire TV Cube", layout_str_fire_tv_stick: "Fire TV Stick", layout_str_google_tv_streamer: "Google TV Streamer", layout_str_chromecast: "Chromecast", layout_str_shield: "NVIDIA Shield TV", layout_str_shield_pro: "NVIDIA Shield TV Pro", layout_str_roku: "Roku", layout_str_mi_box: "Xiaomi TV Box", layout_str_freebox: "Freebox Player", layout_spk_bose_soundlink: "Portable (Bose SoundLink)", layout_spk_bose_soundbar: "Soundbar (Bose)", speaker_color: "Speaker colour", soundbar_tv: "TV above the soundbar", soundbar_sub: "Subwoofer", irr_watering: "Watering", irr_waiting: "Waiting", irr_rain: "Rain delay", irr_zone: "Zone", section_rain_delay: "Rain delay", section_soil_moisture: "Soil moisture", section_next_run: "Next watering", lit_ready: "Ready", lit_cleaning: "Cleaning", lit_cat: "Cat inside", lit_full: "Drawer full", lit_fault: "Fault", lit_sleep: "Sleeping", sec_waste_drawer: "Waste drawer", sec_litter_level: "Litter level", sec_pet_weight: "Cat's weight", sec_visits: "Visits", sec_last_use: "Last visit", sec_cat_present: "Cat sensor", det_ok: "All clear", det_smoke: "Smoke detected", det_co: "CO detected", det_smoke_co: "Smoke/CO detected", sec_co_alarm: "CO alarm", det_line_detected: "Detected", det_line_clear: "Clear", det_leak: "Leak detected", sec_test: "Test button", sec_co_level: "CO level", spk_playing: "Playing", spk_paused: "Paused", spk_idle: "Idle", spk_off: "Off", spk_title: "Title", spk_artist: "Artist", spk_source: "Source", spk_station: "Station", spk_sound_mode: "Sound mode", pf_humidifying: "Humidifying", layout_purifier_ring_humidify: "Ring with water tank", layout_purifier_ring_heat: "Ring with heating", layout_purifier_ring_desk: "Round desk ring", layout_purifier_ring_heater: "Ring heater, no filter", layout_purifier_ring_tower: "Slim tower ring", section_humidifier: "Humidifier", pf_deep_clean: "Deep clean", pf_clean_due: "Due", spk_volume: "Volume", spk_muted: "Muted", play_pause: "Play/pause", opt_low: "Low", opt_ok: "OK", opt_running: "Running", opt_stopped: "Stopped", lock_locked: "Locked", lock_unlocked: "Unlocked", sec_meat_probe: "Meat probe", sec_meat_probe_target: "Probe target", sec_detergent: "Detergent level", sec_softener: "Softener level", sec_wash_temp: "Wash temperature", sec_spin: "Spin speed", sec_heater_mode: "Mode", sec_showers: "Showers available", sec_pilot_mode: "Pilot wire mode", sec_window: "Window", sec_range: "Range", sec_vehicle_lock: "Lock", sec_water_chlorine: "Chlorine", sec_aq_filter: "Filter pump", type_storage_tank: "Buffer tank", type_fresh_water_station: "Fresh water station", type_solar_thermal: "Solar thermal", type_wood_stove: "Wood stove", heat_delta: "Difference", heat_fault: "Fault", heat_fault_state: "Fault", heat_pump_mod: "Pump modulation", tank_charge: "Charge", tank_energy: "Stored energy", tank_sources: "Sources", tank_consumers: "Consumers", tank_none: "None", tank_loading: "Loading", tank_charged: "Charged", tank_partly: "Partly charged", tank_discharged: "Discharged", tank_temps_list: "Tank temperatures (top to bottom)", tank_temps_add: "Add a temperature", tank_sources_add: "Add a source", tank_consumers_add: "Add a consumer", tank_show_charge: "Show the charge", tank_min_temp: "Cold temperature (0 %)", tank_max_temp: "Charged temperature (100 %)", tank_volume: "Volume (litres)", fws_flow: "Flow", fws_outlet: "Outlet temperature", fws_supply: "Tank supply", fws_cold: "Cold water", fws_circ_mode: "Circulation mode", fws_drawing: "Drawing hot water", fws_too_cold: "Supply too cold", fws_circulating: "Circulating", fws_standby: "Standby", fws_pump: "Primary pump", fws_circulation: "Circulation pump", sth_collector: "Collector", sth_tank: "Tank", sth_power: "Heat output", sth_today: "Yield today", sth_stagnation: "Stagnation", sth_loading: "Loading", sth_full: "Tank full", sth_frost: "Frost", sth_standby: "Standby", sth_stagnation_temp: "Stagnation temperature", layout_sth_flat: "Flat plates", layout_sth_tubes: "Evacuated tubes", wood_temp: "Stove temperature", wood_flow: "Flow", wood_return: "Return", wood_pump: "Pump", wood_valve: "Valve", wood_room: "Room", wood_last_fire: "Last fire", wood_overheat: "Overheating", wood_burning: "Burning", wood_embers: "Embers", wood_cold: "Cold", wood_water_jacket: "Water jacket", wood_burning_temp: "Burning from (temperature)", wood_embers_temp: "Embers from (temperature)", wood_overheat_temp: "Overheat above (water)", wood_scale: "Temperature scale (multiplier)", section_mail_present: "Mail inside (on: mail, off: empty)", layout_mb_through_3d: "Through the wall, 3/4 view", mb_color: "Colour", mb_color_anthracite: "Anthracite", mb_color_white: "White", mb_color_grey: "Aluminium grey", mb_color_green: "Green", mb_color_brown: "Brown", layout_irr_drip: "Vegetable patch, drip line", layout_irr_flowers: "Flower bed, micro-sprayers", irr_model: "Tap timer model", irr_model_generic: "Generic", irr_model_sonoff: "Sonoff (black and orange)", irr_wall: "Wall", irr_wall_brick: "Brick", irr_wall_render: "White render", irr_wall_none: "None (standpipe)", irr_duration: "Watering duration", fws_supply_margin: "Supply margin over the setpoint (K)", layout_hrv_single_basement: "Extract unit in the basement", section_hrv_floors: "Floors", zone_valves_list: "Zone dampers", zone_valves_add: "Add a damper", hrv_zones: "Dampers", hrv_zone_open: "open", hrv_zone_shut: "closed", layout_pump_circulator: "Heating circulator", circ_running: "Running", circ_nodata: "No data", circ_speed: "Speed", circ_max_speed: "Maximum speed", circ_head: "Head", circ_voltage: "Voltage", circ_mode: "Control mode", circ_model: "Brand", circ_model_generic: "Generic", type_humidifier: "Humidifier", hum_running: "Humidifying", hum_empty: "Add water", hum_lifted: "Tank removed", hum_mist: "Mist level", hum_night: "Night light", hum_display: "Display", hum_low_water: "Low water", layout_lamp_strip_cove: "LED strip (ceiling cove)", layout_lamp_strip_plinth: "LED strip (kitchen plinth)", layout_lamp_strip_baseboard: "LED strip (skirting board)", layout_lamp_strip_slats: "LED strip (wall slats)", layout_lamp_strip_sofa: "LED strip (under a sofa)", layout_lamp_strip_tv: "LED strip (under a TV unit)", sofa_color: "Sofa colour",
     speed_power_max: "Power at top speed (W)", speed_power_custom: "Custom speed thresholds", speed_power_2: "Speed 2 from (W)", speed_power_3: "Speed 3 from (W)",
     fw_self_cleaning: "Self-cleaning", fw_dirty_full: "Dirty water tank full", fw_clean_empty: "Clean water tank empty",
     group_energy: "Energy and mobility", type_solar: "Solar panels", type_home_battery: "Home battery", solar_producing: "Producing", solar_low: "Low production", solar_night: "Night", section_solar_layout: "Mounting", layout_solar_ground: "On the ground", layout_solar_roof: "On a roof", section_solar_power: "Power produced", section_energy_today: "Energy produced today", solar_line_today: "Today", solar_peak_power: "Peak power of the panels (W)", section_battery_power: "Battery power (+ charging, \u2212 discharging)", power_inverted: "Positive power means discharging", section_charge_power: "Charge power", section_battery_discharge: "Discharge power", section_reserve: "Backup reserve", section_charge_limit: "Charge limit", battery_capacity: "Capacity (kWh)", layout_battery_wall: "Wall battery", layout_battery_station: "Portable power station", bat_idle: "Idle", bat_full: "Full", bat_low: "Low battery", bat_line_full_in: "Full in", bat_line_left: "Remaining", bat_line_reserve: "Reserve",
@@ -1164,6 +1164,15 @@ const STILL_CSS = `
         ha-card *, ha-card *::before, ha-card *::after {
           animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; animation-delay: 0s !important;
         }`;
+// Someone whose system asks for less motion gets the same on every drawing,
+// without a setting (#178).
+const LESS_MOTION_CSS = `
+        @media (prefers-reduced-motion: reduce) {
+          .machine, .machine *, .machine *::before, .machine *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; }
+        }`;
+function standsStill(cfg) {
+  return cfg.animations === false || (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches);
+}
 // Air fryer. Philips (HomeID and the older HACS integration), Xiaomi (MIoT)
 // and Cosori (VeSync) each report their own firmware words, read here once,
 // lowercased. What the table does not know falls back on the shared
@@ -1469,7 +1478,7 @@ function hpValveMode(raw) {
   if (raw === undefined || raw === null) return "";
   if (/\btank\b/.test(stripAccents(String(raw)).toLowerCase())) return "hot_water";
   const mode = heatPumpModeOf(raw, {}, null, false);
-  return ["space_heating", "hot_water", "cooling"].includes(mode) ? mode : "";
+  return ["space_heating", "hot_water", "cooling", "defrost"].includes(mode) ? mode : "";
 }
 
 // A contact that is on, in the words indicators use.
@@ -3133,6 +3142,7 @@ const TYPE_AUTO_PATTERNS = {
     fan_speed_entity: /fan.?\d?.?(motor)?.?(speed|rpm)|ventilateur.*vitesse|luefter.?drehzahl/i,
     heat_output_entity: /^(?!.*lifetime).*heat.?(power.?)?(output|produc)/i,
     cop_entity: /(^|[._])cop$/i,
+    defrost_entity: /^(?!.*(temp|count|energy|hours|time|power|mode|request|interval)).*(defrost|degivr|abtau)/i,
     power_entity: /^(?!.*lifetime).*(power.?input|heat.?power.?consum|_power$|power_w$|watt)/i,
     // HeishaMon: the valves, and what each circuit draws and makes.
     hot_water_entity: /3.?way.?valve|three.?way/i,
@@ -4266,6 +4276,13 @@ function detectApplianceType(cfg, st, nameHay) {
   if (MAILBOX_ONLY_FIELDS.some((f) => cfg[f])) return "mailbox";
   if (DIFFUSER_ONLY_FIELDS.some((f) => cfg[f])) return "diffuser";
   if (HRV_ONLY_FIELDS.some((f) => cfg[f])) return "hrv";
+  // The two bounds of a tank are also a water heater's (#178): what the rest
+  // of the card says decides.
+  if (["charge_min_temp", "charge_max_temp"].some((f) => cfg[f] !== undefined && cfg[f] !== "")) {
+    const rest = { ...cfg };
+    delete rest.charge_min_temp; delete rest.charge_max_temp;
+    if (detectApplianceType(rest, st, nameHay) === "water_heater") return "water_heater";
+  }
   for (const [ty, fields] of Object.entries(NT_ONLY_FIELDS)) if (!(ty === "humidifier" && cfg.humidifier_entity) && fields.some((f) => cfg[f] !== undefined && cfg[f] !== "")) return ty;
   {
     // A spa, a sauna, an aquarium, a meter, a Christmas tree and the rest of
@@ -7038,7 +7055,7 @@ const NT_ONLY_FIELDS = {
   climate_sensor: ["climate_sensor_layout", "co2_entity", "co2_warning", "co2_alert", "netatmo_color"],
   cover: ["cover_layout", "cover_color", "fabric_color", "fabric_stripes", "cover_wall", "light_entity", "foot_entity", "massage_entity", "desk_height_entity", "presets", "cover_buttons"],
   pellet_grill: ["grill_layout", "large_temperature", "grill_state_entity", "pellet_level_entity", "probe_entity", "probe_target_entity", "probe_2_entity", "probe_2_target_entity", "probe_state_entity", "probe_alarm_entity", "timer_end_entity", "timer_complete_entity", "super_smoke_entity", "keep_warm_entity"],
-  storage_tank: ["temperature_entities", "charge_entity", "charge_min_temp", "charge_max_temp", "tank_volume", "sources", "consumers"],
+  storage_tank: ["temperature_entities", "charge_entity", "charge_min_temp", "charge_max_temp", "show_charge", "tank_volume", "sources", "consumers"],
   fresh_water_station: ["primary_temperature_entity", "cold_water_temperature_entity", "circulation_entity", "circulation_mode_entity", "supply_margin"],
   solar_thermal: ["collector_style", "collector_temperature_entity", "tank_temperature_entity", "collector_shutdown_entity", "tank_full_entity", "stagnation_temp", "heat_power_entity"],
   wood_stove: ["water_jacket", "burning_temp", "embers_temp", "temperature_scale", "flow_temperature_entity", "valve_entity", "last_fire_entity", "overheat_temp"],
@@ -9797,7 +9814,18 @@ function heatActive(hass, id) {
 }
 // A temperature in degrees Celsius for the colours, whatever its unit.
 function heatCelsius(hass, id, v) {
-  return /f/i.test(unitOf(hass, id)) ? (v - 32) * 5 / 9 : v;
+  return /f/i.test(temperatureUnit(hass, id)) ? (v - 32) * 5 / 9 : v;
+}
+// The temperatures, in Celsius, between which a tank is empty and full: its
+// own two bounds, in the unit of its probe, or a target that moves with the
+// weather for the full one (#178), which a climate or a water_heater entity
+// carries in an attribute.
+function tankScaleOf(hass, cfg, probe, min, max) {
+  const bound = (v, def) => { const n = numberOrNull(v); return n === null ? def : heatCelsius(hass, probe, n); };
+  const lo = bound(cfg.charge_min_temp, min);
+  const id = cfg.charge_target_entity;
+  const own = id ? numericState(hass, id) ?? numberOrNull(((stateObj(hass, id) || {}).attributes || {}).temperature) : null;
+  return { lo, hi: Math.max(lo + 1, own !== null ? heatCelsius(hass, id, own) : bound(cfg.charge_max_temp, max)) };
 }
 function heatNum(v, def) {
   const n = numberOrNull(v);
@@ -9840,16 +9868,16 @@ function heatReadOf(type, hass, cfg, st) {
     const probes = (ids.length ? ids : [cfg.state_entity]).map((id) => ({ id, v: id ? numericState(hass, id) ?? numberOrNull(((stateObj(hass, id) || {}).attributes || {}).current_temperature) : null })).filter((p) => p.v !== null);
     if (!probes.length) return out("unav", "ev_offline", NT_COLORS.unav, { kind: "tank", temps: [] });
     const cs = probes.map((p) => heatCelsius(hass, p.id, p.v));
-    const fahrenheit = /f/i.test(temperatureUnit(hass, probes[0].id));
-    const lo = heatNum(cfg.charge_min_temp, fahrenheit ? 86 : 30), hi = Math.max(lo + 1, heatNum(cfg.charge_max_temp, fahrenheit ? 140 : 60));
-    const loC = heatCelsius(hass, probes[0].id, lo), hiC = heatCelsius(hass, probes[0].id, hi);
+    const { lo: loC, hi: hiC } = tankScaleOf(hass, cfg, probes[0].id, 30, 60);
+    // A buffer that only smooths the flow never charges: its state says it (#178).
+    const showCharge = cfg.show_charge !== false;
     const own = cfg.charge_entity ? numericState(hass, cfg.charge_entity) : null;
     const charge = own !== null ? Math.max(0, Math.min(100, own))
       : 100 * cs.reduce((a, c) => a + Math.max(0, Math.min(1, (c - loC) / (hiC - loC))), 0) / cs.length;
     const srcs = entityEntries(cfg.sources, 6), cons = entityEntries(cfg.consumers, 6);
     const name = (e) => e.name || (stateObj(hass, e.entity) && stateObj(hass, e.entity).attributes.friendly_name) || humanizeEntityId(e.entity);
     const onSrc = srcs.filter((e) => heatActive(hass, e.entity)), onCon = cons.filter((e) => heatActive(hass, e.entity));
-    lines.push({ key: "tank_charge", icon: "mdi:battery-heart-variant", label: t(hass, "tank_charge"), value: keepTogether(`${Math.round(charge)} %`), entity: cfg.charge_entity || probes[0].id });
+    if (showCharge) lines.push({ key: "tank_charge", icon: "mdi:battery-heart-variant", label: t(hass, "tank_charge"), value: keepTogether(`${Math.round(charge)} %`), entity: cfg.charge_entity || probes[0].id });
     const vol = heatNum(cfg.tank_volume, null);
     if (vol && vol > 0) {
       // The heat above the cold temperature: litres x 4.186 kJ per kelvin.
@@ -9860,8 +9888,9 @@ function heatReadOf(type, hass, cfg, st) {
     if (srcs.length) lines.push({ key: "tank_sources", icon: "mdi:fire", label: t(hass, "tank_sources"), value: onSrc.length ? onSrc.map(name).join(", ") : t(hass, "tank_none"), entity: (onSrc[0] || srcs[0]).entity, wrap: true });
     if (cons.length) lines.push({ key: "tank_consumers", icon: "mdi:radiator", label: t(hass, "tank_consumers"), value: onCon.length ? onCon.map(name).join(", ") : t(hass, "tank_none"), entity: (onCon[0] || cons[0]).entity, wrap: true });
     const loading = onSrc.length > 0;
-    const draw = { kind: "tank", on: loading || onCon.length > 0, temps: cs, labels: probes.map((p) => screenTemp(hass, cfg, p.id, p.v)), charge, loading, drawing: onCon.length > 0 };
+    const draw = { kind: "tank", on: loading || onCon.length > 0, temps: cs, labels: probes.map((p) => screenTemp(hass, cfg, p.id, p.v)), charge: showCharge ? charge : null, loading, drawing: onCon.length > 0 };
     if (loading) return out("loading", "tank_loading", NT_COLORS.heat, draw);
+    if (!showCharge) return onCon.length ? out("on", "running", NT_COLORS.run, draw) : out("idle", "idle", NT_COLORS.idle, draw);
     if (charge >= 80) return out("charged", "tank_charged", "#e53935", draw);
     if (charge >= 20) return out("partly", "tank_partly", "#fb8c00", draw);
     return out("discharged", "tank_discharged", NT_COLORS.run, draw);
@@ -11396,13 +11425,13 @@ class ApplianceCard extends HTMLElement {
   // What the drawing plays goes to the browser's compositor (#170), once the
   // card is on the page: before that nothing has its size nor its style.
   _compose() {
-    if (!this.isConnected || !this._card || !this._config || this._config.animations === false) return;
+    if (!this.isConnected || !this._card || !this._config || standsStill(this._config)) return;
     composeSmil(this._card, this._loops);
     this._unzoom();
   }
 
   _unzoom() {
-    if (!this._card || !this._config || this._config.animations === false) return;
+    if (!this._card || !this._config || standsStill(this._config)) return;
     unzoomSvgs(this._card.querySelector(".machine"));
   }
 
@@ -12876,6 +12905,7 @@ class ApplianceCard extends HTMLElement {
     // Water heater. A tank never finishes, so a power meter falling back under
     // its threshold means it is waiting again, not that something is done.
     let tankTemp = null;
+    let tankScale = null;
     let tankHeating = false;
     if (cap.tankTemp) {
       // A water_heater entity reports its mode, never whether it heats: "on" is
@@ -12918,6 +12948,7 @@ class ApplianceCard extends HTMLElement {
       }
       if (wv !== null) {
         tankTemp = /F/.test(wunit) ? (wv - 32) * 5 / 9 : wv;
+        tankScale = tankScaleOf(hass, cfg, cfg.temperature_entity || cfg.state_entity, 15, 65);
         displayText = screenTemp(hass, cfg, cfg.temperature_entity, wv);
         extraLines.push({
           key: "temperature",
@@ -13134,6 +13165,8 @@ class ApplianceCard extends HTMLElement {
     // what the pump does still shows its mode, without pretending it runs.
     let hpMode = "";
     let hpCircuit = "";
+    // Its own words shown in place of what the power meter would say.
+    let hpOwnWords = false;
     // A pump whose compressor is idle is only pushing water around, so its fan
     // has no reason to turn.
     let compressorOff = false;
@@ -13166,10 +13199,28 @@ class ApplianceCard extends HTMLElement {
         else if (HP_ON_WORDS.includes(String(os.state).trim().toLowerCase())) said.add(own);
       }
       const indicated = ["hot_water", "cooling", "space_heating"].find((m) => said.has(m)) || "";
+      // What the state entity says for itself. With a power meter, a contact
+      // or a wattage is no mode, and is left to the meter.
+      const ownRaw = String(rawState).trim().toLowerCase();
+      const mapped = !!cfg.state_map && Object.prototype.hasOwnProperty.call(cfg.state_map, String(rawState).trim());
+      const speaks = !!st && (!powerDerived || mapped || !(["on", "off"].includes(ownRaw) || numberOrNull(rawState) !== null));
+      const own = !speaks ? "" : heatPumpModeOf(rawState, st.attributes, cfg.state_map, modeEntity)
+        || (powerDerived && !modeEntity && normFor("heat_pump", rawState, cfg.state_map) === "idle" ? "idle" : "");
+      // A defrost comes first, whoever says it (#178): the valves and the
+      // calls for heat stay where they were while the unit melts its ice.
+      const dfSt = cfg.defrost_entity ? stateObj(hass, cfg.defrost_entity) : null;
+      const defrosting = own === "defrost" || said.has("defrost")
+        || (!!dfSt && (HP_ON_WORDS.includes(String(dfSt.state).trim().toLowerCase()) || heatPumpModeOf(dfSt.state, {}, null, false) === "defrost"));
       // A valve is a position, not a sign of work: with the compressor at
       // rest, the pump is on standby whichever way the valves point.
-      if (indicated) hpMode = compressorOff ? "idle" : indicated;
-      else if (!powerDerived && st) hpMode = heatPumpModeOf(rawState, st.attributes, cfg.state_map, modeEntity);
+      if (defrosting) { hpMode = "defrost"; hpOwnWords = powerDerived && own === "defrost"; }
+      else if (indicated) hpMode = compressorOff ? "idle" : indicated;
+      // A sensor's own words come before its power meter (#178). A climate
+      // entity only knows its zone: the meter says whether the pump works.
+      else if (own && !(powerDerived && modeEntity && !mapped && isActiveState(norm) === (own === "idle"))) {
+        hpMode = own;
+        hpOwnWords = powerDerived;
+      }
       if (!hpMode && (powerDerived || !modeEntity)) {
         if (isActiveState(norm)) hpMode = "running";
         else if (norm === "idle" || norm === "done") hpMode = "idle";
@@ -13183,6 +13234,7 @@ class ApplianceCard extends HTMLElement {
         const key = { space_heating: "boiler_space_heating", hot_water: "boiler_hot_water", cooling: "hp_cooling",
           defrost: "hp_defrost", idle: "standby", running: "running" }[hpMode];
         if (!cfg.state_show_raw) stateLabel = t(hass, key);
+        else if (hpOwnWords) stateLabel = rawStateText(hass, st, rawState, cfg);
         color = { space_heating: "#ff7043", hot_water: "#ef5350", cooling: "#29b6f6", defrost: "#4dd0e1",
           idle: STATE_COLORS.idle, running: STATE_COLORS.running }[hpMode];
       } else if (modeEntity && !rawIsMeaningless && !cfg.state_show_raw) {
@@ -15244,6 +15296,14 @@ class ApplianceCard extends HTMLElement {
       const r = ntReadOf(applianceType, hass, dragP !== null && dragP !== undefined ? { ...ntCfg, __cover_drag_p: dragP } : ntCfg, st, watts, isFinite(threshold) ? threshold : 10);
       if (!cfg.state_show_raw || r.mode === "unav") stateLabel = r.label;
       color = r.color;
+      // A tank whose own state is a word (#178): shown raw, its colour goes
+      // with it, and without a charge the word is the state.
+      if (applianceType === "storage_tank" && r.mode !== "unav" && st && !rawIsMeaningless && numberOrNull(rawState) === null && !/^(water_heater|climate)\./.test(cfg.state_entity || "")
+        && (cfg.state_show_raw || cfg.show_charge === false)) {
+        color = norm === "running" ? NT_COLORS.heat : STATE_COLORS[norm] || STATE_COLORS.unknown;
+        const mapped = !!cfg.state_map && Object.prototype.hasOwnProperty.call(cfg.state_map, String(rawState).trim());
+        if (!cfg.state_show_raw) stateLabel = mapped ? t(hass, norm) : translatedOrClean(hass, st, rawState, cfg);
+      }
       extraLines.push(...r.lines);
       ntDraw = r.draw;
       // The wind's arrow turns from where it stood, by the shorter way (#172).
@@ -15723,6 +15783,7 @@ class ApplianceCard extends HTMLElement {
       leftOn,
       iron,
       tankTemp,
+      tankScale,
       boilerMode,
       hpMode,
       compressorOff,
@@ -16239,7 +16300,7 @@ class ApplianceCard extends HTMLElement {
         /* On the name's line the corner switches are round, like the buttons. */
         .cmp-icons .corner-btn { border: 1px solid var(--divider-color, #e0e0e0); --mdc-icon-size: 18px; color: var(--primary-text-color, #1c1c1c); }
         .cmp-icons .corner-btn.on { color: var(--primary-color, #03a9f4); border-color: var(--primary-color, #03a9f4); }
-        ${cfg.animations === false ? STILL_CSS : ""}
+        ${cfg.animations === false ? STILL_CSS : LESS_MOTION_CSS}
     `;
 
     const compact = compactModeOf(cfg.compact);
@@ -16771,7 +16832,7 @@ class ApplianceCard extends HTMLElement {
     // change. (Chrome drops a begin set in the past, so the clock moves.)
     // animations: false also stops what the drawings move on their own (SMIL):
     // far enough on their clock for what plays once to have ended.
-    const still = cfg.animations === false;
+    const still = standsStill(cfg);
     if (still) setTimeout(() => {
       this._card.querySelectorAll("svg").forEach((svg) => {
         try { svg.setCurrentTime(1000.4); svg.pauseAnimations(); } catch (e) { /* no SMIL here */ }
@@ -16979,8 +17040,7 @@ class ApplianceCard extends HTMLElement {
     this._frDoors = now;
     if (!now || !prev || (prev.f === now.f && prev.z === now.z)) return;
     if (typeof requestAnimationFrame !== "function" || typeof performance === "undefined") return;
-    if (this._config && this._config.animations === false) return;
-    if (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (standsStill(this._config || {})) return;
     if (this._frRaf) cancelAnimationFrame(this._frRaf);
     const t0 = performance.now(), dur = 800;
     const ease = (x) => (x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2);

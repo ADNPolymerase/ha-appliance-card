@@ -267,6 +267,7 @@ const TYPE_AUTO_PATTERNS = {
     fan_speed_entity: /fan.?\d?.?(motor)?.?(speed|rpm)|ventilateur.*vitesse|luefter.?drehzahl/i,
     heat_output_entity: /^(?!.*lifetime).*heat.?(power.?)?(output|produc)/i,
     cop_entity: /(^|[._])cop$/i,
+    defrost_entity: /^(?!.*(temp|count|energy|hours|time|power|mode|request|interval)).*(defrost|degivr|abtau)/i,
     power_entity: /^(?!.*lifetime).*(power.?input|heat.?power.?consum|_power$|power_w$|watt)/i,
     // HeishaMon: the valves, and what each circuit draws and makes.
     hot_water_entity: /3.?way.?valve|three.?way/i,
@@ -1400,6 +1401,13 @@ function detectApplianceType(cfg, st, nameHay) {
   if (MAILBOX_ONLY_FIELDS.some((f) => cfg[f])) return "mailbox";
   if (DIFFUSER_ONLY_FIELDS.some((f) => cfg[f])) return "diffuser";
   if (HRV_ONLY_FIELDS.some((f) => cfg[f])) return "hrv";
+  // The two bounds of a tank are also a water heater's (#178): what the rest
+  // of the card says decides.
+  if (["charge_min_temp", "charge_max_temp"].some((f) => cfg[f] !== undefined && cfg[f] !== "")) {
+    const rest = { ...cfg };
+    delete rest.charge_min_temp; delete rest.charge_max_temp;
+    if (detectApplianceType(rest, st, nameHay) === "water_heater") return "water_heater";
+  }
   for (const [ty, fields] of Object.entries(NT_ONLY_FIELDS)) if (!(ty === "humidifier" && cfg.humidifier_entity) && fields.some((f) => cfg[f] !== undefined && cfg[f] !== "")) return ty;
   {
     // A spa, a sauna, an aquarium, a meter, a Christmas tree and the rest of

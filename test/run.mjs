@@ -9928,6 +9928,70 @@ check('borne : ni un statut reconnu', evMode(evR('SuspendedEVSE', { power_entity
   contains('apparence : font_scale 1.25 donne 20 px', render({ ...A, font_scale: 1.25 }, as), ':host { font-size: 20px;');
   contains('apparence : font_scale borne a 0.7', render({ ...A, font_scale: 0.2 }, as), ':host { font-size: 11.2px;');
   contains('apparence : font_scale borne a 1.4', render({ ...A, font_scale: 3 }, as), ':host { font-size: 22.4px;');
+  // Heat pumps (issue 178).
+  {
+    const s = (state, attributes = {}) => ({ state, attributes });
+    const W = (v) => s(String(v), { unit_of_measurement: 'W' }), C = (v) => s(String(v), { unit_of_measurement: '°C' }), F = (v) => s(String(v), { unit_of_measurement: '°F' });
+    const hp = (state, w, extra = {}, more = {}) => render({ appliance_type: 'heat_pump', state_entity: 'sensor.st', ...(w === null ? {} : { power_entity: 'sensor.w', power_on_threshold: 50 }), ...extra },
+      { 'sensor.st': s(state), 'sensor.w': W(w), ...more });
+    check('178 : degivrage malgre la puissance', stateLine(hp('Defrost', 900)), 'Defrosting');
+    check('178 : degivrage, compteur au repos', stateLine(hp('Defrost', 3)), 'Defrosting');
+    check('178 : degivrage dessine', hasCls(hp('Defrost', 900), 'mode-defrost'), true);
+    check('178 : le ventilateur s arrete au degivrage', hasCls(hp('Defrost', 900), 'fan'), false);
+    check('178 : chauffage nomme malgre la puissance', stateLine(hp('Heating', 900)), 'Heating');
+    check('178 : au repos selon son etat', stateLine(hp('Idle', 900)), 'Standby');
+    check('178 : state_map vers degivrage', stateLine(hp('Phase 7', 900, { state_map: { 'Phase 7': 'defrost' } })), 'Defrosting');
+    check('178 : un mot inconnu laisse la puissance decider', stateLine(hp('Phase 7', 900)), 'Running');
+    check('178 : un etat brut reste brut', stateLine(hp('Defrost', 900, { state_show_raw: true })), 'Defrost');
+    check('178 : un contact laisse la puissance decider', stateLine(hp('off', 900)), 'Running');
+    check('178 : 201 W n est pas un code de chaudiere', stateLine(render({ appliance_type: 'heat_pump', state_entity: 'sensor.w', power_entity: 'sensor.w', power_on_threshold: 50 }, { 'sensor.w': W(201) })), 'Running');
+    const zone = (action, w) => stateLine(render({ appliance_type: 'heat_pump', state_entity: 'climate.z', power_entity: 'sensor.w', power_on_threshold: 50 }, { 'climate.z': s('heat', { hvac_action: action }), 'sensor.w': W(w) }));
+    check('178 : une zone au repos, la pompe tourne', zone('idle', 900), 'Running');
+    check('178 : une zone en demande, la pompe au repos', zone('heating', 3), 'Standby');
+    check('178 : une zone en demande, la pompe tourne', zone('heating', 900), 'Heating');
+    check('178 : une zone qui degivre', zone('defrosting', 3), 'Defrosting');
+    check('178 : un indicateur dit degivrage', stateLine(hp('x', null, { heating_entity: 'sensor.h' }, { 'sensor.h': s('Defrost') })), 'Defrosting');
+    check('178 : degivrage devant la demande d eau chaude', stateLine(hp('Defrost', null, { hot_water_entity: 'binary_sensor.d' }, { 'binary_sensor.d': s('on') })), 'Defrosting');
+    const df = (v) => stateLine(hp('Heating', 900, { defrost_entity: 'binary_sensor.df' }, { 'binary_sensor.df': s(v) }));
+    check('178 : defrost_entity', df('on'), 'Defrosting');
+    check('178 : defrost_entity au repos', df('off'), 'Heating');
+    check('178 : defrost_entity indisponible', df('unavailable'), 'Heating');
+
+    const tank = (cfg = {}, more = {}) => render({ appliance_type: 'storage_tank', state_entity: 'sensor.st', temperature_entities: ['sensor.t'], ...cfg }, { 'sensor.st': s('Idle'), 'sensor.t': C(58), ...more });
+    const col = (h) => (h.match(/state-dot[^>]*style="[^"]*background: ?([^;"]+)/) || h.match(/--state-color: ?([^;"]+)/) || [])[1];
+    const pctOf = (h) => /text-anchor="middle"[^>]*>\d+%</.test(h);
+    check('178 : la charge par defaut', stateLine(tank()), 'Charged');
+    check('178 : et son pourcentage sur le dessin', pctOf(tank()), true);
+    const off = tank({ show_charge: false });
+    check('178 : sans charge, son etat', stateLine(off), 'Idle');
+    check('178 : sans charge, pas de pourcentage', pctOf(off), false);
+    check('178 : sans charge, pas de ligne', infoLine(off, 'Charge'), infoLine(off, 'Nothing'));
+    check('178 : sans charge, un autre mot', stateLine(tank({ show_charge: false }, { 'sensor.st': s('Topping up') })), 'Topping up');
+    check('178 : sans charge, un etat en degres', stateLine(tank({ show_charge: false }, { 'sensor.st': C(50) })), 'Idle');
+    check('178 : sans charge, une source tourne', stateLine(tank({ show_charge: false, sources: ['switch.p'] }, { 'sensor.st': C(50), 'switch.p': s('on') })), 'Loading');
+    const RED = '#e53935', stateBit = (h) => (h.match(/<div class="state-line[\s\S]{0,400}/) || [h])[0];
+    check('178 : charge a plus de 80 %, en rouge', stateBit(tank()).includes(RED) || tank().includes(`color: ${RED}`), true);
+    check('178 : brut, la couleur suit l etat', tank({ state_show_raw: true }).includes(`color: ${RED}`), false);
+    check('178 : brut, un etat en degres garde la charge', tank({ state_show_raw: true }, { 'sensor.st': C(58) }).includes(`color: ${RED}`), true);
+    const pct = (cfg, more) => infoLine(tank(cfg, more), 'Charge').replace(/\s/g, ' ');
+    check('178 : la cible fait les 100 %', pct({ charge_target_entity: 'sensor.g' }, { 'sensor.t': C(35), 'sensor.g': C(40) }), '50 %');
+    check('178 : la cible passe devant charge_max_temp', pct({ charge_target_entity: 'sensor.g', charge_max_temp: 90 }, { 'sensor.t': C(35), 'sensor.g': C(40) }), '50 %');
+    check('178 : cible absente, charge_max_temp', pct({ charge_target_entity: 'sensor.g', charge_max_temp: 50 }, { 'sensor.t': C(40), 'sensor.g': s('unavailable') }), '50 %');
+    check('178 : la consigne d un climate', pct({ charge_target_entity: 'climate.g' }, { 'sensor.t': C(35), 'climate.g': s('heat', { temperature: 40 }) }), '50 %');
+    check('178 : en Fahrenheit', pct({ charge_target_entity: 'sensor.g', charge_min_temp: 80 }, { 'sensor.t': F(90), 'sensor.g': F(100) }), '50 %');
+
+    const wh = (cfg = {}, t0 = C(40), more = {}) => (render({ appliance_type: 'water_heater', state_entity: 'switch.w', temperature_entity: 'sensor.t', ...cfg }, { 'switch.w': s('off'), 'sensor.t': t0, ...more }).match(/--wh-hot: ([\d.]+)/) || [])[1];
+    check('178 : chauffe-eau, 15 a 65 par defaut', wh(), '0.50');
+    check('178 : chauffe-eau, ses bornes', wh({ charge_min_temp: 10, charge_max_temp: 40 }), '1.00');
+    check('178 : chauffe-eau, plein a la consigne', wh({ charge_target_entity: 'sensor.g' }, C(40), { 'sensor.g': C(40) }), '1.00');
+    check('178 : chauffe-eau, a mi-chemin', wh({ charge_min_temp: 20, charge_target_entity: 'sensor.g' }, C(30), { 'sensor.g': C(40) }), '0.50');
+    check('178 : chauffe-eau en Fahrenheit', wh({ charge_min_temp: 60, charge_max_temp: 120 }, F(90)), '0.50');
+    check('178 : le type reste chauffe-eau', /class="wh-tank"/.test(render({ state_entity: 'switch.water_heater', charge_min_temp: 10 }, { 'switch.water_heater': s('on') })), true);
+    const html = (type) => markup(newEditor({ appliance_type: type, state_entity: 'sensor.st' })._root);
+    for (const [type, f] of [['heat_pump', 'defrost_entity'], ['storage_tank', 'show_charge'], ['storage_tank', 'charge_target_entity'], ['water_heater', 'charge_min_temp'], ['water_heater', 'charge_max_temp'], ['water_heater', 'charge_target_entity']])
+      check(`178 : editeur ${type}, ${f}`, html(type).includes(f), true);
+    check('178 : moins de mouvement sur tous les dessins', /@media \(prefers-reduced-motion: reduce\) \{\s*\.machine, \.machine \*/.test(hp('Heating', 900)), true);
+  }
   // Air that moves without repainting (issue 170), and a card that stands still.
   {
     const air = [['air_purifier', 'fan.a', 'on', { percentage: 100 }], ['fan', 'fan.a', 'on', { percentage: 100 }],
@@ -18220,7 +18284,7 @@ if (RECORD) writeFileSync(process.env.HAC_RECORD, JSON.stringify(RECORD));
     check('170 : porte par un element tourne, remis comme avant', zoomed(0.75, { turned: true }).zoom + zoomed(0.75, { turned: true }).translate, '');
   }
   // The card hands its loops over, unless it is asked to stand still.
-  check('170 : la carte passe ses boucles au compositeur', /this\._config\.animations === false\) return;\n    composeSmil\(this\._card, this\._loops\);/.test(SRC) && /addEventListener\("animationstart", \(ev\) => composeDash\(ev, this\._loops\)\)/.test(SRC), true);
+  check('170 : la carte passe ses boucles au compositeur', /standsStill\(this\._config\)\) return;\n    composeSmil\(this\._card, this\._loops\);/.test(SRC) && /addEventListener\("animationstart", \(ev\) => composeDash\(ev, this\._loops\)\)/.test(SRC), true);
   // What was handed over outlives its drawing: stopped when the card is drawn
   // again, held while it is off the page.
   {

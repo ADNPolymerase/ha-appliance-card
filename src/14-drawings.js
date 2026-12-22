@@ -308,9 +308,11 @@ const DRAWINGS = {
 
   water_heater: (cls, ctx) => {
     // Hot water sits on top of a real tank, so the warm layer grows down from
-    // the dome as the water heats: 15 degrees is a cold tank, 65 a full one.
+    // the dome as the water heats: 15 degrees is a cold tank, 65 a full one,
+    // or the bounds it was given (#178).
+    const { lo, hi } = ctx.tankScale || { lo: 15, hi: 65 };
     const hot = ctx.tankTemp === null || ctx.tankTemp === undefined
-      ? 0 : Math.max(0, Math.min(1, (ctx.tankTemp - 15) / 50));
+      ? 0 : Math.max(0, Math.min(1, (ctx.tankTemp - lo) / (hi - lo)));
     const lcd = ctx.display ? `<div class="wh-lcd">${esc(ctx.display)}</div>` : "";
     return `
         <div class="machine ${cls}" style="--wh-hot: ${hot.toFixed(2)}">

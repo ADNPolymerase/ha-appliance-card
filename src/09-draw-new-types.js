@@ -483,7 +483,7 @@ const NT_ONLY_FIELDS = {
   climate_sensor: ["climate_sensor_layout", "co2_entity", "co2_warning", "co2_alert", "netatmo_color"],
   cover: ["cover_layout", "cover_color", "fabric_color", "fabric_stripes", "cover_wall", "light_entity", "foot_entity", "massage_entity", "desk_height_entity", "presets", "cover_buttons"],
   pellet_grill: ["grill_layout", "large_temperature", "grill_state_entity", "pellet_level_entity", "probe_entity", "probe_target_entity", "probe_2_entity", "probe_2_target_entity", "probe_state_entity", "probe_alarm_entity", "timer_end_entity", "timer_complete_entity", "super_smoke_entity", "keep_warm_entity"],
-  storage_tank: ["temperature_entities", "charge_entity", "charge_min_temp", "charge_max_temp", "tank_volume", "sources", "consumers"],
+  storage_tank: ["temperature_entities", "charge_entity", "charge_min_temp", "charge_max_temp", "show_charge", "tank_volume", "sources", "consumers"],
   fresh_water_station: ["primary_temperature_entity", "cold_water_temperature_entity", "circulation_entity", "circulation_mode_entity", "supply_margin"],
   solar_thermal: ["collector_style", "collector_temperature_entity", "tank_temperature_entity", "collector_shutdown_entity", "tank_full_entity", "stagnation_temp", "heat_power_entity"],
   wood_stove: ["water_jacket", "burning_temp", "embers_temp", "temperature_scale", "flow_temperature_entity", "valve_entity", "last_fire_entity", "overheat_temp"],
@@ -10866,7 +10866,18 @@ function heatActive(hass, id) {
 }
 // A temperature in degrees Celsius for the colours, whatever its unit.
 function heatCelsius(hass, id, v) {
-  return /f/i.test(unitOf(hass, id)) ? (v - 32) * 5 / 9 : v;
+  return /f/i.test(temperatureUnit(hass, id)) ? (v - 32) * 5 / 9 : v;
+}
+// The temperatures, in Celsius, between which a tank is empty and full: its
+// own two bounds, in the unit of its probe, or a target that moves with the
+// weather for the full one (#178), which a climate or a water_heater entity
+// carries in an attribute.
+function tankScaleOf(hass, cfg, probe, min, max) {
+  const bound = (v, def) => { const n = numberOrNull(v); return n === null ? def : heatCelsius(hass, probe, n); };
+  const lo = bound(cfg.charge_min_temp, min);
+  const id = cfg.charge_target_entity;
+  const own = id ? numericState(hass, id) ?? numberOrNull(((stateObj(hass, id) || {}).attributes || {}).temperature) : null;
+  return { lo, hi: Math.max(lo + 1, own !== null ? heatCelsius(hass, id, own) : bound(cfg.charge_max_temp, max)) };
 }
 function heatNum(v, def) {
   const n = numberOrNull(v);
@@ -10909,16 +10920,16 @@ function heatReadOf(type, hass, cfg, st) {
     const probes = (ids.length ? ids : [cfg.state_entity]).map((id) => ({ id, v: id ? numericState(hass, id) ?? numberOrNull(((stateObj(hass, id) || {}).attributes || {}).current_temperature) : null })).filter((p) => p.v !== null);
     if (!probes.length) return out("unav", "ev_offline", NT_COLORS.unav, { kind: "tank", temps: [] });
     const cs = probes.map((p) => heatCelsius(hass, p.id, p.v));
-    const fahrenheit = /f/i.test(temperatureUnit(hass, probes[0].id));
-    const lo = heatNum(cfg.charge_min_temp, fahrenheit ? 86 : 30), hi = Math.max(lo + 1, heatNum(cfg.charge_max_temp, fahrenheit ? 140 : 60));
-    const loC = heatCelsius(hass, probes[0].id, lo), hiC = heatCelsius(hass, probes[0].id, hi);
+    const { lo: loC, hi: hiC } = tankScaleOf(hass, cfg, probes[0].id, 30, 60);
+    // A buffer that only smooths the flow never charges: its state says it (#178).
+    const showCharge = cfg.show_charge !== false;
     const own = cfg.charge_entity ? numericState(hass, cfg.charge_entity) : null;
     const charge = own !== null ? Math.max(0, Math.min(100, own))
       : 100 * cs.reduce((a, c) => a + Math.max(0, Math.min(1, (c - loC) / (hiC - loC))), 0) / cs.length;
     const srcs = entityEntries(cfg.sources, 6), cons = entityEntries(cfg.consumers, 6);
     const name = (e) => e.name || (stateObj(hass, e.entity) && stateObj(hass, e.entity).attributes.friendly_name) || humanizeEntityId(e.entity);
     const onSrc = srcs.filter((e) => heatActive(hass, e.entity)), onCon = cons.filter((e) => heatActive(hass, e.entity));
-    lines.push({ key: "tank_charge", icon: "mdi:battery-heart-variant", label: t(hass, "tank_charge"), value: keepTogether(`${Math.round(charge)} %`), entity: cfg.charge_entity || probes[0].id });
+    if (showCharge) lines.push({ key: "tank_charge", icon: "mdi:battery-heart-variant", label: t(hass, "tank_charge"), value: keepTogether(`${Math.round(charge)} %`), entity: cfg.charge_entity || probes[0].id });
     const vol = heatNum(cfg.tank_volume, null);
     if (vol && vol > 0) {
       // The heat above the cold temperature: litres x 4.186 kJ per kelvin.
@@ -10929,8 +10940,9 @@ function heatReadOf(type, hass, cfg, st) {
     if (srcs.length) lines.push({ key: "tank_sources", icon: "mdi:fire", label: t(hass, "tank_sources"), value: onSrc.length ? onSrc.map(name).join(", ") : t(hass, "tank_none"), entity: (onSrc[0] || srcs[0]).entity, wrap: true });
     if (cons.length) lines.push({ key: "tank_consumers", icon: "mdi:radiator", label: t(hass, "tank_consumers"), value: onCon.length ? onCon.map(name).join(", ") : t(hass, "tank_none"), entity: (onCon[0] || cons[0]).entity, wrap: true });
     const loading = onSrc.length > 0;
-    const draw = { kind: "tank", on: loading || onCon.length > 0, temps: cs, labels: probes.map((p) => screenTemp(hass, cfg, p.id, p.v)), charge, loading, drawing: onCon.length > 0 };
+    const draw = { kind: "tank", on: loading || onCon.length > 0, temps: cs, labels: probes.map((p) => screenTemp(hass, cfg, p.id, p.v)), charge: showCharge ? charge : null, loading, drawing: onCon.length > 0 };
     if (loading) return out("loading", "tank_loading", NT_COLORS.heat, draw);
+    if (!showCharge) return onCon.length ? out("on", "running", NT_COLORS.run, draw) : out("idle", "idle", NT_COLORS.idle, draw);
     if (charge >= 80) return out("charged", "tank_charged", "#e53935", draw);
     if (charge >= 20) return out("partly", "tank_partly", "#fb8c00", draw);
     return out("discharged", "tank_discharged", NT_COLORS.run, draw);

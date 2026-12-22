@@ -654,6 +654,15 @@ const STILL_CSS = `
         ha-card *, ha-card *::before, ha-card *::after {
           animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; animation-delay: 0s !important;
         }`;
+// Someone whose system asks for less motion gets the same on every drawing,
+// without a setting (#178).
+const LESS_MOTION_CSS = `
+        @media (prefers-reduced-motion: reduce) {
+          .machine, .machine *, .machine *::before, .machine *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; }
+        }`;
+function standsStill(cfg) {
+  return cfg.animations === false || (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches);
+}
 // The small screen and the air lines the dehumidifier and the two heaters
 // share. Warm air rises; the air a dehumidifier or a fan blows goes the other
 // way along the same lines.
@@ -1000,7 +1009,7 @@ function hpValveMode(raw) {
   if (raw === undefined || raw === null) return "";
   if (/\btank\b/.test(stripAccents(String(raw)).toLowerCase())) return "hot_water";
   const mode = heatPumpModeOf(raw, {}, null, false);
-  return ["space_heating", "hot_water", "cooling"].includes(mode) ? mode : "";
+  return ["space_heating", "hot_water", "cooling", "defrost"].includes(mode) ? mode : "";
 }
 
 // A contact that is on, in the words indicators use.

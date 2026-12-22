@@ -289,13 +289,13 @@ class ApplianceCard extends HTMLElement {
   // What the drawing plays goes to the browser's compositor (#170), once the
   // card is on the page: before that nothing has its size nor its style.
   _compose() {
-    if (!this.isConnected || !this._card || !this._config || this._config.animations === false) return;
+    if (!this.isConnected || !this._card || !this._config || standsStill(this._config)) return;
     composeSmil(this._card, this._loops);
     this._unzoom();
   }
 
   _unzoom() {
-    if (!this._card || !this._config || this._config.animations === false) return;
+    if (!this._card || !this._config || standsStill(this._config)) return;
     unzoomSvgs(this._card.querySelector(".machine"));
   }
 
@@ -1769,6 +1769,7 @@ class ApplianceCard extends HTMLElement {
     // Water heater. A tank never finishes, so a power meter falling back under
     // its threshold means it is waiting again, not that something is done.
     let tankTemp = null;
+    let tankScale = null;
     let tankHeating = false;
     if (cap.tankTemp) {
       // A water_heater entity reports its mode, never whether it heats: "on" is
@@ -1811,6 +1812,7 @@ class ApplianceCard extends HTMLElement {
       }
       if (wv !== null) {
         tankTemp = /F/.test(wunit) ? (wv - 32) * 5 / 9 : wv;
+        tankScale = tankScaleOf(hass, cfg, cfg.temperature_entity || cfg.state_entity, 15, 65);
         displayText = screenTemp(hass, cfg, cfg.temperature_entity, wv);
         extraLines.push({
           key: "temperature",
@@ -2027,6 +2029,8 @@ class ApplianceCard extends HTMLElement {
     // what the pump does still shows its mode, without pretending it runs.
     let hpMode = "";
     let hpCircuit = "";
+    // Its own words shown in place of what the power meter would say.
+    let hpOwnWords = false;
     // A pump whose compressor is idle is only pushing water around, so its fan
     // has no reason to turn.
     let compressorOff = false;
@@ -2059,10 +2063,28 @@ class ApplianceCard extends HTMLElement {
         else if (HP_ON_WORDS.includes(String(os.state).trim().toLowerCase())) said.add(own);
       }
       const indicated = ["hot_water", "cooling", "space_heating"].find((m) => said.has(m)) || "";
+      // What the state entity says for itself. With a power meter, a contact
+      // or a wattage is no mode, and is left to the meter.
+      const ownRaw = String(rawState).trim().toLowerCase();
+      const mapped = !!cfg.state_map && Object.prototype.hasOwnProperty.call(cfg.state_map, String(rawState).trim());
+      const speaks = !!st && (!powerDerived || mapped || !(["on", "off"].includes(ownRaw) || numberOrNull(rawState) !== null));
+      const own = !speaks ? "" : heatPumpModeOf(rawState, st.attributes, cfg.state_map, modeEntity)
+        || (powerDerived && !modeEntity && normFor("heat_pump", rawState, cfg.state_map) === "idle" ? "idle" : "");
+      // A defrost comes first, whoever says it (#178): the valves and the
+      // calls for heat stay where they were while the unit melts its ice.
+      const dfSt = cfg.defrost_entity ? stateObj(hass, cfg.defrost_entity) : null;
+      const defrosting = own === "defrost" || said.has("defrost")
+        || (!!dfSt && (HP_ON_WORDS.includes(String(dfSt.state).trim().toLowerCase()) || heatPumpModeOf(dfSt.state, {}, null, false) === "defrost"));
       // A valve is a position, not a sign of work: with the compressor at
       // rest, the pump is on standby whichever way the valves point.
-      if (indicated) hpMode = compressorOff ? "idle" : indicated;
-      else if (!powerDerived && st) hpMode = heatPumpModeOf(rawState, st.attributes, cfg.state_map, modeEntity);
+      if (defrosting) { hpMode = "defrost"; hpOwnWords = powerDerived && own === "defrost"; }
+      else if (indicated) hpMode = compressorOff ? "idle" : indicated;
+      // A sensor's own words come before its power meter (#178). A climate
+      // entity only knows its zone: the meter says whether the pump works.
+      else if (own && !(powerDerived && modeEntity && !mapped && isActiveState(norm) === (own === "idle"))) {
+        hpMode = own;
+        hpOwnWords = powerDerived;
+      }
       if (!hpMode && (powerDerived || !modeEntity)) {
         if (isActiveState(norm)) hpMode = "running";
         else if (norm === "idle" || norm === "done") hpMode = "idle";
@@ -2076,6 +2098,7 @@ class ApplianceCard extends HTMLElement {
         const key = { space_heating: "boiler_space_heating", hot_water: "boiler_hot_water", cooling: "hp_cooling",
           defrost: "hp_defrost", idle: "standby", running: "running" }[hpMode];
         if (!cfg.state_show_raw) stateLabel = t(hass, key);
+        else if (hpOwnWords) stateLabel = rawStateText(hass, st, rawState, cfg);
         color = { space_heating: "#ff7043", hot_water: "#ef5350", cooling: "#29b6f6", defrost: "#4dd0e1",
           idle: STATE_COLORS.idle, running: STATE_COLORS.running }[hpMode];
       } else if (modeEntity && !rawIsMeaningless && !cfg.state_show_raw) {
@@ -4137,6 +4160,14 @@ class ApplianceCard extends HTMLElement {
       const r = ntReadOf(applianceType, hass, dragP !== null && dragP !== undefined ? { ...ntCfg, __cover_drag_p: dragP } : ntCfg, st, watts, isFinite(threshold) ? threshold : 10);
       if (!cfg.state_show_raw || r.mode === "unav") stateLabel = r.label;
       color = r.color;
+      // A tank whose own state is a word (#178): shown raw, its colour goes
+      // with it, and without a charge the word is the state.
+      if (applianceType === "storage_tank" && r.mode !== "unav" && st && !rawIsMeaningless && numberOrNull(rawState) === null && !/^(water_heater|climate)\./.test(cfg.state_entity || "")
+        && (cfg.state_show_raw || cfg.show_charge === false)) {
+        color = norm === "running" ? NT_COLORS.heat : STATE_COLORS[norm] || STATE_COLORS.unknown;
+        const mapped = !!cfg.state_map && Object.prototype.hasOwnProperty.call(cfg.state_map, String(rawState).trim());
+        if (!cfg.state_show_raw) stateLabel = mapped ? t(hass, norm) : translatedOrClean(hass, st, rawState, cfg);
+      }
       extraLines.push(...r.lines);
       ntDraw = r.draw;
       // The wind's arrow turns from where it stood, by the shorter way (#172).
@@ -4616,6 +4647,7 @@ class ApplianceCard extends HTMLElement {
       leftOn,
       iron,
       tankTemp,
+      tankScale,
       boilerMode,
       hpMode,
       compressorOff,
@@ -5132,7 +5164,7 @@ class ApplianceCard extends HTMLElement {
         /* On the name's line the corner switches are round, like the buttons. */
         .cmp-icons .corner-btn { border: 1px solid var(--divider-color, #e0e0e0); --mdc-icon-size: 18px; color: var(--primary-text-color, #1c1c1c); }
         .cmp-icons .corner-btn.on { color: var(--primary-color, #03a9f4); border-color: var(--primary-color, #03a9f4); }
-        ${cfg.animations === false ? STILL_CSS : ""}
+        ${cfg.animations === false ? STILL_CSS : LESS_MOTION_CSS}
     `;
 
     const compact = compactModeOf(cfg.compact);
@@ -5664,7 +5696,7 @@ class ApplianceCard extends HTMLElement {
     // change. (Chrome drops a begin set in the past, so the clock moves.)
     // animations: false also stops what the drawings move on their own (SMIL):
     // far enough on their clock for what plays once to have ended.
-    const still = cfg.animations === false;
+    const still = standsStill(cfg);
     if (still) setTimeout(() => {
       this._card.querySelectorAll("svg").forEach((svg) => {
         try { svg.setCurrentTime(1000.4); svg.pauseAnimations(); } catch (e) { /* no SMIL here */ }
@@ -5872,8 +5904,7 @@ class ApplianceCard extends HTMLElement {
     this._frDoors = now;
     if (!now || !prev || (prev.f === now.f && prev.z === now.z)) return;
     if (typeof requestAnimationFrame !== "function" || typeof performance === "undefined") return;
-    if (this._config && this._config.animations === false) return;
-    if (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (standsStill(this._config || {})) return;
     if (this._frRaf) cancelAnimationFrame(this._frRaf);
     const t0 = performance.now(), dur = 800;
     const ease = (x) => (x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2);
