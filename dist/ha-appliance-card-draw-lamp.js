@@ -2,8 +2,8 @@
 // The lamp drawing and its CSS, loaded by the card the first time it shows one.
 export default function defineDrawing(deps) {
 // A page still running the card of an earlier release: an arrow to reload.
-if (!deps || deps.__v !== "5.41.0") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
-let { ARC_BUTTONS, ARC_COLORS, BATTERY_LAYOUTS, BBQ_LAYOUTS, BLANKET_COLORS, CAMERA_LAYOUTS, CHARGER_MODES, CO2_ALERT, CO2_COLORS, CO2_WARN, CONVECTOR_LAYOUTS, DIFFUSER_LAYOUTS, DOOR_TRANS_S, EV_FLOW_DEFAULT, FT_FLAVORS, GAS_COLORS, HRV_LAYOUTS, LAMP_LAYOUTS, LAMP_SPOTS, LAMP_WARM, LAPTOP_COLORS, MAILBOX_LAYOUTS, MAILBOX_MAX_LETTERS, MB3_PAL, MOWER_COLORS, MW_DISHES, NETATMO_COLORS, NET_LAYOUTS, OVEN_DISHES, RACK_TRANS_S, ROBOT_FLOORS, ROBOT_FLOOR_COLORS, ROBOT_LAYOUTS, SCREEN_LAYOUTS, SCREEN_LIT, SCREEN_TABLETS, SHADE_COLORS, SHELTER_COLORS, SOFA_COLORS, SOLAR_LAYOUTS, STAIR_MATERIALS, T, TANK_COLORS, TOASTER_LAYOUTS, TOOL_PACK_COLORS, TREE_PALETTES, TV_LIFT_LAYOUTS, VACUUM_COLORS, VEHICLE_COLORS, co2LevelOf, cvF, esc, hueFinishOf, ntPhotoArea, ntTint, numberOrNull, photoH, t, thsColor, zoneColumns } = deps;
+if (!deps || deps.__v !== "5.42.0") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
+let { ARC_BUTTONS, ARC_COLORS, BATTERY_LAYOUTS, BBQ_LAYOUTS, BLANKET_COLORS, CAMERA_LAYOUTS, CANDLE_COLORS, CHARGER_MODES, CO2_ALERT, CO2_COLORS, CO2_WARN, CONVECTOR_LAYOUTS, DIFFUSER_LAYOUTS, DOOR_TRANS_S, EV_FLOW_DEFAULT, FT_FLAVORS, GAS_COLORS, HRV_LAYOUTS, LAMP_LAYOUTS, LAMP_SPOTS, LAMP_WARM, LAPTOP_COLORS, MAILBOX_LAYOUTS, MAILBOX_MAX_LETTERS, MB3_PAL, MOWER_COLORS, MW_DISHES, NETATMO_COLORS, NET_LAYOUTS, OVEN_DISHES, RACK_TRANS_S, ROBOT_FLOORS, ROBOT_FLOOR_COLORS, ROBOT_LAYOUTS, SCREEN_LAYOUTS, SCREEN_LIT, SCREEN_TABLETS, SHADE_COLORS, SHELTER_COLORS, SOFA_COLORS, SOLAR_LAYOUTS, STAIR_MATERIALS, T, TANK_COLORS, TOASTER_LAYOUTS, TOOL_PACK_COLORS, TREE_PALETTES, TV_LIFT_LAYOUTS, VACUUM_COLORS, VEHICLE_COLORS, co2LevelOf, cvF, esc, hueFinishOf, lampColorOf, ntPhotoArea, ntTint, numberOrNull, photoH, t, thsColor, zoneColumns } = deps;
 // A soft shadow on the floor, blurred so it reads as the object standing on
 // the floor rather than a grey plate laid under it. footPath takes the outline
 // of the footprint itself, for an appliance drawn in three-quarter view.
@@ -834,6 +834,31 @@ LAMP_SVGS.hue_being = (c) => {
 <ellipse cx="48" cy="44.6" rx="22.6" ry="7" fill="#000" opacity=".12"/>
 <ellipse cx="48" cy="44" rx="22" ry="6.7" fill="url(#lp-hyM)" stroke="${f[3]}" stroke-opacity=".6" stroke-width=".4"/>`;
 };
+LAMP_SVGS.candle = (c) => {
+  const col = candleHex(c.candle, "ivory"), n = LAMP_SPOTS.includes(c.spots) ? c.spots : 1;
+  const set = [[[48, 91, 19, 50]], [[34, 87, 15, 56], [64, 93, 15, 36]], [[50, 83, 13.5, 60], [27, 90, 13.5, 43], [67, 94, 13.5, 28]],
+    [[37, 81, 11.5, 62], [62, 83, 11.5, 50], [24, 93, 11.5, 37], [52, 95, 11.5, 26]], [[48, 80, 10.5, 58], [26, 83, 10.5, 50], [70, 83, 10.5, 45], [37, 94, 10.5, 33], [60, 95, 10.5, 24]]][n - 1];
+  return candleDefs(col) + set.map(([x, y, r, h], i) => {
+    const ry = r * .3, top = y - h, fh = Math.max(11, r * .95), side = `M${x - r} ${top} V${y} A${r} ${ry} 0 0 0 ${x + r} ${y} V${top} Z`;
+    return `<ellipse cx="${x + 1.5}" cy="${y + ry * .5}" rx="${r * 1.18}" ry="${ry * 1.05}" fill="#000" opacity=".16"/><ellipse class="lp-wash" cx="${x}" cy="${y + ry * .4}" rx="${r * 1.9}" ry="${ry * 1.7}" fill="url(#lp-cdH)"/>
+<path d="${side}" fill="url(#lp-cdB)"/><g class="cdl-g" style="--d:-${(i * .73).toFixed(2)}s"><path class="lp-halo" d="${side}" fill="url(#lp-cdW)"/></g>
+<ellipse cx="${x}" cy="${top}" rx="${r}" ry="${ry}" fill="${candleTone(col, .38)}"/><ellipse cx="${x}" cy="${top + ry * .12}" rx="${r * .8}" ry="${ry * .74}" fill="${candleTone(col, -.16)}"/><ellipse class="lp-halo" cx="${x}" cy="${top + ry * .12}" rx="${r * .8}" ry="${ry * .74}" fill="var(--lc)"/>
+<g class="cdl-g" style="--d:-${(i * .73).toFixed(2)}s"><circle class="lp-beam" cx="${x}" cy="${top - fh * .4}" r="${(r * 1.05 + 9).toFixed(1)}" fill="url(#lp-cdH)"/></g>${candleFlame(x, top + ry * .45, fh, i)}`;
+  }).join("");
+};
+// LED tealights: a small low cup, its wax and the same moving tip.
+LAMP_SVGS.tealight = (c) => {
+  const col = candleHex(c.candle, "white"), n = LAMP_SPOTS.includes(c.spots) ? c.spots : 1;
+  const set = [[[48, 80, 25]], [[29, 74, 18], [66, 86, 18]], [[29, 72, 16.5], [68, 72, 16.5], [48, 90, 16.5]], [[29, 66, 15], [67, 66, 15], [29, 90, 15], [67, 90, 15]], [[24, 62, 13], [72, 62, 13], [48, 76, 13], [24, 91, 13], [72, 91, 13]]][n - 1];
+  return candleDefs(col) + set.map(([x, y, r], i) => {
+    const ry = r * .34, h = r * .62, top = y - h, b = r * .92, fh = r * .82;
+    const cup = `M${x - r} ${top.toFixed(1)} L${(x - b).toFixed(1)} ${y} A${b.toFixed(1)} ${(ry * .92).toFixed(1)} 0 0 0 ${(x + b).toFixed(1)} ${y} L${x + r} ${top.toFixed(1)} Z`;
+    return `<ellipse cx="${x + 1.5}" cy="${(y + ry * .5).toFixed(1)}" rx="${(r * 1.12).toFixed(1)}" ry="${ry.toFixed(1)}" fill="#000" opacity=".16"/><ellipse class="lp-wash" cx="${x}" cy="${(y + ry * .3).toFixed(1)}" rx="${(r * 1.75).toFixed(1)}" ry="${(ry * 1.9).toFixed(1)}" fill="url(#lp-cdH)"/>
+<path d="${cup}" fill="url(#lp-cdB)" stroke="${candleTone(col, -.28)}" stroke-width=".5"/>
+<ellipse cx="${x}" cy="${top.toFixed(1)}" rx="${r}" ry="${ry.toFixed(1)}" fill="${candleTone(col, .45)}" stroke="${candleTone(col, -.22)}" stroke-width=".5"/><ellipse cx="${x}" cy="${(top + .6).toFixed(1)}" rx="${(r * .86).toFixed(1)}" ry="${(ry * .82).toFixed(1)}" fill="#efe6d2"/><ellipse class="lp-halo" cx="${x}" cy="${(top + .6).toFixed(1)}" rx="${(r * .86).toFixed(1)}" ry="${(ry * .82).toFixed(1)}" fill="var(--lc)"/>
+<g class="cdl-g" style="--d:-${(i * .73).toFixed(2)}s"><circle class="lp-beam" cx="${x}" cy="${(top - fh * .4).toFixed(1)}" r="${(r * 1.05 + 5).toFixed(1)}" fill="url(#lp-cdH)"/></g>${candleFlame(x, top + ry * .3, fh, i)}`;
+  }).join("");
+};
 // Stairs (#144) in 3/4, as seen from below: five wooden steps climbing away
 // to the right along the wall on their left. Each riser faces us, each tread
 // is seen from above, the stairs' right side is the darker wood.
@@ -878,6 +903,18 @@ const lpTwBulb = (x, y, i, r = 1.8) => `<g class="lp-seg lp-tw" style="filter:hu
 const lpHueBody = (id, f) => `<linearGradient id="lp-${id}" x1="0" x2="1"><stop offset="0" stop-color="${f[0]}"/><stop offset=".4" stop-color="${f[1]}"/><stop offset="1" stop-color="${f[2]}"/></linearGradient>`;
 // The oak top the table lamps stand on.
 const lpHueTable = () => `<rect x="5" y="86" width="86" height="4.4" rx="1.2" fill="#a87b4f"/><rect x="5" y="86" width="86" height="1.2" rx=".6" fill="#c99a6b"/>`;
+// LED candles (#179): pillars of wax with a flame tip that moves in the hollow
+// of their top, one or a group of several heights. Lit, the wax glows from the
+// top down; off, the tip is a bit of pale plastic.
+const candleTone = (hex, by) => {
+  const [r, g, b] = lampColorOf(hex);
+  return `rgb(${[r, g, b].map((v) => Math.round(by < 0 ? v * (1 + by) : v + (255 - v) * by)).join(",")})`;
+};
+const candleHex = (color, first) => CANDLE_COLORS[color] || (lampColorOf(color) ? `#${lampColorOf(color).map((v) => v.toString(16).padStart(2, "0")).join("")}` : CANDLE_COLORS[first]);
+// The flame, its foot at x, y and h high; each keeps its own time.
+const candleFlame = (x, y, h, i) => { const w = h * .3; return `<g transform="translate(${x} ${y.toFixed(1)})"><g class="cdl-f" style="--d:-${(i * .73).toFixed(2)}s"><path class="cdl-tip" d="M0 0 C${(-w * 1.25).toFixed(1)} 0 ${(-w * 1.15).toFixed(1)} ${(-h * .42).toFixed(1)} 0 ${-h} C${(w * 1.15).toFixed(1)} ${(-h * .42).toFixed(1)} ${(w * 1.25).toFixed(1)} 0 0 0 Z"/><path class="cdl-core" d="M0 ${(-h * .05).toFixed(1)} C${(-w * .75).toFixed(1)} ${(-h * .06).toFixed(1)} ${(-w * .6).toFixed(1)} ${(-h * .3).toFixed(1)} 0 ${(-h * .6).toFixed(1)} C${(w * .6).toFixed(1)} ${(-h * .3).toFixed(1)} ${(w * .75).toFixed(1)} ${(-h * .06).toFixed(1)} 0 ${(-h * .05).toFixed(1)} Z"/></g></g>`; };
+const candleDefs = (col) => `<defs>${lpHalo("cdH")}<linearGradient id="lp-cdB" x1="0" x2="1"><stop offset="0" stop-color="${candleTone(col, -.2)}"/><stop offset=".28" stop-color="${candleTone(col, .3)}"/><stop offset=".62" stop-color="${col}"/><stop offset="1" stop-color="${candleTone(col, -.3)}"/></linearGradient>
+<linearGradient id="lp-cdW" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="lp-stop" stop-opacity=".95"/><stop offset=".75" class="lp-stop" stop-opacity="0"/></linearGradient></defs>`;
 function lampHtml(cls, c) {
   const layout = LAMP_LAYOUTS.includes(c.layout) ? c.layout : "bulb";
   const flags = ["lp", `lp-l-${layout}`, `lp-m-${c.mode || "unav"}`, c.fx ? "lp-fx" : "", c.motion ? "lp-motion" : ""].filter(Boolean).join(" ");
@@ -961,6 +998,15 @@ css: () => `
         .lp:not(.lp-fx) .lp-tw,.lp:not(.lp-fx) .lp-px{filter:none !important}
         .lp-fx.lp-m-on .lp-tw{animation:lp-tw 1.5s ease-in-out infinite,lp-hue 3s linear infinite}
         @keyframes lp-tw{0%,100%{opacity:1}50%{opacity:.45}}
+        .cdl-tip{fill:var(--lc)}
+        .cdl-core{fill:#fff8e6}
+        .lp-m-off .cdl-tip,.lp-m-unav .cdl-tip{fill:#f1e8d5;stroke:#cdbfa3;stroke-width:.5}
+        .lp-m-off .cdl-core,.lp-m-unav .cdl-core{opacity:.5}
+        .cdl-f{transform-box:fill-box;transform-origin:50% 100%}
+        .lp-m-on .cdl-f{animation:cdl-f 2.4s ease-in-out infinite;animation-delay:calc(var(--d,0s) + var(--anim-offset,0s))}
+        .lp-m-on .cdl-g{animation:cdl-g 2.4s ease-in-out infinite;animation-delay:calc(var(--d,0s) + var(--anim-offset,0s))}
+        @keyframes cdl-f{0%,100%{transform:rotate(-3deg) scaleY(1)}18%{transform:rotate(4deg) scaleY(1.09)}34%{transform:rotate(-1deg) scaleY(.94)}52%{transform:rotate(6deg) scaleY(1.03)}70%{transform:rotate(-5deg) scaleY(1.1)}86%{transform:rotate(1deg) scaleY(.96)}}
+        @keyframes cdl-g{0%,100%{opacity:.92}18%{opacity:1}34%{opacity:.78}52%{opacity:.95}70%{opacity:1}86%{opacity:.82}}
         @media (prefers-reduced-motion: reduce) { .machine.lp * { animation-name: none !important; } }
   `,
 };

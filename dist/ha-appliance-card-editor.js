@@ -3,7 +3,7 @@
 export default function defineEditor(deps) {
 // A page still running the card of an earlier release, the files of this one
 // on the server: its helpers are not these, so say to reload the page.
-if (!deps || deps.__v !== "5.41.0") {
+if (!deps || deps.__v !== "5.42.0") {
   if (!customElements.get("ha-appliance-card-editor")) customElements.define("ha-appliance-card-editor", class extends HTMLElement {
     setConfig() {}
     connectedCallback() {
@@ -13,7 +13,7 @@ if (!deps || deps.__v !== "5.41.0") {
   });
   return;
 }
-let { t, onLanguageLoaded, LANGUAGE_NAMES, localizedHass, activationOf, TH_LAYOUTS, thermostatLayoutOf, EV_POWER_THRESHOLD, stateObj, parseValueMap, stringifyValueMap, alertsArray, entityEntries, coverButtonsOf, LIST_OTHER, ENTITY_LISTS, listCandidates, defaultCardName, stripDeviceName, domainOf, INFO_MAX, autoSuggest, APPLIANCE_TYPES, STATE_DOMAINS, SCREEN_ONLY_FIELDS, PRINT_PARTS, illustrationSizeOf, illustrationBackdropOf, fontScaleOf, compactModeOf, TYPE_GROUPS, caps, detectApplianceType, SCREEN_STANDBY_W, SCREEN_LAYOUTS, TV_LIFT_LAYOUTS, SCREEN_IMAGES, screenLayoutOf, screenIsTablet, HD_HEAT_W, PLUG_THRESHOLDS, ZONE_POWER_W, PLUG_SOURCE_TYPES, plugSourceOf, DW_DRY_MIN, WASH_HEAT_W, WASH_SPIN_W, DRYER_HEAT_W, ST_READY_C, NET_LAYOUTS, SWITCH_PORTS, NET_BAYS, NET_BUSY_MBIT, NET_TEMP_ALERT, ROUTER_STYLES, netLayoutOf, ROBOT_LAYOUTS, ROBOT_STATIONS, ROBOT_BOX_COLORS, ROBOT_TOWER_COLORS, ROBOT_ROBOROCK_COLORS, ROBOT_STYLES, ROBOT_TANKS, ROBOT_FLOORS, ROBOT_FLOOR_COLORS, ROBOT_SERVICES, STICK_AWAY_W, robotLayoutOf, PRINTER_STYLES, printerStyleOf, POOL_PRESSURE_ALERT, WINTER_TYPES, SOLAR_LAYOUTS, BATTERY_LAYOUTS, BATTERY_MODEL_NAMES, BATTERY_IDLE_W, DIFFUSER_LAYOUTS, illustrationTapOf, UNIT_FILTERS, fieldUnits, unitFilterAccepts, HRV_LAYOUTS, hrvLayoutOf, CAMERA_LAYOUTS, cameraLayoutOf, MAILBOX_LAYOUTS, MAILBOX_SIDES, mailboxLayoutOf, MAILBOX_COLORS_3D, SOFA_COLOR_NAMES, SHADE_COLORS, LAMP_LAYOUTS, HUE_NAMES, HUE_FINISHES, hueFinishOf, LAMP_SPOTS, LAMP_SPOT_ROWS, CURTAIN_COLORS, lampColorOf, lampLayoutOf, STAIR_MATERIAL_NAMES, FD_COUNTS, CONSOLE_LAYOUTS, IRRIGATION_LAYOUTS, TAP_MODELS, TAP_WALLS, LITTER_LAYOUTS, DETECTOR_LAYOUTS, SAFETY_DETECTORS, DETECTOR_MODELS, DOOR_STYLES, gateLeavesOf, gateSideOf, PHOTO_CONTACT_SIDES, PHOTO_CORNERS, photoContactOf, photoVibrationOf, WINDOW_STYLES, FRAME_COLORS, FINGERBOT_LAYOUTS, VALVE_LAYOUTS, RACK_LAYOUTS, STRIP_LAYOUTS, STRIP_ORIENTATIONS, STRIP_MAX, FP_LAYOUTS, FP_COOK_W, GAS_LAYOUTS, GAS_COLORS, GAS_LOW, GAS_CRITICAL, gasLayoutOf, BBQ_LAYOUTS, bbqLayoutOf, BLANKET_LAYOUTS, BLANKET_COLORS, blanketLayoutOf, blanketDual, WIND_LAYOUTS, BP_LAYOUTS, TOOL_LAYOUTS, toolLayoutOf, WD_LAYOUTS, WD_COOL_W, WD_CARB_W, VALVE_HANDLE_COLORS, VALVE_FLUIDS, FINGERBOT_COLORS, GRILL_LAYOUTS, SPEAKER_BARS, SPEAKER_LAYOUTS, STREAMER_LAYOUTS, THS_LAYOUTS, thsLayoutOf, MOBILITY_LAYOUTS, PUMP_LAYOUTS, CIRC_MODELS, FLOOR_LAYOUTS, NT_ONLY_FIELDS, OPT_LINES, METER_LAYOUTS, meterLayoutOf, irrigationLayoutOf, fpLayoutOf, stripLayoutOf, detectorLayoutOf, doorStyleOf, speakerLayoutOf, consoleLayoutOf, mobilityLayoutOf, TREE_PALETTES, TREE_PRESENTS, pumpLayoutOf, CHARGER_TARGETS, chargerTargetOf, VEHICLE_COLOR_NAMES, CHARGER_MODES, SPK_COLORS, CO2_WARN, CO2_ALERT, NETATMO_COLORS, COVER_LAYOUTS, CURTAIN_OPENINGS, curtainOpeningOf, COVER_COLORS, FABRIC_COLORS, coverLayoutOf, PHOTO_TYPES, PHOTO_RATIOS, photoRatioOf, photoRatioValue, photoSize, photoAreaFor, photoUrlOf, photoBoxOf, PHOTO_AREAS_MAX, photoAreasOf, photoAreasValue, photoCoverCrop, photoShrink, ARC_COLORS, ARC_BUTTONS, FT_LAYOUTS, FT_LAYOUT_NAMES, FT_FLAVORS, TANK_COLORS, TOOL_PACK_COLORS, VACUUM_COLORS, COLLECTOR_STYLES, UPS_BATTERY_LOW, HISTORY_HOURS, BODY_COLORS, esc, MOWER_STYLES, MOWER_COLORS, mowerStyleOf, HOOD_LAYOUTS, SHELTER_STYLES, SHELTER_COLORS, LAPTOP_COLORS, LAPTOP_STYLES, drawn, LINES_LAYOUTS, stateFreeSource } = deps;
+let { t, onLanguageLoaded, LANGUAGE_NAMES, localizedHass, activationOf, TH_LAYOUTS, thermostatLayoutOf, EV_POWER_THRESHOLD, stateObj, parseValueMap, stringifyValueMap, alertsArray, entityEntries, coverButtonsOf, LIST_OTHER, LIST_ALL, ENTITY_LISTS, listCandidates, defaultCardName, stripDeviceName, domainOf, INFO_MAX, autoSuggest, APPLIANCE_TYPES, STATE_DOMAINS, SCREEN_ONLY_FIELDS, PRINT_PARTS, illustrationSizeOf, illustrationBackdropOf, fontScaleOf, compactModeOf, TYPE_GROUPS, caps, detectApplianceType, SCREEN_STANDBY_W, SCREEN_LAYOUTS, TV_LIFT_LAYOUTS, SCREEN_IMAGES, screenLayoutOf, screenIsTablet, HD_HEAT_W, PLUG_THRESHOLDS, ZONE_POWER_W, PLUG_SOURCE_TYPES, plugSourceOf, DW_DRY_MIN, WASH_HEAT_W, WASH_SPIN_W, DRYER_HEAT_W, ST_READY_C, NET_LAYOUTS, SWITCH_PORTS, NET_BAYS, NET_BUSY_MBIT, NET_TEMP_ALERT, ROUTER_STYLES, netLayoutOf, ROBOT_LAYOUTS, ROBOT_STATIONS, ROBOT_BOX_COLORS, ROBOT_TOWER_COLORS, ROBOT_ROBOROCK_COLORS, ROBOT_STYLES, ROBOT_TANKS, ROBOT_FLOORS, ROBOT_FLOOR_COLORS, ROBOT_SERVICES, STICK_AWAY_W, robotLayoutOf, PRINTER_STYLES, printerStyleOf, POOL_PRESSURE_ALERT, WINTER_TYPES, SOLAR_LAYOUTS, BATTERY_LAYOUTS, BATTERY_MODEL_NAMES, BATTERY_IDLE_W, DIFFUSER_LAYOUTS, illustrationTapOf, UNIT_FILTERS, fieldUnits, unitFilterAccepts, HRV_LAYOUTS, hrvLayoutOf, CAMERA_LAYOUTS, cameraLayoutOf, MAILBOX_LAYOUTS, MAILBOX_SIDES, mailboxLayoutOf, MAILBOX_COLORS_3D, SOFA_COLOR_NAMES, SHADE_COLORS, LAMP_LAYOUTS, HUE_NAMES, HUE_FINISHES, hueFinishOf, LAMP_SPOTS, LAMP_SPOT_ROWS, CANDLE_COLORS, CURTAIN_COLORS, lampColorOf, lampLayoutOf, STAIR_MATERIAL_NAMES, FD_COUNTS, CONSOLE_LAYOUTS, IRRIGATION_LAYOUTS, TAP_MODELS, TAP_WALLS, LITTER_LAYOUTS, DETECTOR_LAYOUTS, SAFETY_DETECTORS, DETECTOR_MODELS, DOOR_STYLES, gateLeavesOf, gateSideOf, PHOTO_CONTACT_SIDES, PHOTO_CORNERS, photoContactOf, photoVibrationOf, WINDOW_STYLES, FRAME_COLORS, FINGERBOT_LAYOUTS, VALVE_LAYOUTS, RACK_LAYOUTS, STRIP_LAYOUTS, STRIP_ORIENTATIONS, STRIP_MAX, FP_LAYOUTS, FP_COOK_W, GAS_LAYOUTS, GAS_COLORS, GAS_LOW, GAS_CRITICAL, gasLayoutOf, BBQ_LAYOUTS, bbqLayoutOf, BLANKET_LAYOUTS, BLANKET_COLORS, blanketLayoutOf, blanketDual, WIND_LAYOUTS, BP_LAYOUTS, TOOL_LAYOUTS, toolLayoutOf, WD_LAYOUTS, WD_COOL_W, WD_CARB_W, VALVE_HANDLE_COLORS, VALVE_FLUIDS, FINGERBOT_COLORS, GRILL_LAYOUTS, SPEAKER_BARS, SPEAKER_LAYOUTS, STREAMER_LAYOUTS, THS_LAYOUTS, thsLayoutOf, MOBILITY_LAYOUTS, PUMP_LAYOUTS, CIRC_MODELS, FLOOR_LAYOUTS, NT_ONLY_FIELDS, OPT_LINES, METER_LAYOUTS, meterLayoutOf, irrigationLayoutOf, fpLayoutOf, stripLayoutOf, detectorLayoutOf, doorStyleOf, speakerLayoutOf, consoleLayoutOf, mobilityLayoutOf, TREE_PALETTES, TREE_PRESENTS, pumpLayoutOf, CHARGER_TARGETS, chargerTargetOf, VEHICLE_COLOR_NAMES, CHARGER_MODES, SPK_COLORS, CO2_WARN, CO2_ALERT, NETATMO_COLORS, COVER_LAYOUTS, CURTAIN_OPENINGS, curtainOpeningOf, COVER_COLORS, FABRIC_COLORS, coverLayoutOf, PHOTO_TYPES, PHOTO_RATIOS, photoRatioOf, photoRatioValue, photoSize, photoAreaFor, photoUrlOf, photoBoxOf, PHOTO_AREAS_MAX, photoAreasOf, photoAreasValue, photoCoverCrop, photoShrink, ARC_COLORS, ARC_BUTTONS, FT_LAYOUTS, FT_LAYOUT_NAMES, FT_FLAVORS, TANK_COLORS, TOOL_PACK_COLORS, VACUUM_COLORS, COLLECTOR_STYLES, UPS_BATTERY_LOW, HISTORY_HOURS, BODY_COLORS, esc, MOWER_STYLES, MOWER_COLORS, mowerStyleOf, HOOD_LAYOUTS, SHELTER_STYLES, SHELTER_COLORS, LAPTOP_COLORS, LAPTOP_STYLES, drawn, LINES_LAYOUTS, stateFreeSource } = deps;
 // ---------------------------------------------------------------------------
 // Editor
 // ---------------------------------------------------------------------------
@@ -888,6 +888,7 @@ class ApplianceCardEditor extends HTMLElement {
         info: (this._config.info_entities || []).length > 0,
         alerts: alertsArray(this._config.alerts_entities).length > 0,
         corners: alertsArray(this._config.corner_entities).length > 0,
+        upkeep: alertsArray(this._config.maintenance_entities).length > 0,
         order: true,
         zones: (this._config.zones || []).length > 0,
         outlets: Array.isArray(this._config.outlets) && this._config.outlets.length > 0,
@@ -987,8 +988,9 @@ class ApplianceCardEditor extends HTMLElement {
   _listPanel(list) {
     const hass = this._l10n;
     const chosen = this._entityList(list.field).filter((e) => e.entity);
+    const nameOf = (e) => (list.name && !e.label ? list.name(this._entryName(e)) : this._entryName(e));
     const options = listCandidates(this._hass, this._config, list)
-      .map((id) => ({ id, name: this._entryName({ entity: id }) }))
+      .map((id) => ({ id, name: nameOf({ entity: id }) }))
       .sort((a, b) => a.name.localeCompare(b.name));
     return `
       <details class="group" data-panel="${list.panel}" ${this._panelOpen[list.panel] ? "open" : ""}>
@@ -997,6 +999,7 @@ class ApplianceCardEditor extends HTMLElement {
           <div class="row">
             <select data-role="${list.panel}-add-select"${chosen.length >= list.max ? " disabled" : ""}>
               <option value="">${esc(t(hass, list.add))}</option>
+              ${list.all && options.length > 1 ? `<option value="${LIST_ALL}">${esc(t(hass, list.all).replace("{n}", Math.min(options.length, list.max - chosen.length)))}</option>` : ""}
               ${options.map((o) => `<option value="${esc(o.id)}">${esc(o.name)}</option>`).join("")}
               <option value="${LIST_OTHER}">${esc(t(hass, "list_other"))}</option>
             </select>
@@ -1004,7 +1007,7 @@ class ApplianceCardEditor extends HTMLElement {
           ${this._otherList === list.panel ? `<div class="picker-slot" data-slot="__${list.panel}_other"></div>` : ""}
         </div>
         ${chosen.length ? `<div class="section">${chosen.map((e, i) => `
-          <div class="list-choice ${list.panel}"><ha-icon icon="${esc(list.icon(this._hass, e, i))}"></ha-icon><span>${esc(this._entryName(e))}</span><button type="button" class="list-remove" data-${list.panel}-remove="${i}" title="${esc(t(hass, "list_remove"))}" aria-label="${esc(t(hass, "list_remove"))}"><ha-icon icon="mdi:close"></ha-icon></button></div>`).join("")}
+          <div class="list-choice ${list.panel}"><ha-icon icon="${esc(list.icon(this._hass, e, i))}"></ha-icon><span>${esc(nameOf(e))}</span><button type="button" class="list-remove" data-${list.panel}-remove="${i}" title="${esc(t(hass, "list_remove"))}" aria-label="${esc(t(hass, "list_remove"))}"><ha-icon icon="mdi:close"></ha-icon></button></div>`).join("")}
         </div>` : ""}
       </details>`;
   }
@@ -2286,9 +2289,13 @@ class ApplianceCardEditor extends HTMLElement {
         ${this._type === "lamp" ? this._row("section_screen_layout", "lamp_layout", {
           type: "select",
           options: [{ value: "auto", label: t(hass, "unit_auto") }].concat(LAMP_LAYOUTS.map((v) => ({ value: v, label: HUE_NAMES[v] || t(hass, `layout_lamp_${v}`) }))),
-        }) + (LAMP_SPOT_ROWS.includes(lampLayoutOf(this._config, stateObj(hass, this._config.state_entity))) ? this._row("lamp_spots", "spots", {
+        }) + (LAMP_SPOT_ROWS.includes(lampLayoutOf(this._config, stateObj(hass, this._config.state_entity))) ? this._row(["candle", "tealight"].includes(lampLayoutOf(this._config, stateObj(hass, this._config.state_entity))) ? "lamp_candles" : "lamp_spots", "spots", {
           type: "select",
           options: [{ value: "auto", label: t(hass, "unit_auto") }].concat(LAMP_SPOTS.map((v) => ({ value: String(v), label: String(v) }))),
+        }) : "") + (["candle", "tealight"].includes(lampLayoutOf(this._config, stateObj(hass, this._config.state_entity))) ? this._row("candle_color", "candle_color", {
+          type: "select",
+          value: this._config.candle_color || (lampLayoutOf(this._config, stateObj(hass, this._config.state_entity)) === "candle" ? "ivory" : "white"),
+          options: Object.keys(CANDLE_COLORS).map((v) => ({ value: v, label: t(hass, colorKey(v)) })),
         }) : "") + (["stair", "stair_under"].includes(lampLayoutOf(this._config, stateObj(hass, this._config.state_entity))) ? this._row("stair_material", "stair_material", {
           type: "select",
           options: STAIR_MATERIAL_NAMES.map((v) => ({ value: v, label: t(hass, `stair_mat_${v}`) })),
@@ -2506,7 +2513,7 @@ class ApplianceCardEditor extends HTMLElement {
           </div>`).join("")}
       </details>
       ` : ""}
-      ${ENTITY_LISTS.filter((list) => list.panel !== "corners" && (!this._plug() || list.panel !== "alerts") && (!list.types || list.types.includes(this._type)) && (!list.when || list.when(this._config))).map((list) => this._listPanel(list)).join("")}
+      ${ENTITY_LISTS.filter((list) => list.panel !== "corners" && (!this._plug() || !["alerts", "upkeep"].includes(list.panel)) && (!list.types || list.types.includes(this._type)) && (!list.when || list.when(this._config))).map((list) => this._listPanel(list)).join("")}
       </div>
       <div class="tabpane${this._tab === "display" ? " on" : ""}" data-pane="display">
       <details class="group solo" data-panel="appearance" open>
@@ -2604,7 +2611,7 @@ class ApplianceCardEditor extends HTMLElement {
           ${caps(this._type).light && this._config.light_entity ? this._row("show_light_button", "show_light_button", { type: "checkbox", defaultOn: true }) : ""}
           ${caps(this._type).readOnly && !this._config.toggle_entity ? "" : this._row("show_unavailable_controls", "show_unavailable_controls", { type: "checkbox" })}
         </div>
-      ${ENTITY_LISTS.filter((list) => list.panel === "corners" && (!this._plug() || list.panel !== "alerts") && (!list.types || list.types.includes(this._type)) && (!list.when || list.when(this._config))).map((list) => this._listPanel(list)).join("")}
+      ${ENTITY_LISTS.filter((list) => list.panel === "corners" && (!this._plug() || !["alerts", "upkeep"].includes(list.panel)) && (!list.types || list.types.includes(this._type)) && (!list.when || list.when(this._config))).map((list) => this._listPanel(list)).join("")}
       </div>
       <div class="tabpane${this._tab === "advanced" ? " on" : ""}" data-pane="advanced">
         <div class="section grid2"><div class="brk"></div>
@@ -2693,6 +2700,10 @@ class ApplianceCardEditor extends HTMLElement {
           const value = ev.target.value;
           if (!value) return;
           if (value === LIST_OTHER) this._otherList = list.panel;
+          else if (value === LIST_ALL) {
+            const chosen = this._entityList(list.field).filter((e) => e.entity);
+            this._writeList(list.field, chosen.concat(listCandidates(this._hass, this._config, list).map((id) => ({ entity: id }))).slice(0, list.max));
+          }
           else this._addToList(list.panel, value);
           this._build();
         });

@@ -1322,6 +1322,8 @@ const netBays = (bays, disks, name) => () => card({
 const robot = (name, entity, state, attrs, extra = {}, more = []) => () => card({ name, state_entity: entity, ...extra },
   [st(entity, state, attrs), ...more]);
 const rbtVacuum = robot("Roomba", "vacuum.roomba", "cleaning", { battery_level: 81 });
+const upkeepDemo = [["sensor_dirty", 4, 1, L("Sensors", "Capteurs")], ["wheel_dirty", 4, 1, L("Wheel", "Roue")], ["filter", 60, 90, L("Filter", "Filtre")], ["side_brush", 70, 140, L("Side brush", "Brosse lat\u00e9rale")], ["onboard_dirty_water_tank", 74, 22, L("Onboard dirty water tank", "R\u00e9servoir d'eau sale")], ["main_brush", 80, 240, L("Main brush", "Brosse principale")]];
+const upkeepStates = (list) => list.flatMap(([k, pct, h, name]) => [st(`sensor.mova_${k}_left`, pct, { unit_of_measurement: "%", friendly_name: name }), st(`sensor.mova_${k}_time_left`, h, { unit_of_measurement: "h" }), st(`button.mova_reset_${k.replace(/_dirty$/, "")}`, "unknown")]);
 const rbtEmptying = robot("Roomba", "vacuum.roomba", "docked", { battery_level: 96, status: "Emptying the bin" });
 const rbtMop = robot("Braava", "vacuum.braava", "cleaning", { battery_level: 74 }, { robot_water_entity: "sensor.braava_water" },
   [st("sensor.braava_water", 60, { unit_of_measurement: "%" })]);
@@ -1933,6 +1935,7 @@ const bbqFour = () => card({ name: "iGrill 3", appliance_type: "bbq_thermometer"
   [tempSt("sensor.ig_p1", 41), tempSt("sensor.ig_p2", 58), tempSt("sensor.ig_p3", 55.4), tempSt("sensor.ig_amb", 121)]);
 const bbqMeater = () => card({ name: "MEATER", appliance_type: "bbq_thermometer", bbq_layout: "meater", state_entity: "sensor.meater_probe", probe_target: 57, ambient_entity: "sensor.meater_ambient" },
   [tempSt("sensor.meater_probe", 38), tempSt("sensor.meater_ambient", 180)]);
+const candleCard = (name, layout, state, more = {}) => () => card({ name, appliance_type: "lamp", lamp_layout: layout, state_entity: "switch.candles_" + state, ...more }, [st("switch.candles_" + state, state)]);
 // A Typhur Sync (#173): its five zones, its base, the cooking in its own words.
 const typhurCard = (word, core, amb, zones, base = 72) => () => card({ name: "Typhur Sync", appliance_type: "bbq_thermometer", bbq_layout: "typhur", state_entity: "sensor.ty_core", probe_target: 63, ambient_entity: "sensor.ty_amb",
   ...Object.fromEntries(zones.map((_, i) => [`probe_area_${i + 1}_entity`, `sensor.ty_a${i + 1}`])), cook_state_entity: "sensor.ty_state", elapsed_time_entity: "sensor.ty_time", battery_entity: "sensor.ty_bat", base_battery_entity: "sensor.ty_base" },
@@ -2293,6 +2296,17 @@ Object.assign(EXTRA, {
   cov_zebra: covCard(L("Zebra blind", "Store jour-nuit"), "zebra", "closing", { current_position: travel(95, 0, 50) }, { fabric_color: "grey" }),
   cov_zebra_down: covCard(L("Zebra blind, day", "Store jour-nuit, jour"), "zebra", "open", { current_position: 6 }, { fabric_color: "anthracite" }),
   cov_zebra_closed: covCard(L("Zebra blind, night", "Store jour-nuit, nuit"), "zebra", "closed", { current_position: 0 }, { fabric_color: "linen" }),
+  // LED candles (#179) and a robot's parts to look after (#180).
+  candle: candleCard(L("Candle", "Bougie"), "candle", "on"),
+  candles_3: candleCard(L("Living room candles", "Bougies salon"), "candle", "on", { spots: 3 }),
+  candles_red: candleCard(L("Table candles", "Bougies table"), "candle", "on", { spots: 2, candle_color: "red" }),
+  candles_dark: candleCard(L("Hall candles", "Bougies entr\u00e9e"), "candle", "on", { spots: 5, candle_color: "anthracite" }),
+  candles_off: candleCard(L("Candles", "Bougies"), "candle", "off", { spots: 3 }),
+  tealight: candleCard(L("Tealight", "Chauffe-plat"), "tealight", "on"),
+  tealights_3: candleCard(L("Tealights", "Chauffe-plats"), "tealight", "on", { spots: 3, candle_color: "silver" }),
+  tealights_off: candleCard(L("Tealights", "Chauffe-plats"), "tealight", "off", { spots: 3 }),
+  robot_upkeep: robot("Mova Z60", "vacuum.mova", "docked", { battery_level: 100 }, { maintenance_entities: upkeepDemo.map(([k]) => `sensor.mova_${k}_left`) }, upkeepStates(upkeepDemo)),
+  robot_upkeep_ok: robot("Mova Z60", "vacuum.mova_b", "docked", { battery_level: 100 }, { maintenance_entities: upkeepDemo.slice(2).map(([k]) => `sensor.mova_${k}_left`) }, upkeepStates(upkeepDemo)),
   typhur: typhurCard("cooking", 58, 185, [54, 56, 58, 61, 64]),
   typhur_done: typhurCard("cooking", 63, 180, [62, 63, 64, 66, 69], 15),
   typhur_rest: typhurCard("resting", 65, 26, [64, 65, 65, 63, 59]),
@@ -2395,6 +2409,8 @@ function liveGallery() {
     [L("TrackMix and door tamper", "TrackMix et contact arrach\u00e9"), [EXTRA.tmx_person, EXTRA.tmx_vehicle, EXTRA.tmx_siren, EXTRA.det_door_tamper]],
     [L("Focal speakers and Denon receiver", "Enceintes Focal et ampli Denon"), [EXTRA.focal_bird_w, EXTRA.focal_bird_b, EXTRA.focal_od6_w, EXTRA.focal_od6_b, EXTRA.denon_on, EXTRA.denon_off]],
     [L("Floodlight and tree uplight", "Projecteur \u00e0 d\u00e9tecteur et spot sur arbre"), [EXTRA.lamp_flood_pir, EXTRA.lamp_flood_pir_off, EXTRA.lamp_tree, EXTRA.lamp_tree_off]],
+    [L("LED candles and tealights", "Bougies et chauffe-plats LED"), [EXTRA.candle, EXTRA.candles_3, EXTRA.candles_red, EXTRA.candles_dark, EXTRA.tealight, EXTRA.tealights_3, EXTRA.candles_off]],
+    [L("A robot's parts to look after", "Les pi\u00e8ces d'un robot \u00e0 entretenir"), [EXTRA.robot_upkeep, EXTRA.robot_upkeep_ok]],
     [L("Corner switches and buttons", "Interrupteurs et boutons dans les coins"), [EXTRA.corners4]],
     [L("Drying racks", "S\u00e9choirs muraux"), [EXTRA.rack_box, EXTRA.rack_box_closed, EXTRA.rack_accordion, EXTRA.rack_accordion_closed, EXTRA.rack_frame, EXTRA.rack_frame_closed]],
     [L("Shut-off valves", "Vannes d'arriv\u00e9e"), [EXTRA.vlv_aqara, EXTRA.vlv_aqara_closed, EXTRA.vlv_closing, EXTRA.vlv_tuya, EXTRA.vlv_gas, EXTRA.vlv_leak]],

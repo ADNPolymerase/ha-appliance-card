@@ -2290,6 +2290,15 @@ ${AIR_KEYFRAMES}        @keyframes ac-drop {
         .lp:not(.lp-fx) .lp-tw,.lp:not(.lp-fx) .lp-px{filter:none !important}
         .lp-fx.lp-m-on .lp-tw{animation:lp-tw 1.5s ease-in-out infinite,lp-hue 3s linear infinite}
         @keyframes lp-tw{0%,100%{opacity:1}50%{opacity:.45}}
+        .cdl-tip{fill:var(--lc)}
+        .cdl-core{fill:#fff8e6}
+        .lp-m-off .cdl-tip,.lp-m-unav .cdl-tip{fill:#f1e8d5;stroke:#cdbfa3;stroke-width:.5}
+        .lp-m-off .cdl-core,.lp-m-unav .cdl-core{opacity:.5}
+        .cdl-f{transform-box:fill-box;transform-origin:50% 100%}
+        .lp-m-on .cdl-f{animation:cdl-f 2.4s ease-in-out infinite;animation-delay:calc(var(--d,0s) + var(--anim-offset,0s))}
+        .lp-m-on .cdl-g{animation:cdl-g 2.4s ease-in-out infinite;animation-delay:calc(var(--d,0s) + var(--anim-offset,0s))}
+        @keyframes cdl-f{0%,100%{transform:rotate(-3deg) scaleY(1)}18%{transform:rotate(4deg) scaleY(1.09)}34%{transform:rotate(-1deg) scaleY(.94)}52%{transform:rotate(6deg) scaleY(1.03)}70%{transform:rotate(-5deg) scaleY(1.1)}86%{transform:rotate(1deg) scaleY(.96)}}
+        @keyframes cdl-g{0%,100%{opacity:.92}18%{opacity:1}34%{opacity:.78}52%{opacity:.95}70%{opacity:1}86%{opacity:.82}}
         @media (prefers-reduced-motion: reduce) { .machine.lp * { animation-name: none !important; } }
   `,
   // A UPS between the wall socket and the box it protects.

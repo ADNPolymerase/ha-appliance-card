@@ -18885,4 +18885,98 @@ function suggestOf(type, stateId, list) {
   check('cristal : la colonne laisse voir la station', /stop-opacity=".35"/.test(tw), true);
 }
 
+// LED candles and tealights (#179).
+{
+  const S = (state, attributes = {}) => ({ state, attributes });
+  const cd = (cfg, state = 'on', id = 'switch.c', a = {}) => render({ appliance_type: 'lamp', state_entity: id, ...cfg }, { [id]: S(state, a) });
+  const flames = (h) => (h.match(/class="cdl-f"/g) || []).length;
+  check('179 : une bougie, une flamme', flames(cd({ lamp_layout: 'candle' })), 1);
+  check('179 : autant de flammes que de bougies', [1, 2, 3, 4, 5].map((n) => `${flames(cd({ lamp_layout: 'candle', spots: n }))}${flames(cd({ lamp_layout: 'tealight', spots: n }))}`).join(' '), '11 22 33 44 55');
+  check('179 : un groupe de lumieres, une bougie par lumiere', flames(cd({ lamp_layout: 'candle' }, 'on', 'light.g', { entity_id: ['light.a', 'light.b', 'light.c'] })), 3);
+  check('179 : ivoire par defaut, chauffe-plat blanc', [/#f0e4c8/.test(cd({ lamp_layout: 'candle' })), /#f7f7f4/.test(cd({ lamp_layout: 'tealight' }))].join(' '), 'true true');
+  check('179 : couleur par nom et en hexa', [/#a92a2a/.test(cd({ lamp_layout: 'candle', candle_color: 'red' })), /#123456/.test(cd({ lamp_layout: 'candle', candle_color: '#123456' })), /#f0e4c8/.test(cd({ lamp_layout: 'candle', candle_color: 'zzz' }))].join(' '), 'true true true');
+  check('179 : la flamme bouge allumee seulement', /\.lp-m-on \.cdl-f\{animation/.test(cd({ lamp_layout: 'candle' })) && /lp-m-off/.test(cd({ lamp_layout: 'candle' }, 'off')), true);
+  check('179 : ni NaN ni undefined', ['candle', 'tealight'].some((l) => [1, 2, 3, 4, 5].some((n) => /NaN|undefined/.test(cd({ lamp_layout: l, spots: n })))), false);
+  const by = (id, a = {}) => (/lp-l-([a-z_]+)/.exec(cd({}, 'on', id, a)) || [])[1];
+  check('179 : bougies par leur nom', ['light.led_candles', 'light.bougies_salon', 'light.kerzen_wohnzimmer', 'light.velas'].map((x) => by(x)).join(' '), 'candle candle candle candle');
+  check('179 : chauffe-plats par leur nom', ['light.led_tealights', 'light.teelichter', 'light.bougies_chauffe_plat'].map((x) => by(x)).join(' '), 'tealight tealight tealight');
+  check('179 : une ampoule flamme reste une ampoule', [by('light.hall', { friendly_name: 'Hue white candle' }), by('light.candle_bulb_1'), by('light.kerzenlampe_e14')].some((x) => /candle|tealight/.test(x)), false);
+  const ed = (l) => markup(newEditor({ appliance_type: 'lamp', state_entity: 'light.x', lamp_layout: l }));
+  check('179 : editeur, nombre et couleur', [/data-field="candle_color"/.test(ed('candle')), /data-field="spots"/.test(ed('tealight')), /data-field="candle_color"/.test(ed('bulb'))].join(' '), 'true true false');
+}
+
+// Maintenance and consumables (#180).
+{
+  const S = (state, unit, name, more = {}) => ({ state: String(state), attributes: { ...(unit ? { unit_of_measurement: unit } : {}), ...(name ? { friendly_name: name } : {}), ...more } });
+  const ST = {
+    'vacuum.z': S('docked'),
+    'sensor.z_main_brush_left': S(80, '%', 'Z Main Brush Left'), 'sensor.z_main_brush_time_left': S(240, 'h'), 'button.z_reset_main_brush': S('unknown'),
+    'sensor.z_side_brush_left': S(15, '%', 'Z Side Brush Left'), 'sensor.z_side_brush_time_left': S(30, 'h'), 'button.z_reset_side_brush': S('unknown'),
+    'sensor.z_filter_left': S(4, '%', 'Z Filter Left'), 'sensor.z_filter_time_left': S(6, 'h'), 'button.z_reset_filter': S('unknown'),
+    'sensor.z_filter_cleaning_left': S(50, '%', 'Z Filter Cleaning Left'), 'button.z_reset_filter_cleaning': S('unknown'),
+    'sensor.z_sensor_dirty_left': S(8, '%', 'Z Sensor Dirty Left'), 'sensor.z_sensor_dirty_time_left': S(2, 'h'), 'button.z_reset_sensor': S('unknown'),
+    'sensor.z_onboard_dirty_water_tank_left': S(74, '%', 'Z Onboard Dirty Water Tank Left'), 'button.z_reset_onboard_dirty_water_tank': S('unknown'),
+    'sensor.z_drying_left': S(20, 'min', 'Z Drying Left'), 'sensor.z_battery': S(100, '%', 'Z Battery'), 'button.z_locate': S('unknown'),
+  };
+  const DEV = { device_id: 'z' };
+  const ents = Object.fromEntries(Object.keys(ST).map((id) => [id, DEV]));
+  const PARTS = ['main_brush', 'side_brush', 'filter', 'filter_cleaning', 'sensor_dirty', 'onboard_dirty_water_tank'].map((k) => `sensor.z_${k}_left`);
+  const mk = (cfg = {}, states = ST, entities = ents) => {
+    const calls = [], c = new Card();
+    c.setConfig({ type: 'custom:ha-appliance-card', appliance_type: 'robot', state_entity: 'vacuum.z', maintenance_entities: PARTS, ...cfg });
+    c._hass = { ...HASS(states), entities, devices: { z: { name: 'Z' } }, callService: (d, sv, data) => calls.push(`${d}.${sv} ${data.entity_id}`) };
+    c._render();
+    const open = () => { fire(c._root.querySelectorAll('[data-upkeep-toggle]')[0], 'click', { stopPropagation() {} }); return markup(c._root); };
+    return { c, calls, open, html: markup(c._root) };
+  };
+  const rows = (h) => [...h.matchAll(/<div class="up-row (\w+)" data-more="sensor\.z_([a-z_]+)">.*?<b>([^<]*)<\/b><small>([^<]*)<\/small><\/span>(?:<button[^>]*data-upkeep-reset="([^"]*)")?/g)].map((m) => `${m[2]}|${m[1]}|${m[3]}|${m[4].replace(/\u00a0/g, ' ')}|${(m[5] || '').replace('button.z_', '')}`);
+  const pill = (h) => (/<div class="up-pill (\w+)".*?<span class="alert-label">([^<]*)<\/span>(?:<span class="up-n">(\d+))?/.exec(h) || []).slice(1).join('|').replace(/\u00a0/g, ' ');
+  const z = mk();
+  check('180 : ferme, la piece la plus usee et combien', pill(z.html), 'low|Maintenance · 4 %|2');
+  check('180 : ferme, pas de liste', rows(z.html).length, 0);
+  check('180 : ouvert, du plus use au moins use, avec heures et remise a zero', rows(z.open()).join(' / '), [
+    'filter_left|low|Filter|4 % · 6 h left|reset_filter', 'sensor_dirty_left|low|Sensor|8 % · 2 h left|reset_sensor',
+    'side_brush_left|soon|Side Brush|15 % · 30 h left|reset_side_brush', 'filter_cleaning_left|ok|Filter Cleaning|50 %|reset_filter_cleaning',
+    'onboard_dirty_water_tank_left|ok|Onboard Dirty Water Tank|74 %|reset_onboard_dirty_water_tank', 'main_brush_left|ok|Main Brush|80 % · 240 h left|reset_main_brush'].join(' / '));
+  check('180 : rien sans la liste', /class="up-pill/.test(mk({ maintenance_entities: undefined }).html), false);
+  check('180 : ni sans les lignes', /class="up-pill/.test(mk({ show_lines: false }).html), false);
+  check('180 : seuil de la carte', pill(mk({ maintenance_low: 20 }).html), 'low|Maintenance · 4 %|3');
+  check('180 : seuil et nom d une piece', rows(mk({ maintenance_entities: [{ entity: 'sensor.z_main_brush_left', low: 90, label: 'Brush' }] }).open()).join(), 'main_brush_left|low|Brush|80 % · 240 h left|reset_main_brush');
+  // Reset: two taps, never one.
+  const reset = (x) => x.c._root.querySelectorAll('[data-upkeep-reset]').find((n) => n.getAttribute('data-upkeep-reset') === 'button.z_reset_filter');
+  const ev = { stopPropagation() {}, preventDefault() {} };
+  fire(reset(z), 'click', ev);
+  check('180 : un appui ne remet rien a zero', z.calls.length, 0);
+  fire(reset(z), 'click', ev);
+  check('180 : le second remet a zero', z.calls.join(), 'button.press button.z_reset_filter');
+  const lock = mk({ controls_activation: 'off' });
+  check('180 : carte verrouillee, pas de bouton', /data-upkeep-reset/.test(lock.open()), false);
+  // Roborock tells hours only, in the owner's language: its keys and the
+  // life its maker counts.
+  const RB = { 'vacuum.z': S('docked'), 'sensor.z_temps_brosse': S(75, 'h', 'Z Temps restant brosse principale'), 'button.z_raz_brosse_reset': S('unknown'), 'sensor.z_temps_capteurs': S(3600, 's', 'Z Temps restant des capteurs') };
+  const rbE = { 'vacuum.z': DEV, 'sensor.z_temps_brosse': { ...DEV, platform: 'roborock', translation_key: 'main_brush_time_left' }, 'button.z_raz_brosse_reset': { ...DEV, platform: 'roborock', translation_key: 'reset_main_brush_consumable' }, 'sensor.z_temps_capteurs': { ...DEV, platform: 'roborock', translation_key: 'sensor_time_left' } };
+  check('180 : Roborock, la part d apres les heures', rows(mk({ maintenance_entities: ['sensor.z_temps_brosse', 'sensor.z_temps_capteurs'] }, RB, rbE).open()).join(' / '),
+    'temps_capteurs|low|Capteurs|3 % · 1 h left| / temps_brosse|ok|Brosse principale|25 % · 75 h left|raz_brosse_reset');
+  const other = Object.fromEntries(Object.entries(rbE).map(([k, v]) => [k, { ...v, platform: 'x' }]));
+  check('180 : ailleurs, des heures sans part', rows(mk({ maintenance_entities: ['sensor.z_temps_brosse'] }, RB, other).open()).join(), 'temps_brosse|none|Brosse principale|75 h left|raz_brosse_reset');
+  check('180 : ou la duree donnee', rows(mk({ maintenance_entities: [{ entity: 'sensor.z_temps_brosse', life: 1000 }] }, RB, other).open())[0], 'temps_brosse|low|Brosse principale|8 % · 75 h left|raz_brosse_reset');
+  // Offline, gone, a word, a problem.
+  const odd = { ...ST, 'sensor.z_bag': S('unavailable', '%', 'Z Bag'), 'binary_sensor.z_mop': S('on', '', 'Z Mop') };
+  const oddH = mk({ maintenance_entities: ['sensor.z_bag', 'sensor.z_missing', 'binary_sensor.z_mop'] }, odd, { ...ents, 'sensor.z_bag': DEV, 'binary_sensor.z_mop': DEV });
+  check('180 : hors ligne et disparue', rows(oddH.open()).join(), 'bag|none|Bag|Offline|');
+  check('180 : un probleme leve est rouge', pill(oddH.html).split('|')[0], 'low');
+  // The hours of a part redraw the card although nobody wrote them.
+  check('180 : les heures trouvees sont surveillees', z.c._watchedEntityIds().includes('sensor.z_filter_time_left'), true);
+  // The editor offers the appliance's parts, once each, and takes them all.
+  const ed = new Editor();
+  ed.setConfig({ type: 'custom:ha-appliance-card', appliance_type: 'robot', state_entity: 'vacuum.z' });
+  ed.hass = { ...HASS(ST), entities: ents, devices: { z: { name: 'Z' } } };
+  const menu = () => [...(/<select data-role="upkeep-add-select"[^>]*>([\s\S]*?)<\/select>/.exec(markup(ed._root)) || [, ''])[1].matchAll(/<option value="([^"]*)">([^<]*)</g)].map((m) => `${m[1].replace('sensor.z_', '')}:${m[2]}`).join(' / ');
+  check('180 : l editeur n ecrit rien tout seul', (ed.events.at(-1)?.detail?.config || {}).maintenance_entities, undefined);
+  check('180 : le menu, les pieces de l appareil', menu(), ':Add a part to look after… / __all__:Add them all (6) / filter_left:Filter / filter_cleaning_left:Filter Cleaning / main_brush_left:Main Brush / onboard_dirty_water_tank_left:Onboard Dirty Water Tank / sensor_dirty_left:Sensor / side_brush_left:Side Brush / __other__:Other entity…');
+  fire(ed._root.querySelector('[data-role="upkeep-add-select"]'), 'change', { target: { value: '__all__' } });
+  check('180 : l usure du reservoir n est pas son niveau', ['robot_dirty_tank_entity', 'robot_clean_tank_entity'].map((f) => ed._config[f]).join(), ',');
+  check('180 : tout ajouter', ed._config.maintenance_entities.slice().sort().join(), PARTS.slice().sort().join());
+}
+
 report();

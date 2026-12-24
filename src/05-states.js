@@ -1158,6 +1158,118 @@ function coverButtonsOf(cfg) {
   return entityEntries(cfg.presets, CORNERS_MAX).length ? "both" : "arrows";
 }
 
+// Maintenance (#180): the parts that wear out or need a clean, each with what
+// is left of it. One entity a part is enough: its time left and its reset
+// button are found on the same device by the part they name.
+const UPKEEP_MAX = 20;
+// What an entity counts, less the words around it: "main_brush" out of
+// main_brush_left, main_brush_time_left, reset_vacuum_main_brush,
+// reset_main_brush_consumable and lifespan_main_brush alike.
+function upkeepPart(key) {
+  return String(key || "").toLowerCase().replace(/[^a-z0-9]+/g, "_")
+    .replace(/(^|_)(reset|consumable|vacuum|dock|air|lifespan)(?=_|$)/g, "$1").replace(/_+/g, "_").replace(/^_|_$/g, "")
+    .replace(/(_(time|life|left|remaining))+$/, "").replace(/_dirty$/, "");
+}
+const UPKEEP_UNITS = { s: 1 / 3600, sec: 1 / 3600, min: 1 / 60, h: 1, d: 24 };
+// A sensor's reading as hours, or null when it is no time.
+function upkeepHours(st) {
+  const f = UPKEEP_UNITS[String((st && st.attributes.unit_of_measurement) || "").trim().toLowerCase()];
+  const v = f ? numberOrNull(st.state) : null;
+  return v === null ? null : v * f;
+}
+const upkeepIsPct = (st) => !!st && String(st.attributes.unit_of_measurement || "").trim() === "%";
+const upkeepIsTime = (st) => !!st && UPKEEP_UNITS[String(st.attributes.unit_of_measurement || "").trim().toLowerCase()] !== undefined;
+const upkeepReg = (hass, id) => (hass.entities && hass.entities[id]) || {};
+// The same part on two entities: by the integration's own keys, the same in
+// every language, or by their ids.
+function upkeepSame(hass, a, b) {
+  const ka = upkeepReg(hass, a).translation_key, kb = upkeepReg(hass, b).translation_key;
+  if (ka && kb && upkeepPart(ka) === upkeepPart(kb)) return true;
+  return upkeepPart(a.split(".")[1]) === upkeepPart(b.split(".")[1]);
+}
+// The time left and the reset button that go with a part. The registry only
+// changes when a device does: what was found is kept with it.
+const UPKEEP_PAIRS = new WeakMap();
+function upkeepPair(hass, id) {
+  const dev = upkeepReg(hass, id).device_id;
+  const kept = dev && (UPKEEP_PAIRS.get(hass.entities) || UPKEEP_PAIRS.set(hass.entities, new Map()).get(hass.entities));
+  if (kept && kept.has(id)) return kept.get(id);
+  const near = (dev ? siblingEntityIds(hass, id) : Object.keys(hass.states)).filter((x) => x !== id && hass.states[x]
+    && (domainOf(x) === "button" || upkeepIsTime(hass.states[x])) && upkeepSame(hass, id, x));
+  const pair = {
+    time: near.find((x) => domainOf(x) === "sensor"),
+    reset: near.find((x) => domainOf(x) === "button" && /reset|zuruck|zuruecksetz|reinitialis|restablec|ripristin|azzera/.test(`${upkeepReg(hass, x).translation_key || ""} ${x}`)),
+  };
+  if (kept) kept.set(id, pair);
+  return pair;
+}
+// The hours a part lasts, on the robots that only tell the hours left: the
+// figures Roborock and Xiaomi count from themselves.
+const UPKEEP_LIVES = { main_brush: 300, side_brush: 200, filter: 150, sensor: 30, strainer: 150, cleaning_brush: 300 };
+function upkeepLife(hass, e) {
+  const own = numberOrNull(e.life);
+  if (own !== null && own > 0) return own;
+  const reg = upkeepReg(hass, e.entity);
+  return ["roborock", "xiaomi_miio"].includes(reg.platform) ? UPKEEP_LIVES[upkeepPart(reg.translation_key).replace(/^.*(main_brush|side_brush|cleaning_brush|filter|sensor|strainer)$/, "$1")] || null : null;
+}
+const UPKEEP_ICONS = [
+  [/fluffing/, "mdi:shimmer"], [/side_?brush|brosse_?laterale|seitenburste|cepillo_?lateral|spazzola_?laterale|zijborstel/, "mdi:pinwheel-outline"],
+  [/brush|brosse|burste|cepillo|spazzola|borstel/, "mdi:broom"], [/water_?tank|reservoir|serbatoio|wassertank/, "mdi:water"], [/filter|filtre|filtro|strainer/, "mdi:air-filter"],
+  [/mop|pad|serpill|rouleau|roller|wischt|panno/, "mdi:hydro-power"], [/sensor_?dirty|_sensor(_|$)|sensors|capteurs|sensoren|sensori/, "mdi:radar"], [/wheel|roue|rad(er)?(_|$)|ruota|ruote|rueda/, "mdi:tire"],
+  [/detergent|reinigungsmittel|savon|soap/, "mdi:bottle-tonic"], [/bag|sac(_|$)|beutel|bolsa|sacchetto/, "mdi:sack"], [/deodor/, "mdi:scent"], [/silver|scale/, "mdi:shimmer"],
+  [/squeegee/, "mdi:squeegee"], [/channel|pipe/, "mdi:pipe"], [/washboard/, "mdi:waterfall"], [/blade|lame|klinge|cuchilla|lama(_|$)/, "mdi:saw-blade"],
+];
+function upkeepIcon(hass, e) {
+  const st = hass.states[e.entity], reg = upkeepReg(hass, e.entity);
+  const hay = stripAccents(`${upkeepPart(reg.translation_key)} ${upkeepPart(e.entity.split(".")[1])}`).toLowerCase();
+  return e.icon || (st && st.attributes.icon) || (UPKEEP_ICONS.find(([re]) => re.test(hay)) || [])[1] || "mdi:wrench-outline";
+}
+// "Main Brush Left" is the main brush.
+function upkeepName(name) {
+  const s = String(name || "")
+    .replace(/^(temps restant|dur\u00e9e de vie restante|remaining|verbleibende (zeit|lebensdauer)|tiempo restante|tempo rimanente)( (avant|before|until|de la|de l'|du|des|de|der|del|della|for|of))?\s+/i, "")
+    .replace(/[\s:-]+((time|life) )?(left|remaining|lifespan|restante?s?|restant(e|es|s)?|rimanente|rimasto|verbleibend|resterend)( time| life)?$/i, "").replace(/ (dirty|time)$/i, "").trim();
+  return s ? s.charAt(0).toUpperCase() + s.slice(1) : String(name || "");
+}
+// The parts as the card lists them, the most worn first: { entity, label,
+// icon, pct, text, level: low | soon | ok | none, reset }.
+function upkeepItems(hass, cfg) {
+  const low = numberOrNull(cfg.maintenance_low) === null ? 10 : Math.max(0, Number(cfg.maintenance_low));
+  return entityEntries(cfg.maintenance_entities, UPKEEP_MAX).map((e) => {
+    const st = hass.states[e.entity];
+    if (!st) return null;
+    const pair = upkeepPair(hass, e.entity);
+    const dead = HA_OFFLINE_STATES.includes(String(st.state).toLowerCase());
+    let pct = upkeepIsPct(st) ? numberOrNull(st.state) : null;
+    const time = e.time_entity || (upkeepIsTime(st) ? e.entity : pair.time);
+    const hours = time ? upkeepHours(hass.states[time]) : null;
+    const life = pct === null && hours !== null ? upkeepLife(hass, e) : null;
+    if (life) pct = 100 * hours / life;
+    if (pct !== null) pct = Math.max(0, Math.min(100, pct));
+    const lim = numberOrNull(e.low) === null ? low : Number(e.low);
+    // Neither a share nor a time: a sensor that says "low", a problem on or off.
+    const word = !dead && pct === null && hours === null;
+    const bad = word && ALERT_ON_STATES.concat(["low", "empty", "replace", "worn", "expired"]).includes(String(st.state).toLowerCase());
+    const level = dead ? "none" : pct !== null ? (pct <= lim ? "low" : pct <= lim * 2 ? "soon" : "ok") : hours !== null ? (hours <= 0 ? "low" : "none") : bad ? "low" : "none";
+    // Hours of use, not of the clock: never turned into days.
+    const left = hours === null ? "" : String((hass.states[time].attributes.unit_of_measurement || "")).toLowerCase() === "d"
+      ? stateDurationText(Math.max(0, Math.round(hours / 24)) * 86400000, hass) : hours > 0 && hours < 1 ? `${Math.round(hours * 60)} min` : `${Math.max(0, Math.round(hours))} h`;
+    const text = dead ? t(hass, "ev_offline") : [pct !== null ? `${Math.round(pct)} %` : "", left ? t(hass, "upkeep_left").replace("{t}", left) : "", word ? translatedOrClean(hass, st, st.state, {}) : ""].filter(Boolean).map(keepTogether).join(" \u00b7 ");
+    return { entity: e.entity, label: e.label || upkeepName(stripDeviceName(hass, st.attributes.friendly_name, e.entity, cfg.name)), icon: upkeepIcon(hass, e), pct, text, level, reset: e.reset_entity || pair.reset || null };
+  }).filter(Boolean).map((x, i) => [x, i]).sort(([a, i], [b, j]) => (b.level === "low") - (a.level === "low") || (a.pct === null) - (b.pct === null) || (a.pct || 0) - (b.pct || 0) || i - j).map(([x]) => x);
+}
+// For the editor: what is left of a part, in % or in hours, the hours only
+// when no % says it already. Not a battery, nor a drying under way.
+function isUpkeepCandidate(hass, id) {
+  const st = hass.states[id];
+  if (domainOf(id) !== "sensor" || !(upkeepIsPct(st) || upkeepIsTime(st))) return false;
+  const hay = stripAccents(`${upkeepReg(hass, id).translation_key || ""} ${id.split(".")[1]}`).toLowerCase();
+  if (/batter|akku|charg|drying|sechage|trockn|progress|humidity|no_water|mop_clean_remaining/.test(hay)) return false;
+  if (!/brush|brosse|burst|cepillo|spazzol|borstel|filt|sensor_?(dirty|time|life)|capteur|mop|pad_|roller|wheel|strainer|squeegee|detergent|silver|deodor|inhibitor|washboard|channel|water_?tank|bag|blade|lifespan|consumable/.test(hay)) return false;
+  if (!/left|remain|life|lifespan|consumable|restant|verbleib|rimanen|restante|resterend/.test(hay)) return false;
+  return !upkeepIsTime(st) || !siblingEntityIds(hass, id).some((x) => x !== id && upkeepIsPct(hass.states[x]) && upkeepSame(hass, id, x));
+}
+
 // What the corners offer: the appliance's own switches and locks. A helper
 // belongs to no appliance, so it is reached through the picker instead.
 function isCornerCandidate(hass, entityId) {
@@ -1176,6 +1288,8 @@ function anchorEntity(hass, cfg) {
 
 // Each menu's last entry, which opens a picker for any other entity.
 const LIST_OTHER = "__other__";
+// Every entity the menu offers, at once.
+const LIST_ALL = "__all__";
 
 // The two lists the editor fills from a menu: the alerts, and the switches in
 // the corners. Each menu offers the appliance's own entities of its kind, and
@@ -1187,6 +1301,8 @@ const ENTITY_LISTS = [
     domains: ["switch", "input_boolean", "lock", "light", "fan", "button", "input_button", "script", "scene", "automation"], offers: isCornerCandidate, icon: cornerIcon },
   { panel: "presets", field: "presets", max: CORNERS_MAX, title: "section_preset_list", add: "presets_add", types: ["cover"],
     domains: ["button", "input_button", "script", "scene", "automation"], offers: (hass, id) => ["button", "input_button", "script", "scene"].includes(domainOf(id)), icon: (hass, c, i) => c.icon || `mdi:numeric-${i + 1}` },
+  { panel: "upkeep", field: "maintenance_entities", max: UPKEEP_MAX, title: "section_upkeep_list", add: "upkeep_add", all: "upkeep_all",
+    domains: ["sensor", "binary_sensor", "number", "input_number"], offers: isUpkeepCandidate, icon: upkeepIcon, name: upkeepName },
   // A filament box beside a 3D printer (#93): one entity per spool.
   { panel: "ams", field: "ams_entities", max: 4, title: "section_ams_list", add: "ams_add", types: ["printer_3d"],
     domains: ["sensor", "select", "input_text"], offers: (hass, id) => /tray|spool|bobine|ams|_a[1-4]_colou?r$/.test(id), icon: () => "mdi:printer-3d-nozzle-outline" },
@@ -1362,8 +1478,8 @@ const AUTO_PATTERNS = {
   delay_entity: /^sensor\..*(delay|start.?in|differ|zeitvorwahl|ritardat|retras|uitgesteld)/i,
   delay_set_entity: /^(number|input_number|select|input_select|time)\..*(delay|start.?in|differ|zeitvorwahl|ritardat|retras|uitgesteld)/i,
   toggle_entity: /^switch\..*(_power|on_?off|power_?switch|main_?power)$/i,
-  robot_clean_tank_entity: /(clean|fresh|clear).?water|water.?tank|eau.?propre|frischwasser/i,
-  robot_dirty_tank_entity: /(dirty|waste|sewage).?water|eau.?sale|schmutzwasser/i,
+  robot_clean_tank_entity: /^(?!.*(_left|_restant|channel|reset)).*((clean|fresh|clear).?water|water.?tank|eau.?propre|frischwasser)/i,
+  robot_dirty_tank_entity: /^(?!.*(_left|_restant|channel|reset)).*((dirty|waste|sewage).?water|eau.?sale|schmutzwasser)/i,
 };
 
 // The step of a cycle: Miele names it a program phase, Electrolux a cycle

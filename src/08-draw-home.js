@@ -1126,7 +1126,7 @@ function mailboxHtml(cls, c) {
 // A lamp, read from its light entity: on or off, how bright, in what colour,
 // and whether an effect runs. A switch or a helper only says on or off, and
 // the lamp is drawn in the warm white of a bulb.
-const LAMP_ONLY_FIELDS = ["lamp_layout", "curtain_color", "shade_color", "stair_material", "stair_wall", "sofa_color", "spots", "timer_entity", "motion_entity", "light_color"];
+const LAMP_ONLY_FIELDS = ["lamp_layout", "candle_color", "curtain_color", "shade_color", "stair_material", "stair_wall", "sofa_color", "spots", "timer_entity", "motion_entity", "light_color"];
 // The sofa a strip lights from under (#146): its frame and its cushions.
 const SOFA_COLORS = {
   grey: ["#8a94a0", "#66707b", "#9aa4b0", "#7a8490", "#66707b"],
@@ -1141,7 +1141,7 @@ const SHADE_COLORS = {
   green: ["#2f6b5a", "#5fa98f", "#245446"], black: ["#1f2327", "#4f565d", "#15181b"], white: ["#cfd5da", "#ffffff", "#b5bdc4"],
   grey: ["#6f777e", "#aeb5bb", "#555c63"], blue: ["#1d4c8f", "#4f8fd9", "#163b70"], yellow: ["#c99a00", "#ffd84d", "#9a7600"], red: ["#8e1f1f", "#d84343", "#6d1616"],
 };
-const LAMP_LAYOUTS = ["barrel_bar", "bulb", "bedside", "floor", "floor_tree", "light_bar", "light_bar_table", "torch", "pendant", "ceiling", "ceiling_panel", "ceiling_ring", "strip", "strip_cove", "strip_plinth", "strip_baseboard", "strip_slats", "strip_sofa", "strip_tv", "spot", "spot_track", "spot_surface", "spot_updown", "panels", "desk", "wall", "wall_lantern", "wall_porch", "wall_globe", "stair", "stair_under", "garden_spot", "garden_tree", "flood", "flood_pir", "bollard", "string", "curtain", "icicle", "festoon", "squares", "hue_bulb", "hue_go", "hue_go_table", "hue_bloom", "hue_iris", "hue_play", "hue_twilight", "hue_calla", "hue_lily", "hue_welcome", "hue_being"];
+const LAMP_LAYOUTS = ["barrel_bar", "bulb", "bedside", "floor", "floor_tree", "light_bar", "light_bar_table", "torch", "pendant", "ceiling", "ceiling_panel", "ceiling_ring", "strip", "strip_cove", "strip_plinth", "strip_baseboard", "strip_slats", "strip_sofa", "strip_tv", "spot", "spot_track", "spot_surface", "spot_updown", "panels", "desk", "wall", "wall_lantern", "wall_porch", "wall_globe", "candle", "tealight", "stair", "stair_under", "garden_spot", "garden_tree", "flood", "flood_pir", "bollard", "string", "curtain", "icicle", "festoon", "squares", "hue_bulb", "hue_go", "hue_go_table", "hue_bloom", "hue_iris", "hue_play", "hue_twilight", "hue_calla", "hue_lily", "hue_welcome", "hue_being"];
 // The classic Philips Hue lamps, drawn after the real ones. Their finish:
 // white or black, a gold Iris, an aluminium Being. [side, light, side, edge].
 const HUE_LAYOUTS = ["hue_bulb", "hue_go", "hue_go_table", "hue_bloom", "hue_iris", "hue_play", "hue_twilight", "hue_calla", "hue_lily", "hue_welcome", "hue_being"];
@@ -1152,7 +1152,9 @@ const HUE_FINISHES = { hue_go_table: ["white", "black"], hue_bloom: ["white", "b
 const hueFinishOf = (layout, shade) => { const f = HUE_FINISHES[layout]; return !f ? null : f.includes(shade) ? shade : f[0]; };
 const LAMP_SPOTS = [1, 2, 3, 4, 5];
 // The layouts drawn with as many spots as the light has.
-const LAMP_SPOT_ROWS = ["spot", "spot_track", "spot_surface", "pendant", "floor_tree", "stair"];
+const LAMP_SPOT_ROWS = ["spot", "spot_track", "spot_surface", "pendant", "floor_tree", "stair", "candle", "tealight"];
+// LED candles (#179): their wax or their cup, by name or as #rrggbb.
+const CANDLE_COLORS = { ivory: "#f0e4c8", white: "#f7f7f4", taupe: "#a8998a", silver: "#c3c9ce", grey: "#8b9298", anthracite: "#4a4f55", black: "#2b2e32", red: "#a92a2a", green: "#4d6b4a" };
 const LAMP_LABELS = { on: "lamp_on", off: "lamp_off", unav: "ev_offline" };
 // A barrel bar is open or closed, not on or off.
 const BAR_LABELS = { on: "bar_open", off: "bar_closed", unav: "ev_offline" };
@@ -1252,6 +1254,11 @@ function lampLayoutOf(cfg, st) {
   if (/barrique|barrel|tonneau|tonneaux|(^|[^a-z])fass(bar)?([^a-z]|$)|barril|botte.?bar|(^|[^a-z])vat([^a-z]|$)|wijnvat|beczk/.test(hay)) return "barrel_bar";
   const hue = hueLayoutOf(hay);
   if (hue) return hue;
+  // LED candles, not the bulbs shaped like a flame (Hue white candle, E14).
+  if (!/(^|[^a-z])hue([^a-z]|$)|e1[24]|bulb|ampoule|kerzenlampe|candelabr|tradfri/.test(hay)) {
+    if (/tea.?light|teelicht|chauffe.?plat|lumignon|(^|[^a-z])lumin[oi]([^a-z]|$)|theelicht|waxinelicht|varmeljus|fyrfadslys|(^|[^a-z])telys|podgrzewacz|teamecses|cajov.{0,4}svick/.test(hay)) return "tealight";
+    if (/candle|bougie|kerze|candela|(^|[^a-z])velas?([^a-z]|$)|kaars|blockljus|stearinljus|kubbelys|bloklys|swiec|(^|[^a-z])svick|gyertya/.test(hay)) return "candle";
+  }
   // Stairs (#144): lights under each tread's nose, or small lights in the
   // wall above the steps.
   const stairWord = /stair|escalier|treppe|(^|[^a-z])stufe|escalera|escalon|peldan|(^|[^a-z])scala([^a-z]|$)|scalin|gradin|(^|[^a-z])trap([^a-z]|$)|trapver|trappa|trappe|traplicht|schod|step.?light|stepl/;
@@ -2206,6 +2213,43 @@ LAMP_SVGS.hue_being = (c) => {
 <ellipse class="lp-lit" cx="48" cy="43.9" rx="39" ry="12.8"/><ellipse cx="48" cy="43.9" rx="39" ry="12.8" fill="url(#lp-hyF)"/>
 <ellipse cx="48" cy="44.6" rx="22.6" ry="7" fill="#000" opacity=".12"/>
 <ellipse cx="48" cy="44" rx="22" ry="6.7" fill="url(#lp-hyM)" stroke="${f[3]}" stroke-opacity=".6" stroke-width=".4"/>`;
+};
+// LED candles (#179): pillars of wax with a flame tip that moves in the hollow
+// of their top, one or a group of several heights. Lit, the wax glows from the
+// top down; off, the tip is a bit of pale plastic.
+const candleTone = (hex, by) => {
+  const [r, g, b] = lampColorOf(hex);
+  return `rgb(${[r, g, b].map((v) => Math.round(by < 0 ? v * (1 + by) : v + (255 - v) * by)).join(",")})`;
+};
+const candleHex = (color, first) => CANDLE_COLORS[color] || (lampColorOf(color) ? `#${lampColorOf(color).map((v) => v.toString(16).padStart(2, "0")).join("")}` : CANDLE_COLORS[first]);
+// The flame, its foot at x, y and h high; each keeps its own time.
+const candleFlame = (x, y, h, i) => { const w = h * .3; return `<g transform="translate(${x} ${y.toFixed(1)})"><g class="cdl-f" style="--d:-${(i * .73).toFixed(2)}s"><path class="cdl-tip" d="M0 0 C${(-w * 1.25).toFixed(1)} 0 ${(-w * 1.15).toFixed(1)} ${(-h * .42).toFixed(1)} 0 ${-h} C${(w * 1.15).toFixed(1)} ${(-h * .42).toFixed(1)} ${(w * 1.25).toFixed(1)} 0 0 0 Z"/><path class="cdl-core" d="M0 ${(-h * .05).toFixed(1)} C${(-w * .75).toFixed(1)} ${(-h * .06).toFixed(1)} ${(-w * .6).toFixed(1)} ${(-h * .3).toFixed(1)} 0 ${(-h * .6).toFixed(1)} C${(w * .6).toFixed(1)} ${(-h * .3).toFixed(1)} ${(w * .75).toFixed(1)} ${(-h * .06).toFixed(1)} 0 ${(-h * .05).toFixed(1)} Z"/></g></g>`; };
+const candleDefs = (col) => `<defs>${lpHalo("cdH")}<linearGradient id="lp-cdB" x1="0" x2="1"><stop offset="0" stop-color="${candleTone(col, -.2)}"/><stop offset=".28" stop-color="${candleTone(col, .3)}"/><stop offset=".62" stop-color="${col}"/><stop offset="1" stop-color="${candleTone(col, -.3)}"/></linearGradient>
+<linearGradient id="lp-cdW" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="lp-stop" stop-opacity=".95"/><stop offset=".75" class="lp-stop" stop-opacity="0"/></linearGradient></defs>`;
+LAMP_SVGS.candle = (c) => {
+  const col = candleHex(c.candle, "ivory"), n = LAMP_SPOTS.includes(c.spots) ? c.spots : 1;
+  const set = [[[48, 91, 19, 50]], [[34, 87, 15, 56], [64, 93, 15, 36]], [[50, 83, 13.5, 60], [27, 90, 13.5, 43], [67, 94, 13.5, 28]],
+    [[37, 81, 11.5, 62], [62, 83, 11.5, 50], [24, 93, 11.5, 37], [52, 95, 11.5, 26]], [[48, 80, 10.5, 58], [26, 83, 10.5, 50], [70, 83, 10.5, 45], [37, 94, 10.5, 33], [60, 95, 10.5, 24]]][n - 1];
+  return candleDefs(col) + set.map(([x, y, r, h], i) => {
+    const ry = r * .3, top = y - h, fh = Math.max(11, r * .95), side = `M${x - r} ${top} V${y} A${r} ${ry} 0 0 0 ${x + r} ${y} V${top} Z`;
+    return `<ellipse cx="${x + 1.5}" cy="${y + ry * .5}" rx="${r * 1.18}" ry="${ry * 1.05}" fill="#000" opacity=".16"/><ellipse class="lp-wash" cx="${x}" cy="${y + ry * .4}" rx="${r * 1.9}" ry="${ry * 1.7}" fill="url(#lp-cdH)"/>
+<path d="${side}" fill="url(#lp-cdB)"/><g class="cdl-g" style="--d:-${(i * .73).toFixed(2)}s"><path class="lp-halo" d="${side}" fill="url(#lp-cdW)"/></g>
+<ellipse cx="${x}" cy="${top}" rx="${r}" ry="${ry}" fill="${candleTone(col, .38)}"/><ellipse cx="${x}" cy="${top + ry * .12}" rx="${r * .8}" ry="${ry * .74}" fill="${candleTone(col, -.16)}"/><ellipse class="lp-halo" cx="${x}" cy="${top + ry * .12}" rx="${r * .8}" ry="${ry * .74}" fill="var(--lc)"/>
+<g class="cdl-g" style="--d:-${(i * .73).toFixed(2)}s"><circle class="lp-beam" cx="${x}" cy="${top - fh * .4}" r="${(r * 1.05 + 9).toFixed(1)}" fill="url(#lp-cdH)"/></g>${candleFlame(x, top + ry * .45, fh, i)}`;
+  }).join("");
+};
+// LED tealights: a small low cup, its wax and the same moving tip.
+LAMP_SVGS.tealight = (c) => {
+  const col = candleHex(c.candle, "white"), n = LAMP_SPOTS.includes(c.spots) ? c.spots : 1;
+  const set = [[[48, 80, 25]], [[29, 74, 18], [66, 86, 18]], [[29, 72, 16.5], [68, 72, 16.5], [48, 90, 16.5]], [[29, 66, 15], [67, 66, 15], [29, 90, 15], [67, 90, 15]], [[24, 62, 13], [72, 62, 13], [48, 76, 13], [24, 91, 13], [72, 91, 13]]][n - 1];
+  return candleDefs(col) + set.map(([x, y, r], i) => {
+    const ry = r * .34, h = r * .62, top = y - h, b = r * .92, fh = r * .82;
+    const cup = `M${x - r} ${top.toFixed(1)} L${(x - b).toFixed(1)} ${y} A${b.toFixed(1)} ${(ry * .92).toFixed(1)} 0 0 0 ${(x + b).toFixed(1)} ${y} L${x + r} ${top.toFixed(1)} Z`;
+    return `<ellipse cx="${x + 1.5}" cy="${(y + ry * .5).toFixed(1)}" rx="${(r * 1.12).toFixed(1)}" ry="${ry.toFixed(1)}" fill="#000" opacity=".16"/><ellipse class="lp-wash" cx="${x}" cy="${(y + ry * .3).toFixed(1)}" rx="${(r * 1.75).toFixed(1)}" ry="${(ry * 1.9).toFixed(1)}" fill="url(#lp-cdH)"/>
+<path d="${cup}" fill="url(#lp-cdB)" stroke="${candleTone(col, -.28)}" stroke-width=".5"/>
+<ellipse cx="${x}" cy="${top.toFixed(1)}" rx="${r}" ry="${ry.toFixed(1)}" fill="${candleTone(col, .45)}" stroke="${candleTone(col, -.22)}" stroke-width=".5"/><ellipse cx="${x}" cy="${(top + .6).toFixed(1)}" rx="${(r * .86).toFixed(1)}" ry="${(ry * .82).toFixed(1)}" fill="#efe6d2"/><ellipse class="lp-halo" cx="${x}" cy="${(top + .6).toFixed(1)}" rx="${(r * .86).toFixed(1)}" ry="${(ry * .82).toFixed(1)}" fill="var(--lc)"/>
+<g class="cdl-g" style="--d:-${(i * .73).toFixed(2)}s"><circle class="lp-beam" cx="${x}" cy="${(top - fh * .4).toFixed(1)}" r="${(r * 1.05 + 5).toFixed(1)}" fill="url(#lp-cdH)"/></g>${candleFlame(x, top + ry * .3, fh, i)}`;
+  }).join("");
 };
 function lampHtml(cls, c) {
   const layout = LAMP_LAYOUTS.includes(c.layout) ? c.layout : "bulb";

@@ -89,6 +89,11 @@ class ApplianceCard extends HTMLElement {
     for (const e of alertEntitiesList(cfg.alerts_entities)) ids.push(e.entity);
     for (const e of entityEntries(cfg.corner_entities, CORNERS_MAX)) ids.push(e.entity);
     for (const e of entityEntries(cfg.presets, CORNERS_MAX)) ids.push(e.entity);
+    // A part's time left is found, not written: watched all the same.
+    if (this._hass) for (const e of entityEntries(cfg.maintenance_entities, UPKEEP_MAX)) {
+      const time = this._hass.states[e.entity] && upkeepPair(this._hass, e.entity).time;
+      if (time) ids.push(time);
+    }
     for (const z of cfg.zones || []) {
       if (z && z.level_entity) ids.push(z.level_entity);
       if (z && z.residual_heat_entity) ids.push(z.residual_heat_entity);
@@ -4142,7 +4147,7 @@ class ApplianceCard extends HTMLElement {
       const mst = cfg.motion_entity ? stateObj(hass, cfg.motion_entity) : null;
       const motion = !!mst && ["on", "true", "1", "detected", "home"].includes(String(mst.state).trim().toLowerCase());
       if (mst) extraLines.push({ key: "lamp_motion", icon: motion ? "mdi:motion-sensor" : "mdi:motion-sensor-off", label: t(hass, "section_motion"), value: t(hass, motion ? "det_line_detected" : "det_line_clear"), entity: cfg.motion_entity, caution: motion });
-      lampDraw = { mode: l.mode, rgb: l.rgb, pct: l.pct, fx: !!l.effect, layout: lpLayout, spots: lampSpotsOf(cfg, st), motion, curtain: cfg.curtain_color, shade: cfg.shade_color,
+      lampDraw = { mode: l.mode, rgb: l.rgb, pct: l.pct, fx: !!l.effect, layout: lpLayout, spots: lampSpotsOf(cfg, st), motion, candle: cfg.candle_color, curtain: cfg.curtain_color, shade: cfg.shade_color,
         stairMaterial: STAIR_MATERIAL_NAMES.includes(cfg.stair_material) ? cfg.stair_material : "oak", stairWall: cfg.stair_wall !== false, sofaColor: SOFA_COLOR_NAMES.includes(cfg.sofa_color) ? cfg.sofa_color : "grey" };
     }
 
@@ -5033,6 +5038,30 @@ class ApplianceCard extends HTMLElement {
         }
         .alert-row .alert-label { flex: 1; min-width: 0; }
         .alert-row .go { color: var(--secondary-text-color, #727272); }
+        .up-pill, .up-row { display: flex; align-items: center; --up: var(--secondary-text-color, #727272); }
+        .up-pill.low, .up-row.low { --up: var(--error-color, #f44336); }
+        .up-pill.soon, .up-row.soon { --up: var(--warning-color, #ff9800); }
+        .up-pill.ok, .up-row.ok { --up: var(--success-color, #43a047); }
+        .up-pill { gap: 8px; max-width: 100%; box-sizing: border-box; padding: 4px 12px 4px 5px; border-radius: 18px; cursor: pointer; background: color-mix(in srgb, var(--primary-text-color, #212121) 6%, transparent); color: var(--primary-text-color, #212121); }
+        .up-pill.low { background: color-mix(in srgb, var(--up) 13%, transparent); color: var(--up); }
+        .up-pill .caret { --mdc-icon-size: 20px; color: var(--secondary-text-color, #727272); }
+        .up-n { min-width: 18px; height: 18px; line-height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 9px; text-align: center; font-size: .75em; font-weight: 600; background: var(--up); color: #fff; }
+        .up-ring { position: relative; flex-shrink: 0; width: 36px; height: 36px; display: grid; place-items: center; color: var(--up); }
+        .up-pill .up-ring { width: 28px; height: 28px; }
+        .up-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: color-mix(in srgb, var(--up) 22%, transparent); stroke-width: 3.4; }
+        .up-ring .arc { stroke: var(--up); stroke-linecap: round; }
+        .up-ring ha-icon { --mdc-icon-size: 18px; }
+        .up-pill .up-ring ha-icon { --mdc-icon-size: 14px; }
+        .upkeep .alerts-menu { padding: 0; overflow: hidden; }
+        .up-row { gap: 10px; padding: 7px 5px 7px 11px; cursor: pointer; text-align: left; }
+        .up-row + .up-row { border-top: 1px solid var(--divider-color, rgba(127, 127, 127, .25)); }
+        .up-row.low { background: color-mix(in srgb, var(--up) 9%, transparent); }
+        .up-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+        .up-txt b { color: var(--primary-text-color, #212121); font-weight: 500; overflow-wrap: anywhere; }
+        .up-txt small { color: var(--secondary-text-color, #727272); font-size: .84em; }
+        .up-row.low .up-txt small { color: var(--up); }
+        .up-reset { flex-shrink: 0; width: 34px; height: 38px; display: grid; place-items: center; border: 0; border-radius: 50%; padding: 0; cursor: pointer; background: none; color: var(--primary-color, #03a9f4); }
+        .up-reset ha-icon { --mdc-icon-size: 21px; }
         .actions-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; justify-content: center; }
         /* The menu floats over the page next to its button, like Home
            Assistant's own lists, and opens upwards when there is no room
@@ -5428,6 +5457,18 @@ class ApplianceCard extends HTMLElement {
         : ""}</div>`;
     }
 
+    // The parts to look after (#180), behind one button that shows the most
+    // worn; open, each with its ring, what is left and its reset.
+    const upkeep = offHidden || cfg.show_lines === false ? [] : upkeepItems(hass, cfg);
+    if (upkeep.length) {
+      const open = !!this._upkeepOpen, worst = upkeep[0], lows = upkeep.filter((x) => x.level === "low").length;
+      const ring = (x, inside) => `<span class="up-ring ${x.level}"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.5"/>${x.pct === null ? "" : `<circle class="arc" cx="18" cy="18" r="15.5" stroke-dasharray="${(x.pct * .9739).toFixed(1)} 97.4" transform="rotate(-90 18 18)"/>`}</svg>${inside}</span>`;
+      const resets = activationOf(cfg.controls_activation) !== "off";
+      alertsHtml += `<div class="alerts-wrap upkeep"><div class="up-pill ${worst.level}" data-upkeep-toggle="1" role="button" tabindex="0" aria-expanded="${open}">${ring(worst, `<ha-icon icon="mdi:wrench"></ha-icon>`)}<span class="alert-label">${esc(t(hass, "upkeep"))}${worst.pct === null ? "" : ` \u00b7 ${Math.round(worst.pct)}\u00a0%`}</span>${lows > 1 ? `<span class="up-n">${lows}</span>` : ""}<ha-icon class="caret" icon="mdi:chevron-${open ? "up" : "down"}"></ha-icon></div>${open
+        ? `<div class="alerts-menu">${upkeep.map((x) => `<div class="up-row ${x.level}" data-more="${esc(x.entity)}">${ring(x, `<ha-icon icon="${esc(x.icon)}"></ha-icon>`)}<span class="up-txt"><b>${esc(x.label)}</b><small>${esc(x.text)}</small></span>${x.reset && resets ? `<button type="button" class="up-reset" data-upkeep-reset="${esc(x.reset)}" title="${esc(t(hass, "upkeep_reset"))}" aria-label="${esc(`${t(hass, "upkeep_reset")} : ${x.label}`)}"><ha-icon icon="mdi:restart"></ha-icon></button>` : ""}</div>`).join("")}</div>`
+        : ""}</div>`;
+    }
+
     // The mode menu, open under the buttons: every mode the unit offers, the
     // current one ticked.
     const menuAction = actions.find((a) => a.menu);
@@ -5750,7 +5791,7 @@ class ApplianceCard extends HTMLElement {
         });
       }, 1000);
     }
-    this._root.querySelectorAll(".info-line[data-more], .alert-row[data-more], .alerts-pill[data-more], .door-badge[data-more], .batt-badge[data-more], .cam-badge[data-more]").forEach((el) => {
+    this._root.querySelectorAll(".info-line[data-more], .alert-row[data-more], .up-row[data-more], .alerts-pill[data-more], .door-badge[data-more], .batt-badge[data-more], .cam-badge[data-more]").forEach((el) => {
       el.addEventListener("click", (ev) => {
         ev.stopPropagation();
         this._moreInfo(el.getAttribute("data-more"));
@@ -5799,6 +5840,16 @@ class ApplianceCard extends HTMLElement {
     this._root.querySelectorAll("[data-outlet]").forEach((el) => {
       const id = el.getAttribute("data-outlet");
       this._wireControl(el, cfg.controls_activation, id, () => this._call(id));
+    });
+    this._root.querySelectorAll("[data-upkeep-toggle]").forEach((el) => {
+      const flip = (ev) => { ev.stopPropagation(); this._upkeepOpen = !this._upkeepOpen; this._render(); };
+      el.addEventListener("click", flip);
+      el.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); flip(ev); } });
+    });
+    // A counter reset by mistake cannot be put back: two taps at least.
+    this._root.querySelectorAll("[data-upkeep-reset]").forEach((el) => {
+      const id = el.getAttribute("data-upkeep-reset"), mode = activationOf(cfg.controls_activation);
+      this._wireControl(el, mode === "tap" ? "confirm" : mode, id, () => this._call(id));
     });
     this._root.querySelectorAll("[data-alerts-toggle]").forEach((el) => {
       el.addEventListener("click", (ev) => {
