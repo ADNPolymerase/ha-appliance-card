@@ -59,7 +59,26 @@ const TYPE_AUTO_PATTERNS = {
   smart_toilet: { seat_heat_entity: /seat|siege|sitz|asiento|sedile|zitting/i, lid_entity: /lid|abattant|couvercle|deckel|tapa|coperchio|deksel/i, presence_entity: /presen|occup|motion|person|radar/i },
   heated_blanket: { heat_level_entity: /level|niveau|stufe|nivel|livello|setting|heat.?set/i, remaining_time_entity: /timer|remain|auto.?off|shut.?off|restant|minuterie/i, current_temperature_entity: /temp/i },
   gas_cylinder: { battery_entity: /batter/i, signal_entity: /rssi|signal/i, liquid_height_entity: /height|hauteur|hoehe|altezza|altura/i, remaining_entity: /^(?!.*batter).*(remain|restant|(^|[^a-z])kg|weight|poids|gewicht|gas.?left)/i, level_entity: /^(?!.*batter).*(level|niveau|fill|percent|pourcent)/i },
-  bbq_thermometer: { battery_entity: /batter/i, signal_entity: /rssi|signal/i, ambient_entity: /ambient|(^|[^i])grill.?temp|pit.?temp/i, remaining_time_entity: /remain|time.?left|estimat|restant/i, probe_2_entity: /probe.?2|sonde.?2/i, probe_3_entity: /probe.?3|sonde.?3/i, probe_4_entity: /probe.?4|sonde.?4/i },
+  bbq_thermometer: {
+    battery_entity: /^(?!.*base.?batter).*batter(?!.*status)/i,
+    base_battery_entity: /base.?batter/i,
+    signal_entity: /rssi|signal/i,
+    ambient_entity: /ambient|(^|[^i])grill.?temp|pit.?temp/i,
+    probe_target_entity: /target.?temp/i,
+    probe_area_1_entity: /area.?temp(erature)?.?1/i,
+    probe_area_2_entity: /area.?temp(erature)?.?2/i,
+    probe_area_3_entity: /area.?temp(erature)?.?3/i,
+    probe_area_4_entity: /area.?temp(erature)?.?4/i,
+    probe_area_5_entity: /area.?temp(erature)?.?5/i,
+    cook_state_entity: /cook(ing)?.?state/i,
+    elapsed_time_entity: /current.?cook.?time|elapsed/i,
+    remaining_time_entity: /remain|time.?left|estimat|restant/i,
+    // Another probe's own reading, not its zones, its ambient or its target.
+    ...Object.fromEntries([2, 3, 4].flatMap((n) => [
+      [`probe_${n}_entity`, new RegExp(`^(?!.*(area|ambient|target|(^|[^a-z])(set|min|max|time|mode|state|status|battery)([^a-z]|$))).*(probe|sonde).?${n}(?!\\d)`, "i")],
+      [`probe_${n}_target_entity`, new RegExp(`(probe|sonde).?${n}(?!\\d).*target|target.*(probe|sonde).?${n}(?!\\d)`, "i")],
+    ])),
+  },
   climate_sensor: { humidity_entity: /humid|hygro/i, battery_entity: /batter/i, co2_entity: /co2|carbon.?dioxide|dioxyde/i, temperature_entity: /temp/i },
   filament_dryer: { temperature_entity: /temp/i, humidity_entity: /humid|hygro/i, remaining_time_entity: /remain|time_left|restant/i },
   floor_heating: { temperature_entity: /temp/i },
@@ -768,7 +787,7 @@ function fieldFits(hass, field, id) {
   // A battery's charge cycles are a count, not its charge, nor are its
   // voltage, its temperature or its service due (Worx, Landroid, Automower).
   if (field === "battery_entity" && /cycl|zyklus|zyklen|ciclo|cykl|charges|volt|tension|spannung|temp|service|entretien|wartung|charging_time|temps_de_charge|ladezeit/i.test(id)) return false;
-  if (/temperature_entity$/.test(field)) return (!u || /\u00b0|^c$|^f$|^k$/.test(u)) && (!dc || dc === "temperature");
+  if (/temperature_entity$|^probe(_[234])?(_target)?_entity$/.test(field)) return (!u || /\u00b0|^c$|^f$|^k$/.test(u)) && (!dc || dc === "temperature");
   if (field === "battery_entity") return (!u || u === "%") && (!dc || dc === "battery");
   if (/(^|_)power_entity$/.test(field)) return (!u || /^(m|k|g)?w$/.test(u)) && (!dc || dc === "power");
   if (field === "energy_entity") return (!u || /^(m|k)?wh$/.test(u)) && (!dc || dc === "energy");
@@ -848,6 +867,10 @@ function autoSuggest(hass, cfg, sectionsFor) {
   const prefix = commonPrefixOf(siblings.concat(cfg.state_entity));
   const bare = (id) => prefix ? `${domainOf(id)}.${(id.split(".")[1] || "").slice(prefix.length)}` : id;
   const ownReading = (hass.states[cfg.state_entity].attributes || {}).current_temperature;
+  // On a thermometer with several probes, one probe's battery, zones and
+  // target are not another's.
+  const probeNo = (id) => (/(?:probe|sonde)_?(\d+)/i.exec(id) || [])[1];
+  const ownProbe = type === "bbq_thermometer" ? probeNo(cfg.state_entity) : undefined;
   for (const [field, re] of Object.entries(patterns)) {
     if (cfg[field] || patch[field] || !allowed.has(field)) continue;
     // A water_heater carries its own reading.
@@ -857,6 +880,7 @@ function autoSuggest(hass, cfg, sectionsFor) {
     const used = new Set(Object.entries(patch).concat(Object.entries(cfg))
       .filter(([k]) => !(SHARED_FIELDS.includes(k) && SHARED_FIELDS.includes(field))).map(([, v]) => v));
     const fit = siblings.filter((id) => domains[field].includes(domainOf(id)) && !used.has(id) && fieldFits(hass, field, id)
+      && !(ownProbe && probeNo(id) && /^probe_[234]_/.test(field) === (probeNo(id) === ownProbe))
       && !(emsHeatPump && field === "temperature_entity" && /(^|[._])curflowtemp$/.test(id)));
     // A battery that measures what goes in and what comes out apart has no
     // signed power: any power at hand would take the place of its charge.

@@ -1850,9 +1850,13 @@ power_entity: sensor.table_saw_plug_power
 | `gas_capacity` | gas cylinder | The gas a full cylinder holds, in kg (5, 11 or 33 by its size): the gas left is worked out from the level, or the level from the gas left. |
 | `gas_low` / `gas_critical` | gas cylinder | The levels in % below which it reads *Low* (orange, 20 by default) and *Almost empty* (red, 10 by default). |
 | `level_entity` / `remaining_entity` / `liquid_height_entity` | gas cylinder | Its level in %, the gas left in kg and the height of its liquid, as lines; either the level or the gas left can be its state. |
-| `bbq_layout` | BBQ thermometer | `igrill_mini` (Weber iGrill Mini, one probe) \| `igrill` (iGrill 2 and 3) \| `meater` (a MEATER and its block) \| `display` (a box with a screen: Inkbird, ThermoPro). |
+| `bbq_layout` | BBQ thermometer | `igrill_mini` (Weber iGrill Mini, one probe) \| `igrill` (iGrill 2 and 3) \| `meater` (a MEATER and its block) \| `typhur` (a Typhur Sync and its base with a screen) \| `display` (a box with a screen: Inkbird, ThermoPro). |
 | `probe_entity` ... `probe_4_entity` | BBQ thermometer | Up to four probes; the state entity is the first one when `probe_entity` is left out. Each has a target, `probe_target_entity` ... `probe_4_target_entity` or a number, `probe_target` ... `probe_4_target`. |
 | `ambient_entity` | BBQ thermometer | The grill's own temperature (a MEATER's ambient), as a line. |
+| `probe_area_1_entity` ... `probe_area_5_entity` | BBQ thermometer | The zones along a probe that measures several (Typhur Sync): a coloured bar under the drawing, and a line. |
+| `cook_state_entity` | BBQ thermometer | What the thermometer says of the cooking (*cooking*, *resting*, *done*): *Resting* stands even when the meat climbs past its target off the fire. Without it, the state is read from the temperatures. |
+| `elapsed_time_entity` | BBQ thermometer | The time cooked so far, as a line. |
+| `base_battery_entity` | BBQ thermometer | The battery of the base, as a line, flagged at 20 % and under. |
 | `bbq_controls` | BBQ thermometer | A target set in a `number` or an `input_number` is adjusted from the card: minus and plus buttons, and a tap on the probe's line opens a slider, sent when let go; its min, max and step are respected. `false` hides them. |
 | `cover_layout` | cover | `shutter` (a roller shutter with its box) \| `blind` (an indoor roller blind) \| `zebra` (a zebra blind, also called day and night or duo: solid and sheer bands that let the light through, and close into one fabric in the last 5 %, or with the tilt of a blind that reports one) \| `venetian` (a venetian blind) \| `raffstore` (an exterior venetian blind) \| `pergola` (a bioclimatic pergola against the house, its louvers turning) \| `awning` \| `curtain` (a curtain on a motorised rail) \| `bed` (an adjustable bed base from the side, Tempur Ergo or Ergomotion style: the position is how far the head is raised, *Flat* to *Raised*) \| `recliner` (a power recliner from the side: its back leans and its footrest swings out with the position, *Upright* to *Reclined*) \| `desk` (a sit-stand desk, IKEA Idasen or Flexispot style: its top rises on telescoping legs with the position, *Sitting* below 50 %, *Standing* above). Left out, it is read from the device class (`shutter`, `blind`, `shade`, `awning`, `curtain`), the name (adjustable bed, recliner, desk, pergola, awning, raffstore, venetian, zebra or day and night blind, curtain) and whether it tilts: a blind that tilts is a venetian blind, a shutter that tilts a raffstore. A garage door, a gate or a door is no window covering. The state is a `cover`: its position (`current_position`), its tilt (`current_tilt_position`), *Opening* and *Closing* animated, and three buttons (open, stop, close) as far as the device supports them. A pergola reads its louvers from the tilt, else from the position; an awning is *Extended* or *Retracted*. |
 | `cover_color` | cover | The colour of the apron, the slats, the pergola's frame, the awning's cassette, a bed's base or a desk's top: `white` \| `grey` \| `anthracite` \| `black` \| `beige` \| `wood` \| `brown`, or `#rrggbb`. |
@@ -2408,6 +2412,26 @@ probe_2_entity: sensor.igrill_probe_2
 probe_2_target: 74
 battery_entity: sensor.igrill_battery
 signal_entity: sensor.igrill_rssi
+```
+
+A Typhur Sync, with its five zones, for instance from the [Typhur Sync integration](https://github.com/miguelcaravantes/ha-typhur-sync-gold-ble). Choose the probe's core temperature in the editor, and it fills in the rest of that probe by itself:
+
+```yaml
+type: custom:ha-appliance-card
+appliance_type: bbq_thermometer
+bbq_layout: typhur
+state_entity: sensor.typhur_sync_gold_probe_1_core_temperature
+probe_target_entity: sensor.typhur_sync_gold_probe_1_target_temperature
+ambient_entity: sensor.typhur_sync_gold_probe_1_ambient_temperature
+probe_area_1_entity: sensor.typhur_sync_gold_probe_1_area_temperature_1
+probe_area_2_entity: sensor.typhur_sync_gold_probe_1_area_temperature_2
+probe_area_3_entity: sensor.typhur_sync_gold_probe_1_area_temperature_3
+probe_area_4_entity: sensor.typhur_sync_gold_probe_1_area_temperature_4
+probe_area_5_entity: sensor.typhur_sync_gold_probe_1_area_temperature_5
+cook_state_entity: sensor.typhur_sync_gold_probe_1_cooking_state
+elapsed_time_entity: sensor.typhur_sync_gold_probe_1_current_cook_time
+battery_entity: sensor.typhur_sync_gold_probe_1_probe_battery
+base_battery_entity: sensor.typhur_sync_gold_base_station_base_battery
 ```
 
 A Ninja CREAMi or SLUSHi on a smart plug is a `frozen_treat`: *Off*, *Ready* on a few watts, *Churning* while the paddle goes down into the pint and turns (*Freezing* for a SLUSHi, its auger turning in the slush), then *Done* for ten minutes (*Ready to serve* for half an hour on a SLUSHi). These machines have no Wi-Fi: the plug's power is all the card reads.

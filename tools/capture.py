@@ -90,7 +90,7 @@ FAMILIES = (
     ("climate_sensors", "ths_disc,ths_square,ths_cushion,ths_stick,ths_lcd_stand,ths_lcd_probe,ths_lcd_round", 4),
     ("co2", "co2_eink,co2_box,co2_netatmo,co2_module", 4),
     ("switchbot", "sb_co2,sb_co2_high,sb_pro,sb_meter,sb_plus,sb_outdoor", 3),
-    ("covers", "cov_shutter,cov_shutter_closing,cov_shutter_closed,cov_blind,cov_venetian,cov_raffstore,cov_pergola,cov_awning,cov_curtain,cov_curtain_left,cov_curtain_open,cov_curtain_right,desk_presets", 4),
+    ("covers", "cov_shutter,cov_shutter_closing,cov_shutter_closed,cov_blind,cov_zebra,cov_venetian,cov_raffstore,cov_pergola,cov_awning,cov_curtain,cov_curtain_left,cov_curtain_open,cov_curtain_right,desk_presets", 4),
     ("fingerbots", "fb_plus,fb_charging,fb_held,fb_low,fb_switchbot,fb_switchbot_black,fb_classic", 4),
     ("valves", "vlv_aqara,vlv_aqara_closed,vlv_closing,vlv_tuya,vlv_gas,vlv_leak", 3),
     ("racks", "rack_box,rack_box_closed,rack_accordion,rack_accordion_closed,rack_frame,rack_frame_closed", 3),
@@ -104,7 +104,7 @@ FAMILIES = (
     ("heat_storage", "heat_tank,heat_tank_loading,heat_tank_low,heat_fws,heat_fws_draw,heat_fws_circ,heat_circ,heat_circ_wilo,heat_circ_fault,heat_circ_nodata,heat_sth,heat_sth_tubes,heat_sth_frost,heat_sth_stag,heat_wood,heat_wood_embers,heat_wood_cold,heat_wood_water", 5),
     ("health", "bp_cuff,bp_monitor,feet,blanket,toilet", 4),
     ("workshop", "ws_compressor,ws_drill,ws_table_saw,ws_miter,ws_cnc,ws_lathe,ws_planer,ws_welder,ws_plasma,ws_bench,plug_alone,chg_tool", 4),
-    ("outdoor", "wind_rose,wind_cups,gas_11,gas_5,gas_33,bbq_mini,bbq_four,bbq_meater,bbq_screen", 4),
+    ("outdoor", "wind_rose,wind_cups,gas_11,gas_5,gas_33,bbq_mini,bbq_four,bbq_meater,typhur,bbq_screen", 4),
 )
 # Forty frames 120 ms apart over a 4.8 s loop, on a 128-colour palette. Most
 # drawings move on 2.4 s, 1.6 s, 1.2 s or 0.8 s, which all fit 4.8 s whole: a

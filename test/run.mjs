@@ -17612,13 +17612,68 @@ if (RECORD) writeFileSync(process.env.HAC_RECORD, JSON.stringify(RECORD));
   check('156 : la grille', /121/.test(four), true);
   check('156 : une couleur par sonde', svgOf(four).includes('#43a047') && svgOf(four).includes('#fdd835'), true);
   check('156 : tout debranche, hors ligne', stateLine(bbq({ probe_entity: 'sensor.a' }, { 'sensor.a': s('unavailable') })), 'Offline');
-  check('156 : quatre dessins', new Set(['igrill_mini', 'igrill', 'meater', 'display'].map((l) => svgOf(bbq({ state_entity: 'sensor.p', bbq_layout: l }, { 'sensor.p': temp(50) })))).size, 4);
+  check('156 : cinq dessins', new Set(['igrill_mini', 'igrill', 'meater', 'typhur', 'display'].map((l) => svgOf(bbq({ state_entity: 'sensor.p', bbq_layout: l }, { 'sensor.p': temp(50) })))).size, 5);
   check('156 : l ecran montre la sonde', />50°</.test(svgOf(bbq({ state_entity: 'sensor.p', bbq_layout: 'display' }, { 'sensor.p': temp(50) }))), true);
   check('156 : en fahrenheit', stateLine(bbq({ state_entity: 'sensor.p', probe_target: 145 }, { 'sensor.p': s(150, { unit_of_measurement: '°F' }) })), 'Target reached');
   const autoB = (id, v = 40) => kindOf(render({ state_entity: id }, { [id]: temp(v) }));
-  check('156 : reconnu par son nom', [autoB('sensor.igrill_mini_probe_1'), autoB('sensor.meater_probe_temperature'), autoB('sensor.inkbird_ibt_4xs_probe_1')].join(' '), 'bbq bbq bbq');
+  check('156 : reconnu par son nom', [autoB('sensor.igrill_mini_probe_1'), autoB('sensor.meater_probe_temperature'), autoB('sensor.typhur_sync_probe_1_core_temperature'), autoB('sensor.inkbird_ibt_4xs_probe_1')].join(' '), 'bbq bbq bbq bbq');
   check('156 : la sonde du four reste au four', autoB('sensor.oven_meat_probe') === 'bbq', false);
   check('156 : MEATER par son nom', /<text[^>]*>40°</.test(svgOf(render({ state_entity: 'sensor.meater_probe', appliance_type: 'bbq_thermometer' }, { 'sensor.meater_probe': temp(40) }))), true);
+  const typhurStates = {
+    'sensor.typhur_core': temp(58), 'sensor.typhur_target': temp(63), 'sensor.typhur_amb': temp(185),
+    'sensor.typhur_a1': temp(54), 'sensor.typhur_a2': temp(56), 'sensor.typhur_a3': temp(58), 'sensor.typhur_a4': temp(61), 'sensor.typhur_a5': temp(64),
+    'sensor.typhur_bat': s(85, { unit_of_measurement: '%' }), 'sensor.typhur_base_bat': s(15, { unit_of_measurement: '%' }),
+    'sensor.typhur_elapsed': s(750, { unit_of_measurement: 's', device_class: 'duration' }), 'sensor.typhur_state': s('cooking'),
+  };
+  const typhurCfg = {
+    state_entity: 'sensor.typhur_core', probe_target_entity: 'sensor.typhur_target', ambient_entity: 'sensor.typhur_amb',
+    probe_area_1_entity: 'sensor.typhur_a1', probe_area_2_entity: 'sensor.typhur_a2', probe_area_3_entity: 'sensor.typhur_a3',
+    probe_area_4_entity: 'sensor.typhur_a4', probe_area_5_entity: 'sensor.typhur_a5',
+    battery_entity: 'sensor.typhur_bat', base_battery_entity: 'sensor.typhur_base_bat',
+    elapsed_time_entity: 'sensor.typhur_elapsed', cook_state_entity: 'sensor.typhur_state',
+  };
+  const typhurHtml = render(typhurCfg, typhurStates);
+  const typhurSvg = svgOf(typhurHtml);
+  check('156 : Typhur par son nom et zones SVG', [/>58°</.test(typhurSvg), />185°</.test(typhurSvg), />54°</.test(typhurSvg), />64°</.test(typhurSvg)].join(' '), 'true true true true');
+  check('156 : Typhur lignes zones, duree et base', [/54 · 56 · 58 · 61 · 64 °C/.test(typhurHtml), /13\smin/.test(typhurHtml), /Base battery/.test(typhurHtml)].join(' '), 'true true true');
+  check('156 : Typhur repos via cook_state', stateLine(render(typhurCfg, { ...typhurStates, 'sensor.typhur_state': s('resting') })), 'Resting');
+  // The thermometer's own word: resting stands over a core that still climbs,
+  // and "not cooking" is no cooking.
+  const cookSay = (w, core = 20) => stateLine(render({ ...typhurCfg, ambient_entity: undefined }, { ...typhurStates, 'sensor.typhur_core': temp(core), 'sensor.typhur_state': s(w) }));
+  check('156 : au repos, la viande passe la cible', cookSay('Resting', 64), 'Resting');
+  check('156 : mots de cuisson', ['cooking', 'preheating', 'Cook_Started'].map((w) => cookSay(w)).join(' '), 'Cooking Cooking Cooking');
+  check('156 : mots de fin', ['done', 'cook_finished', 'cooked', 'ready_to_eat', 'remove_from_heat'].map((w) => cookSay(w)).join('|'), Array(5).fill('Target reached').join('|'));
+  check('156 : ce qui ne cuit pas', ['not_cooking', 'Not cooking', 'ready_to_cook', 'idle', 'inactive', 'unknown', 'incomplete', '3'].map((w) => cookSay(w)).join('|'), Array(8).fill(cookSay('')).join('|'));
+  check('156 : froid et sans mot, pas en cuisson', cookSay('') === 'Cooking', false);
+  check('156 : au repos, le feu est eteint', [/repeatCount/.test(svgOf(render({ ...typhurCfg }, { ...typhurStates, 'sensor.typhur_state': s('resting') }))), /repeatCount/.test(typhurSvg)].join(' '), 'false true');
+  // Found on its device, with the ids of the typhur_sync_gold_ble integration.
+  const typhurSug = (n, state, probes = [n]) => {
+    const st = {}, f = (v) => ({ state: String(v), attributes: { unit_of_measurement: '°F', device_class: 'temperature' } });
+    const sec = { state: '60', attributes: { unit_of_measurement: 's', device_class: 'duration' } }, pc = { state: '80', attributes: { unit_of_measurement: '%', device_class: 'battery' } };
+    for (const i of probes) {
+      const b = `sensor.typhur_sync_gold_probe_${i}_`;
+      for (const k of [1, 2, 3, 4, 5]) st[`${b}area_temperature_${k}`] = f(120 + k);
+      Object.assign(st, { [`${b}core_temperature`]: f(130), [`${b}ambient_temperature`]: f(220), [`${b}probe_battery`]: pc, [`${b}target_temperature`]: f(145),
+        [`${b}cooking_state`]: s('cooking'), [`${b}cooking_mode`]: s('grill'), [`${b}engaged_status`]: s('true'), [`${b}current_cook_time`]: sec, [`${b}remaining_cook_time`]: sec });
+    }
+    const g = 'sensor.typhur_sync_gold_base_station_';
+    if (probes.length > 1) Object.assign(st, { [`${g}base_battery`]: pc, [`${g}battery_status`]: s('charging'), [`${g}last_set_temperature`]: f(145) });
+    const ed = new Editor();
+    ed.setConfig({ type: 'custom:ha-appliance-card', appliance_type: 'bbq_thermometer', bbq_layout: 'typhur', state_entity: state });
+    ed.hass = { ...HASS(st), entities: Object.fromEntries(Object.keys(st).map((id) => [id, { device_id: 'ty' }])) };
+    const c = ed.events.at(-1)?.detail?.config || {};
+    return Object.keys(c).filter((k) => /_entity$/.test(k) && k !== 'state_entity').sort().map((k) => `${k}=${String(c[k]).replace('sensor.typhur_sync_gold_', '')}`).join(' ');
+  };
+  const own = (n) => `ambient_entity=probe_${n}_ambient_temperature${'%BASE'} battery_entity=probe_${n}_probe_battery cook_state_entity=probe_${n}_cooking_state elapsed_time_entity=probe_${n}_current_cook_time${'%MORE'} ${[1, 2, 3, 4, 5].map((k) => `probe_area_${k}_entity=probe_${n}_area_temperature_${k}`).join(' ')} probe_target_entity=probe_${n}_target_temperature remaining_time_entity=probe_${n}_remaining_cook_time`;
+  const others = (l) => l.map((n) => ` probe_${n}_entity=probe_${n}_core_temperature probe_${n}_target_entity=probe_${n}_target_temperature`).join('');
+  const wants = (n, base, more) => own(n).replace('%BASE', base).replace('%MORE', more);
+  check('156 : suggestions, une sonde', typhurSug(1, 'sensor.typhur_sync_gold_probe_1_core_temperature'), wants(1, '', ''));
+  check('156 : suggestions, la sonde 2 seule', typhurSug(2, 'sensor.typhur_sync_gold_probe_2_core_temperature'), wants(2, '', ''));
+  const quad = ' base_battery_entity=base_station_base_battery';
+  check('156 : suggestions, quatre sondes sur un appareil', typhurSug(1, 'sensor.typhur_sync_gold_probe_1_core_temperature', [1, 2, 3, 4]), wants(1, quad, others([2, 3, 4])));
+  check('156 : suggestions, la sonde 2 parmi quatre', typhurSug(2, 'sensor.typhur_sync_gold_probe_2_core_temperature', [1, 2, 3, 4]), wants(2, quad, others([3, 4])));
+  const edT = markup(newEditor({ appliance_type: 'bbq_thermometer', bbq_layout: 'typhur', state_entity: 'sensor.typhur_core' }));
+  check('156 : Typhur editeur', ['probe_area_1_entity', 'probe_area_5_entity', 'base_battery_entity', 'cook_state_entity', 'elapsed_time_entity'].every((f) => edT.includes(f)), true);
   const edB = markup(newEditor({ appliance_type: 'bbq_thermometer', state_entity: 'sensor.p' }));
   check('156 : editeur', ['bbq_layout', 'probe_entity', 'probe_2_entity', 'probe_3_entity', 'probe_4_entity', 'ambient_entity'].every((f) => edB.includes(f)), true);
   const menu = (markup(newEditor({ state_entity: 'sensor.w', appliance_type: 'washer' })).match(/<select data-field="appliance_type">([^]*?)<\/select>/) || [, ''])[1];

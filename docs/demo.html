@@ -1933,6 +1933,10 @@ const bbqFour = () => card({ name: "iGrill 3", appliance_type: "bbq_thermometer"
   [tempSt("sensor.ig_p1", 41), tempSt("sensor.ig_p2", 58), tempSt("sensor.ig_p3", 55.4), tempSt("sensor.ig_amb", 121)]);
 const bbqMeater = () => card({ name: "MEATER", appliance_type: "bbq_thermometer", bbq_layout: "meater", state_entity: "sensor.meater_probe", probe_target: 57, ambient_entity: "sensor.meater_ambient" },
   [tempSt("sensor.meater_probe", 38), tempSt("sensor.meater_ambient", 180)]);
+// A Typhur Sync (#173): its five zones, its base, the cooking in its own words.
+const typhurCard = (word, core, amb, zones, base = 72) => () => card({ name: "Typhur Sync", appliance_type: "bbq_thermometer", bbq_layout: "typhur", state_entity: "sensor.ty_core", probe_target: 63, ambient_entity: "sensor.ty_amb",
+  ...Object.fromEntries(zones.map((_, i) => [`probe_area_${i + 1}_entity`, `sensor.ty_a${i + 1}`])), cook_state_entity: "sensor.ty_state", elapsed_time_entity: "sensor.ty_time", battery_entity: "sensor.ty_bat", base_battery_entity: "sensor.ty_base" },
+  [tempSt("sensor.ty_core", core), tempSt("sensor.ty_amb", amb), ...zones.map((z, i) => tempSt(`sensor.ty_a${i + 1}`, z)), st("sensor.ty_state", word), st("sensor.ty_time", "1440", { unit_of_measurement: "s", device_class: "duration" }), st("sensor.ty_bat", "82", { unit_of_measurement: "%", device_class: "battery" }), st("sensor.ty_base", String(base), { unit_of_measurement: "%", device_class: "battery" })]);
 const bbqScreen = () => card({ name: "Inkbird", appliance_type: "bbq_thermometer", bbq_layout: "display", probe_entity: "sensor.ink_p1", probe_2_entity: "sensor.ink_p2" },
   [tempSt("sensor.ink_p1", 22), tempSt("sensor.ink_p2", 21)]);
 const lampSofaBlue = lampCard(L("Couch", "Canap\u00e9 du salon"), "light.couch_strip", { brightness: 255, rgb_color: [70, 140, 255] }, { lamp_layout: "strip_sofa", sofa_color: "anthracite" });
@@ -2286,6 +2290,12 @@ Object.assign(EXTRA, {
   cov_shutter_closed: covCard(L("Bedroom", "Chambre"), "shutter", "closed", { current_position: 0 }, { cover_color: "anthracite" }),
   cov_blind: covCard(L("Bedroom blind", "Store chambre"), "blind", "opening", { current_position: travel(10, 90, 60) }),
   cov_blind_white: covCard(L("White blind", "Store blanc"), "blind", "open", { current_position: 45 }, { fabric_color: "white" }),
+  cov_zebra: covCard(L("Zebra blind", "Store jour-nuit"), "zebra", "closing", { current_position: travel(95, 0, 50) }, { fabric_color: "grey" }),
+  cov_zebra_down: covCard(L("Zebra blind, day", "Store jour-nuit, jour"), "zebra", "open", { current_position: 6 }, { fabric_color: "anthracite" }),
+  cov_zebra_closed: covCard(L("Zebra blind, night", "Store jour-nuit, nuit"), "zebra", "closed", { current_position: 0 }, { fabric_color: "linen" }),
+  typhur: typhurCard("cooking", 58, 185, [54, 56, 58, 61, 64]),
+  typhur_done: typhurCard("cooking", 63, 180, [62, 63, 64, 66, 69], 15),
+  typhur_rest: typhurCard("resting", 65, 26, [64, 65, 65, 63, 59]),
   cov_venetian: covCard(L("Office blind", "Store bureau"), "venetian", "open", { current_position: 0, current_tilt_position: 50 }),
   cov_raffstore: covCard(L("Terrace blinds", "Brise-soleil terrasse"), "raffstore", "open", { current_position: 40, current_tilt_position: 100 }),
   cov_pergola: covCard(L("Pergola", "Pergola"), "pergola", "open", { current_tilt_position: 100 }, { light_entity: "light.pergola" }),
@@ -2349,7 +2359,7 @@ function liveGallery() {
     [L("New: a smart plug alone, a tool battery on its charger, more workshop tools (HACF #263, #264)", "Nouveau : une prise seule, une batterie d'outil sur son chargeur, d'autres outils d'atelier (HACF #263, #264)"), [plugAlone, chgTool, wsPlaner, wsWelder, wsPlasma, wsBench], "new"],
     [L("Workshop tools, at work from their plug (HACF #260)", "Outils d'atelier, au travail selon leur prise (HACF #260)"), [wsCompressor, wsDrill, wsTableSaw, wsMiter, wsCnc, wsLathe, wsRouter, wsDust, wsBlast]],
     [L("A propane cylinder on its level sensor (#154)", "Une bouteille de propane sur son capteur de niveau (#154)"), [gas11, gas5, gas33]],
-    [L("A BBQ thermometer, iGrill, MEATER or a screen (#156)", "Un thermom\u00e8tre de cuisson, iGrill, MEATER ou \u00e0 \u00e9cran (#156)"), [bbqMini, bbqFour, bbqMeater, bbqScreen]],
+    [L("A BBQ thermometer, iGrill, MEATER or a screen (#156)", "Un thermom\u00e8tre de cuisson, iGrill, MEATER ou \u00e0 \u00e9cran (#156)"), [bbqMini, bbqFour, bbqMeater, EXTRA.typhur, bbqScreen]],
     [L("Drag a shutter, a blind or a curtain on its drawing (#155)", "Glisser un volet, un store ou un rideau sur son dessin (#155)"), [covCard(L("Living room", "Salon"), "shutter", "open", { current_position: 70 }), covCard(L("Bedroom", "Chambre"), "curtain", "open", { current_position: 40 }), covCard(L("Terrace", "Terrasse"), "awning", "open", { current_position: 60 })]],
     [L("LED light bars, on the floor or on a sideboard (#153)", "Colonnes LED, au sol ou sur un buffet (#153)"), [lampBar, lampBarFx, lampBarTable, lampBarOff]],
     [L("A food steamer and a canister vacuum (HACF #260)", "Un cuit-vapeur et un aspirateur tra\u00eeneau (HACF #260)"), [wsSteamer, wsSteamerReady, wsCanister, wsCanisterOff]],
@@ -2389,7 +2399,7 @@ function liveGallery() {
     [L("Drying racks", "S\u00e9choirs muraux"), [EXTRA.rack_box, EXTRA.rack_box_closed, EXTRA.rack_accordion, EXTRA.rack_accordion_closed, EXTRA.rack_frame, EXTRA.rack_frame_closed]],
     [L("Shut-off valves", "Vannes d'arriv\u00e9e"), [EXTRA.vlv_aqara, EXTRA.vlv_aqara_closed, EXTRA.vlv_closing, EXTRA.vlv_tuya, EXTRA.vlv_gas, EXTRA.vlv_leak]],
     [L("Finger bots", "Pousse-boutons"), [EXTRA.fb_plus, EXTRA.fb_charging, EXTRA.fb_held, EXTRA.fb_low, EXTRA.fb_switchbot, EXTRA.fb_switchbot_black, EXTRA.fb_classic]],
-    [L("Shutters, blinds, pergolas, awnings and curtains", "Volets, stores, pergolas, stores bannes et rideaux"), [EXTRA.cov_shutter, EXTRA.cov_shutter_closing, EXTRA.cov_shutter_closed, EXTRA.cov_blind, EXTRA.cov_venetian, EXTRA.cov_raffstore, EXTRA.cov_pergola, EXTRA.cov_awning, EXTRA.cov_curtain, EXTRA.cov_curtain_left, EXTRA.cov_curtain_open, EXTRA.cov_curtain_right]],
+    [L("Shutters, blinds, pergolas, awnings and curtains", "Volets, stores, pergolas, stores bannes et rideaux"), [EXTRA.cov_shutter, EXTRA.cov_shutter_closing, EXTRA.cov_shutter_closed, EXTRA.cov_blind, EXTRA.cov_zebra, EXTRA.cov_venetian, EXTRA.cov_raffstore, EXTRA.cov_pergola, EXTRA.cov_awning, EXTRA.cov_curtain, EXTRA.cov_curtain_left, EXTRA.cov_curtain_open, EXTRA.cov_curtain_right]],
     [L("Air purifiers and fans", "Purificateurs et ventilateurs"), [purifier, boxPurifier, ringPurifier, fan, ceilingFan]],
     [L("Robots and vacuums", "Robots et aspirateurs"), [rbtVacuum, rbtEmptying, rbtBox, rbtBoxGold, rbtMop, rbtCombo, rbtDrying, rbtMower, rbtNavimow, rbtRain, rbtStick, rbtWasher]],
     [L("Electric rides", "Mobilit\u00e9 \u00e9lectrique"), [demo_mobScooter, demo_mobOffroad, demo_mobEbike, demo_mobGyropode, demo_mobMotorcycle, demo_mobUnplugged, demo_chgBattery, demo_chgMoto]],

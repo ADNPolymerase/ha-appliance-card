@@ -1852,9 +1852,13 @@ power_entity: sensor.prise_scie_puissance
 | `gas_capacity` | bouteille de gaz | Le gaz que contient une bouteille pleine, en kg (5, 11 ou 33 selon sa taille) : le gaz restant se calcule d'après le niveau, ou le niveau d'après le gaz restant. |
 | `gas_low` / `gas_critical` | bouteille de gaz | Les niveaux en % sous lesquels elle affiche *Bas* (orange, 20 par défaut) et *Presque vide* (rouge, 10 par défaut). |
 | `level_entity` / `remaining_entity` / `liquid_height_entity` | bouteille de gaz | Son niveau en %, le gaz restant en kg et la hauteur du liquide, en lignes ; le niveau ou le gaz restant peut être son état. |
-| `bbq_layout` | thermomètre de cuisson | `igrill_mini` (Weber iGrill Mini, une sonde) \| `igrill` (iGrill 2 et 3) \| `meater` (un MEATER et son bloc) \| `display` (un boîtier à écran : Inkbird, ThermoPro). |
+| `bbq_layout` | thermomètre de cuisson | `igrill_mini` (Weber iGrill Mini, une sonde) \| `igrill` (iGrill 2 et 3) \| `meater` (un MEATER et son bloc) \| `typhur` (un Typhur Sync et sa base à écran) \| `display` (un boîtier à écran : Inkbird, ThermoPro). |
 | `probe_entity` ... `probe_4_entity` | thermomètre de cuisson | Jusqu'à quatre sondes ; l'entité d'état est la première quand `probe_entity` est absent. Chacune a sa cible, `probe_target_entity` ... `probe_4_target_entity` ou un nombre, `probe_target` ... `probe_4_target`. |
 | `ambient_entity` | thermomètre de cuisson | La température du barbecue (l'ambiante d'un MEATER), en ligne. |
+| `probe_area_1_entity` ... `probe_area_5_entity` | thermomètre de cuisson | Les zones le long d'une sonde qui en mesure plusieurs (Typhur Sync) : une barre colorée sous le dessin, et une ligne. |
+| `cook_state_entity` | thermomètre de cuisson | Ce que le thermomètre dit de la cuisson (*cooking*, *resting*, *done*) : *Repos* tient même quand la viande dépasse sa cible hors du feu. Sans elle, l'état se lit dans les températures. |
+| `elapsed_time_entity` | thermomètre de cuisson | Le temps de cuisson écoulé, en ligne. |
+| `base_battery_entity` | thermomètre de cuisson | La batterie de la base, en ligne, signalée à 20 % et moins. |
 | `bbq_controls` | thermomètre de cuisson | Une cible dans un `number` ou un `input_number` se règle depuis la carte : boutons moins et plus, et un appui sur la ligne de la sonde ouvre un curseur, envoyé au relâchement ; son minimum, son maximum et son pas sont respectés. `false` les masque. |
 | `cover_layout` | volet | `shutter` (volet roulant avec son coffre) \| `blind` (store enrouleur intérieur) \| `zebra` (store jour-nuit, dit aussi zébra ou duo : des bandes opaques et des bandes voilées qui laissent passer la lumière, et qui se referment en une seule toile dans les 5 derniers %, ou avec l'orientation d'un store qui en donne une) \| `venetian` (store vénitien) \| `raffstore` (brise-soleil orientable extérieur) \| `pergola` (pergola bioclimatique adossée, ses lames qui tournent) \| `awning` (store banne) \| `curtain` (rideau sur rail motorisé) \| `bed` (sommier de lit électrique vu de profil, façon Tempur Ergo ou Ergomotion : la position dit de combien la tête est relevée, de *À plat* à *Relevé*) \| `recliner` (fauteuil relax électrique de profil : son dossier s'incline et son repose-pieds sort avec la position, de *Droit* à *Incliné*) \| `desk` (bureau assis-debout façon IKEA Idasen ou Flexispot : son plateau monte sur ses pieds télescopiques avec la position, *Assis* sous 50 %, *Debout* au-dessus). Sans cette option, il se lit dans la classe de l'appareil (`shutter`, `blind`, `shade`, `awning`, `curtain`), dans le nom (lit électrique, fauteuil relax, bureau assis-debout, pergola, store banne, brise-soleil, vénitien, jour-nuit ou zébra, rideau) et dans l'orientation des lames : un store qui s'oriente est vénitien, un volet qui s'oriente un brise-soleil. Une porte de garage, un portail ou une porte ne sont pas des volets. L'état est un `cover` : position (`current_position`), orientation (`current_tilt_position`), *Ouverture* et *Fermeture* animées, et trois boutons (ouvrir, stop, fermer) selon ce que l'appareil sait faire. Une pergola lit ses lames dans l'orientation, sinon dans la position ; un store banne se dit *Déployé* ou *Replié*. |
 | `cover_color` | volet | La couleur du tablier, des lames, du cadre de la pergola, du coffre, du sommier d'un lit ou du plateau d'un bureau : `white` \| `grey` \| `anthracite` \| `black` \| `beige` \| `wood` \| `brown`, ou `#rrggbb`. |
@@ -2411,6 +2415,26 @@ probe_2_entity: sensor.igrill_sonde_2
 probe_2_target: 74
 battery_entity: sensor.igrill_batterie
 signal_entity: sensor.igrill_rssi
+```
+
+Un Typhur Sync, avec ses cinq zones, par exemple avec l'[intégration Typhur Sync](https://github.com/miguelcaravantes/ha-typhur-sync-gold-ble). Choisissez la température à cœur de la sonde dans l'éditeur, il remplit tout seul le reste de cette sonde :
+
+```yaml
+type: custom:ha-appliance-card
+appliance_type: bbq_thermometer
+bbq_layout: typhur
+state_entity: sensor.typhur_sync_gold_probe_1_core_temperature
+probe_target_entity: sensor.typhur_sync_gold_probe_1_target_temperature
+ambient_entity: sensor.typhur_sync_gold_probe_1_ambient_temperature
+probe_area_1_entity: sensor.typhur_sync_gold_probe_1_area_temperature_1
+probe_area_2_entity: sensor.typhur_sync_gold_probe_1_area_temperature_2
+probe_area_3_entity: sensor.typhur_sync_gold_probe_1_area_temperature_3
+probe_area_4_entity: sensor.typhur_sync_gold_probe_1_area_temperature_4
+probe_area_5_entity: sensor.typhur_sync_gold_probe_1_area_temperature_5
+cook_state_entity: sensor.typhur_sync_gold_probe_1_cooking_state
+elapsed_time_entity: sensor.typhur_sync_gold_probe_1_current_cook_time
+battery_entity: sensor.typhur_sync_gold_probe_1_probe_battery
+base_battery_entity: sensor.typhur_sync_gold_base_station_base_battery
 ```
 
 Une Ninja CREAMi ou SLUSHi sur une prise connectée est un `frozen_treat` : *Éteint*, *Prêt* sur quelques watts, *Turbinage* pendant que la palette descend dans le pot et tourne (*Préparation* pour une SLUSHi, sa vis qui tourne dans le granité), puis *Terminé* pendant dix minutes (*Prêt à servir* pendant une demi-heure sur une SLUSHi). Ces machines n'ont pas de Wi-Fi : la puissance de la prise est tout ce que la carte lit.
