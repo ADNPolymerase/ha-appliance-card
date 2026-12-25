@@ -111,7 +111,15 @@ const TYPE_AUTO_PATTERNS = {
   // Arlo calls its sensors motion_camera_x and connected_camera_x, Reolink
   // and Tapo name a privacy switch, and most of them an infrared mode.
   // A floodlight's motion sensor on the same device (Ring, Eufy, Shelly).
-  lamp: { motion_entity: /^binary_sensor\..*(motion|mouvement|bewegung|movimiento|movimento|pir|occupancy)/i },
+  lamp: { motion_entity: /^binary_sensor\..*(motion|mouvement|bewegung|movimiento|movimento|pir|occupancy)/i,
+    // What a scene lamp or a star projector (#181) adds to its light.
+    diy_scene_entity: /^(select|input_select)\..*diy/i,
+    scene_entity: /^(select|input_select)\.(?!.*(diy|music|sound|son|bruit|musi)).*(scene|szene|escena|cena)/i,
+    music_entity: /^switch\..*(music|musi[kq]|musica)/i,
+    laser_entity: /^(switch|light)\..*(laser|(^|[._])(stars?|etoiles?|sterne?|estrellas?)([._]|$))/i,
+    rotation_entity: /^(number|input_number|select|input_select)\..*(rotation|motor|rotat|(^|[._])speed$|vitesse|drehgeschw|geschwindig)/i,
+    sound_volume_entity: /^(number|input_number)\..*(volume|lautstaerke)/i,
+    sound_entity: /^(select|switch|input_select)\.(?!.*music).*(white.?noise|sound|bruit.?blanc|(^|[._])(son|sons|klang|geraeusch)([._]|$))/i },
   camera: {
     // Frigate's person count is a number, its motion a contact.
     motion_entity: /^(?!sensor\..*(count|last|sensitiv)).*(motion|mouvement|bewegung|movimiento|movimento|person|human)/i,

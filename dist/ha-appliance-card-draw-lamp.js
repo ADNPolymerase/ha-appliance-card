@@ -2,8 +2,8 @@
 // The lamp drawing and its CSS, loaded by the card the first time it shows one.
 export default function defineDrawing(deps) {
 // A page still running the card of an earlier release: an arrow to reload.
-if (!deps || deps.__v !== "5.42.0") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
-let { ARC_BUTTONS, ARC_COLORS, BATTERY_LAYOUTS, BBQ_LAYOUTS, BLANKET_COLORS, CAMERA_LAYOUTS, CANDLE_COLORS, CHARGER_MODES, CO2_ALERT, CO2_COLORS, CO2_WARN, CONVECTOR_LAYOUTS, DIFFUSER_LAYOUTS, DOOR_TRANS_S, EV_FLOW_DEFAULT, FT_FLAVORS, GAS_COLORS, HRV_LAYOUTS, LAMP_LAYOUTS, LAMP_SPOTS, LAMP_WARM, LAPTOP_COLORS, MAILBOX_LAYOUTS, MAILBOX_MAX_LETTERS, MB3_PAL, MOWER_COLORS, MW_DISHES, NETATMO_COLORS, NET_LAYOUTS, OVEN_DISHES, RACK_TRANS_S, ROBOT_FLOORS, ROBOT_FLOOR_COLORS, ROBOT_LAYOUTS, SCREEN_LAYOUTS, SCREEN_LIT, SCREEN_TABLETS, SHADE_COLORS, SHELTER_COLORS, SOFA_COLORS, SOLAR_LAYOUTS, STAIR_MATERIALS, T, TANK_COLORS, TOASTER_LAYOUTS, TOOL_PACK_COLORS, TREE_PALETTES, TV_LIFT_LAYOUTS, VACUUM_COLORS, VEHICLE_COLORS, co2LevelOf, cvF, esc, hueFinishOf, lampColorOf, ntPhotoArea, ntTint, numberOrNull, photoH, t, thsColor, zoneColumns } = deps;
+if (!deps || deps.__v !== "5.43.0") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
+let { ARC_BUTTONS, ARC_COLORS, BATTERY_LAYOUTS, BBQ_LAYOUTS, BLANKET_COLORS, CAMERA_LAYOUTS, CANDLE_COLORS, CHARGER_MODES, CO2_ALERT, CO2_COLORS, CO2_WARN, CONVECTOR_LAYOUTS, DIFFUSER_LAYOUTS, DOOR_TRANS_S, EV_FLOW_DEFAULT, FT_FLAVORS, GAS_COLORS, HRV_LAYOUTS, LAMP_LAYOUTS, LAMP_SPOTS, LAMP_WARM, LAPTOP_COLORS, MAILBOX_LAYOUTS, MAILBOX_MAX_LETTERS, MB3_PAL, MOWER_COLORS, MW_DISHES, NETATMO_COLORS, NET_LAYOUTS, OVEN_DISHES, RACK_TRANS_S, ROBOT_FLOORS, ROBOT_FLOOR_COLORS, ROBOT_LAYOUTS, SCREEN_LAYOUTS, SCREEN_LIT, SCREEN_TABLETS, SHADE_COLORS, SHELTER_COLORS, SOFA_COLORS, SOLAR_LAYOUTS, STAIR_MATERIALS, STAR_LAYOUTS, T, TANK_COLORS, TOASTER_LAYOUTS, TOOL_PACK_COLORS, TREE_PALETTES, TV_LIFT_LAYOUTS, VACUUM_COLORS, VEHICLE_COLORS, co2LevelOf, cvF, esc, hueFinishOf, lampColorOf, ntPhotoArea, ntTint, numberOrNull, photoH, t, thsColor, zoneColumns } = deps;
 // A soft shadow on the floor, blurred so it reads as the object standing on
 // the floor rather than a grey plate laid under it. footPath takes the outline
 // of the footprint itself, for an appliance drawn in three-quarter view.
@@ -859,6 +859,10 @@ LAMP_SVGS.tealight = (c) => {
 <g class="cdl-g" style="--d:-${(i * .73).toFixed(2)}s"><circle class="lp-beam" cx="${x}" cy="${(top - fh * .4).toFixed(1)}" r="${(r * 1.05 + 5).toFixed(1)}" fill="url(#lp-cdH)"/></g>${candleFlame(x, top + ry * .3, fh, i)}`;
   }).join("");
 };
+LAMP_SVGS.star_projector = (c) => starSvg("star_projector", c);
+LAMP_SVGS.star_ball = (c) => starSvg("star_ball", c);
+LAMP_SVGS.star_drum = (c) => starSvg("star_drum", c);
+LAMP_SVGS.star_astronaut = (c) => starSvg("star_astronaut", c);
 // Stairs (#144) in 3/4, as seen from below: five wooden steps climbing away
 // to the right along the wall on their left. Each riser faces us, each tread
 // is seen from above, the stairs' right side is the darker wood.
@@ -915,14 +919,121 @@ const candleHex = (color, first) => CANDLE_COLORS[color] || (lampColorOf(color) 
 const candleFlame = (x, y, h, i) => { const w = h * .3; return `<g transform="translate(${x} ${y.toFixed(1)})"><g class="cdl-f" style="--d:-${(i * .73).toFixed(2)}s"><path class="cdl-tip" d="M0 0 C${(-w * 1.25).toFixed(1)} 0 ${(-w * 1.15).toFixed(1)} ${(-h * .42).toFixed(1)} 0 ${-h} C${(w * 1.15).toFixed(1)} ${(-h * .42).toFixed(1)} ${(w * 1.25).toFixed(1)} 0 0 0 Z"/><path class="cdl-core" d="M0 ${(-h * .05).toFixed(1)} C${(-w * .75).toFixed(1)} ${(-h * .06).toFixed(1)} ${(-w * .6).toFixed(1)} ${(-h * .3).toFixed(1)} 0 ${(-h * .6).toFixed(1)} C${(w * .6).toFixed(1)} ${(-h * .3).toFixed(1)} ${(w * .75).toFixed(1)} ${(-h * .06).toFixed(1)} 0 ${(-h * .05).toFixed(1)} Z"/></g></g>`; };
 const candleDefs = (col) => `<defs>${lpHalo("cdH")}<linearGradient id="lp-cdB" x1="0" x2="1"><stop offset="0" stop-color="${candleTone(col, -.2)}"/><stop offset=".28" stop-color="${candleTone(col, .3)}"/><stop offset=".62" stop-color="${col}"/><stop offset="1" stop-color="${candleTone(col, -.3)}"/></linearGradient>
 <linearGradient id="lp-cdW" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="lp-stop" stop-opacity=".95"/><stop offset=".75" class="lp-stop" stop-opacity="0"/></linearGradient></defs>`;
+// A star projector (#181), after Govee's: a tilted head in a yoke on a round
+// foot, its nebula and its stars on the ceiling. A lamp in one colour gives
+// shades of it, an effect several colours that take turns.
+const rgbHsl = (rgb) => {
+  const [r, g, b] = rgb.map((v) => v / 255), hi = Math.max(r, g, b), lo = Math.min(r, g, b), d = hi - lo, l = (hi + lo) / 2;
+  const h = !d ? 0 : hi === r ? ((g - b) / d + 6) % 6 : hi === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [h * 60, d ? d / (1 - Math.abs(2 * l - 1)) : 0, l];
+};
+const STAR_BLUE = [70, 120, 255];
+// The colours of the clouds: three for the first layer, three for the second.
+function nebulaColors(rgb, fx) {
+  const own = rgb && rgb !== LAMP_WARM ? rgb : STAR_BLUE;
+  let [h, sat] = rgbHsl(own);
+  const white = sat < .2;
+  if (white && fx) { [h, sat] = rgbHsl(STAR_BLUE); }
+  const at = (deg, l, k = 1) => `hsl(${Math.round((h + deg + 360) % 360)} ${Math.round((white && !fx ? sat * .6 : Math.max(.7, sat)) * 100 * k)}% ${l}%)`;
+  return fx ? [[at(0, 55), at(-55, 52), at(70, 58)], [at(150, 52), at(95, 55), at(-90, 56)]]
+    : [[at(0, 55), at(-16, 48), at(14, 60)], [at(8, 52), at(-22, 58), at(0, 66)]];
+}
+// The wisps of a cloud, always the same ones: [x, y, rx, ry, turn, colour];
+// an aurora's are long and all lean the same way.
+const nebulaOf = (aurora) => [0, 1].map((layer) => {
+  let n = 7 + layer * 58;
+  const rnd = () => { n = (n * 16807) % 2147483647; return (n % 10000) / 10000; };
+  for (let i = 0; i < 9; i++) rnd();
+  const wisp = (rx, ry, spread) => { const a = rnd() * Math.PI * 2, d = Math.sqrt(rnd()) * spread, x = 48 + Math.cos(a) * d * 58, y = 14 + Math.sin(a) * d * 27, k = .6 + rnd() * .8, h = .6 + rnd() * .8, turn = rnd();
+    return (aurora ? [x, y, rx * k * 1.7, ry * h * .8, -58 + (x - 48) * .25 + turn * 14, Math.floor(rnd() * 3)] : [x, y, rx * k, ry * h, (x - 48) * .4 - 22 + turn * 40, Math.floor(rnd() * 3)]).map((v) => +v.toFixed(1)); };
+  return { clouds: Array.from({ length: 9 }, () => wisp(20, 12, .8)), wisps: Array.from({ length: 34 }, () => wisp(10, 3.8, .92)), sparks: Array.from({ length: 13 }, () => wisp(8, 2.6, .7)) };
+});
+const NEBULA = nebulaOf(false);
+const AURORA = nebulaOf(true);
+const STARS = Array.from({ length: 36 }, (_, i) => { const a = i * 2.39996, d = Math.sqrt((i + .6) / 36); return [48 + Math.cos(a) * d * 54, 15 + Math.sin(a) * d * 27, [.75, .45, .6, .4][i % 4]].map((v) => +v.toFixed(1)); });
+// Each body in the pixels of the photo it was drawn from, `at` sets it on the
+// table; `lens` is where its light comes from and `fan` what it covers above.
+const gxGrille = (cx, cy, xs, ys) => xs.map((x) => ys.map((y) => (Math.abs(x) === xs[xs.length - 1] && y ? "" : `<circle cx="${cx + x + (y ? 5 : 0)}" cy="${cy + y}" r="1.8" fill="#51607a"/>`)).join("")).join("");
+const STAR_BODIES = {
+  // Govee H6095.
+  star_projector: { lens: [44.5, 58.3, 4.2], fan: [2, 94], shadow: [43, 14], at: "translate(-7.4 9.8) scale(.111)", svg: (m, rim) => `
+<path d="M545 560 C590 640 560 745 450 768" fill="none" stroke="${m[5]}" stroke-width="17"/>
+<path d="M334 785 V800 A116 18 0 0 0 566 800 V785 Z" fill="${m[2]}"/><ellipse cx="450" cy="785" rx="116" ry="18" fill="url(#gx-f)"/>
+<path d="M352 498 C338 530 325 560 322 600 C322 640 345 680 368 728 C376 746 400 752 440 754 L500 750 C522 748 536 726 548 700 C566 660 582 622 588 566 Z" fill="url(#gx-l)"/>
+<path d="M396 418 C372 440 356 480 345 518 C390 560 430 612 500 634 C545 646 576 636 582 622 C590 590 592 560 588 536 C584 506 560 484 540 462 C520 440 494 416 470 406 C440 396 414 402 396 418 Z" fill="url(#gx-b)"/>
+<path class="gx-on" d="M345 518 C356 480 372 440 396 418 C414 402 440 396 470 406 C494 416 520 440 540 462 C560 484 584 506 588 536 C592 560 590 590 582 622" fill="none" stroke="${rim}" stroke-width="5" opacity=".9"/>
+<path d="M402 428 C408 408 446 402 474 414 C502 428 526 456 552 484 C572 504 584 528 574 546 C560 560 520 556 494 538 C462 514 434 494 414 468 C402 452 398 440 402 428 Z" fill="${m[5]}"/>
+<path d="M407 430 C414 412 446 408 472 419 C498 432 522 460 547 487 C566 508 576 527 568 540 C556 552 522 549 498 532 C466 508 438 489 419 464 C408 450 404 439 407 430 Z" fill="url(#gx-f)"/>
+<g transform="rotate(20 464 440)"><ellipse cx="464" cy="440" rx="47" ry="25" fill="${m[5]}" stroke="${m[0]}" stroke-width="3"/><ellipse cx="464" cy="441" rx="40" ry="20" fill="#26313f"/><ellipse cx="458" cy="437" rx="17" ry="8" fill="#5a6d86" opacity=".7"/><ellipse class="gx-on" cx="464" cy="441" rx="40" ry="20" fill="url(#gx-lens)"/></g>
+<g transform="rotate(20 515 508)"><ellipse cx="515" cy="508" rx="36" ry="19" fill="${m[5]}"/><ellipse cx="515" cy="509" rx="32" ry="16" fill="#1a2230"/>${gxGrille(515, 509, [-20, -10, 0, 10, 20], [-7, 0, 7])}</g>
+<ellipse cx="545" cy="542" rx="5" ry="3" fill="${m[0]}" opacity=".7"/>
+<path d="M360 582 C346 640 352 730 450 770" fill="none" stroke="${m[5]}" stroke-width="25" stroke-linecap="round"/><path d="M360 582 C346 640 352 730 450 768" fill="none" stroke="${m[4]}" stroke-width="18" stroke-linecap="round"/><path d="M355 590 C344 644 354 716 430 754" fill="none" stroke="${m[0]}" stroke-width="3.5" stroke-linecap="round" opacity=".7"/>
+<circle cx="360" cy="580" r="10" fill="${m[3]}" stroke="${m[0]}" stroke-width="2"/>` },
+  // Govee H6093: a ball cut flat, between two arms.
+  star_ball: { lens: [42.5, 63.4, 5.2], fan: [2, 92], shadow: [46.5, 15.5], aurora: true, at: "translate(18 51) scale(.134)", svg: (m, rim) => `
+<path d="M103 205 H145 V312 H103 Z" fill="${m[5]}"/><path d="M103 205 H118 V335 H103 Z" fill="${m[4]}"/>
+<path d="M97 337 V346 A110 33 0 0 0 317 346 V337 Z" fill="${m[2]}"/><ellipse cx="207" cy="337" rx="110" ry="33" fill="url(#gx-f)"/><ellipse cx="215" cy="327" rx="72" ry="17" fill="#000" opacity=".3"/>
+<path d="M236 48 C288 62 314 112 312 170 C308 236 268 284 216 284 C164 284 112 250 101 200 Z" fill="url(#gx-ball)"/>
+<g transform="rotate(-48 167 126)"><ellipse cx="167" cy="126" rx="103" ry="56" fill="${m[2]}"/><ellipse cx="167" cy="123" rx="100" ry="53" fill="url(#gx-b)"/><ellipse class="gx-on" cx="167" cy="123" rx="101" ry="54" fill="none" stroke="${rim}" stroke-width="4" opacity=".9"/></g>
+<g transform="rotate(-48 181 93)"><ellipse cx="181" cy="93" rx="47" ry="38" fill="${m[5]}" stroke="${m[0]}" stroke-width="2.5"/><ellipse cx="181" cy="93" rx="41" ry="32" fill="#22303f"/><ellipse cx="172" cy="84" rx="18" ry="11" fill="#6b80a0" opacity=".6"/><ellipse class="gx-on" cx="181" cy="93" rx="41" ry="32" fill="url(#gx-lens)"/></g>
+<g transform="rotate(-48 146 163)"><ellipse cx="146" cy="163" rx="22" ry="17" fill="${m[5]}"/><ellipse cx="146" cy="163" rx="19" ry="14" fill="#7d858e"/></g>
+<path d="M281 200 C281 172 312 168 312 196 V346 L281 357 Z" fill="${m[3]}" stroke="${m[5]}" stroke-width="2"/><path d="M287 212 V351 M293 212 V349 M299 212 V347 M305 212 V345" stroke="${m[0]}" stroke-width="1.6" opacity=".55"/><circle cx="297" cy="191" r="9" fill="${m[5]}" stroke="${m[0]}" stroke-width="2"/>` },
+  // The drum of Tuya's and BlissLights' projectors, standing on its edge.
+  star_drum: { lens: [51.5, 77, 5], fan: [26, 100], shadow: [39.5, 17], at: "translate(11.2 57.4) scale(.143)", svg: (m, rim) => `
+<path d="M128 270 H262 L274 292 H122 Z" fill="${m[5]}"/>
+<path d="M160 21 H232 C286 26 319 84 319 152 C319 222 286 280 232 284 H160 Z" fill="url(#gx-drum)"/>
+<path class="gx-on" d="M160 21 H232 C286 26 319 84 319 152" fill="none" stroke="${rim}" stroke-width="4" opacity=".9"/>
+<path d="M240 44 L270 50 L284 82 L252 80 Z" fill="#0d1218" stroke="${m[5]}" stroke-width="3"/><circle cx="263" cy="65" r="9" fill="#3a4758"/><circle class="gx-on" cx="263" cy="65" r="8" fill="#7dffb0"/>
+<ellipse cx="280" cy="132" rx="33" ry="42" fill="#0d1218" stroke="${m[5]}" stroke-width="3"/><ellipse cx="276" cy="132" rx="26" ry="34" fill="url(#gx-glass)"/><ellipse class="gx-on" cx="276" cy="132" rx="26" ry="34" fill="url(#gx-lens)"/>
+<g transform="rotate(4 153 152)"><ellipse cx="153" cy="152" rx="85" ry="131" fill="${m[0]}"/><ellipse cx="151" cy="152" rx="82" ry="128" fill="url(#gx-face)"/></g>
+<ellipse cx="146" cy="153" rx="46" ry="74" fill="none" stroke="${m[0]}" stroke-width="5"/><ellipse class="gx-on" cx="146" cy="153" rx="46" ry="74" fill="none" stroke="${rim}" stroke-width="5"/><ellipse cx="146" cy="155" rx="13" ry="21" fill="${m[3]}" stroke="${m[0]}" stroke-width="3"/>` },
+  // The astronaut: the light comes out of its visor.
+  star_astronaut: { lens: [44.5, 61.2, 3.4], fan: [26, 100], shadow: [40, 13], front: true, at: "translate(.8 49.8) scale(.141)", svg: (m, rim) => `
+<path d="M198 334 C205 312 240 306 275 306 C320 306 350 314 354 334 C352 350 312 356 276 356 C236 356 200 350 198 334 Z" fill="#8c9298"/><path d="M198 334 C205 312 240 306 275 306 C320 306 350 314 354 334 C340 344 312 346 276 346 C236 346 212 344 198 334 Z" fill="#b4babf"/><ellipse cx="226" cy="329" rx="10" ry="4" fill="#8c9298"/><ellipse cx="333" cy="330" rx="8" ry="3.4" fill="#8c9298"/>
+<path d="M186 74 C160 104 172 150 200 196" fill="none" stroke="#aeb6bd" stroke-width="9" stroke-linecap="round"/><path d="M186 74 C160 104 172 150 200 196" fill="none" stroke="#eef1f3" stroke-width="5" stroke-linecap="round"/>
+<rect x="192" y="164" width="40" height="86" rx="9" fill="#cfd5da" stroke="#aeb6bd" stroke-width="2"/>
+<path d="M232 236 H274 L270 318 H226 C224 300 230 270 232 236 Z" fill="url(#gx-suit)"/><path d="M280 236 H322 C326 268 330 296 330 318 H284 Z" fill="url(#gx-suit)"/>
+<path d="M222 304 H272 V322 H218 C216 314 218 308 222 304 Z M282 304 H330 C336 310 337 316 336 322 H282 Z" fill="#f7f9fa" stroke="#b9c1c8" stroke-width="2"/><rect x="236" y="266" width="24" height="20" rx="4" fill="#d9b25f"/><rect x="298" y="266" width="24" height="20" rx="4" fill="#d9b25f"/>
+<path d="M222 160 C240 146 306 146 322 160 C330 190 332 222 326 250 C300 260 248 260 226 250 C218 220 216 190 222 160 Z" fill="url(#gx-suit)" stroke="#b9c1c8" stroke-width="1.6"/>
+<rect x="258" y="184" width="50" height="32" rx="4" fill="#e4e8eb" stroke="#aeb6bd" stroke-width="2"/><path d="M264 192 H284 M264 200 H278 M264 208 H290" stroke="#98a2ab" stroke-width="3"/><circle cx="299" cy="194" r="3.6" fill="#e05656"/><circle cx="299" cy="206" r="3.6" fill="#4b8fe0"/>
+<path d="M230 166 C212 178 206 206 210 232" fill="none" stroke="#b9c1c8" stroke-width="29" stroke-linecap="round"/><path d="M230 166 C212 178 206 206 210 232" fill="none" stroke="#f3f5f7" stroke-width="25" stroke-linecap="round"/><path d="M199 216 L222 212" stroke="#d9b25f" stroke-width="7"/>
+<path d="M318 168 C340 184 352 172 353 146" fill="none" stroke="#b9c1c8" stroke-width="27" stroke-linecap="round"/><path d="M318 168 C340 184 352 172 353 146" fill="none" stroke="#f3f5f7" stroke-width="23" stroke-linecap="round"/>
+<circle cx="268" cy="78" r="76" fill="url(#gx-helm)" stroke="#b9c1c8" stroke-width="1.6"/>
+<g transform="rotate(-12 200 62)"><rect x="180" y="34" width="38" height="58" rx="10" fill="#f0f3f5" stroke="#aeb6bd" stroke-width="2.4"/><circle cx="190" cy="44" r="2.6" fill="#98a2ab"/><circle cx="208" cy="44" r="2.6" fill="#98a2ab"/><circle cx="190" cy="82" r="2.6" fill="#98a2ab"/><circle cx="208" cy="82" r="2.6" fill="#98a2ab"/></g>
+<g transform="rotate(8 298 80)"><ellipse cx="297" cy="80" rx="56" ry="52" fill="#dfe4e8" stroke="#aeb6bd" stroke-width="2"/><ellipse cx="300" cy="80" rx="49" ry="45" fill="url(#gx-visor)"/><path d="M268 58 C278 44 300 40 316 46" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".5"/><ellipse class="gx-on" cx="306" cy="76" rx="29" ry="27" fill="url(#gx-lens)"/></g>
+<path class="gx-on" d="M208 34 C236 0 292 -10 328 32" fill="none" stroke="${rim}" stroke-width="4" opacity=".9"/>` },
+};
+function starSvg(layout, c) {
+  const b = STAR_BODIES[layout], w = hueFinishOf(layout, c.shade) === "white";
+  const m = w ? ["#ffffff", "#dfe4e9", "#a9b2bb", "#c6cdd4", "#eef1f4", "#8d97a1"] : ["#5a626c", "#30363d", "#14171b", "#1f2328", "#3d444c", "#0b0d0f"];
+  const fx = !!c.fx, cols = nebulaColors(c.rgb, fx), sky = b.aurora ? AURORA : NEBULA, main = cols[0][0], light = cols[0][2];
+  const soft = (id, col, a) => `<radialGradient id="gx-${id}"><stop offset="0" stop-color="${col}" stop-opacity="${a}"/><stop offset=".45" stop-color="${col}" stop-opacity="${(a * .62).toFixed(2)}"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></radialGradient>`;
+  const lin = (id, set, to = 'x1="0" y1="0" x2="1" y2="1"') => `<linearGradient id="gx-${id}" ${to}>${set.map((col, i) => `<stop offset="${(i / (set.length - 1)).toFixed(2)}" stop-color="${col}"/>`).join("")}</linearGradient>`;
+  const el = (p, id) => `<ellipse cx="${p[0]}" cy="${p[1]}" rx="${p[2]}" ry="${p[3]}" transform="rotate(${p[4]} ${p[0]} ${p[1]})" fill="url(#gx-${id})"/>`;
+  const layer = (i) => `<g class="gx-n gx-n${i}"><g class="gx-d">${sky[i].clouds.map((p) => el(p, `c${i}${p[5]}`)).join("")}${sky[i].wisps.map((p) => el(p, `w${i}${p[5]}`)).join("")}${sky[i].sparks.map((p) => el(p, "s")).join("")}</g></g>`;
+  // Its light: a soft cone and four rays, from the lens to the ceiling.
+  const [lx, ly, lr] = b.lens, [f0, f1] = b.fan, span = f1 - f0;
+  const ray = (a0, a1) => `M${(lx + lr * (a0 * 2 - 1)).toFixed(1)} ${ly} L${(f0 + span * a0).toFixed(1)} 2 L${(f0 + span * a1).toFixed(1)} 2 L${(lx + lr * (a1 * 2 - 1)).toFixed(1)} ${ly} Z`;
+  const rays = `<g class="gx-rays"><path d="${ray(0, 1)}" fill="url(#gx-ray)" opacity=".38"/><path d="${ray(.04, .17)} ${ray(.29, .39)} ${ray(.53, .66)} ${ray(.8, .93)}" fill="url(#gx-ray)" opacity=".7"/></g>`;
+  const body = `<ellipse cx="${b.shadow[0]}" cy="98.8" rx="${b.shadow[1]}" ry="1.9" fill="#000" opacity=".25"/><g transform="${b.at}">${b.svg(m, light)}</g>`;
+  return `<defs>${cols.map((set, i) => set.map((col, j) => soft(`c${i}${j}`, col, .78) + soft(`w${i}${j}`, col, .8)).join("")).join("")}${soft("s", "#fff", .62)}
+<linearGradient id="gx-room" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#070b22"/><stop offset=".34" stop-color="#0c1233"/><stop offset=".9" stop-color="#141b40"/></linearGradient><radialGradient id="gx-wall" cx=".5" cy=".2" r=".85"><stop offset="0" stop-color="${main}" stop-opacity=".55"/><stop offset=".6" stop-color="${main}" stop-opacity=".28"/><stop offset="1" stop-color="${main}" stop-opacity=".08"/></radialGradient>
+<linearGradient id="gx-ray" gradientUnits="userSpaceOnUse" x1="${lx}" y1="${ly}" x2="${lx}" y2="8">${b.front ? `<stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".07"` : `<stop offset="0"`} stop-color="#fff" stop-opacity=".9"/><stop offset=".22" stop-color="${light}" stop-opacity=".62"/><stop offset="1" stop-color="${main}" stop-opacity="0"/></linearGradient>
+${lin("b", [m[2], m[0], m[1], m[2]], 'x1="0" y1=".2" x2="1" y2=".5"')}${lin("l", [m[2], m[4], m[3], m[2]], 'x1="0" y1="0" x2="1" y2=".25"')}${lin("f", [m[4], m[3]])}${lin("drum", [m[1], m[4], m[2]], 'x1="0" y1="0" x2="1" y2=".6"')}${lin("face", [m[4], m[1], m[3]])}${lin("suit", ["#ffffff", "#eceff2", "#c3cad0"])}
+<radialGradient id="gx-ball" cx=".62" cy=".3" r=".8"><stop offset="0" stop-color="${m[0]}"/><stop offset=".45" stop-color="${m[1]}"/><stop offset="1" stop-color="${m[2]}"/></radialGradient><radialGradient id="gx-helm" cx=".36" cy=".28" r=".85"><stop offset="0" stop-color="#fff"/><stop offset=".6" stop-color="#e9edf0"/><stop offset="1" stop-color="#b3bbc2"/></radialGradient><radialGradient id="gx-visor" cx=".6" cy=".4" r=".8"><stop offset="0" stop-color="#39424d"/><stop offset=".6" stop-color="#12161b"/><stop offset="1" stop-color="#050607"/></radialGradient><radialGradient id="gx-glass" cx=".4" cy=".35"><stop offset="0" stop-color="#eef3f7"/><stop offset=".6" stop-color="#8794a1"/><stop offset="1" stop-color="#39434e"/></radialGradient>
+<radialGradient id="gx-lens" cx=".45" cy=".5"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="${light}"/><stop offset="1" stop-color="${main}"/></radialGradient></defs>
+<g class="gx-room"><rect y="-6" width="96" height="108" fill="url(#gx-room)"/><rect y="-6" width="96" height="108" fill="url(#gx-wall)"/><path d="M0 91 H96 V102 H0 Z" fill="#060919" opacity=".6"/><path d="M0 91 H96" stroke="${light}" stroke-width=".5" opacity=".45"/></g>
+<g class="gx-sky" style="--gx:${c.pace || 1}">${layer(0)}${layer(1)}<g class="gx-d gx-stars">${c.laser === false ? "" : STARS.map(([x, y, r], i) => `<circle class="lp-tw" cx="${x}" cy="${y}" r="${r}" fill="${i % 5 === 2 ? "#a8ffc4" : "#fff"}"/>`).join("")}</g></g>
+${b.front ? body + rays : rays + body}`;
+}
 function lampHtml(cls, c) {
   const layout = LAMP_LAYOUTS.includes(c.layout) ? c.layout : "bulb";
-  const flags = ["lp", `lp-l-${layout}`, `lp-m-${c.mode || "unav"}`, c.fx ? "lp-fx" : "", c.motion ? "lp-motion" : ""].filter(Boolean).join(" ");
+  const flags = ["lp", `lp-l-${layout}`, `lp-m-${c.mode || "unav"}`, c.fx ? "lp-fx" : "", c.motion ? "lp-motion" : "", c.music ? "lp-music" : ""].filter(Boolean).join(" ");
   const rgb = Array.isArray(c.rgb) ? c.rgb : LAMP_WARM;
   // Dimmed down to a quarter, never out: a lamp at 1 % is still a lit lamp.
   const level = c.pct === null || c.pct === undefined ? 1 : 0.25 + 0.75 * Math.min(100, Math.max(0, c.pct)) / 100;
   return `
-        <div class="machine ${cls} ${flags}" style="--lc:rgb(${rgb.join(",")});--lb:${level.toFixed(2)}"><svg class="lp-svg" viewBox="0 -6 96 108">${LAMP_SVGS[layout](c)}</svg></div>`;
+        <div class="machine ${cls} ${flags}" style="--lc:rgb(${rgb.join(",")});--lb:${level.toFixed(2)}"><svg class="lp-svg${STAR_LAYOUTS.includes(layout) ? " gx-svg" : ""}" viewBox="0 -6 96 108">${LAMP_SVGS[layout](c)}</svg></div>`;
 }
 
 const NT_FONT = `font-family="Roboto, 'Segoe UI', Helvetica, Arial, sans-serif"`;
@@ -1007,6 +1118,26 @@ css: () => `
         .lp-m-on .cdl-g{animation:cdl-g 2.4s ease-in-out infinite;animation-delay:calc(var(--d,0s) + var(--anim-offset,0s))}
         @keyframes cdl-f{0%,100%{transform:rotate(-3deg) scaleY(1)}18%{transform:rotate(4deg) scaleY(1.09)}34%{transform:rotate(-1deg) scaleY(.94)}52%{transform:rotate(6deg) scaleY(1.03)}70%{transform:rotate(-5deg) scaleY(1.1)}86%{transform:rotate(1deg) scaleY(.96)}}
         @keyframes cdl-g{0%,100%{opacity:.92}18%{opacity:1}34%{opacity:.78}52%{opacity:.95}70%{opacity:1}86%{opacity:.82}}
+        .gx-room{transition:opacity .8s}
+        .gx-sky{opacity:calc(.35 + var(--lb,1) * .65);transition:opacity .8s}
+        .gx-rays{opacity:calc(var(--lb,1) * .8);transition:opacity .8s}
+        .gx-on{transition:opacity .8s}
+        .lp-m-off .gx-room,.lp-m-unav .gx-room,.lp-m-off .gx-sky,.lp-m-off .gx-rays,.lp-m-off .gx-on,.lp-m-unav .gx-sky,.lp-m-unav .gx-rays,.lp-m-unav .gx-on{opacity:0}
+        svg.gx-svg{border-radius:9px}
+        .gx-d{transform-origin:48px 12px}
+        .lp-m-on .gx-n0 .gx-d{animation:gx-a calc(14s / var(--gx,1)) ease-in-out infinite alternate;animation-delay:var(--anim-offset,0s)}
+        .lp-m-on .gx-n1 .gx-d{animation:gx-b calc(11s / var(--gx,1)) ease-in-out infinite alternate;animation-delay:var(--anim-offset,0s)}
+        .lp-m-on .gx-stars{animation:gx-a calc(30s / var(--gx,1)) ease-in-out infinite alternate;animation-delay:var(--anim-offset,0s)}
+        .gx-n1{opacity:.7}
+        .lp-fx.lp-m-on .gx-n0{animation:gx-x 9s ease-in-out infinite;animation-delay:var(--anim-offset,0s)}
+        .lp-fx.lp-m-on .gx-n1{animation:gx-y 9s ease-in-out infinite;animation-delay:var(--anim-offset,0s)}
+        .lp-fx.lp-m-on .gx-stars .lp-tw{animation:lp-tw 1.8s ease-in-out infinite}
+        .lp-music.lp-m-on .gx-rays{animation:gx-m .6s ease-in-out infinite}
+        @keyframes gx-a{from{transform:translate(-3px,-1px) rotate(-5deg) scale(1)}to{transform:translate(3px,1px) rotate(5deg) scale(1.08)}}
+        @keyframes gx-b{from{transform:translate(3.5px,1px) rotate(6deg) scale(1.1)}to{transform:translate(-3.5px,-1px) rotate(-6deg) scale(1)}}
+        @keyframes gx-x{0%,100%{opacity:1}50%{opacity:.3}}
+        @keyframes gx-y{0%,100%{opacity:.3}50%{opacity:1}}
+        @keyframes gx-m{0%,100%{opacity:.35}50%{opacity:1}}
         @media (prefers-reduced-motion: reduce) { .machine.lp * { animation-name: none !important; } }
   `,
 };

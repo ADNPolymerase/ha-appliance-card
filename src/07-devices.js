@@ -1137,6 +1137,13 @@ function lampControls(hass, cfg) {
     out.push({ key: "lamp_timer", entity: timer.entity, icon: "mdi:timer-cog-outline", label: t(hass, "lamp_timer"), menu: true,
       text: screenSourceLabel(hass, stateObj(hass, timer.entity), timer.current) });
   }
+  // Its music mode, its laser stars and its sounds (#181), while it is lit.
+  if (st && String(st.state).toLowerCase() === "on") {
+    for (const [field, icon, label] of [["music_entity", "mdi:music", "lamp_music"], ["laser_entity", "mdi:star-four-points", "lamp_laser"], ["sound_entity", "mdi:volume-high", "lamp_sound"]]) {
+      const id = cfg[field], sw = id && ["switch", "input_boolean", "light"].includes(domainOf(id)) ? stateObj(hass, id) : null;
+      if (sw) out.push({ key: field.replace("_entity", ""), entity: id, icon, label: t(hass, label), on: String(sw.state).toLowerCase() === "on" });
+    }
+  }
   // show_toggle: false leaves the switching to the drawing (HACF #127).
   if (!st || cfg.toggle_entity || cfg.show_toggle === false || !["light", "switch", "input_boolean"].includes(domainOf(cfg.state_entity))) return out;
   return out.concat([{ key: "toggle", entity: cfg.state_entity, icon: "mdi:lightbulb", label: t(hass, "toggle"), on: String(st.state).toLowerCase() === "on" }]);
@@ -1167,6 +1174,55 @@ function screenSourceLabel(hass, st, option) {
     } catch (e) { /* its name, then */ }
   }
   return String(option);
+}
+// What a lamp lets you pick in its lines (#181): its effect from the light's
+// own list, its scenes, a sound or a speed from a select. The effect is a menu
+// on a star projector, on another lamp with show_effects.
+const LAMP_LINE_MENUS = [["lp_scene", "scene_entity", "mdi:palette", "lamp_scene"], ["lp_diy", "diy_scene_entity", "mdi:palette-advanced", "lamp_diy_scene"],
+  ["lp_sound", "sound_entity", "mdi:volume-high", "lamp_sound"], ["lp_speed", "rotation_entity", "mdi:rotate-3d-variant", "lamp_rotation"]];
+const lampWants = (cfg, st, field) => (cfg[field] === undefined ? STAR_LAYOUTS.includes(lampLayoutOf(cfg, st)) : cfg[field] !== false);
+const lampLit = (st) => !!st && String(st.state).toLowerCase() === "on";
+function lampLineMenusOf(hass, cfg) {
+  const st = stateObj(hass, cfg.state_entity), out = {};
+  if (!lampLit(st)) return out;
+  const list = (st.attributes || {}).effect_list;
+  if (domainOf(cfg.state_entity) === "light" && Array.isArray(list) && list.length > 1 && lampWants(cfg, st, "show_effects")) {
+    out.lp_effect = { kind: "lp_effect", entity: cfg.state_entity, dom: "light", options: list.map(String), current: st.attributes.effect === null || st.attributes.effect === undefined ? "" : String(st.attributes.effect) };
+  }
+  for (const [kind, field] of LAMP_LINE_MENUS) {
+    const id = cfg[field], o = id && ["select", "input_select"].includes(domainOf(id)) ? stateObj(hass, id) : null;
+    const options = ((o && o.attributes) || {}).options;
+    if (o && String(o.state).toLowerCase() !== "unavailable" && Array.isArray(options) && options.length) {
+      out[kind] = { kind: "source", entity: id, dom: domainOf(id), options: options.filter((x) => String(x).trim() !== ""), current: String(o.state) };
+    }
+  }
+  return out;
+}
+// Its sliders: its brightness, then its volume and its speed set by a number.
+function lampSlidersOf(hass, cfg) {
+  const st = stateObj(hass, cfg.state_entity), out = [];
+  if (!lampLit(st)) return out;
+  const bri = numberOrNull((st.attributes || {}).brightness);
+  if (domainOf(cfg.state_entity) === "light" && bri !== null && lampWants(cfg, st, "show_brightness")) {
+    out.push({ entity: cfg.state_entity, icon: "mdi:brightness-6", label: t(hass, "lamp_line_brightness"), min: 1, max: 100, step: 1, value: Math.max(1, Math.round(bri / 2.55)), unit: "%" });
+  }
+  for (const [field, icon, label] of [["sound_volume_entity", "mdi:volume-medium", "lamp_volume"], ["rotation_entity", "mdi:rotate-3d-variant", "lamp_rotation"]]) {
+    const id = cfg[field], o = id && ["number", "input_number"].includes(domainOf(id)) ? stateObj(hass, id) : null;
+    if (o && numberOrNull(o.state) !== null) out.push({ entity: id, icon, label: t(hass, label) });
+  }
+  return out;
+}
+// A switch of the lamp: on, off, or null when there is none to read.
+function lampSwitchOn(hass, id) {
+  const o = id && ["switch", "input_boolean", "light"].includes(domainOf(id)) ? stateObj(hass, id) : null, v = o ? String(o.state).toLowerCase() : "";
+  return v === "on" ? true : v === "off" ? false : null;
+}
+// How fast the drawing turns: half to twice, from the number's own range.
+function lampPaceOf(hass, cfg) {
+  const id = cfg.rotation_entity, o = id && ["number", "input_number"].includes(domainOf(id)) ? stateObj(hass, id) : null, v = o ? numberOrNull(o.state) : null;
+  if (v === null) return 1;
+  const lo = numberOrNull(o.attributes.min) ?? 0, hi = numberOrNull(o.attributes.max) ?? 100;
+  return hi > lo ? +(.5 + 1.5 * Math.min(1, Math.max(0, (v - lo) / (hi - lo)))).toFixed(2) : 1;
 }
 // A lamp's timer (HACF #125): a list of durations, picked from the card.
 function lampTimerOptions(hass, cfg) {
@@ -1381,6 +1437,8 @@ const hvacLabel = (hass, mode) => (HVAC_LABELS[mode] ? t(hass, HVAC_LABELS[mode]
 // length and the time it would start.
 function lineMenuLabel(hass, cfg, menu, option) {
   if (menu.kind === "program") return programLabel(hass, stateObj(hass, menu.entity), option, cfg);
+  if (menu.kind === "lp_effect") return option;
+  if (menu.kind === "source") return screenSourceLabel(hass, stateObj(hass, menu.entity), option);
   if (menu.kind === "gf_flame") return `${option} / ${menu.max}`;
   if (menu.kind === "hum_mode") return attrLabel(hass, stateObj(hass, menu.entity), "mode", option, cfg);
   if (menu.kind === "pilot") return pilotLabel(hass, stateObj(hass, menu.entity), option, cfg);

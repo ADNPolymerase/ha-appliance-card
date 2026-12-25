@@ -79,7 +79,7 @@ FAMILIES = (
     ("diffusers", "dif_drop,dif_cone,dif_stone,dif_flame,dif_nebulizer,dif_plugin", 6),
     ("ventilation", "hrv_diagram,hrv_one_duct,hrv_pair,hrv_bypass,hrv_single,hrv_single_box,hrv_basement,hrv_basement_shut", 4),
     ("cameras", "cam_indoor,cam_tube,cam_outdoor,cam_dome,cam_trackmix,cam_trackmix_day,tmx_person,tmx_vehicle,tmx_siren,cam_privacy,cam_offline", 4),
-    ("lamps", "lamp_bulb,lamp_bedside,lamp_floor,lamp_torch,lamp_pendant,lamp_strip,lamp_spots,lamp_panels,lamp_desk,lamp_wall,lamp_porch,lamp_globe,lamp_lantern,lamp_strip_tv,candles_3,tealights_3,hue_go,hue_bloom,hue_iris,hue_play,hue_calla,hue_being", 5),
+    ("lamps", "lamp_bulb,lamp_bedside,lamp_floor,lamp_torch,lamp_pendant,lamp_strip,lamp_spots,lamp_panels,lamp_desk,lamp_wall,lamp_porch,lamp_globe,lamp_lantern,lamp_strip_tv,candles_3,tealights_3,star_fx,star_ball,star_drum,star_astro,hue_go,hue_bloom,hue_iris,hue_play,hue_calla,hue_being", 5),
     ("mailboxes", "mb_through,mb_postman,mb_collect,mb_right,mb_3d,mb_3d_open,mb_3d_back,mb_3d_green,mb_classic,mb_classic_open,cam_doorbell,cam_doorbell_idle", 4),
     ("litter", "lit_globe,lit_globe_clean,lit_globe_cat,lit_box,lit_box_clean,lit_box_full", 3),
     ("watering", "irr_sprinkler,irr_rain,irr_tap,irr_tap_off,irr_sonoff,irr_sonoff_pipe,irr_drip,irr_flowers", 4),

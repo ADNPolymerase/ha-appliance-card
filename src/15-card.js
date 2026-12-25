@@ -237,6 +237,7 @@ class ApplianceCard extends HTMLElement {
       if (menu.kind === "shortcut" && menu.dom === "button") this._hass.callService(domainOf(option), domainOf(option) === "script" ? "turn_on" : "press", { entity_id: option });
       else if (menu.dom === "time") this._hass.callService("time", "set_value", { entity_id: menu.entity, time: option });
       else if (["number", "input_number"].includes(menu.dom)) this._hass.callService(menu.dom, "set_value", { entity_id: menu.entity, value: Number(option) });
+      else if (menu.dom === "light") this._hass.callService("light", "turn_on", { entity_id: menu.entity, effect: option });
       else if (menu.dom === "humidifier") this._hass.callService("humidifier", "set_mode", { entity_id: menu.entity, mode: option });
       else if (menu.dom === "climate" && menu.hvac) this._hass.callService("climate", "set_hvac_mode", { entity_id: menu.entity, hvac_mode: option });
       else if (menu.dom === "climate") this._hass.callService("climate", "set_preset_mode", { entity_id: menu.entity, preset_mode: option });
@@ -693,6 +694,10 @@ class ApplianceCard extends HTMLElement {
       // would run the wrong programme: open the entity and let the user choose.
       if (!option) return this._moreInfo(entityId);
       return this._hass.callService(domain, "select_option", { entity_id: entityId, option });
+    }
+    // A lamp's brightness, from its slider (#181).
+    if (domain === "light" && opts && Number(opts.value) > 0) {
+      return this._hass.callService("light", "turn_on", { entity_id: entityId, brightness_pct: Number(opts.value) });
     }
     // A humidifier's setpoint, from its slider (#89).
     // A button sends no value, which reads as null: its power button is a toggle (#94).
@@ -4132,7 +4137,9 @@ class ApplianceCard extends HTMLElement {
       const lpLayout = lampLayoutOf(cfg, st);
       if (!cfg.state_show_raw || l.mode === "unav") stateLabel = t(hass, (lpLayout === "barrel_bar" ? BAR_LABELS : LAMP_LABELS)[l.mode]);
       color = LAMP_COLORS[l.mode];
-      if (l.pct !== null) {
+      const lpMenus = lampLineMenusOf(hass, cfg), lpSliders = lampSlidersOf(hass, cfg);
+      sliders.push(...lpSliders);
+      if (l.pct !== null && !lpSliders.some((s) => s.entity === cfg.state_entity)) {
         extraLines.push({ key: "lamp_brightness", icon: "mdi:brightness-6", label: t(hass, "lamp_line_brightness"),
           value: keepTogether(`${l.pct} %`), entity: cfg.state_entity });
       }
@@ -4140,14 +4147,19 @@ class ApplianceCard extends HTMLElement {
         extraLines.push({ key: "lamp_kelvin", icon: "mdi:thermometer-lines", label: t(hass, "lamp_line_color_temp"),
           value: keepTogether(`${Math.round(l.kelvin)} K`), entity: cfg.state_entity });
       }
-      if (l.effect) {
-        extraLines.push({ key: "lamp_effect", icon: "mdi:auto-fix", label: t(hass, "lamp_line_effect"), value: l.effect, entity: cfg.state_entity });
+      if (l.effect || lpMenus.lp_effect) {
+        extraLines.push({ key: "lamp_effect", icon: "mdi:auto-fix", label: t(hass, "lamp_line_effect"), value: l.effect || t(hass, "delay_none"), entity: cfg.state_entity, ...(lpMenus.lp_effect ? { menu: "lp_effect" } : {}) });
+      }
+      for (const [kind, , icon, label] of LAMP_LINE_MENUS) {
+        const m = lpMenus[kind];
+        if (m) extraLines.push({ key: kind, icon, label: t(hass, label), value: ["unknown", ""].includes(m.current) ? t(hass, "delay_none") : lineMenuLabel(hass, cfg, m, m.current), entity: m.entity, menu: kind });
       }
       // A floodlight's motion sensor (HACF #171): a line, and its dome lights red.
       const mst = cfg.motion_entity ? stateObj(hass, cfg.motion_entity) : null;
       const motion = !!mst && ["on", "true", "1", "detected", "home"].includes(String(mst.state).trim().toLowerCase());
       if (mst) extraLines.push({ key: "lamp_motion", icon: motion ? "mdi:motion-sensor" : "mdi:motion-sensor-off", label: t(hass, "section_motion"), value: t(hass, motion ? "det_line_detected" : "det_line_clear"), entity: cfg.motion_entity, caution: motion });
-      lampDraw = { mode: l.mode, rgb: l.rgb, pct: l.pct, fx: !!l.effect, layout: lpLayout, spots: lampSpotsOf(cfg, st), motion, candle: cfg.candle_color, curtain: cfg.curtain_color, shade: cfg.shade_color,
+      lampDraw = { mode: l.mode, rgb: l.rgb, pct: l.pct, fx: !!l.effect, layout: lpLayout, spots: lampSpotsOf(cfg, st), motion, pace: lampPaceOf(hass, cfg),
+        music: lampSwitchOn(hass, cfg.music_entity) === true, laser: lampSwitchOn(hass, cfg.laser_entity), candle: cfg.candle_color, curtain: cfg.curtain_color, shade: cfg.shade_color,
         stairMaterial: STAIR_MATERIAL_NAMES.includes(cfg.stair_material) ? cfg.stair_material : "oak", stairWall: cfg.stair_wall !== false, sofaColor: SOFA_COLOR_NAMES.includes(cfg.sofa_color) ? cfg.sofa_color : "grey" };
     }
 
@@ -5205,7 +5217,7 @@ class ApplianceCard extends HTMLElement {
     const programMenu = offHidden ? null : programMenuOf(hass, cfg, cap, norm);
     const delayMenu = offHidden ? null : delayMenuOf(hass, cfg, cap, norm);
     this._lineMenus = { program: programMenu, delay: delayMenu, hum_mode: applianceType === "humidifier" ? humidifierModeMenuOf(hass, cfg) : null, hum_mist: applianceType === "humidifier" ? humidifierMistMenuOf(hass, cfg) : null, shortcut: offHidden ? null : shortcutMenuOf(hass, cfg, cap), gf_flame: applianceType === "gas_fireplace" ? gasFlameMenuOf(hass, cfg) : null,
-      pilot: cap.spaceHeater || cap.towelWarmer ? pilotMenuOf(hass, cfg) : null,
+      pilot: cap.spaceHeater || cap.towelWarmer ? pilotMenuOf(hass, cfg) : null, ...(cap.lamp ? lampLineMenusOf(hass, cfg) : {}),
       floor_hvac: applianceType === "floor_heating" ? floorHvacMenuOf(hass, cfg) : null,
       th_preset: cap.thermostat && domainOf(cfg.state_entity) === "climate" ? presetMenuOf(hass, cfg.state_entity, "th_preset") : null };
     if (!this._lineMenus[this._lineMenu]) this._lineMenu = null;

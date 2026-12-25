@@ -18905,6 +18905,59 @@ function suggestOf(type, stateId, list) {
   check('179 : editeur, nombre et couleur', [/data-field="candle_color"/.test(ed('candle')), /data-field="spots"/.test(ed('tealight')), /data-field="candle_color"/.test(ed('bulb'))].join(' '), 'true true false');
 }
 
+// A star projector (#181).
+{
+  const S = (state, attributes = {}) => ({ state, attributes });
+  const FX = ['Aurora', 'Galaxy', 'Ocean'];
+  const ST = (over = {}, more = {}) => ({ 'light.p': S('on', { brightness: 128, color_mode: 'rgb', rgb_color: [255, 0, 0], effect_list: FX, ...over }),
+    'select.sc': S('Meteor', { options: ['Meteor', 'Milky Way'] }), 'select.diy': S('unknown', { options: ['Film', 'Kids'] }), 'switch.mu': S('off'), 'switch.la': S('on'),
+    'number.rot': S('100', { min: 0, max: 100 }), 'number.vol': S('30', { min: 0, max: 100, unit_of_measurement: '%' }), 'select.snd': S('Rain', { options: ['Rain', 'Sea'] }), ...more });
+  const B = { appliance_type: 'lamp', state_entity: 'light.p', lamp_layout: 'star_projector' };
+  const ALL = { ...B, scene_entity: 'select.sc', diy_scene_entity: 'select.diy', music_entity: 'switch.mu', laser_entity: 'switch.la', rotation_entity: 'number.rot', sound_volume_entity: 'number.vol', sound_entity: 'select.snd' };
+  const R = (cfg, st) => render(cfg, st || ST());
+  const stars = (h) => (h.match(/class="lp-tw"/g) || []).length;
+  check('181 : allume, la nebuleuse et ses etoiles', [/class="gx-n gx-n0"/.test(R(B)), stars(R(B)) > 20, /lp-m-on/.test(R(B))].join(' '), 'true true true');
+  const off = R(ALL, { ...ST(), 'light.p': S('off', { effect_list: FX }) });
+  check('181 : eteint, la projection disparait avec ses reglages', [/lp-m-off/.test(off), /\.lp-m-off \.gx-sky/.test(off), /data-slider|data-line-menu/.test(off)].join(' '), 'true true false');
+  check('181 : rouge, des nuages rouges', [/hsl\(0 100% 55%\)/.test(R(B)), /hsl\(344 /.test(R(B)), /hsl\(150 /.test(R(B))].join(' '), 'true true false');
+  check('181 : un effet, plusieurs couleurs', [/lp-fx/.test(R(B, ST({ effect: 'Aurora' }))), /hsl\(150 /.test(R(B, ST({ effect: 'Aurora' })))].join(' '), 'true true');
+  check('181 : sans couleur connue, du bleu', /hsl\(224 /.test(R({ ...B, state_entity: 'switch.x' }, { 'switch.x': S('on') })), true);
+  check('181 : sa luminosite', /--lb:0\.63/.test(R(B)), true);
+  check('181 : un curseur, pas de ligne en double', [/data-slider="light\.p" data-unit="%" min="1" max="100" step="1" value="50"/.test(R(B)), (R(B).match(/mdi:brightness-6/g) || []).length].join(' '), 'true 1');
+  check('181 : show_brightness: false, la ligne', [/data-slider/.test(R({ ...B, show_brightness: false })), /mdi:brightness-6/.test(R({ ...B, show_brightness: false }))].join(' '), 'false true');
+  check('181 : une autre lampe ne change pas', /data-slider|data-line-menu/.test(R({ ...B, lamp_layout: 'bulb' }, ST({ effect: 'Aurora' }))), false);
+  check('181 : sauf si on le demande', [/data-slider="light\.p"/, /data-line-menu="lp_effect"/].map((x) => x.test(R({ ...B, lamp_layout: 'bulb', show_brightness: true, show_effects: true }))).join(' '), 'true true');
+  check('181 : ses menus', ['lp_effect', 'lp_scene', 'lp_diy', 'lp_sound', 'lp_speed'].map((k) => R(ALL).includes(`data-line-menu="${k}"`)).join(' '), 'true true true true false');
+  check('181 : une vitesse au choix, un menu', /data-line-menu="lp_speed"/.test(R({ ...B, rotation_entity: 'select.sc' })), true);
+  check('181 : ses curseurs', ['light.p', 'number.vol', 'number.rot'].map((k) => R(ALL).includes(`data-slider="${k}"`)).join(' '), 'true true true');
+  check('181 : la vitesse regle le dessin', [/--gx:2"/.test(R(ALL)), /--gx:0\.5"/.test(R(ALL, ST({}, { 'number.rot': S('0', { min: 0, max: 100 }) }))), /--gx:1"/.test(R(B))].join(' '), 'true true true');
+  check('181 : laser eteint, plus d etoiles', stars(R(ALL, ST({}, { 'switch.la': S('off') }))), 0);
+  check('181 : la musique fait battre les rayons', [/lp-music"/.test(R(ALL)), /lp-music"/.test(R(ALL, ST({}, { 'switch.mu': S('on') })))].join(' '), 'false true');
+  check('181 : ses boutons', ['switch.mu', 'switch.la'].map((k) => R(ALL).includes(`data-entity="${k}"`)).join(' '), 'true true');
+  check('181 : une entite absente ou hors ligne ne montre rien', /data-line-menu="lp_scene"/.test(R(ALL, ST({}, { 'select.sc': S('unavailable', { options: ['a', 'b'] }) }))), false);
+  check('181 : noir ou blanc', [/#ffffff/.test(R({ ...B, shade_color: 'white' })), /#5a626c/.test(R(B))].join(' '), 'true true');
+  const by = (id, a = {}) => (/class="machine[^"]*lp-l-([a-z_]+)/.exec(R({ appliance_type: 'lamp', state_entity: id }, { [id]: S('on', a) })) || [])[1];
+  check('181 : par son nom', ['light.star_light_projector', 'light.galaxy_projector', 'light.sternenhimmel_projektor', 'light.projecteur_etoiles', 'light.projektor_gwiazd'].map((x) => by(x)).join(' '), 'star_projector star_projector star_projector star_projector star_projector');
+  check('181 : par son modele', by('light.chambre', { model: 'H6095' }), 'star_projector');
+  const LS = ['star_projector', 'star_ball', 'star_drum', 'star_astronaut'], bodyOf = (l, m = {}) => R({ ...B, lamp_layout: l, ...m });
+  check('181 : quatre modeles, tous differents', new Set(LS.map((l) => (/<g transform="translate[^>]*>([\s\S]*)/.exec(bodyOf(l)) || [])[1])).size, 4);
+  check('181 : chacun sa nebuleuse, ses rayons et ses reglages', LS.map((l) => [/"gx-n gx-n0"/, /gx-rays"><path d="M[\d.]+ /, /data-slider="light\.p"/, /data-line-menu="lp_effect"/].every((x) => x.test(bodyOf(l)))).join(' '), 'true true true true');
+  check('181 : la boule projette une aurore', ['star_projector', 'star_drum', 'star_astronaut'].map((l) => (/"gx-n gx-n0"[\s\S]*?gx-n1/.exec(bodyOf(l)) || [])[0]).every((x, i, all) => x === all[0] && x !== (/"gx-n gx-n0"[\s\S]*?gx-n1/.exec(bodyOf('star_ball')) || [])[0]), true);
+  check('181 : ni NaN ni undefined, noir et blanc', LS.some((l) => ['black', 'white'].some((k) => /NaN|undefined/.test(bodyOf(l, { shade_color: k })))), false);
+  check('181 : les autres par leur nom', ['light.astronaut_projector', 'light.astronaute', 'light.aurora_projector', 'light.tuya_star_projector', 'light.blisslights_sky_lite'].map((x) => by(x)).join(' '), 'star_astronaut star_astronaut star_ball star_drum star_drum');
+  check('181 : la boule par son modele', by('light.salon', { model: 'H6093' }), 'star_ball');
+  check('181 : ni un projecteur de jardin, ni une etoile de Noel, ni une bande', ['light.projecteur_jardin', 'light.christmas_star', 'light.govee_strip', 'light.projecteur_garage', 'light.starlight_strip'].map((x) => by(x)).includes('star_projector'), false);
+  const calls = [], c = new Card();
+  c.setConfig({ type: 'custom:ha-appliance-card', ...ALL });
+  c._hass = { ...HASS(ST()), callService: (d, sv, data) => calls.push(`${d}.${sv} ${JSON.stringify(data)}`) };
+  c._render();
+  c._pickLine('lp_effect', 'Ocean'); c._pickLine('lp_scene', 'Milky Way'); c._call('light.p', { value: '40' }); c._call('light.p', { value: null });
+  check('181 : ce que la carte envoie', calls.join(' | '), 'light.turn_on {"entity_id":"light.p","effect":"Ocean"} | select.select_option {"entity_id":"select.sc","option":"Milky Way"} | light.turn_on {"entity_id":"light.p","brightness_pct":40} | light.toggle {"entity_id":"light.p"}');
+  check('181 : ni NaN ni undefined', /NaN|undefined/.test(R(ALL)), false);
+  const ed = (l, more = {}) => markup(newEditor({ appliance_type: 'lamp', state_entity: 'light.p', lamp_layout: l, ...more }));
+  check('181 : l editeur, ses champs sur lui seul', ['scene_entity', 'laser_entity', 'sound_volume_entity', 'show_brightness', 'show_effects', 'shade_color'].map((f) => [ed('star_projector'), ed('bulb')].map((h) => new RegExp(`"${f}"`).test(h)).join('/')).join(' '), 'true/true true/false true/false true/true true/true true/false');
+}
+
 // Maintenance and consumables (#180).
 {
   const S = (state, unit, name, more = {}) => ({ state: String(state), attributes: { ...(unit ? { unit_of_measurement: unit } : {}), ...(name ? { friendly_name: name } : {}), ...more } });

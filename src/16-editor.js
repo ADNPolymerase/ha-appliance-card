@@ -235,6 +235,14 @@ const SECTIONS = [
   { field: "active_mode_entity", types: ["hrv"], labelKey: "section_active_mode", includeDomains: ["sensor", "select", "input_select"] },
   // A lamp's timer: a list of durations.
   { field: "timer_entity", types: ["lamp"], labelKey: "lamp_timer", includeDomains: ["select", "input_select"] },
+  // What a scene lamp or a star projector adds to its light (#181).
+  { field: "scene_entity", types: ["lamp"], labelKey: "lamp_scene", includeDomains: ["select", "input_select"] },
+  { field: "diy_scene_entity", types: ["lamp"], labelKey: "lamp_diy_scene", includeDomains: ["select", "input_select"], when: (c) => STAR_LAYOUTS.includes(lampLayoutOf(c, null)) || !!c.diy_scene_entity },
+  { field: "music_entity", types: ["lamp"], labelKey: "lamp_music", includeDomains: ["switch", "input_boolean"], when: (c) => STAR_LAYOUTS.includes(lampLayoutOf(c, null)) || !!c.music_entity },
+  { field: "laser_entity", types: ["lamp"], labelKey: "lamp_laser", includeDomains: ["switch", "input_boolean", "light"], when: (c) => STAR_LAYOUTS.includes(lampLayoutOf(c, null)) || !!c.laser_entity },
+  { field: "rotation_entity", types: ["lamp"], labelKey: "lamp_rotation", includeDomains: ["number", "input_number", "select", "input_select"], when: (c) => STAR_LAYOUTS.includes(lampLayoutOf(c, null)) || !!c.rotation_entity },
+  { field: "sound_entity", types: ["lamp"], labelKey: "lamp_sound", includeDomains: ["select", "input_select", "switch", "input_boolean"], when: (c) => STAR_LAYOUTS.includes(lampLayoutOf(c, null)) || !!c.sound_entity },
+  { field: "sound_volume_entity", types: ["lamp"], labelKey: "lamp_volume", includeDomains: ["number", "input_number"], when: (c) => STAR_LAYOUTS.includes(lampLayoutOf(c, null)) || !!c.sound_volume_entity },
   // A floodlight's motion sensor (HACF #171).
   { field: "motion_entity", types: ["lamp"], labelKey: "section_motion", includeDomains: ["binary_sensor"] },
   // A camera: what it sees, whether it records, its night vision, its
@@ -2305,7 +2313,8 @@ class ApplianceCardEditor extends HTMLElement {
         }) : "") + (lampLayoutOf(this._config, stateObj(hass, this._config.state_entity)) === "barrel_bar" ? this._row("curtain_color", "curtain_color", {
           type: "select",
           options: CURTAIN_COLORS.map((v) => ({ value: v, label: t(hass, `color_${v}`) })),
-        }) : "") + this._row("light_color", "light_color", { type: "color", default: "#ffc878" }) + this._row("show_toggle", "show_toggle", { type: "checkbox", defaultOn: true }) : ""}
+        }) : "") + this._row("light_color", "light_color", { type: "color", default: "#ffc878" })
+          + this._row("lamp_show_brightness", "show_brightness", { type: "checkbox", defaultOn: STAR_LAYOUTS.includes(lampLayoutOf(this._config, stateObj(hass, this._config.state_entity))) }) + this._row("lamp_show_effects", "show_effects", { type: "checkbox", defaultOn: STAR_LAYOUTS.includes(lampLayoutOf(this._config, stateObj(hass, this._config.state_entity))) }) + this._row("show_toggle", "show_toggle", { type: "checkbox", defaultOn: true }) : ""}
         ${this._type === "robot" ? (() => {
           const layout = robotLayoutOf(this._config, stateObj(hass, this._config.state_entity));
           return this._row("section_screen_layout", "robot_layout", {

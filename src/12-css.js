@@ -2299,6 +2299,26 @@ ${AIR_KEYFRAMES}        @keyframes ac-drop {
         .lp-m-on .cdl-g{animation:cdl-g 2.4s ease-in-out infinite;animation-delay:calc(var(--d,0s) + var(--anim-offset,0s))}
         @keyframes cdl-f{0%,100%{transform:rotate(-3deg) scaleY(1)}18%{transform:rotate(4deg) scaleY(1.09)}34%{transform:rotate(-1deg) scaleY(.94)}52%{transform:rotate(6deg) scaleY(1.03)}70%{transform:rotate(-5deg) scaleY(1.1)}86%{transform:rotate(1deg) scaleY(.96)}}
         @keyframes cdl-g{0%,100%{opacity:.92}18%{opacity:1}34%{opacity:.78}52%{opacity:.95}70%{opacity:1}86%{opacity:.82}}
+        .gx-room{transition:opacity .8s}
+        .gx-sky{opacity:calc(.35 + var(--lb,1) * .65);transition:opacity .8s}
+        .gx-rays{opacity:calc(var(--lb,1) * .8);transition:opacity .8s}
+        .gx-on{transition:opacity .8s}
+        .lp-m-off .gx-room,.lp-m-unav .gx-room,.lp-m-off .gx-sky,.lp-m-off .gx-rays,.lp-m-off .gx-on,.lp-m-unav .gx-sky,.lp-m-unav .gx-rays,.lp-m-unav .gx-on{opacity:0}
+        svg.gx-svg{border-radius:9px}
+        .gx-d{transform-origin:48px 12px}
+        .lp-m-on .gx-n0 .gx-d{animation:gx-a calc(14s / var(--gx,1)) ease-in-out infinite alternate;animation-delay:var(--anim-offset,0s)}
+        .lp-m-on .gx-n1 .gx-d{animation:gx-b calc(11s / var(--gx,1)) ease-in-out infinite alternate;animation-delay:var(--anim-offset,0s)}
+        .lp-m-on .gx-stars{animation:gx-a calc(30s / var(--gx,1)) ease-in-out infinite alternate;animation-delay:var(--anim-offset,0s)}
+        .gx-n1{opacity:.7}
+        .lp-fx.lp-m-on .gx-n0{animation:gx-x 9s ease-in-out infinite;animation-delay:var(--anim-offset,0s)}
+        .lp-fx.lp-m-on .gx-n1{animation:gx-y 9s ease-in-out infinite;animation-delay:var(--anim-offset,0s)}
+        .lp-fx.lp-m-on .gx-stars .lp-tw{animation:lp-tw 1.8s ease-in-out infinite}
+        .lp-music.lp-m-on .gx-rays{animation:gx-m .6s ease-in-out infinite}
+        @keyframes gx-a{from{transform:translate(-3px,-1px) rotate(-5deg) scale(1)}to{transform:translate(3px,1px) rotate(5deg) scale(1.08)}}
+        @keyframes gx-b{from{transform:translate(3.5px,1px) rotate(6deg) scale(1.1)}to{transform:translate(-3.5px,-1px) rotate(-6deg) scale(1)}}
+        @keyframes gx-x{0%,100%{opacity:1}50%{opacity:.3}}
+        @keyframes gx-y{0%,100%{opacity:.3}50%{opacity:1}}
+        @keyframes gx-m{0%,100%{opacity:.35}50%{opacity:1}}
         @media (prefers-reduced-motion: reduce) { .machine.lp * { animation-name: none !important; } }
   `,
   // A UPS between the wall socket and the box it protects.
