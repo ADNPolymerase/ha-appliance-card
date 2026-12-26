@@ -2143,6 +2143,10 @@ Object.assign(EXTRA, {
   },
   mini_pc: () => card({ name: L("Homelab", "Homelab"), appliance_type: "network", network_layout: "mini_pc", state_entity: "binary_sensor.mpc_ping", cpu_entity: "sensor.mpc_cpu" }, [st("binary_sensor.mpc_ping", "on"), st("sensor.mpc_cpu", 18, { unit_of_measurement: "%" })]),
   mini_pc_busy: () => card({ name: L("Proxmox", "Proxmox"), appliance_type: "network", network_layout: "mini_pc", state_entity: "binary_sensor.mpc2_ping", cpu_entity: "sensor.mpc2_cpu" }, [st("binary_sensor.mpc2_ping", "on"), st("sensor.mpc2_cpu", 91, { unit_of_measurement: "%" })]),
+  // A Raspberry Pi, bare or in its case.
+  ...Object.fromEntries([["pi5", "pi5", "on", 12, 47], ["pi5_busy", "pi5", "on", 93, 66], ["pi_board", "board", "on", 8, 44], ["pi_case", "case", "on", 14, 45], ["pi_argon", "argon", "on", 9, 41], ["pi_black", "black", "on", 11, 43], ["pi5_hot", "pi5", "on", 60, 82], ["pi5_off", "pi5", "off", 0, 0], ["pi_case_off", "case", "off", 0, 0]].map(([k, style, state, cpu, temp]) => [k,
+    () => card({ name: { board: "AdGuard Pi", case: "Pi-hole", argon: L("Media Pi", "Pi multim\u00e9dia") }[style] || "Home Assistant Pi", appliance_type: "network", network_layout: "raspberry", raspberry_style: style, state_entity: "binary_sensor." + k, cpu_entity: "sensor." + k + "_cpu", memory_entity: "sensor." + k + "_ram", temperature_entity: "sensor." + k + "_temp" },
+      [st("binary_sensor." + k, state), st("sensor." + k + "_cpu", cpu, { unit_of_measurement: "%" }), st("sensor." + k + "_ram", 31, { unit_of_measurement: "%" }), st("sensor." + k + "_temp", temp, { unit_of_measurement: "\u00b0C", device_class: "temperature" })])])),
   denon_on: spkCard(L("Home cinema", "Home cin\u00e9ma"), "denon_avr", "playing", { source: "Blu-ray", sound_mode: "Dolby Atmos", volume_level: .55, media_title: "Dune" }),
   denon_off: spkCard(L("Amplifier", "Ampli"), "denon_avr", "off", {}),
   lamp_flood_pir: () => card({ name: L("Driveway", "All\u00e9e"), state_entity: "light.flood_pir", lamp_layout: "flood_pir", motion_entity: "binary_sensor.flood_pir_motion" }, [st("light.flood_pir", "on", { brightness: 255, color_mode: "color_temp", color_temp_kelvin: 5000 }), st("binary_sensor.flood_pir_motion", "on", { device_class: "motion" })]),
@@ -2424,6 +2428,7 @@ function liveGallery() {
     [L("Focal speakers and Denon receiver", "Enceintes Focal et ampli Denon"), [EXTRA.focal_bird_w, EXTRA.focal_bird_b, EXTRA.focal_od6_w, EXTRA.focal_od6_b, EXTRA.denon_on, EXTRA.denon_off]],
     [L("Floodlight and tree uplight", "Projecteur \u00e0 d\u00e9tecteur et spot sur arbre"), [EXTRA.lamp_flood_pir, EXTRA.lamp_flood_pir_off, EXTRA.lamp_tree, EXTRA.lamp_tree_off]],
     [L("Star projectors", "Projecteurs d\u2019\u00e9toiles"), [EXTRA.star_fx, EXTRA.star_red, EXTRA.star_ball, EXTRA.star_drum, EXTRA.star_drum_w, EXTRA.star_astro, EXTRA.star_off, EXTRA.star_astro_off]],
+    [L("Raspberry Pi", "Raspberry Pi"), [EXTRA.pi5, EXTRA.pi5_busy, EXTRA.pi_board, EXTRA.pi_case, EXTRA.pi_black, EXTRA.pi_argon, EXTRA.pi5_hot, EXTRA.pi5_off, EXTRA.pi_case_off]],
     [L("LED candles and tealights", "Bougies et chauffe-plats LED"), [EXTRA.candle, EXTRA.candles_3, EXTRA.candles_red, EXTRA.candles_dark, EXTRA.tealight, EXTRA.tealights_3, EXTRA.candles_off]],
     [L("A robot's parts to look after", "Les pi\u00e8ces d'un robot \u00e0 entretenir"), [EXTRA.robot_upkeep, EXTRA.robot_upkeep_ok]],
     [L("Corner switches and buttons", "Interrupteurs et boutons dans les coins"), [EXTRA.corners4]],

@@ -2077,6 +2077,9 @@ class ApplianceCardEditor extends HTMLElement {
           }) : "") + (layout === "router" ? this._row("router_style", "router_style", {
             type: "select",
             options: [{ value: "auto", label: t(hass, "unit_auto") }].concat(ROUTER_STYLES.map((v) => ({ value: v, label: t(hass, `router_style_${v}`) }))),
+          }) : "") + (layout === "raspberry" ? this._row("router_style", "raspberry_style", {
+            type: "select",
+            options: [{ value: "auto", label: t(hass, "unit_auto") }].concat(RASPBERRY_STYLES.map((v) => ({ value: v, label: t(hass, `rpi_style_${v}`) }))),
           }) : "") + (layout === "nas" ? this._row("net_bays", "bays", {
             type: "select",
             options: [{ value: "auto", label: t(hass, "unit_auto") }].concat(NET_BAYS.map((v) => ({ value: String(v), label: String(v) }))),

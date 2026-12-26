@@ -69,7 +69,7 @@ FAMILIES = (
     ("pets", "pet_feeder,round_feeder,double_feeder,dual_feeder,wet_feeder,pet_fountain,round_fountain", 3),
     ("garage", "ev_charger,ev_discharging,printer_3d,printer_bambu,printer_centauri,printer_a1,printer_neptune,printer_ams,printer_ams_top,dryer_1,dryer_2,dryer_4", 4),
     ("mobility", "mob_scooter,mob_offroad,mob_ebike,mob_gyropode,mob_motorcycle,mob_unplugged", 3),
-    ("network", "net_switch,net_nas,net_server,net_rack,net_router,mini_pc,mini_pc_busy", 4),
+    ("network", "net_switch,net_nas,net_server,net_rack,net_router,mini_pc,mini_pc_busy,pi5,pi_board,pi_case,pi_black,pi_argon", 4),
     ("network-models", "net_sw8,net_sw16,net_sw24,net_sw32,net_nas1,net_nas2,net_nas4,net_nas8", 4),
     ("robots", "robot_vacuum,robot_emptying,robot_box,robot_box_gold,robot_mop,robot_drying,robot_mower,robot_navimow,robot_rain,robot_stick,robot_washer", 4),
     ("pool", "pool_running,pool_chlorine,pool_backwash,pool_frost,pool_light,pool_error", 6),

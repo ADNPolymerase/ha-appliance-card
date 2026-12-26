@@ -1928,7 +1928,20 @@ ${AIR_KEYFRAMES}        @keyframes ac-drop {
         .nt-on .nt-act, .nt-busy .nt-act { fill: #4fc3f7; }
         .nt-busy .nt-act { animation: nt-flick 0.35s infinite; animation-delay: var(--anim-offset, 0s); }
         .nt-alert .nt-act { fill: #f44336; animation: nt-blink 1s steps(1) infinite; animation-delay: var(--anim-offset, 0s); }
-        .nt-l-mini_pc .nt-heatg { opacity: 0; }
+        .nt-l-mini_pc .nt-heatg, .nt-l-raspberry .nt-heatg { opacity: 0; }
+        /* A Raspberry Pi: its fan, its light and those of its network port. */
+        .rp-led { fill: #3d434a; }
+        .nt-on .rp-act, .nt-busy .rp-act { fill: #3ddc6a; animation: nt-flick 2.6s infinite; animation-delay: var(--anim-offset, 0s); }
+        .nt-busy .rp-act { animation-duration: 0.35s; }
+        .nt-on .rp-link, .nt-busy .rp-link { fill: #3ddc6a; }
+        .nt-on .rp-data { fill: #ffb300; animation: nt-flick 3.2s infinite; animation-delay: var(--anim-offset, 0s); }
+        .nt-busy .rp-data { fill: #ffb300; animation: nt-flick 0.45s infinite; animation-delay: var(--anim-offset, 0s); }
+        .nt-alert .rp-act { fill: #f44336; animation: nt-blink 1s steps(1) infinite; animation-delay: var(--anim-offset, 0s); }
+        .rp-glow { opacity: 0; }
+        .nt-on .rp-glow, .nt-busy .rp-glow { opacity: .75; fill: #3ddc6a; }
+        .nt-alert .rp-glow { opacity: .8; fill: #f44336; }
+        .nt-on .rp-fan:not(.stop) { animation: nt-spin 2s linear infinite; animation-delay: var(--anim-offset, 0s); }
+        .nt-busy .rp-fan:not(.stop), .nt-alert .rp-fan:not(.stop) { animation: nt-spin 0.6s linear infinite; animation-delay: var(--anim-offset, 0s); }
         .nt-busy .nt-heatg, .nt-alert .nt-heatg { opacity: 1; }
         .nt-busy .nt-heat, .nt-alert .nt-heat { animation: nt-rise 1.6s ease-in infinite; animation-delay: var(--anim-offset, 0s); }
         @keyframes nt-rise { 0% { opacity: 0; transform: translateY(4px); } 30% { opacity: .9; } 100% { opacity: 0; transform: translateY(-6px); } }

@@ -957,6 +957,112 @@ function ntMiniPc() {
 </svg>`;
 }
 
+// A Raspberry Pi (four of them), in millimetres of the real one: x runs along
+// the board to the network and USB ports, y across it, z up. The corner of the
+// network port is the nearest.
+const rpAt = (len, fx, fy) => (x, y, z = 0) => [+(fx - (len - x) * .68 + y * .58).toFixed(2), +(fy - (len - x) * .3 - y * .36 - z * .74).toFixed(2)];
+const rpPoly = (at, pts, fill, more = "") => `<polygon points="${pts.map((p) => at(...p).join(" ")).join(" ")}" fill="${fill}" stroke="${fill}" stroke-width=".25" stroke-linejoin="round"${more}/>`;
+// A box: its top, its long side in front on the left, its end on the right.
+const rpBox = (at, x, y, z, w, d, h, top, left, right) => rpPoly(at, [[x, y, z], [x + w, y, z], [x + w, y, z + h], [x, y, z + h]], left)
+  + rpPoly(at, [[x + w, y, z], [x + w, y + d, z], [x + w, y + d, z + h], [x + w, y, z + h]], right)
+  + rpPoly(at, [[x, y, z + h], [x + w, y, z + h], [x + w, y + d, z + h], [x, y + d, z + h]], top);
+// What lies flat at the height z, drawn in millimetres.
+const rpFlat = (at, z, inner) => { const [ox, oy] = at(0, 0, z); return `<g transform="matrix(.68 .3 .58 -.36 ${ox} ${oy})">${inner}</g>`; };
+const rpFan = (cx, cy, r, stop, blade) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#15181b"/><g transform="translate(${cx} ${cy})"><g class="rp-fan${stop ? " stop" : ""}">${Array.from({ length: 9 }, (_, i) => `<path d="M0 0 L${r * .86} ${-r * .2} A${r * .9} ${r * .9} 0 0 1 ${r * .88} ${r * .2} Z" fill="${blade}" transform="rotate(${i * 40})"/>`).join("")}</g><circle r="${r * .42}" fill="#2a2e33"/><circle r="${r * .2}" fill="#4a5157"/></g>`;
+// The network port and the two pairs of USB, on the end of the board at x.
+const rpPorts = (at, x, usb) => {
+  const face = (y0, y1, z0, z1, fill) => rpPoly(at, [[x, y0, z0], [x, y1, z0], [x, y1, z1], [x, y0, z1]], fill);
+  const pair = (y, tongue) => [2.4, 10].map((z) => face(y, y + 13, z, z + 6, "#17191c") + face(y + 1.6, y + 11.4, z + 2.6, z + 4.4, tongue)).join("");
+  const lamp = (y, cls) => { const [cx, cy] = at(x, y, 13.4); return `<circle class="rp-led ${cls}" cx="${cx}" cy="${cy}" r=".75"/>`; };
+  return `${face(4, 16.4, 2, 12.2, "#101214")}${face(7, 13.4, 2, 4.4, "#c9a33a")}${lamp(5.4, "rp-link")}${lamp(15, "rp-data")}${pair(22.6, usb)}${pair(40.6, "#e8eaec")}`;
+};
+const rpHeat = (x, y) => `<g class="nt-heatg">${[0, 1, 2].map((i) => `<path class="nt-heat" d="M${x + i * 6} ${y - i * 1.5} q-2 -4 0 -8 q2 -4 0 -8" stroke="#ffb74d" stroke-width="1" fill="none" stroke-linecap="round" style="animation-delay:${(i * .4).toFixed(1)}s"/>`).join("")}</g>`;
+const rpLight = (p, r = 1) => `<circle class="rp-glow" cx="${p[0]}" cy="${p[1]}" r="${r * 2.6}" filter="url(#rp-bl)"/><circle class="rp-led rp-act" cx="${p[0]}" cy="${p[1]}" r="${r}"/>`;
+const rpBerry = (x, y, k, fill, leaf) => `<g transform="translate(${x} ${y}) scale(${k} ${-k})"><path d="M-.4 -4.4 C-3.4 -7.4 -5.6 -5.6 -4 -3.8 Z M.4 -4.4 C3.4 -7.4 5.6 -5.6 4 -3.8 Z" fill="${leaf}"/><g fill="${fill}"><circle cx="0" cy="-2.2" r="1.5"/><circle cx="-2.8" cy="-1" r="1.5"/><circle cx="2.8" cy="-1" r="1.5"/><circle cx="-1.5" cy="1" r="1.6"/><circle cx="1.5" cy="1" r="1.6"/><circle cx="-3.4" cy="2" r="1.2"/><circle cx="3.4" cy="2" r="1.2"/><circle cx="0" cy="3.7" r="1.5"/></g></g>`;
+function rpBoard(five, fanOff) {
+  const at = rpAt(85, 62, 87), metal = ["#e3e7ea", "#9ba3aa", "#c3c9ce"], black = ["#33383d", "#17191c", "#22262a"];
+  const box = (x, y, z, w, d, h, c) => rpBox(at, x, y, z, w, d, h, ...c);
+  const pins = Array.from({ length: 20 }, (_, i) => { const a = at(9 + i * 2.54, 52.2, 3), b = at(9 + i * 2.54, 52.2, 9.5); return `<path d="M${a[0]} ${a[1]} L${b[0]} ${b[1]}" stroke="#d9bd6a" stroke-width=".55"/>`; }).join("");
+  const holes = [[3.5, 3.5], [61.5, 3.5], [3.5, 52.5], [61.5, 52.5]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3" fill="#e9d27a"/><circle cx="${x}" cy="${y}" r="1.5" fill="#0c3a24"/>`).join("");
+  const chip = (x, y, w, d, fill) => `<rect x="${x}" y="${y}" width="${w}" height="${d}" fill="${fill}"/>`;
+  // The cooler of a Pi 5: a row of fins, then the blower.
+  const cooler = () => {
+    const fins = Array.from({ length: 7 }, (_, i) => box(10 + i * 3.3, 8, 3.4, 1.7, 40, 9, ["#eef1f3", "#9ba3aa", "#b9c0c6"])).join("");
+    return box(8, 7, 2, 53, 42, 1.4, ["#d4d9dd", "#8d959c", "#a8b0b6"]) + fins + box(34, 11, 3.4, 27, 32, 8.4, ["#c9cfd4", "#2a2e33", "#3a4046"])
+      + rpFlat(at, 11.8, `<circle cx="47.5" cy="27" r="12.4" fill="#8d959c"/>${rpFan(47.5, 27, 11.6, fanOff, "#5a6269")}<circle cx="36.6" cy="13.8" r="1.1" fill="#6d757c"/><circle cx="58.4" cy="40.2" r="1.1" fill="#6d757c"/>`);
+  };
+  const edge = five ? box(6.7, -1.2, 1.6, 9, 7.4, 3.2, metal) + box(22.6, -1.2, 1.6, 6.6, 7.6, 3, metal) + box(35.8, -1.2, 1.6, 6.6, 7.6, 3, metal)
+    : box(6.6, -1.2, 1.6, 8, 5.6, 2.8, metal) + box(24.5, -1.4, 1.6, 15, 11.6, 6.4, metal) + box(50, -2.4, 1.6, 7, 14, 6, black);
+  const hole = (x, w, h, z = 2.4) => rpPoly(at, [[x, -1.4, z], [x + w, -1.4, z], [x + w, -1.4, z + h], [x, -1.4, z + h]], "#101214");
+  return `<polygon points="${[[0, 0], [85, 0], [85, 56], [0, 56]].map(([x, y]) => at(x, y, -4).join(" ")).join(" ")}" fill="#000" opacity=".25" filter="url(#rp-bl)"/>
+${rpBox(at, 0, 0, 0, 85, 56, 1.6, "url(#rp-pcb)", "#0d4a2e", "#0a3b25")}
+${rpFlat(at, 1.6, `${holes}<path d="M12 6 H58 M8 20 V44 M66 22 H80 M66 38 H80 M20 50 H60" stroke="#7fd6a4" stroke-width=".5" opacity=".5" fill="none"/>${five ? "" : `${chip(20, 20, 15, 15, "#c7cdd2")}${chip(21.4, 21.4, 12.2, 12.2, "#e6eaed")}${chip(41, 22, 12, 12, "#1d2125")}${chip(5, 36, 11, 10, "#c7cdd2")}${chip(62, 24, 8, 8, "#1d2125")}${rpBerry(48, 43, .9, "#e9f5ee", "#e9f5ee")}`}${chip(60, 13, 3, 10, "#efe6cf")}`)}
+${box(7, 50, 1.6, 52, 5, 2.4, black)}${pins}
+${box(71, 40.4, 1.6, 17, 13.4, 15.6, metal)}${box(71, 22.4, 1.6, 17, 13.4, 15.6, metal)}
+${five ? cooler() : ""}${box(66, 3.6, 1.6, 21, 15.4, 13.4, metal)}
+${rpPorts(at, 88, five ? "#2f74d8" : "#e8eaec")}
+${edge}${five ? hole(8, 6.4, 1.6) + hole(23.6, 4.6, 1.5) + hole(36.8, 4.6, 1.5) : hole(7.6, 6, 1.4) + hole(26, 12, 3.8)}
+${rpLight(at(2.4, 9, 1.8), 1.1)}${rpHeat(38, 34)}`;
+}
+// The official case, its lid off: the red tray, the white frame that dips on
+// the side, and the clear plate that holds the fan.
+function rpCase(fanOff) {
+  const L = 94, W = 64, H = 26, at = rpAt(L, 63, 90);
+  const p = (x, y, z) => at(x, y, z).join(" ");
+  const slot = (x) => rpPoly(at, [[x, 0, 9.6], [x + 8, 0, 9.6], [x + 8, 0, 14], [x, 0, 14]], "#7d1030") + rpPoly(at, [[x + 1.2, 0, 10.6], [x + 6.8, 0, 10.6], [x + 6.8, 0, 13], [x + 1.2, 0, 13]], "#16181a");
+  return `<polygon points="${p(0, 0, -5)} ${p(L, 0, -5)} ${p(L, W, -5)} ${p(0, W, -5)}" fill="#000" opacity=".25" filter="url(#rp-bl)"/>
+<path d="M${p(3, 0, 0)} L${p(L - 3, 0, 0)} Q${p(L, 0, 0)} ${p(L, 3, 0)} L${p(L, W - 3, 0)} L${p(L, W - 1, 3)} V${at(L, W - 1, H - 3)[1]} L${p(L, 3, H)} Q${p(L, 0, H)} ${p(L - 3, 0, H)} L${p(3, 0, H)} Q${p(0, 0, H)} ${p(0, 2, H)} L${p(0, 2, 2)} Q${p(0, 0, 0)} ${p(3, 0, 0)} Z" fill="#c2184b"/>
+<path d="M${p(0, 1, 21)} L${p(38, 0, 21)} C${p(50, 0, 21)} ${p(54, 0, 6)} ${p(68, 0, 5)} L${p(L - 2, 0, 5)} Q${p(L, 0, 5)} ${p(L, 2, 5)} L${p(L, W - 1, 5)} L${p(L, W - 1, H - 2)} L${p(L, 3, H)} Q${p(L, 0, H)} ${p(L - 3, 0, H)} L${p(3, 0, H)} Q${p(0, 0, H)} ${p(0, 2, H)} Z" fill="url(#rp-white)"/>
+${rpPoly(at, [[L, 3, 5], [L, W - 1, 5], [L, W - 1, H - 2], [L, 3, H]], "#d9dde0")}${rpPoly(at, [[L, 3, 0], [L, W - 1, 1], [L, W - 1, 5], [L, 3, 5]], "#9c1039")}
+${slot(9)}${slot(25)}${slot(39)}
+<path d="M${p(3, 0, H)} L${p(L - 3, 0, H)} Q${p(L, 0, H)} ${p(L, 3, H)} L${p(L, W - 3, H)} Q${p(L, W, H)} ${p(L - 3, W, H)} L${p(3, W, H)} Q${p(0, W, H)} ${p(0, W - 3, H)} L${p(0, 3, H)} Q${p(0, 0, H)} ${p(3, 0, H)} Z" fill="#f4f6f7" stroke="#cfd4d8" stroke-width=".3"/>
+${rpFlat(at, H, `<rect x="9" y="7" width="62" height="50" rx="2" fill="#a30f3d"/><rect x="11" y="9" width="58" height="46" rx="1.5" fill="#1b6a45"/><rect x="11" y="9" width="58" height="46" rx="1.5" fill="#c9d3d6" opacity=".72"/><path d="M13 53 L40 11 M22 53 L46 14" stroke="#fff" stroke-width="2.4" opacity=".35"/><rect x="20" y="15" width="36" height="34" rx="4" fill="#dfe6e8" opacity=".55"/>${rpFan(38, 32, 15, fanOff, "#4a5157")}${rpBerry(63, 18, .9, "#8d9aa0", "#8d9aa0")}`)}
+<g transform="translate(0 -3.2)">${rpPorts(at, L, "#2f74d8")}</g>${rpLight(at(3.6, 0, 11.6), 1.1)}${rpHeat(38, 26)}`;
+}
+// A plain black box, a fan in its lid.
+function rpBlack(fanOff) {
+  const L = 94, W = 64, H = 30, at = rpAt(L, 63, 90);
+  const p = (x, y, z) => at(x, y, z).join(" ");
+  const slot = (x, w) => rpPoly(at, [[x, 0, 6], [x + w, 0, 6], [x + w, 0, 12], [x, 0, 12]], "#0a0b0c");
+  const vent = (x) => rpPoly(at, [[x, 0, 19], [x + 2, 0, 19], [x + 2, 0, 27], [x, 0, 27]], "#0d0e10");
+  const screw = (x, y) => `<circle cx="${x}" cy="${y}" r="2.3" fill="#8b939a"/><path d="M${x - 1.3} ${y} h2.6 M${x} ${y - 1.3} v2.6" stroke="#2c3135" stroke-width=".7"/>`;
+  const ring = (r) => `<circle cx="47" cy="32" r="${r}" fill="none" stroke="#6d757c" stroke-width="1.1"/>`;
+  return `<polygon points="${p(0, 0, -5)} ${p(L, 0, -5)} ${p(L, W, -5)} ${p(0, W, -5)}" fill="#000" opacity=".28" filter="url(#rp-bl)"/>
+<path d="M${p(3, 0, 0)} L${p(L - 3, 0, 0)} Q${p(L, 0, 0)} ${p(L, 3, 0)} L${p(L, W, 0)} L${p(L, W, H)} L${p(L, 3, H)} Q${p(L, 0, H)} ${p(L - 3, 0, H)} L${p(3, 0, H)} Q${p(0, 0, H)} ${p(0, 3, H)} L${p(0, 3, 3)} Q${p(0, 0, 0)} ${p(3, 0, 0)} Z" fill="#23272b"/>
+${rpPoly(at, [[L, 3, 0], [L, W, 0], [L, W, H], [L, 3, H]], "#30363b")}
+<path d="M${p(1.6, 0, 16)} L${p(L - 2, 0, 16)} L${p(L, 2, 16)} L${p(L, W, 16)}" fill="none" stroke="#0c0d0f" stroke-width=".7"/>
+${slot(8, 9)}${slot(24, 7)}${slot(37, 7)}${[54, 59, 64, 69, 74, 79].map(vent).join("")}
+<path d="M${p(3, 0, H)} L${p(L - 3, 0, H)} Q${p(L, 0, H)} ${p(L, 3, H)} L${p(L, W - 3, H)} Q${p(L, W, H)} ${p(L - 3, W, H)} L${p(3, W, H)} Q${p(0, W, H)} ${p(0, W - 3, H)} L${p(0, 3, H)} Q${p(0, 0, H)} ${p(3, 0, H)} Z" fill="#3b4147" stroke="#5a6269" stroke-width=".4"/>
+${rpFlat(at, H, `<circle cx="47" cy="32" r="23" fill="#17191c"/>${rpFan(47, 32, 21, fanOff, "#4d555c")}${ring(22.4)}${ring(15.5)}<path d="M31 16 L63 48 M63 16 L31 48" stroke="#6d757c" stroke-width="1.1"/>${screw(25, 10)}${screw(69, 10)}${screw(25, 54)}${screw(69, 54)}`)}
+<g transform="translate(0 -1.6)">${rpPorts(at, L, "#2f74d8")}</g>${rpLight(at(3.6, 0, 9), 1.1)}${rpHeat(47, 25)}`;
+}
+// An Argon ONE, from its photo: every port on one side, the slopes and vents
+// of its lid.
+function rpArgon() {
+  const P = (pts, fill, more = "") => `<polygon points="${pts}" fill="${fill}" stroke="${fill}" stroke-width="1" stroke-linejoin="round"${more}/>`;
+  // Along the side of the ports: u from the near corner, v up.
+  const side = (u0, u1, v0, v1, fill) => { const q = (u, v) => `${(245 + u * 2.52).toFixed(1)} ${(377 - u * 1.46 - v * .84).toFixed(1)}`; return P(`${q(u0, v0)} ${q(u1, v0)} ${q(u1, v1)} ${q(u0, v1)}`, fill); };
+  const vents = (x, y, dx, dy, lx, ly) => Array.from({ length: 6 }, (_, i) => `<path d="M${x + i * dx} ${y + i * dy} l${lx} ${ly}" stroke="#0b0c0e" stroke-width="5" stroke-linecap="round"/>`).join("");
+  const teeth = Array.from({ length: 26 }, (_, i) => { const u = 3 + i * 3.7; return side(u, u + 1.7, 80, 88, "#0b0c0e"); }).join("");
+  return `<g transform="translate(-.6 21.5) scale(.176)"><polygon points="62 222 212 384 245 388 505 240 495 224 240 366" fill="#000" opacity=".3" filter="url(#rp-bl9)"/>
+${P("62 165 210 312 213 376 62 214", "#1d2024")}${P("210 312 240 288 245 378 213 376", "#262a2f")}${side(0, 100, 0, 100, "#2b2f35")}
+${P("103 130 335 40 445 100 290 186", "#3d434a")}${P("103 130 290 186 240 288 210 312 62 165", "#30353b")}${P("290 186 445 100 497 146 497 156 240 288", "#363b42")}${P("335 40 350 40 497 146 445 100", "#2a2e33")}
+<path d="M103 130 L335 40 M290 186 L445 100 M290 186 L240 288 M103 130 L290 186" stroke="#565d65" stroke-width="2" fill="none" opacity=".8"/>
+${vents(104, 164, 15, 9, -15, 30)}${vents(352, 62, 10, 7, 26, 4)}${teeth}
+${side(5, 9, 46, 62, "#0b0c0e")}${side(3, 11, 16, 28, "#0b0c0e")}${side(16, 20.5, 16, 62, "#0b0c0e")}${side(29, 33.5, 16, 62, "#0b0c0e")}
+${side(40, 57, 10, 64, "#c9cfd4")}${side(42, 55, 14, 58, "#0f1113")}${side(45, 52, 14, 26, "#c9a33a")}
+${[[62, "#2f74d8"], [82, "#e8eaec"]].map(([u, c]) => side(u, u + 15, 8, 74, "#c9cfd4") + [12, 44].map((v) => side(u + 1.2, u + 13.8, v, v + 26, "#15181b") + side(u + 3, u + 12, v + 12, v + 20, c)).join("")).join("")}
+<g transform="translate(377 316)"><circle class="rp-led rp-link" cx="-22" cy="-30" r="4.5"/><circle class="rp-led rp-data" cx="6" cy="-46" r="4.5"/></g>
+<circle class="rp-glow" cx="228" cy="334" r="15" filter="url(#rp-bl9)"/><circle class="rp-led rp-act" cx="228" cy="334" r="6"/></g>${rpHeat(36, 28)}`;
+}
+function ntRaspberry(style, fanOff) {
+  return `<svg class="nt-svg" viewBox="0 0 96 108" style="position:absolute;left:0;top:0;width:96px;height:108px;overflow:visible">
+<defs><linearGradient id="rp-pcb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1f8a56"/><stop offset="1" stop-color="#136640"/></linearGradient><linearGradient id="rp-white" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#dfe3e6"/></linearGradient>
+<filter id="rp-bl" x="-40%" y="-60%" width="180%" height="220%"><feGaussianBlur stdDeviation="1.3"/></filter><filter id="rp-bl9" x="-40%" y="-60%" width="180%" height="220%"><feGaussianBlur stdDeviation="8"/></filter></defs>
+${style === "black" ? `<g transform="translate(5.8 6.5) scale(.88)">${rpBlack(fanOff)}</g>` : style === "case" ? `<g transform="translate(5.8 6.5) scale(.88)">${rpCase(fanOff)}</g>` : style === "argon" ? `<g transform="translate(-4.6 -5) scale(1.09)">${rpArgon()}</g>` : rpBoard(style !== "board", fanOff)}
+</svg>`;
+}
+
 // A rack behind its glass door: fans on top, a patch panel, a switch, a NAS
 // and a server.
 function ntRack(fanOff) {
@@ -1052,6 +1158,7 @@ function networkHtml(cls, n) {
       : layout === "rack" ? ntRack(n.fanOff)
         : layout === "router" ? (n.style === "fritz" || n.style === "fritz_flat" ? ntFritz(n.style === "fritz_flat") : ntRouter())
           : layout === "mini_pc" ? ntMiniPc()
+          : layout === "raspberry" ? ntRaspberry(n.style, n.fanOff)
           : ntNas(n.bays || 2, disks);
   return `
         <div class="machine ${cls} nt nt-${n.mode || "off"} nt-l-${layout}${n.wifiOff ? " nt-nowifi" : ""}${n.noWan ? " nt-nowan" : ""}${n.update ? " nt-update" : ""}${n.guest ? " nt-guest" : ""}">${inner}

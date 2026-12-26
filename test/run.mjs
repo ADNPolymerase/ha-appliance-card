@@ -18958,6 +18958,32 @@ function suggestOf(type, stateId, list) {
   check('181 : l editeur, ses champs sur lui seul', ['scene_entity', 'laser_entity', 'sound_volume_entity', 'show_brightness', 'show_effects', 'shade_color'].map((f) => [ed('star_projector'), ed('bulb')].map((h) => new RegExp(`"${f}"`).test(h)).join('/')).join(' '), 'true/true true/false true/false true/true true/true true/false');
 }
 
+// A Raspberry Pi.
+{
+  const S = (state, attributes = {}) => ({ state, attributes });
+  const B = { appliance_type: 'network', network_layout: 'raspberry', state_entity: 'device_tracker.p', cpu_entity: 'sensor.cpu', temperature_entity: 'sensor.t', fan_speed_entity: 'sensor.fan', problem_entity: 'binary_sensor.power' };
+  const ST = (more = {}) => ({ 'device_tracker.p': S('home'), 'sensor.cpu': S('3', { unit_of_measurement: '%' }), 'sensor.t': S('46.9', { unit_of_measurement: '\u00b0C' }), 'sensor.fan': S('2341', { unit_of_measurement: 'rpm' }), 'binary_sensor.power': S('off', { device_class: 'problem' }), ...more });
+  const R = (cfg = {}, more = {}) => render({ ...B, ...cfg }, ST(more));
+  const mode = (h) => (/class="machine[^"]*\bnt nt-([a-z]+)/.exec(h) || [])[1];
+  const svg = (h) => (/<svg class="nt-svg"[\s\S]*?<\/svg>/.exec(h) || [''])[0];
+  const STY = ['pi5', 'board', 'case', 'black', 'argon'];
+  check('pi : cinq dessins differents', new Set(STY.map((x) => svg(R({ raspberry_style: x })))).size, 5);
+  check('pi : ni NaN ni undefined', STY.some((x) => /NaN|undefined/.test(svg(R({ raspberry_style: x })))), false);
+  check('pi : un ventilateur sur le Pi 5 et les deux boitiers, pas sur les autres', STY.map((x) => /class="rp-fan"/.test(R({ raspberry_style: x }))).join(' '), 'true false true true false');
+  check('pi : son ventilateur arrete', /class="rp-fan stop"/.test(R({}, { 'sensor.fan': S('0', { unit_of_measurement: 'rpm' }) })), true);
+  check('pi : sa vitesse en ligne', /mdi:fan"/.test(R()) && /2,?341/.test(R()), true);
+  check('pi : pas de ligne de vitesse sur un serveur', /mdi:fan"/.test(R({ network_layout: 'server' })), false);
+  check('pi : en ligne, en activite, en alerte, eteint', [mode(R()), mode(R({}, { 'sensor.cpu': S('93', { unit_of_measurement: '%' }) })), mode(R({}, { 'sensor.t': S('82', { unit_of_measurement: '\u00b0C' }) })), mode(R({}, { 'device_tracker.p': S('not_home') }))].join(' '), 'on busy alert off');
+  check('pi : une alimentation trop faible alerte', mode(R({}, { 'binary_sensor.power': S('on', { device_class: 'problem' }) })), 'alert');
+  const by = (id, cfg = {}) => { const h = render({ state_entity: id, ...cfg }, { [id]: S('on') }); return /class="machine[^"]*nt-l-raspberry/.test(h) ? 'pi' : 'non'; };
+  check('pi : par son nom', ['binary_sensor.raspberry_pi_5', 'binary_sensor.homeassistant_pi5', 'binary_sensor.rpi', 'binary_sensor.raspberrypi_ping', 'binary_sensor.argon_one'].map((x) => by(x)).join(' '), 'pi pi pi pi pi');
+  check('pi : pas par hasard', ['switch.pi', 'binary_sensor.api_5', 'switch.pilot_light', 'binary_sensor.beelink', 'sensor.raspberry_slush'].map((x) => by(x)).join(' '), 'non non non non non');
+  const styleBy = (id) => { const h = svg(render({ state_entity: id }, { [id]: S('on') })); return STY.find((x) => h === svg(render({ state_entity: id, raspberry_style: x }, { [id]: S('on') }))); };
+  check('pi : le modele par son nom', ['binary_sensor.raspberry_pi_5', 'binary_sensor.raspberry_pi_3b', 'binary_sensor.pi4', 'binary_sensor.raspberry_pi_argon_one', 'binary_sensor.raspberry_pi'].map(styleBy).join(' '), 'pi5 board board argon pi5');
+  const ed = (l) => markup(newEditor({ appliance_type: 'network', state_entity: 'device_tracker.p', network_layout: l }));
+  check('pi : son modele dans l editeur, sur lui seul', [/data-field="raspberry_style"/.test(ed('raspberry')), /data-field="raspberry_style"/.test(ed('router'))].join(' '), 'true false');
+}
+
 // Maintenance and consumables (#180).
 {
   const S = (state, unit, name, more = {}) => ({ state: String(state), attributes: { ...(unit ? { unit_of_measurement: unit } : {}), ...(name ? { friendly_name: name } : {}), ...more } });

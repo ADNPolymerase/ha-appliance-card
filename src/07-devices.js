@@ -182,7 +182,7 @@ const STRAIGHTENER_RE = /straighten|flat.?iron|lisseur|fer.?a.?lisser|glatteisen
 // A network device. Its name says which drawing it gets when none is chosen:
 // a NAS by its maker or its system, a switch by its name, a rack by its own.
 // A Nintendo Switch is a console, not a switch.
-const NET_LAYOUTS = ["switch", "server", "nas", "rack", "router", "mini_pc"];
+const NET_LAYOUTS = ["switch", "server", "nas", "rack", "router", "mini_pc", "raspberry"];
 const NET_NAS_RE = /(^|[\s._-])(nas|synology|diskstation|qnap|ugreen|unraid|truenas|freenas|openmediavault|omv|asustor|terramaster|ds\d{3}(?!\d))/;
 // "Switch" alone only leads a name ("Switch bureau"): kitchen_switch is a
 // plug's, switch_0 a relay's (Shelly, Tuya). A switch named by its ports,
@@ -194,7 +194,9 @@ const NET_MINIPC_RE = /(^|[\s._-])(mini.?pc|beelink|nuc|minisforum|geekom|gmktec
 const NET_SERVER_RE = /(^|[\s._-])(server|serveur|servidor|serwer|proxmox|pve|esxi|unifi)([\s._-]|\d|$)/;
 // A router or the box an ISP lends: by its name, its maker's, or the ISP's.
 const NET_ROUTER_RE = /(^|[\s._-])(router|routeur|ruter|udm|bbox|livebox|freebox|fritz.?box|modem|archer|keenetic|openwrt|mikrotik|omada|gl.?inet|asuswrt|rt.?a[xc]\d+|deco.?[mxpse]\d+)([\s._-]|\d|$)/;
-const NET_NAME_RE = new RegExp([NET_NAS_RE, NET_SWITCH_RE, NET_RACK_RE, NET_SERVER_RE, NET_ROUTER_RE, NET_MINIPC_RE].map((r) => `(${r.source})`).join("|"));
+// A Raspberry Pi: its name in full, or the short ones people give it.
+const NET_PI_RE = /(^|[\s._-])(raspberry.?pi|raspi|rpi|pi.?zero|pi.?[2345](b?\+?|.?model.?b\+?))([\s._-]|\d|$)|argon.?(one|neo|eon)/;
+const NET_NAME_RE = new RegExp([NET_NAS_RE, NET_SWITCH_RE, NET_RACK_RE, NET_SERVER_RE, NET_ROUTER_RE, NET_MINIPC_RE, NET_PI_RE].map((r) => `(${r.source})`).join("|"));
 // The switches drawn: one row of eight, then two rows of eight, twelve and
 // sixteen, numbered like the real ones, odd on top and even below.
 const SWITCH_PORTS = [8, 16, 24, 32];
@@ -225,10 +227,20 @@ function routerStyleOf(cfg, st) {
   if (!NET_FRITZ_RE.test(name)) return "generic";
   return NET_FRITZ_FLAT_RE.test(name) ? "fritz_flat" : "fritz";
 }
+// Which Raspberry Pi: the Pi 5 under its cooler, an older bare board, the
+// official red and white case with its fan, or an Argon's black aluminium.
+const RASPBERRY_STYLES = ["pi5", "board", "case", "black", "argon"];
+function raspberryStyleOf(cfg, st) {
+  if (RASPBERRY_STYLES.includes(cfg.raspberry_style)) return cfg.raspberry_style;
+  const name = stripAccents(`${(cfg.state_entity || "").split(".")[1] || ""} ${stHay(st)} ${cfg.name || ""}`.toLowerCase());
+  if (/argon/.test(name)) return "argon";
+  return /pi.?([234]|zero)(b|\+|[^0-9]|$)/.test(name) ? "board" : "pi5";
+}
 function netLayoutOf(cfg, st) {
   if (NET_LAYOUTS.includes(cfg.network_layout)) return cfg.network_layout;
   const name = stripAccents(`${(cfg.state_entity || "").split(".")[1] || ""} ${stHay(st)} ${cfg.name || ""}`.toLowerCase());
   if (NET_RACK_RE.test(name)) return "rack";
+  if (NET_PI_RE.test(name)) return "raspberry";
   if (NET_MINIPC_RE.test(name)) return "mini_pc";
   if (NET_NAS_RE.test(name)) return "nas";
   if (NET_ROUTER_RE.test(name) || cfg.clients_entity || cfg.wan_entity || cfg.wifi_entity) return "router";

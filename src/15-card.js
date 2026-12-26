@@ -3682,6 +3682,11 @@ class ApplianceCard extends HTMLElement {
             value: keepTogether(`${netNumber(hass, temp, 1)} ${unit}`), entity: cfg.temperature_entity });
         }
       }
+      // A Raspberry Pi's own fan, in turns a minute.
+      if (live && layout === "raspberry" && fan !== null) {
+        extraLines.push({ key: "net_fan", icon: "mdi:fan", label: t(hass, "type_fan"),
+          value: formatInfoValue(stateObj(hass, cfg.fan_speed_entity), hass, null, cfg, cfg.fan_speed_entity), entity: cfg.fan_speed_entity });
+      }
       // The ports lit: as many as are up, or in proportion when the switch has
       // more than are drawn; all of them when nothing counts them.
       const drawn = netPortsOf(cfg);
@@ -3707,7 +3712,7 @@ class ApplianceCard extends HTMLElement {
           toggle: entityUsable(hass, cfg.guest_wifi_entity) && ["switch", "input_boolean"].includes(domainOf(cfg.guest_wifi_entity)) ? cfg.guest_wifi_entity : "" });
       }
       network = { mode, layout, ports: drawn, lit, bays, disks, fanOff: fan !== null && fan <= 0, wifiOff,
-        style: layout === "router" ? routerStyleOf(cfg, st) : null, noWan, update: live && update, guest: live && guest };
+        style: layout === "router" ? routerStyleOf(cfg, st) : layout === "raspberry" ? raspberryStyleOf(cfg, st) : null, noWan, update: live && update, guest: live && guest };
     }
 
     // A pool pump: off, filtering, injecting chlorine, backwashing, running
