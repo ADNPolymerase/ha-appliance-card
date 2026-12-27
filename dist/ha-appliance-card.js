@@ -1,5 +1,5 @@
 // Built by tools/build.mjs from the files of src/: edit those, not this file.
-const CARD_VERSION = "5.44.0";
+const CARD_VERSION = "5.45.0";
 
 console.info(
   "%c HA-APPLIANCE-CARD %c v" + CARD_VERSION + " ",
@@ -13,7 +13,7 @@ console.info(
 
 const T = {
   en: {
-    wind_points: "N|NNE|NE|ENE|E|ESE|SE|SSE|S|SSW|SW|WSW|W|WNW|NW|NNW", wind_names: "Calm|Light air|Light breeze|Gentle breeze|Moderate breeze|Fresh breeze|Strong breeze|Near gale|Gale|Severe gale|Storm|Violent storm|Hurricane", type_wind_sensor: "Wind sensor", wind_speed: "Wind", wind_gust: "Gusts", wind_max_gust: "Strongest gust today", wind_direction: "Direction", wind_direction_avg: "Average direction", wind_scale: "Beaufort scale", thermostat_gauge: "Colour gauge", layout_wind_rose: "Compass rose", layout_wind_cups: "Cup anemometer", wind_arrow_color: "Arrow colour", wind_average_color: "Average direction colour", type_blood_pressure: "Blood pressure monitor", bp_measuring: "Measuring", bp_measured: "Measured", bp_none: "No measurement yet", bp_pressure: "Blood pressure", bp_sys: "Systolic (SYS)", bp_dia: "Diastolic (DIA)", bp_pulse: "Pulse", bp_irregular: "Irregular heartbeat", bp_irr_yes: "Detected", bp_irr_no: "Not detected", bp_map: "Mean arterial pressure", bp_pp: "Pulse pressure", bp_status: "Monitor status", bp_time: "Last measurement", bp_user: "User", bp_bluetooth: "Bluetooth connection", layout_bp_cuff: "All-in-one cuff", layout_bp_tube: "Cuff with a tube", layout_bp_monitor: "Monitor, hose and cuff",
+    wind_points: "N|NNE|NE|ENE|E|ESE|SE|SSE|S|SSW|SW|WSW|W|WNW|NW|NNW", wind_names: "Calm|Light air|Light breeze|Gentle breeze|Moderate breeze|Fresh breeze|Strong breeze|Near gale|Gale|Severe gale|Storm|Violent storm|Hurricane", type_wind_sensor: "Wind sensor", wind_speed: "Wind", wind_gust: "Gusts", wind_max_gust: "Strongest gust today", wind_direction: "Direction", wind_direction_avg: "Average direction", wind_scale: "Beaufort scale", thermostat_gauge: "Colour gauge", layout_wind_rose: "Compass rose", layout_wind_cups: "Cup anemometer", wind_arrow_color: "Arrow colour", wind_average_color: "Average direction colour", type_blood_pressure: "Blood pressure monitor", bp_measuring: "Measuring", bp_measured: "Measured", bp_none: "No measurement yet", bp_pressure: "Blood pressure", bp_sys: "Systolic (SYS)", bp_dia: "Diastolic (DIA)", bp_pulse: "Pulse", bp_irregular: "Irregular heartbeat", bp_irr_yes: "Detected", bp_irr_no: "Not detected", bp_map: "Mean arterial pressure", bp_pp: "Pulse pressure", bp_status: "Monitor status", bp_time: "Last measurement", bp_users: "Users", bp_users_count: "Number of users", bp_user: "User", bp_bluetooth: "Bluetooth connection", layout_bp_cuff: "All-in-one cuff", layout_bp_tube: "Cuff with a tube", layout_bp_monitor: "Monitor, hose and cuff",
     type_foot_massager: "Foot massager", fm_massaging: "Massaging", fm_done: "Massage finished", fm_kneading: "Massage", fm_air: "Air compression", fm_heat: "Heat", fm_time_left: "Time left", fm_duration: "Massage duration", fm_duration_fixed: "Duration without an entity (min)", fm_low: "Low", fm_medium: "Medium", fm_high: "High", fm_on: "On", fm_off: "Off",
     type_heated_blanket: "Heated blanket", layout_hb_bed: "On a bed", layout_hb_throw: "Throw", hb_color: "Blanket colour", hb_c_cream: "Cream", hb_c_grey: "Grey", hb_c_navy: "Navy", hb_c_red: "Burgundy", hb_c_sage: "Sage", hb_c_white: "White", hb_level: "Heat level", hb_level_2: "Heat level, second side", hb_zone_2: "Second side", hb_zone_left: "Left side", hb_zone_right: "Right side", hb_auto_off: "Auto-off in", hb_auto_off_2: "Auto-off in, second side", hb_controls: "Heat level buttons on the card", hb_off: "Off", hb_on: "On", hb_heating: "Heating", hb_warm: "Keeping warm",
     pg_large_temperature: "Large temperature on the drawing",
@@ -6984,6 +6984,35 @@ function bpLayoutOf(cfg, st) {
   if (/viatom|checkme|bp2|evolv|airbp|all.?in.?one/.test(hay)) return "cuff";
   return "monitor";
 }
+// One monitor for a household (#183): each user's own sensors in bp_users, the
+// monitor's (battery, Bluetooth, status) staying on the card.
+const BP_USERS_MAX = 6;
+const BP_USER_FIELDS = ["systolic_entity", "diastolic_entity", "pulse_entity", "irregular_entity", "mean_pressure_entity", "pulse_pressure_entity", "last_measurement_entity"];
+const bpUsersOf = (cfg) => (cfg && Array.isArray(cfg.bp_users) && ["blood_pressure", "auto", undefined, ""].includes(cfg.appliance_type) ? cfg.bp_users : [])
+  .filter((u) => u && typeof u === "object" && (u.systolic_entity || u.diastolic_entity)).slice(0, BP_USERS_MAX);
+const bpUserId = (u) => u.systolic_entity || u.diastolic_entity;
+// The card as one user sees it. What this user has no sensor for is left out
+// rather than read from another's: a pulse shown is always their own.
+function bpUserConfig(cfg, id) {
+  const users = bpUsersOf(cfg);
+  if (!users.length) return cfg;
+  const u = users.find((x) => bpUserId(x) === id) || users[0];
+  const out = { ...cfg, appliance_type: "blood_pressure", bp_layout: bpLayoutOf({ ...cfg, systolic_entity: bpUserId(users[0]) }, null) };
+  for (const f of BP_USER_FIELDS) { if (u[f]) out[f] = u[f]; else delete out[f]; }
+  if (cfg.state_entity && !cfg.status_entity) out.status_entity = cfg.state_entity;
+  delete out.state_entity;
+  out.__bp_user = bpUserId(u);
+  return out;
+}
+// The user last looked at, kept by each browser.
+const bpUserKey = (cfg) => `ha-appliance-card:bp-user:${bpUsersOf(cfg).map(bpUserId).join(",")}`;
+function bpUserSeen(cfg, id) {
+  try {
+    if (!globalThis.localStorage) return "";
+    if (id) globalThis.localStorage.setItem(bpUserKey(cfg), id);
+    return globalThis.localStorage.getItem(bpUserKey(cfg)) || "";
+  } catch (e) { return ""; }
+}
 // The entities its measurement is read from.
 const bpIds = (cfg) => [...new Set([cfg.state_entity, cfg.systolic_entity, cfg.diastolic_entity, cfg.pulse_entity].filter(Boolean))];
 const bpOffline = (v) => ["", "none"].includes(String(v).trim().toLowerCase()) || HA_OFFLINE_STATES.includes(String(v).trim().toLowerCase());
@@ -7271,7 +7300,7 @@ const SPK_RADIO_URI_RE = /^(x-rincon-mp3radio|x-sonosapi-stream|x-sonosapi-radio
 const HUMIDIFIER_ONLY_FIELDS = ["mist_level_entity", "low_water_entity", "tank_lifted_entity", "night_light_entity"];
 const NT_ONLY_FIELDS = {
   wind_sensor: ["wind_layout", "gust_entity", "max_gust_entity", "wind_direction_entity", "wind_direction_average_entity", "wind_scale", "wind_arrow_color", "wind_average_color"],
-  blood_pressure: ["bp_layout", "systolic_entity", "diastolic_entity", "irregular_entity", "mean_pressure_entity", "pulse_pressure_entity", "last_measurement_entity"],
+  blood_pressure: ["bp_layout", "bp_users", "systolic_entity", "diastolic_entity", "irregular_entity", "mean_pressure_entity", "pulse_pressure_entity", "last_measurement_entity"],
   foot_massager: ["heat_entity", "intensity_entity", "air_entity", "duration_entity", "massage_duration"],
   smart_toilet: ["seat_heat_entity", "lid_entity", "presence_entity"],
   heated_blanket: ["blanket_layout", "blanket_color", "heat_level_entity", "zone_2_entity", "heat_level_2_entity", "remaining_time_2_entity", "blanket_controls"],
@@ -11442,6 +11471,10 @@ class ApplianceCard extends HTMLElement {
   setConfig(config) {
     // A new configuration may change what a tap does with the same markup.
     this._lastCardHtml = undefined;
+    if (bpUsersOf(config).length) {
+      this._bpWhole = config;
+      config = bpUserConfig(config, this._bpUser || bpUserSeen(config));
+    }
     if (!config || (!config.state_entity && !stateFreeSource(config))) {
       throw new Error("ha-appliance-card: 'state_entity' is required (or, for the types that can do without it, a power_entity, outlets or another source)");
     }
@@ -11696,6 +11729,7 @@ class ApplianceCard extends HTMLElement {
   connectedCallback() {
     (this._loops || []).forEach((a) => a.play());
     this._compose();
+    this._fillStack(!!(this._config && this._config.fill_height));
     if (this._evShot && this._hass) this._render();
     if (!this._onLanguage) this._onLanguage = () => { if (this._hass && this._config) this._render(); };
     onLanguageLoaded(this._onLanguage, true);
@@ -11760,6 +11794,17 @@ class ApplianceCard extends HTMLElement {
     const fit = Math.min(size, room / base);
     if (fit >= size) this.style.removeProperty("--pic-zoom");
     else this.style.setProperty("--pic-zoom", String(Math.round(fit * 1000) / 1000));
+  }
+
+  // A vertical stack stretched beside another card keeps its slack for itself
+  // (#182): Home Assistant wraps each card in a hui-card of its content's
+  // height, and "100%" of that is no more. The wrapper is asked to grow.
+  _fillStack(on) {
+    const slot = this.parentElement;
+    const root = slot && slot.localName === "hui-card" && slot.style && slot.getRootNode ? slot.getRootNode() : null;
+    if (!root || !root.host || root.host.localName !== "hui-vertical-stack-card") return;
+    if (on) slot.style.setProperty("flex-grow", "1");
+    else slot.style.removeProperty("flex-grow");
   }
 
   disconnectedCallback() {
@@ -12030,7 +12075,8 @@ class ApplianceCard extends HTMLElement {
   // history, looked up at most every half hour. Nothing is kept in the browser.
   _bpKept(cfg) {
     const hass = this._hass;
-    const ids = bpIds(cfg).filter((id) => { const s = stateObj(hass, id); return !s || bpOffline(s.state); });
+    // Every user's at once: the next tab has nothing left to look up.
+    const ids = [...new Set(bpIds(cfg).concat(...bpUsersOf(cfg).map((u) => bpIds(u))))].filter((id) => { const s = stateObj(hass, id); return !s || bpOffline(s.state); }).sort();
     if (!ids.length) return null;
     const key = ids.join("|"), now = Date.now();
     if (!this._inert && hass && typeof hass.callWS === "function" && !(this._bpKey === key && now - this._bpAt < 30 * 60000)) {
@@ -16372,6 +16418,10 @@ class ApplianceCard extends HTMLElement {
         ${illustrationCss(applianceType, color)}
         .name { font-size: 1.2em; font-weight: 500; color: var(--primary-text-color, #1c1c1c); }
         .state-line { font-size: 1.05em; color: ${color}; margin-top: 2px; }
+        .bp-users { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 10px; }
+        .bp-user { font: inherit; font-size: .9em; line-height: 1.2; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 6px 14px; border-radius: 16px; cursor: pointer; background: none; color: var(--secondary-text-color, #767676); border: 1px solid var(--divider-color, rgba(127, 127, 127, .3)); }
+        .bp-user.on { background: var(--primary-color, #03a9f4); border-color: var(--primary-color, #03a9f4); color: var(--text-primary-color, #fff); }
+        .bp-user:focus-visible { outline: 2px solid var(--primary-color, #03a9f4); outline-offset: 2px; }
         .info-lines { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
         .info-line {
           display: flex; align-items: center; gap: 8px;
@@ -17048,6 +17098,12 @@ class ApplianceCard extends HTMLElement {
         if (!this._inert) this._durationTimer = setInterval(() => this._render(), COUNTDOWN_TICK_MS);
       }
     }
+    // One monitor, several users (#183): a tab each, under its state.
+    const bpUsers = applianceType === "blood_pressure" ? bpUsersOf(cfg) : [];
+    const usersHtml = bpUsers.length > 1 ? `<div class="bp-users" role="tablist">${bpUsers.map((u, i) => {
+      const sel = bpUserId(u) === cfg.__bp_user;
+      return `<button type="button" class="bp-user${sel ? " on" : ""}" role="tab" aria-selected="${sel}" data-bp-user="${esc(bpUserId(u))}">${esc(String(u.name || "").trim() || `${t(hass, "bp_user")} ${i + 1}`)}</button>`;
+    }).join("")}</div>` : "";
     const titleHtml = `${cfg.show_name === false ? "" : `<div class="name">${esc(name)}</div>`}
           ${stateLabel && cfg.show_state !== false ? `<div class="state-line">${esc(stateLine)}</div>` : ""}`;
     // A compact card has no row of its own for its buttons: they join the
@@ -17095,7 +17151,7 @@ class ApplianceCard extends HTMLElement {
             ${linesBeside ? linesHtml.replace('class="info-lines', 'class="info-lines beside') : ""}
           </div>
         </div>
-        ${barHtml}
+        ${usersHtml}${barHtml}
         ${linesBelow}${slidersHtml}${historyHtml}
         ${alertsHtml}
     ` : compact === "hide" ? `
@@ -17104,7 +17160,7 @@ class ApplianceCard extends HTMLElement {
           <div class="top" id="header">${titleHtml}</div>
           <div class="cmp-icons right">${rightIcons}</div>
         </div>
-        ${barHtml}
+        ${usersHtml}${barHtml}
         ${linesHtml}${slidersHtml}${historyHtml}
         ${alertsHtml}
     ` : `
@@ -17118,7 +17174,7 @@ class ApplianceCard extends HTMLElement {
           ${picTap ? '<div class="pic-tap" data-pic-tap="1">' : ""}${cfg.illustration_frame ? `<div class="pic-frame">${iconHtml}</div>` : iconHtml}${picTap ? "</div>" : ""}
           ${titleHtml}
         </div>
-        ${barHtml}
+        ${usersHtml}${barHtml}
         ${linesHtml}${slidersHtml}${historyHtml}
         ${alertsHtml}
         <div class="fill-gap"></div>
@@ -17130,6 +17186,7 @@ class ApplianceCard extends HTMLElement {
     if (this.style && typeof this.style.setProperty === "function") {
       if (cfg.fill_height) this.style.setProperty("height", "100%");
       else this.style.removeProperty("height");
+      this._fillStack(!!cfg.fill_height);
     }
     const cssKey = css.replace(/--anim-offset: [^;]*;/, "");
     if (cardHtml === this._lastCardHtml && cssKey === this._lastCssKey) {
@@ -17324,6 +17381,13 @@ class ApplianceCard extends HTMLElement {
       ev.stopPropagation();
       this._pickLine(this._lineMenu, el.getAttribute("data-line-option"));
     }));
+    this._root.querySelectorAll("[data-bp-user]").forEach((el) => el.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      this._bpUser = el.getAttribute("data-bp-user");
+      bpUserSeen(this._bpWhole, this._bpUser);
+      this._config = bpUserConfig(this._bpWhole, this._bpUser);
+      this._render();
+    }));
     this._root.querySelectorAll("[data-history-hours]").forEach((el) => {
       el.addEventListener("click", (ev) => {
         ev.stopPropagation();
@@ -17427,7 +17491,7 @@ function loadEditor() {
   if (customElements.get("ha-appliance-card-editor")) return Promise.resolve();
   if (!editorLoading) {
     editorLoading = import(assetUrl("ha-appliance-card-editor.js"))
-      .then((m) => m.default({ __v: CARD_VERSION, t, onLanguageLoaded, LANGUAGE_NAMES, localizedHass, activationOf, TH_LAYOUTS, thermostatLayoutOf, EV_POWER_THRESHOLD, stateObj, parseValueMap, stringifyValueMap, alertsArray, entityEntries, coverButtonsOf, LIST_OTHER, LIST_ALL, ENTITY_LISTS, listCandidates, defaultCardName, stripDeviceName, domainOf, INFO_MAX, autoSuggest, APPLIANCE_TYPES, STATE_DOMAINS, SCREEN_ONLY_FIELDS, PRINT_PARTS, illustrationSizeOf, illustrationBackdropOf, fontScaleOf, compactModeOf, TYPE_GROUPS, caps, detectApplianceType, SCREEN_STANDBY_W, SCREEN_LAYOUTS, TV_LIFT_LAYOUTS, SCREEN_IMAGES, screenLayoutOf, screenIsTablet, HD_HEAT_W, PLUG_THRESHOLDS, ZONE_POWER_W, PLUG_SOURCE_TYPES, plugSourceOf, DW_DRY_MIN, WASH_HEAT_W, WASH_SPIN_W, DRYER_HEAT_W, ST_READY_C, NET_LAYOUTS, SWITCH_PORTS, NET_BAYS, NET_BUSY_MBIT, NET_TEMP_ALERT, ROUTER_STYLES, RASPBERRY_STYLES, netLayoutOf, ROBOT_LAYOUTS, ROBOT_STATIONS, ROBOT_BOX_COLORS, ROBOT_TOWER_COLORS, ROBOT_ROBOROCK_COLORS, ROBOT_STYLES, ROBOT_TANKS, ROBOT_FLOORS, ROBOT_FLOOR_COLORS, ROBOT_SERVICES, STICK_AWAY_W, robotLayoutOf, PRINTER_STYLES, printerStyleOf, POOL_PRESSURE_ALERT, WINTER_TYPES, SOLAR_LAYOUTS, BATTERY_LAYOUTS, BATTERY_MODEL_NAMES, BATTERY_IDLE_W, DIFFUSER_LAYOUTS, illustrationTapOf, UNIT_FILTERS, fieldUnits, unitFilterAccepts, HRV_LAYOUTS, hrvLayoutOf, CAMERA_LAYOUTS, cameraLayoutOf, MAILBOX_LAYOUTS, MAILBOX_SIDES, mailboxLayoutOf, MAILBOX_COLORS_3D, SOFA_COLOR_NAMES, SHADE_COLORS, LAMP_LAYOUTS, HUE_NAMES, HUE_FINISHES, STAR_LAYOUTS, hueFinishOf, LAMP_SPOTS, LAMP_SPOT_ROWS, CANDLE_COLORS, CURTAIN_COLORS, lampColorOf, lampLayoutOf, STAIR_MATERIAL_NAMES, FD_COUNTS, CONSOLE_LAYOUTS, IRRIGATION_LAYOUTS, TAP_MODELS, TAP_WALLS, LITTER_LAYOUTS, DETECTOR_LAYOUTS, SAFETY_DETECTORS, DETECTOR_MODELS, DOOR_STYLES, gateLeavesOf, gateSideOf, PHOTO_CONTACT_SIDES, PHOTO_CORNERS, photoContactOf, photoVibrationOf, WINDOW_STYLES, FRAME_COLORS, FINGERBOT_LAYOUTS, VALVE_LAYOUTS, RACK_LAYOUTS, STRIP_LAYOUTS, STRIP_ORIENTATIONS, STRIP_MAX, FP_LAYOUTS, FP_COOK_W, GAS_LAYOUTS, GAS_COLORS, GAS_LOW, GAS_CRITICAL, gasLayoutOf, BBQ_LAYOUTS, bbqLayoutOf, BLANKET_LAYOUTS, BLANKET_COLORS, blanketLayoutOf, blanketDual, WIND_LAYOUTS, BP_LAYOUTS, TOOL_LAYOUTS, toolLayoutOf, WD_LAYOUTS, WD_COOL_W, WD_CARB_W, VALVE_HANDLE_COLORS, VALVE_FLUIDS, FINGERBOT_COLORS, GRILL_LAYOUTS, SPEAKER_BARS, SPEAKER_LAYOUTS, STREAMER_LAYOUTS, THS_LAYOUTS, thsLayoutOf, MOBILITY_LAYOUTS, PUMP_LAYOUTS, CIRC_MODELS, FLOOR_LAYOUTS, NT_ONLY_FIELDS, OPT_LINES, METER_LAYOUTS, meterLayoutOf, irrigationLayoutOf, fpLayoutOf, stripLayoutOf, detectorLayoutOf, doorStyleOf, speakerLayoutOf, consoleLayoutOf, mobilityLayoutOf, TREE_PALETTES, TREE_PRESENTS, pumpLayoutOf, CHARGER_TARGETS, chargerTargetOf, VEHICLE_COLOR_NAMES, CHARGER_MODES, SPK_COLORS, CO2_WARN, CO2_ALERT, NETATMO_COLORS, COVER_LAYOUTS, CURTAIN_OPENINGS, curtainOpeningOf, COVER_COLORS, FABRIC_COLORS, coverLayoutOf, PHOTO_TYPES, PHOTO_RATIOS, photoRatioOf, photoRatioValue, photoSize, photoAreaFor, photoUrlOf, photoBoxOf, PHOTO_AREAS_MAX, photoAreasOf, photoAreasValue, photoCoverCrop, photoShrink, ARC_COLORS, ARC_BUTTONS, FT_LAYOUTS, FT_LAYOUT_NAMES, FT_FLAVORS, TANK_COLORS, TOOL_PACK_COLORS, VACUUM_COLORS, COLLECTOR_STYLES, UPS_BATTERY_LOW, HISTORY_HOURS, BODY_COLORS, esc, MOWER_STYLES, MOWER_COLORS, mowerStyleOf, HOOD_LAYOUTS, SHELTER_STYLES, SHELTER_COLORS, LAPTOP_COLORS, LAPTOP_STYLES, drawn, LINES_LAYOUTS, stateFreeSource }))
+      .then((m) => m.default({ __v: CARD_VERSION, t, onLanguageLoaded, LANGUAGE_NAMES, localizedHass, activationOf, TH_LAYOUTS, thermostatLayoutOf, EV_POWER_THRESHOLD, stateObj, numberOrNull, parseValueMap, stringifyValueMap, alertsArray, entityEntries, coverButtonsOf, LIST_OTHER, LIST_ALL, ENTITY_LISTS, listCandidates, defaultCardName, stripDeviceName, domainOf, INFO_MAX, autoSuggest, APPLIANCE_TYPES, STATE_DOMAINS, SCREEN_ONLY_FIELDS, PRINT_PARTS, illustrationSizeOf, illustrationBackdropOf, fontScaleOf, compactModeOf, TYPE_GROUPS, caps, detectApplianceType, SCREEN_STANDBY_W, SCREEN_LAYOUTS, TV_LIFT_LAYOUTS, SCREEN_IMAGES, screenLayoutOf, screenIsTablet, HD_HEAT_W, PLUG_THRESHOLDS, ZONE_POWER_W, PLUG_SOURCE_TYPES, plugSourceOf, DW_DRY_MIN, WASH_HEAT_W, WASH_SPIN_W, DRYER_HEAT_W, ST_READY_C, NET_LAYOUTS, SWITCH_PORTS, NET_BAYS, NET_BUSY_MBIT, NET_TEMP_ALERT, ROUTER_STYLES, RASPBERRY_STYLES, netLayoutOf, ROBOT_LAYOUTS, ROBOT_STATIONS, ROBOT_BOX_COLORS, ROBOT_TOWER_COLORS, ROBOT_ROBOROCK_COLORS, ROBOT_STYLES, ROBOT_TANKS, ROBOT_FLOORS, ROBOT_FLOOR_COLORS, ROBOT_SERVICES, STICK_AWAY_W, robotLayoutOf, PRINTER_STYLES, printerStyleOf, POOL_PRESSURE_ALERT, WINTER_TYPES, SOLAR_LAYOUTS, BATTERY_LAYOUTS, BATTERY_MODEL_NAMES, BATTERY_IDLE_W, DIFFUSER_LAYOUTS, illustrationTapOf, UNIT_FILTERS, fieldUnits, unitFilterAccepts, HRV_LAYOUTS, hrvLayoutOf, CAMERA_LAYOUTS, cameraLayoutOf, MAILBOX_LAYOUTS, MAILBOX_SIDES, mailboxLayoutOf, MAILBOX_COLORS_3D, SOFA_COLOR_NAMES, SHADE_COLORS, LAMP_LAYOUTS, HUE_NAMES, HUE_FINISHES, STAR_LAYOUTS, hueFinishOf, LAMP_SPOTS, LAMP_SPOT_ROWS, CANDLE_COLORS, CURTAIN_COLORS, lampColorOf, lampLayoutOf, STAIR_MATERIAL_NAMES, FD_COUNTS, CONSOLE_LAYOUTS, IRRIGATION_LAYOUTS, TAP_MODELS, TAP_WALLS, LITTER_LAYOUTS, DETECTOR_LAYOUTS, SAFETY_DETECTORS, DETECTOR_MODELS, DOOR_STYLES, gateLeavesOf, gateSideOf, PHOTO_CONTACT_SIDES, PHOTO_CORNERS, photoContactOf, photoVibrationOf, WINDOW_STYLES, FRAME_COLORS, FINGERBOT_LAYOUTS, VALVE_LAYOUTS, RACK_LAYOUTS, STRIP_LAYOUTS, STRIP_ORIENTATIONS, STRIP_MAX, FP_LAYOUTS, FP_COOK_W, GAS_LAYOUTS, GAS_COLORS, GAS_LOW, GAS_CRITICAL, gasLayoutOf, BBQ_LAYOUTS, bbqLayoutOf, BLANKET_LAYOUTS, BLANKET_COLORS, blanketLayoutOf, blanketDual, WIND_LAYOUTS, BP_LAYOUTS, BP_USERS_MAX, BP_USER_FIELDS, bpPair, TOOL_LAYOUTS, toolLayoutOf, WD_LAYOUTS, WD_COOL_W, WD_CARB_W, VALVE_HANDLE_COLORS, VALVE_FLUIDS, FINGERBOT_COLORS, GRILL_LAYOUTS, SPEAKER_BARS, SPEAKER_LAYOUTS, STREAMER_LAYOUTS, THS_LAYOUTS, thsLayoutOf, MOBILITY_LAYOUTS, PUMP_LAYOUTS, CIRC_MODELS, FLOOR_LAYOUTS, NT_ONLY_FIELDS, OPT_LINES, METER_LAYOUTS, meterLayoutOf, irrigationLayoutOf, fpLayoutOf, stripLayoutOf, detectorLayoutOf, doorStyleOf, speakerLayoutOf, consoleLayoutOf, mobilityLayoutOf, TREE_PALETTES, TREE_PRESENTS, pumpLayoutOf, CHARGER_TARGETS, chargerTargetOf, VEHICLE_COLOR_NAMES, CHARGER_MODES, SPK_COLORS, CO2_WARN, CO2_ALERT, NETATMO_COLORS, COVER_LAYOUTS, CURTAIN_OPENINGS, curtainOpeningOf, COVER_COLORS, FABRIC_COLORS, coverLayoutOf, PHOTO_TYPES, PHOTO_RATIOS, photoRatioOf, photoRatioValue, photoSize, photoAreaFor, photoUrlOf, photoBoxOf, PHOTO_AREAS_MAX, photoAreasOf, photoAreasValue, photoCoverCrop, photoShrink, ARC_COLORS, ARC_BUTTONS, FT_LAYOUTS, FT_LAYOUT_NAMES, FT_FLAVORS, TANK_COLORS, TOOL_PACK_COLORS, VACUUM_COLORS, COLLECTOR_STYLES, UPS_BATTERY_LOW, HISTORY_HOURS, BODY_COLORS, esc, MOWER_STYLES, MOWER_COLORS, mowerStyleOf, HOOD_LAYOUTS, SHELTER_STYLES, SHELTER_COLORS, LAPTOP_COLORS, LAPTOP_STYLES, drawn, LINES_LAYOUTS, stateFreeSource }))
       .catch((err) => {
         editorLoading = null;
         throw err;

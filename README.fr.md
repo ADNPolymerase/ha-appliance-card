@@ -2357,7 +2357,7 @@ battery_entity: sensor.ws90_battery
 show_history: true
 ```
 
-Un tensiomètre (Viatom / Checkme BP2, Withings, Omron, Medisana, A&D...) est un `blood_pressure`, ou reconnu par son nom (*tensiomètre*, *blood pressure*, *systolic*, *Blutdruck*...). Son dessin affiche la dernière mesure en grands chiffres, SYS, DIA et le pouls, et la garde quand le tensiomètre s'éteint et que ses capteurs passent hors ligne : la carte relit alors la dernière dans l'historique de Home Assistant, sur 30 jours. `bp_layout` choisit le dessin : `cuff` (brassard tout-en-un, Checkme BP2), `tube` (un tube à côté du brassard, Withings BPM Connect) ou `monitor` (posé sur la table avec son tuyau et son brassard, Omron), et `illustration_color` la couleur du boîtier. La tension vient de `systolic_entity` et `diastolic_entity`, ou d'un seul capteur du type *118/78* ; le pouls de `pulse_entity`. Tant que `status_entity` dit qu'il mesure, le brassard se gonfle et le cœur bat. Tout le reste est facultatif : `last_measurement_entity`, `irregular_entity` (rythme irrégulier), `mean_pressure_entity` (pression moyenne), `pulse_pressure_entity`, `user_entity`, `battery_entity`, `connection_entity` et `signal_entity`. `show_history: true` trace les deux tensions ensemble, sur 7, 30 ou 90 jours (#163). La carte ne montre que ce que lit l'appareil : elle ne donne aucun avis médical.
+Un tensiomètre (Viatom / Checkme BP2, Withings, Omron, Medisana, A&D...) est un `blood_pressure`, ou reconnu par son nom (*tensiomètre*, *blood pressure*, *systolic*, *Blutdruck*...). Son dessin affiche la dernière mesure en grands chiffres, SYS, DIA et le pouls, et la garde quand le tensiomètre s'éteint et que ses capteurs passent hors ligne : la carte relit alors la dernière dans l'historique de Home Assistant, sur 30 jours. `bp_layout` choisit le dessin : `cuff` (brassard tout-en-un, Checkme BP2), `tube` (un tube à côté du brassard, Withings BPM Connect) ou `monitor` (posé sur la table avec son tuyau et son brassard, Omron), et `illustration_color` la couleur du boîtier. La tension vient de `systolic_entity` et `diastolic_entity`, ou d'un seul capteur du type *118/78* ; le pouls de `pulse_entity`. Tant que `status_entity` dit qu'il mesure, le brassard se gonfle et le cœur bat. Tout le reste est facultatif : `last_measurement_entity`, `irregular_entity` (rythme irrégulier), `mean_pressure_entity` (pression moyenne), `pulse_pressure_entity`, `user_entity`, `battery_entity`, `connection_entity` et `signal_entity`. `show_history: true` trace les deux tensions ensemble, sur 7, 30 ou 90 jours (#163). Avec un seul tensiomètre pour plusieurs personnes, `bp_users` liste les capteurs de chacune : la carte affiche un bouton par personne, et ses chiffres, son dessin et son historique suivent celle choisie, que chaque navigateur retient (#183). Batterie, Bluetooth, signal et état restent communs, et rien ne change sur l'appareil. La carte ne montre que ce que lit l'appareil : elle ne donne aucun avis médical.
 
 ```yaml
 type: custom:ha-appliance-card
@@ -2372,6 +2372,27 @@ irregular_entity: sensor.bp2_irregular_heartbeat
 battery_entity: sensor.bp2_battery
 show_history: true
 ```
+
+Plusieurs personnes sur le même tensiomètre :
+
+```yaml
+type: custom:ha-appliance-card
+appliance_type: blood_pressure
+bp_layout: cuff
+battery_entity: sensor.bp2_battery
+show_history: true
+bp_users:
+  - name: Alex
+    systolic_entity: sensor.bp2_alex_systolic
+    diastolic_entity: sensor.bp2_alex_diastolic
+    pulse_entity: sensor.bp2_alex_pulse
+  - name: Robin
+    systolic_entity: sensor.bp2_robin_systolic
+    diastolic_entity: sensor.bp2_robin_diastolic
+    pulse_entity: sensor.bp2_robin_pulse
+```
+
+Chaque personne peut avoir `name`, `systolic_entity`, `diastolic_entity`, `pulse_entity`, `irregular_entity`, `mean_pressure_entity`, `pulse_pressure_entity` et `last_measurement_entity`.
 
 Un masseur de pieds shiatsu (MOUNTRAX, Naipo, Renpho et les autres) est un `foot_massager`, ou reconnu par son nom (*masseur de pieds*, *foot massager*, *Fussmassage*, *masajeador de pies*...) : *Massage en cours* ou *Éteint*, les rouleaux de ses deux logements qui pétrissent plus vite avec `intensity_entity`, les coussins d'air sur leurs côtés qui gonflent avec `air_entity`, les logements qui rougeoient et l'air chaud qui monte avec `heat_entity`, et son bandeau de commande qui allume la durée et le L-M-H de chaque réglage. Chacun est facultatif et peut être un interrupteur, un select (Low, Medium, High), un nombre ou un capteur ; un script ou un bouton (une commande infrarouge envoyée par Harmony, Broadlink...) devient une touche sur la carte. Le temps restant vient de `remaining_time_entity` (un minuteur ou un capteur) ; sans lui, sur un masseur qui ne peut pas le dire, il est décompté depuis l'allumage de son état, sur la durée de `duration_entity` (un select 15 min ou 30 min) ou de `massage_duration` (minutes), puis la carte affiche *Massage terminé* (#158).
 

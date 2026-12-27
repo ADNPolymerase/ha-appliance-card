@@ -18136,6 +18136,78 @@ if (RECORD) writeFileSync(process.env.HAC_RECORD, JSON.stringify(RECORD));
 }
 
 // =============================================================================
+// A card alone in a vertical stack takes its height too (#182).
+{
+  const C = { state_entity: 'vacuum.x', appliance_type: 'robot' };
+  const mounted = (cfg, host = 'hui-vertical-stack-card', tag = 'hui-card') => {
+    const props = {};
+    const slot = { localName: tag, style: { setProperty: (k, v) => { props[k] = v; }, removeProperty: (k) => { delete props[k]; } }, getRootNode: () => ({ host: { localName: host } }) };
+    const c = new Card();
+    Object.defineProperty(c, 'parentElement', { value: slot, configurable: true });
+    Object.defineProperty(c, 'style', { value: { setProperty() {}, removeProperty() {} }, configurable: true });
+    const draw = (x) => { c.setConfig(x); c._hass = HASS({ 'vacuum.x': { state: 'docked', attributes: {} } }); c._render(); return props['flex-grow'] || '-'; };
+    return { c, draw, props };
+  };
+  const a = mounted();
+  check('182 : dans une pile verticale, sa place grandit', a.draw({ ...C, fill_height: true }), '1');
+  check('182 : et revient quand l option part', a.draw(C), '-');
+  check('182 : jamais ailleurs', [mounted({}, 'hui-horizontal-stack-card').draw({ ...C, fill_height: true }), mounted({}, 'hui-vertical-stack-card', 'div').draw({ ...C, fill_height: true })].join(' '), '- -');
+}
+
+// =============================================================================
+// One blood pressure monitor, several users (#183).
+{
+  const s = (state, a = {}) => ({ state: String(state), attributes: a, last_changed: new Date(Date.now() - 300000).toISOString() });
+  const mm = { unit_of_measurement: 'mmHg' };
+  const ST = { 'sensor.a_sys': s(124, mm), 'sensor.a_dia': s(78, mm), 'sensor.a_pul': s(66), 'sensor.b_sys': s(108, mm), 'sensor.b_dia': s(69, mm), 'sensor.bat': s(72, { unit_of_measurement: '%' }), 'sensor.top': s('151/99'), 'sensor.top_pul': s(99) };
+  const U = [{ name: 'A <1>', systolic_entity: 'sensor.a_sys', diastolic_entity: 'sensor.a_dia', pulse_entity: 'sensor.a_pul' }, { systolic_entity: 'sensor.b_sys', diastolic_entity: 'sensor.b_dia' }];
+  const C = { appliance_type: 'blood_pressure', bp_layout: 'cuff', battery_entity: 'sensor.bat', show_history: true, bp_users: U };
+  const go = (cfg = {}, st = {}) => { const c = new Card(); c.setConfig({ ...C, ...cfg }); c._hass = HASS({ ...ST, ...st }); c._render(); return c; };
+  const pick = (c, id) => { c._bpUser = id; c.setConfig(c._bpWhole); c._render(); return markup(c); };
+  const tabs = (h) => [...h.matchAll(/<button type="button" class="bp-user( on)?"[^>]*>([^<]*)</g)].map((m) => `${m[2]}${m[1] ? '*' : ''}`).join('|');
+  const c = go(), h = markup(c), h2 = pick(c, 'sensor.b_sys');
+  check('183 : un onglet chacun, un nom par defaut', tabs(h), 'A &lt;1&gt;*|User 2');
+  check('183 : le premier d abord', [/124\/78\smmHg/.test(h), /66\sbpm/.test(h), /72\s?%/.test(h)].join(' '), 'true true true');
+  check('183 : l autre, avec la batterie commune', [tabs(h2), /108\/69\smmHg/.test(h2), /72\s?%/.test(h2)].join(' '), 'A &lt;1&gt;|User 2* true true');
+  check('183 : jamais le pouls ni la tension d un autre', [/bpm/.test(h2), /124\/78/.test(h2)].join(' '), 'false false');
+  const top = pick(go({ systolic_entity: 'sensor.top', pulse_entity: 'sensor.top_pul', state_entity: 'sensor.top' }), 'sensor.b_sys');
+  check('183 : ni ceux restes sur la carte', [/151|99/.test(top.replace(/<style>[\s\S]*?<\/style>/g, '').replace(/<svg[\s\S]*?<\/svg>/g, '')), /108\/69\smmHg/.test(top)].join(' '), 'false true');
+  check('183 : sans diastolique, pas celle de la carte', /108\/--\smmHg/.test(markup(go({ state_entity: 'sensor.top', bp_users: [{ systolic_entity: 'sensor.b_sys' }] }))), true);
+  check('183 : l historique de chacun', [historyEntityOf_(go()), historyEntityOf_(go({}, {}), 'sensor.b_sys')].join(' '), 'sensor.a_sys sensor.b_sys');
+  function historyEntityOf_(card, id) { if (id) pick(card, id); return card._config.systolic_entity; }
+  check('183 : un seul, pas d onglet', [tabs(markup(go({ bp_users: [U[0]] }))), /124\/78\smmHg/.test(markup(go({ bp_users: [U[0]] })))].join(' '), ' true');
+  check('183 : un utilisateur sans capteur n est pas propose', tabs(markup(go({ bp_users: [U[0], { name: 'C' }, U[1]] }))), 'A &lt;1&gt;*|User 2');
+  check('183 : sans utilisateur, comme avant', [tabs(render({ appliance_type: 'blood_pressure', systolic_entity: 'sensor.a_sys', diastolic_entity: 'sensor.a_dia', bp_users: [] }, ST)), /124\/78\smmHg/.test(render({ appliance_type: 'blood_pressure', systolic_entity: 'sensor.a_sys', diastolic_entity: 'sensor.a_dia', bp_users: [] }, ST))].join(' '), ' true');
+  check('183 : un utilisateur parti rend la main au premier', tabs(pick(go(), 'sensor.gone')), 'A &lt;1&gt;*|User 2');
+  check('183 : tous surveilles', ['sensor.a_sys', 'sensor.b_sys', 'sensor.b_dia', 'sensor.bat'].every((x) => go()._watchedEntityIds().includes(x)), true);
+  check('183 : l etat de l appareil reste commun', stateLine(pick(go({ state_entity: 'sensor.dev' }, { 'sensor.dev': s('MEASURING') }), 'sensor.b_sys')), 'Measuring');
+  check('183 : le meme dessin pour tous', ['sensor.a_sys', 'sensor.b_sys'].map((id) => { const x = go({ bp_layout: undefined, bp_users: [{ systolic_entity: 'sensor.a_sys' }, { systolic_entity: 'sensor.withings_sys' }] }); pick(x, id === 'sensor.b_sys' ? 'sensor.withings_sys' : id); return x._config.bp_layout; }).join(' '), 'monitor monitor');
+  // Offline, every user's last measurement is asked for at once.
+  const dead = Object.fromEntries(['a_sys', 'a_dia', 'a_pul', 'b_sys', 'b_dia'].map((k) => [`sensor.${k}`, s('unavailable')]));
+  const V = { 'sensor.a_sys': '130', 'sensor.a_dia': '80', 'sensor.a_pul': '60', 'sensor.b_sys': '110', 'sensor.b_dia': '70' };
+  const kept = withHistory({ ...C, show_history: false }, { ...ST, ...dead }, (m) => Promise.resolve(Object.fromEntries(m.entity_ids.map((id) => [id, [{ s: V[id], lu: Date.now() / 1000 - 500 }]]))));
+  await settle();
+  await settle();
+  const k1 = /130\/80\smmHg/.test(markup(kept.card)), k2 = /110\/70\smmHg/.test(pick(kept.card, 'sensor.b_sys'));
+  check('183 : eteint, chacun sa derniere mesure, une seule lecture', [k1, k2, kept.calls.length].join(' '), 'true true 1');
+  // The editor.
+  const solo = { appliance_type: 'blood_pressure', state_entity: 'sensor.a_sys', systolic_entity: 'sensor.a_sys', diastolic_entity: 'sensor.a_dia', battery_entity: 'sensor.bat' };
+  const e = newEditor({ ...solo });
+  const has = (f) => markup(e).includes(`data-slot="${f}"`);
+  check('183 : editeur, un seul utilisateur', [has('systolic_entity'), /data-role="bp-users-select"/.test(markup(e)), has('__bp_name_0')].join(' '), 'true true false');
+  e._hass = HASS(ST);
+  e._countBpUsers(2);
+  e._build();
+  check('183 : editeur, le premier reprend les capteurs de la carte', JSON.stringify({ ...e._config, type: undefined }), JSON.stringify({ appliance_type: 'blood_pressure', battery_entity: 'sensor.bat', bp_users: [{ systolic_entity: 'sensor.a_sys', diastolic_entity: 'sensor.a_dia' }, {}] }));
+  check('183 : editeur, les champs par utilisateur', [has('systolic_entity'), has('battery_entity'), has('__bp_name_0'), has('__bp_pulse_entity_1'), has('__bp_name_2')].join(' '), 'false true true true false');
+  e._updateBpUser(1, { name: 'B', systolic_entity: 'sensor.b_sys' });
+  check('183 : editeur, un champ', JSON.stringify(e._config.bp_users[1]), '{"name":"B","systolic_entity":"sensor.b_sys"}');
+  e._countBpUsers(0);
+  check('183 : editeur, retour a un seul', [e._config.systolic_entity, e._config.diastolic_entity, 'bp_users' in e._config].join(' '), 'sensor.a_sys sensor.a_dia false');
+  for (const f of ['README.md', 'README.fr.md']) check(`183 : ${f}`, /`bp_users`/.test(readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')), true);
+}
+
+// =============================================================================
 // A subwoofer on its own (#164), and no raw key in the editor's menus (#165).
 {
   const s = (state, attributes = {}) => ({ state, attributes });

@@ -2354,7 +2354,7 @@ battery_entity: sensor.ws90_battery
 show_history: true
 ```
 
-A blood pressure monitor (Viatom / Checkme BP2, Withings, Omron, Medisana, A&D...) is a `blood_pressure`, or found by its name (*blood pressure*, *systolic*, *tensiomètre*, *Blutdruck*...). Its drawing shows the last measurement in large figures, SYS, DIA and the pulse, and keeps it when the monitor sleeps and its sensors go offline: the card then reads the last one in Home Assistant's history, over 30 days. `bp_layout` picks the drawing: `cuff` (all-in-one cuff, Checkme BP2), `tube` (a tube beside its cuff, Withings BPM Connect) or `monitor` (on the table with its hose and cuff, Omron), and `illustration_color` the colour of its case. The pressure comes from `systolic_entity` and `diastolic_entity`, or from one sensor reading *118/78*; the pulse from `pulse_entity`. While `status_entity` says it measures, the cuff fills and the heart beats. All the others are optional: `last_measurement_entity`, `irregular_entity` (irregular heartbeat), `mean_pressure_entity` (MAP), `pulse_pressure_entity`, `user_entity`, `battery_entity`, `connection_entity` and `signal_entity`. `show_history: true` draws both pressures together, over 7, 30 or 90 days (#163). The card only shows what the monitor reads: it gives no medical opinion.
+A blood pressure monitor (Viatom / Checkme BP2, Withings, Omron, Medisana, A&D...) is a `blood_pressure`, or found by its name (*blood pressure*, *systolic*, *tensiomètre*, *Blutdruck*...). Its drawing shows the last measurement in large figures, SYS, DIA and the pulse, and keeps it when the monitor sleeps and its sensors go offline: the card then reads the last one in Home Assistant's history, over 30 days. `bp_layout` picks the drawing: `cuff` (all-in-one cuff, Checkme BP2), `tube` (a tube beside its cuff, Withings BPM Connect) or `monitor` (on the table with its hose and cuff, Omron), and `illustration_color` the colour of its case. The pressure comes from `systolic_entity` and `diastolic_entity`, or from one sensor reading *118/78*; the pulse from `pulse_entity`. While `status_entity` says it measures, the cuff fills and the heart beats. All the others are optional: `last_measurement_entity`, `irregular_entity` (irregular heartbeat), `mean_pressure_entity` (MAP), `pulse_pressure_entity`, `user_entity`, `battery_entity`, `connection_entity` and `signal_entity`. `show_history: true` draws both pressures together, over 7, 30 or 90 days (#163). With one monitor for several people, `bp_users` lists each one's own sensors: the card shows a button per person, and its figures, drawing and history follow the one picked, which each browser remembers (#183). Battery, Bluetooth, signal and status stay common, and nothing changes on the monitor itself. The card only shows what the monitor reads: it gives no medical opinion.
 
 ```yaml
 type: custom:ha-appliance-card
@@ -2369,6 +2369,27 @@ irregular_entity: sensor.bp2_irregular_heartbeat
 battery_entity: sensor.bp2_battery
 show_history: true
 ```
+
+Several people on the same monitor:
+
+```yaml
+type: custom:ha-appliance-card
+appliance_type: blood_pressure
+bp_layout: cuff
+battery_entity: sensor.bp2_battery
+show_history: true
+bp_users:
+  - name: Alex
+    systolic_entity: sensor.bp2_alex_systolic
+    diastolic_entity: sensor.bp2_alex_diastolic
+    pulse_entity: sensor.bp2_alex_pulse
+  - name: Robin
+    systolic_entity: sensor.bp2_robin_systolic
+    diastolic_entity: sensor.bp2_robin_diastolic
+    pulse_entity: sensor.bp2_robin_pulse
+```
+
+Each person can have `name`, `systolic_entity`, `diastolic_entity`, `pulse_entity`, `irregular_entity`, `mean_pressure_entity`, `pulse_pressure_entity` and `last_measurement_entity`.
 
 A shiatsu foot massager (MOUNTRAX, Naipo, Renpho and the like) is a `foot_massager`, or found by its name (*foot massager*, *massage pieds*, *Fussmassage*, *masajeador de pies*...): *Massaging* or *Off*, the rollers in its two wells kneading faster with `intensity_entity`, the air bags along their sides swelling with `air_entity`, the wells glowing orange and warm air rising with `heat_entity`, and its control strip lighting the time and the L-M-H of each setting. Each of these is optional and can be a switch, a select (Low, Medium, High), a number or a sensor; a script or a button (an IR command sent through Harmony, Broadlink...) becomes a key on the card. The time left comes from `remaining_time_entity` (a timer or a sensor); without one, on a massager that cannot tell, it is counted down from when its state turned on, for the length in `duration_entity` (a select of 15 min or 30 min) or `massage_duration` (minutes), then reads *Massage finished* (#158).
 

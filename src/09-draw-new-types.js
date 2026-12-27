@@ -168,6 +168,35 @@ function bpLayoutOf(cfg, st) {
   if (/viatom|checkme|bp2|evolv|airbp|all.?in.?one/.test(hay)) return "cuff";
   return "monitor";
 }
+// One monitor for a household (#183): each user's own sensors in bp_users, the
+// monitor's (battery, Bluetooth, status) staying on the card.
+const BP_USERS_MAX = 6;
+const BP_USER_FIELDS = ["systolic_entity", "diastolic_entity", "pulse_entity", "irregular_entity", "mean_pressure_entity", "pulse_pressure_entity", "last_measurement_entity"];
+const bpUsersOf = (cfg) => (cfg && Array.isArray(cfg.bp_users) && ["blood_pressure", "auto", undefined, ""].includes(cfg.appliance_type) ? cfg.bp_users : [])
+  .filter((u) => u && typeof u === "object" && (u.systolic_entity || u.diastolic_entity)).slice(0, BP_USERS_MAX);
+const bpUserId = (u) => u.systolic_entity || u.diastolic_entity;
+// The card as one user sees it. What this user has no sensor for is left out
+// rather than read from another's: a pulse shown is always their own.
+function bpUserConfig(cfg, id) {
+  const users = bpUsersOf(cfg);
+  if (!users.length) return cfg;
+  const u = users.find((x) => bpUserId(x) === id) || users[0];
+  const out = { ...cfg, appliance_type: "blood_pressure", bp_layout: bpLayoutOf({ ...cfg, systolic_entity: bpUserId(users[0]) }, null) };
+  for (const f of BP_USER_FIELDS) { if (u[f]) out[f] = u[f]; else delete out[f]; }
+  if (cfg.state_entity && !cfg.status_entity) out.status_entity = cfg.state_entity;
+  delete out.state_entity;
+  out.__bp_user = bpUserId(u);
+  return out;
+}
+// The user last looked at, kept by each browser.
+const bpUserKey = (cfg) => `ha-appliance-card:bp-user:${bpUsersOf(cfg).map(bpUserId).join(",")}`;
+function bpUserSeen(cfg, id) {
+  try {
+    if (!globalThis.localStorage) return "";
+    if (id) globalThis.localStorage.setItem(bpUserKey(cfg), id);
+    return globalThis.localStorage.getItem(bpUserKey(cfg)) || "";
+  } catch (e) { return ""; }
+}
 // The entities its measurement is read from.
 const bpIds = (cfg) => [...new Set([cfg.state_entity, cfg.systolic_entity, cfg.diastolic_entity, cfg.pulse_entity].filter(Boolean))];
 const bpOffline = (v) => ["", "none"].includes(String(v).trim().toLowerCase()) || HA_OFFLINE_STATES.includes(String(v).trim().toLowerCase());
@@ -455,7 +484,7 @@ const SPK_RADIO_URI_RE = /^(x-rincon-mp3radio|x-sonosapi-stream|x-sonosapi-radio
 const HUMIDIFIER_ONLY_FIELDS = ["mist_level_entity", "low_water_entity", "tank_lifted_entity", "night_light_entity"];
 const NT_ONLY_FIELDS = {
   wind_sensor: ["wind_layout", "gust_entity", "max_gust_entity", "wind_direction_entity", "wind_direction_average_entity", "wind_scale", "wind_arrow_color", "wind_average_color"],
-  blood_pressure: ["bp_layout", "systolic_entity", "diastolic_entity", "irregular_entity", "mean_pressure_entity", "pulse_pressure_entity", "last_measurement_entity"],
+  blood_pressure: ["bp_layout", "bp_users", "systolic_entity", "diastolic_entity", "irregular_entity", "mean_pressure_entity", "pulse_pressure_entity", "last_measurement_entity"],
   foot_massager: ["heat_entity", "intensity_entity", "air_entity", "duration_entity", "massage_duration"],
   smart_toilet: ["seat_heat_entity", "lid_entity", "presence_entity"],
   heated_blanket: ["blanket_layout", "blanket_color", "heat_level_entity", "zone_2_entity", "heat_level_2_entity", "remaining_time_2_entity", "blanket_controls"],

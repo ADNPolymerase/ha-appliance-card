@@ -2015,6 +2015,9 @@ const scrLift = () => card({ name: L("Bedroom TV", "T\u00e9l\u00e9 de la chambre
   [st("switch.lift_plug", "on"), W("sensor.lift_power", 90, "W", "power"), st("cover.tv_lift", "open", { current_position: 100 })]);
 const healthBp = () => card({ name: L("Blood pressure", "Tension"), appliance_type: "blood_pressure", bp_layout: "cuff", systolic_entity: "sensor.bp_sys", diastolic_entity: "sensor.bp_dia", pulse_entity: "sensor.bp_pulse", battery_entity: "sensor.bp_bat" },
   [W("sensor.bp_sys", 124, "mmHg"), W("sensor.bp_dia", 78, "mmHg"), W("sensor.bp_pulse", 66, "bpm"), W("sensor.bp_bat", 72, "%", "battery")]);
+const healthBpUsers = () => card({ name: L("Blood pressure", "Tension"), appliance_type: "blood_pressure", bp_layout: "cuff", battery_entity: "sensor.bp_bat", connection_entity: "binary_sensor.bp_bt",
+  bp_users: [{ name: "Alex", systolic_entity: "sensor.bp_sys", diastolic_entity: "sensor.bp_dia", pulse_entity: "sensor.bp_pulse" }, { name: "Robin", systolic_entity: "sensor.bp2_sys", diastolic_entity: "sensor.bp2_dia", pulse_entity: "sensor.bp2_pulse" }] },
+  [W("sensor.bp_sys", 124, "mmHg"), W("sensor.bp_dia", 78, "mmHg"), W("sensor.bp_pulse", 66, "bpm"), W("sensor.bp2_sys", 108, "mmHg"), W("sensor.bp2_dia", 69, "mmHg"), W("sensor.bp2_pulse", 58, "bpm"), W("sensor.bp_bat", 72, "%", "battery"), W("binary_sensor.bp_bt", "on")]);
 const healthBpMonitor = () => card({ name: "Omron", appliance_type: "blood_pressure", bp_layout: "monitor", systolic_entity: "sensor.om_sys", diastolic_entity: "sensor.om_dia", pulse_entity: "sensor.om_pulse" },
   [W("sensor.om_sys", 138, "mmHg"), W("sensor.om_dia", 86, "mmHg"), W("sensor.om_pulse", 72, "bpm")]);
 const healthFeet = () => card({ name: L("Foot massager", "Massage des pieds"), appliance_type: "foot_massager", state_entity: "input_boolean.feet", intensity_entity: "input_select.feet_level",
@@ -2038,7 +2041,7 @@ Object.assign(EXTRA, {
   hue_go: hueGo, hue_bloom: hueBloom, hue_iris: hueIris, hue_play: huePlay, hue_calla: hueCalla, hue_being: hueBeing,
   spk_notv: spkNoTv, spk_sub: spkSub, spk_sonos_sub: spkSonosSub, spk_yamaha_sub: spkYamahaSub, spk_cub: spkCub,
   spk_hifi: spkHifi, spk_dab: spkDab, spk_clock_radio: spkClockRadio, spk_cd: spkCd, spk_cassette: spkCassette, str_bluray: strBluray, str_vhs: strVhs, con_sim: conSim,
-  scr_screen: scrScreen, scr_lift: scrLift, bp_cuff: healthBp, bp_monitor: healthBpMonitor, feet: healthFeet, blanket: healthBlanket, toilet: healthToilet,
+  scr_screen: scrScreen, scr_lift: scrLift, bp_cuff: healthBp, bp_users: healthBpUsers, bp_monitor: healthBpMonitor, feet: healthFeet, blanket: healthBlanket, toilet: healthToilet,
   plug_alone: plugAlone, chg_tool: chgTool, ws_compressor: wsCompressor, ws_drill: wsDrill, ws_table_saw: wsTableSaw, ws_miter: wsMiter, ws_cnc: wsCnc, ws_lathe: wsLathe,
   ws_planer: wsPlaner, ws_welder: wsWelder, ws_plasma: wsPlasma, ws_bench: wsBench, gas_11: gas11, gas_5: gas5, gas_33: gas33, bbq_mini: bbqMini, bbq_four: bbqFour, bbq_meater: bbqMeater, bbq_screen: bbqScreen,
 });

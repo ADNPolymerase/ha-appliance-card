@@ -12,6 +12,10 @@ class ApplianceCard extends HTMLElement {
   setConfig(config) {
     // A new configuration may change what a tap does with the same markup.
     this._lastCardHtml = undefined;
+    if (bpUsersOf(config).length) {
+      this._bpWhole = config;
+      config = bpUserConfig(config, this._bpUser || bpUserSeen(config));
+    }
     if (!config || (!config.state_entity && !stateFreeSource(config))) {
       throw new Error("ha-appliance-card: 'state_entity' is required (or, for the types that can do without it, a power_entity, outlets or another source)");
     }
@@ -266,6 +270,7 @@ class ApplianceCard extends HTMLElement {
   connectedCallback() {
     (this._loops || []).forEach((a) => a.play());
     this._compose();
+    this._fillStack(!!(this._config && this._config.fill_height));
     if (this._evShot && this._hass) this._render();
     if (!this._onLanguage) this._onLanguage = () => { if (this._hass && this._config) this._render(); };
     onLanguageLoaded(this._onLanguage, true);
@@ -330,6 +335,17 @@ class ApplianceCard extends HTMLElement {
     const fit = Math.min(size, room / base);
     if (fit >= size) this.style.removeProperty("--pic-zoom");
     else this.style.setProperty("--pic-zoom", String(Math.round(fit * 1000) / 1000));
+  }
+
+  // A vertical stack stretched beside another card keeps its slack for itself
+  // (#182): Home Assistant wraps each card in a hui-card of its content's
+  // height, and "100%" of that is no more. The wrapper is asked to grow.
+  _fillStack(on) {
+    const slot = this.parentElement;
+    const root = slot && slot.localName === "hui-card" && slot.style && slot.getRootNode ? slot.getRootNode() : null;
+    if (!root || !root.host || root.host.localName !== "hui-vertical-stack-card") return;
+    if (on) slot.style.setProperty("flex-grow", "1");
+    else slot.style.removeProperty("flex-grow");
   }
 
   disconnectedCallback() {
@@ -600,7 +616,8 @@ class ApplianceCard extends HTMLElement {
   // history, looked up at most every half hour. Nothing is kept in the browser.
   _bpKept(cfg) {
     const hass = this._hass;
-    const ids = bpIds(cfg).filter((id) => { const s = stateObj(hass, id); return !s || bpOffline(s.state); });
+    // Every user's at once: the next tab has nothing left to look up.
+    const ids = [...new Set(bpIds(cfg).concat(...bpUsersOf(cfg).map((u) => bpIds(u))))].filter((id) => { const s = stateObj(hass, id); return !s || bpOffline(s.state); }).sort();
     if (!ids.length) return null;
     const key = ids.join("|"), now = Date.now();
     if (!this._inert && hass && typeof hass.callWS === "function" && !(this._bpKey === key && now - this._bpAt < 30 * 60000)) {
@@ -4942,6 +4959,10 @@ class ApplianceCard extends HTMLElement {
         ${illustrationCss(applianceType, color)}
         .name { font-size: 1.2em; font-weight: 500; color: var(--primary-text-color, #1c1c1c); }
         .state-line { font-size: 1.05em; color: ${color}; margin-top: 2px; }
+        .bp-users { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 10px; }
+        .bp-user { font: inherit; font-size: .9em; line-height: 1.2; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 6px 14px; border-radius: 16px; cursor: pointer; background: none; color: var(--secondary-text-color, #767676); border: 1px solid var(--divider-color, rgba(127, 127, 127, .3)); }
+        .bp-user.on { background: var(--primary-color, #03a9f4); border-color: var(--primary-color, #03a9f4); color: var(--text-primary-color, #fff); }
+        .bp-user:focus-visible { outline: 2px solid var(--primary-color, #03a9f4); outline-offset: 2px; }
         .info-lines { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
         .info-line {
           display: flex; align-items: center; gap: 8px;
@@ -5618,6 +5639,12 @@ class ApplianceCard extends HTMLElement {
         if (!this._inert) this._durationTimer = setInterval(() => this._render(), COUNTDOWN_TICK_MS);
       }
     }
+    // One monitor, several users (#183): a tab each, under its state.
+    const bpUsers = applianceType === "blood_pressure" ? bpUsersOf(cfg) : [];
+    const usersHtml = bpUsers.length > 1 ? `<div class="bp-users" role="tablist">${bpUsers.map((u, i) => {
+      const sel = bpUserId(u) === cfg.__bp_user;
+      return `<button type="button" class="bp-user${sel ? " on" : ""}" role="tab" aria-selected="${sel}" data-bp-user="${esc(bpUserId(u))}">${esc(String(u.name || "").trim() || `${t(hass, "bp_user")} ${i + 1}`)}</button>`;
+    }).join("")}</div>` : "";
     const titleHtml = `${cfg.show_name === false ? "" : `<div class="name">${esc(name)}</div>`}
           ${stateLabel && cfg.show_state !== false ? `<div class="state-line">${esc(stateLine)}</div>` : ""}`;
     // A compact card has no row of its own for its buttons: they join the
@@ -5665,7 +5692,7 @@ class ApplianceCard extends HTMLElement {
             ${linesBeside ? linesHtml.replace('class="info-lines', 'class="info-lines beside') : ""}
           </div>
         </div>
-        ${barHtml}
+        ${usersHtml}${barHtml}
         ${linesBelow}${slidersHtml}${historyHtml}
         ${alertsHtml}
     ` : compact === "hide" ? `
@@ -5674,7 +5701,7 @@ class ApplianceCard extends HTMLElement {
           <div class="top" id="header">${titleHtml}</div>
           <div class="cmp-icons right">${rightIcons}</div>
         </div>
-        ${barHtml}
+        ${usersHtml}${barHtml}
         ${linesHtml}${slidersHtml}${historyHtml}
         ${alertsHtml}
     ` : `
@@ -5688,7 +5715,7 @@ class ApplianceCard extends HTMLElement {
           ${picTap ? '<div class="pic-tap" data-pic-tap="1">' : ""}${cfg.illustration_frame ? `<div class="pic-frame">${iconHtml}</div>` : iconHtml}${picTap ? "</div>" : ""}
           ${titleHtml}
         </div>
-        ${barHtml}
+        ${usersHtml}${barHtml}
         ${linesHtml}${slidersHtml}${historyHtml}
         ${alertsHtml}
         <div class="fill-gap"></div>
@@ -5700,6 +5727,7 @@ class ApplianceCard extends HTMLElement {
     if (this.style && typeof this.style.setProperty === "function") {
       if (cfg.fill_height) this.style.setProperty("height", "100%");
       else this.style.removeProperty("height");
+      this._fillStack(!!cfg.fill_height);
     }
     const cssKey = css.replace(/--anim-offset: [^;]*;/, "");
     if (cardHtml === this._lastCardHtml && cssKey === this._lastCssKey) {
@@ -5893,6 +5921,13 @@ class ApplianceCard extends HTMLElement {
     this._root.querySelectorAll("[data-line-option]").forEach((el) => el.addEventListener("click", (ev) => {
       ev.stopPropagation();
       this._pickLine(this._lineMenu, el.getAttribute("data-line-option"));
+    }));
+    this._root.querySelectorAll("[data-bp-user]").forEach((el) => el.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      this._bpUser = el.getAttribute("data-bp-user");
+      bpUserSeen(this._bpWhole, this._bpUser);
+      this._config = bpUserConfig(this._bpWhole, this._bpUser);
+      this._render();
     }));
     this._root.querySelectorAll("[data-history-hours]").forEach((el) => {
       el.addEventListener("click", (ev) => {

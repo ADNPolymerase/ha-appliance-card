@@ -45,6 +45,8 @@ function tempPrecisionInAppearance(type) {
   return SECTIONS.some((s) => s.types.includes(type) && TEMP_FIELD_RE.test(s.field))
     || (NT_ONLY_FIELDS[type] || []).some((f) => TEMP_FIELD_RE.test(f));
 }
+// With users of their own, a monitor's readings are set user by user (#183).
+const bpAlone = (cfg) => !(Array.isArray(cfg.bp_users) && cfg.bp_users.length);
 const SECTIONS = [
   { field: "program_entity", types: CYCLE_TYPES.filter((ty) => ty !== "printer_3d"), labelKey: "section_program", includeDomains: ["select", "sensor", "input_select"], extra: (c, hass) => c._row("program_format", "program_format", {
       type: "select",
@@ -340,14 +342,14 @@ const SECTIONS = [
   { field: "max_gust_entity", types: ["wind_sensor"], labelKey: "wind_max_gust", includeDomains: ["sensor", "number", "input_number"] },
   { field: "wind_direction_entity", types: ["wind_sensor"], labelKey: "wind_direction", includeDomains: ["sensor", "number", "input_number"] },
   { field: "wind_direction_average_entity", types: ["wind_sensor"], labelKey: "wind_direction_avg", includeDomains: ["sensor", "number", "input_number"] },
-  { field: "systolic_entity", types: ["blood_pressure"], labelKey: "bp_sys", includeDomains: ["sensor", "number", "input_number", "input_text"] },
-  { field: "diastolic_entity", types: ["blood_pressure"], labelKey: "bp_dia", includeDomains: ["sensor", "number", "input_number"] },
-  { field: "pulse_entity", types: ["blood_pressure"], labelKey: "bp_pulse", includeDomains: ["sensor", "number", "input_number"] },
+  { field: "systolic_entity", types: ["blood_pressure"], when: bpAlone, labelKey: "bp_sys", includeDomains: ["sensor", "number", "input_number", "input_text"] },
+  { field: "diastolic_entity", types: ["blood_pressure"], when: bpAlone, labelKey: "bp_dia", includeDomains: ["sensor", "number", "input_number"] },
+  { field: "pulse_entity", types: ["blood_pressure"], when: bpAlone, labelKey: "bp_pulse", includeDomains: ["sensor", "number", "input_number"] },
   { field: "status_entity", types: ["blood_pressure"], labelKey: "bp_status", includeDomains: ["sensor", "binary_sensor", "input_boolean", "switch", "select", "input_select"] },
-  { field: "last_measurement_entity", types: ["blood_pressure"], labelKey: "bp_time", includeDomains: ["sensor", "input_datetime"] },
-  { field: "irregular_entity", types: ["blood_pressure"], labelKey: "bp_irregular", includeDomains: ["binary_sensor", "sensor", "input_boolean"] },
-  { field: "mean_pressure_entity", types: ["blood_pressure"], labelKey: "bp_map", includeDomains: ["sensor", "number", "input_number"] },
-  { field: "pulse_pressure_entity", types: ["blood_pressure"], labelKey: "bp_pp", includeDomains: ["sensor", "number", "input_number"] },
+  { field: "last_measurement_entity", types: ["blood_pressure"], when: bpAlone, labelKey: "bp_time", includeDomains: ["sensor", "input_datetime"] },
+  { field: "irregular_entity", types: ["blood_pressure"], when: bpAlone, labelKey: "bp_irregular", includeDomains: ["binary_sensor", "sensor", "input_boolean"] },
+  { field: "mean_pressure_entity", types: ["blood_pressure"], when: bpAlone, labelKey: "bp_map", includeDomains: ["sensor", "number", "input_number"] },
+  { field: "pulse_pressure_entity", types: ["blood_pressure"], when: bpAlone, labelKey: "bp_pp", includeDomains: ["sensor", "number", "input_number"] },
   { field: "user_entity", types: ["blood_pressure"], labelKey: "bp_user", includeDomains: ["sensor", "select", "input_select", "input_text"] },
   { field: "connection_entity", types: ["blood_pressure"], labelKey: "bp_bluetooth", includeDomains: ["binary_sensor", "switch", "sensor", "device_tracker"] },
   // A shiatsu foot massager (#158): each setting optional, from a helper, a
@@ -873,7 +875,7 @@ class ApplianceCardEditor extends HTMLElement {
     // ends it.
     if (this._wizard === undefined) this._wizard = !config.appliance_type && !config.state_entity && Object.keys(config).every((k) => k === "type" || k === "state_entity");
     if (this._wizard && this._config.appliance_type && this._config.appliance_type !== "auto") this._wizard = false;
-    const form = [this._wizard, !!this._config.state_entity, this._wizOther, this._wizSkip, compactModeOf(this._config.compact), this._plug(), !!this._config.speed_power_custom, photoUrlOf(this._config.illustration_image), photoRatioOf(this._config.illustration_image_ratio), photoUrlOf(this._config.illustration_image_open), this._config.door_style || "", this._config.gate_leaves || "",
+    const form = [this._bpUsersList().length, this._wizard, !!this._config.state_entity, this._wizOther, this._wizSkip, compactModeOf(this._config.compact), this._plug(), !!this._config.speed_power_custom, photoUrlOf(this._config.illustration_image), photoRatioOf(this._config.illustration_image_ratio), photoUrlOf(this._config.illustration_image_open), this._config.door_style || "", this._config.gate_leaves || "",
       ...Object.keys(this._config).filter((k) => /_layout$/.test(k)).sort().map((k) => `${k}=${this._config[k]}`)].join("|");
     if (this._form !== form) {
       this._form = form;
@@ -890,6 +892,7 @@ class ApplianceCardEditor extends HTMLElement {
         upkeep: alertsArray(this._config.maintenance_entities).length > 0,
         order: true,
         zones: (this._config.zones || []).length > 0,
+        bp_users: !bpAlone(this._config),
         outlets: Array.isArray(this._config.outlets) && this._config.outlets.length > 0,
       };
     }
@@ -1056,6 +1059,73 @@ class ApplianceCardEditor extends HTMLElement {
     input.value = (this._outletsList()[index] || {}).name || "";
     input.addEventListener("change", (ev) => this._updateOutlet(index, { name: ev.target.value.trim() || undefined }));
     slotEl.appendChild(input);
+  }
+
+  _bpUsersList() {
+    return (Array.isArray(this._config.bp_users) ? this._config.bp_users : []).map((u) => ({ ...u }));
+  }
+
+  _updateBpUser(index, patch) {
+    const next = this._bpUsersList();
+    while (next.length <= index) next.push({});
+    next[index] = { ...next[index], ...patch };
+    for (const k of Object.keys(next[index])) if (next[index][k] === undefined || next[index][k] === "") delete next[index][k];
+    this._config = { ...this._config, bp_users: next };
+    this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: this._config } }));
+  }
+
+  // The first user takes the readings the card already had, and gives them
+  // back when the users go.
+  _countBpUsers(count) {
+    const list = this._bpUsersList(), next = { ...this._config };
+    if (count && !list.length) {
+      const first = {};
+      for (const f of BP_USER_FIELDS) if (next[f]) { first[f] = next[f]; delete next[f]; }
+      const own = next.state_entity ? stateObj(this._hass, next.state_entity) : null;
+      if (own && (numberOrNull(own.state) !== null || bpPair(own.state) || next.state_entity === first.systolic_entity)) {
+        if (!first.systolic_entity) first.systolic_entity = next.state_entity;
+        delete next.state_entity;
+      }
+      next.appliance_type = "blood_pressure";
+      list.push(first);
+    }
+    while (list.length < count) list.push({});
+    if (count) next.bp_users = list.slice(0, count);
+    else {
+      delete next.bp_users;
+      for (const f of BP_USER_FIELDS) if (list[0] && list[0][f]) next[f] = list[0][f];
+    }
+    this._config = next;
+    this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: this._config } }));
+  }
+
+  _mountBpUser(index) {
+    const slot = (k) => this._root.querySelector(`[data-slot="__bp_${k}_${index}"]`);
+    const current = this._bpUsersList()[index] || {};
+    const nameSlot = slot("name");
+    if (nameSlot) {
+      const input = document.createElement("input");
+      input.type = "text";
+      input.placeholder = t(this._l10n, "info_label");
+      input.value = current.name || "";
+      input.addEventListener("change", (ev) => this._updateBpUser(index, { name: ev.target.value.trim() || undefined }));
+      nameSlot.appendChild(input);
+    }
+    for (const field of BP_USER_FIELDS) {
+      const el = slot(field), sec = SECTIONS.find((x) => x.field === field && x.when === bpAlone);
+      if (!el || !sec) continue;
+      const picker = document.createElement("ha-entity-picker");
+      picker.hass = this._hass;
+      picker.value = current[field] || "";
+      picker.label = t(this._l10n, sec.labelKey);
+      picker.includeDomains = sec.includeDomains;
+      picker.addEventListener("value-changed", (ev) => {
+        const held = (this._bpUsersList()[index] || {})[field];
+        if (!this._acceptsPick(held, ev.detail.value)) return;
+        this._updateBpUser(index, { [field]: ev.detail.value || undefined });
+      });
+      el.appendChild(picker);
+    }
   }
 
   _updateZone(index, patch) {
@@ -2471,6 +2541,23 @@ class ApplianceCardEditor extends HTMLElement {
             <div class="picker-slot" data-slot="__zone_name_${i}"></div>
           </div>`).join("")}
       </details>` : ""}
+      ${this._type === "blood_pressure" ? `
+      <details class="group" data-panel="bp_users" ${this._panelOpen.bp_users ? "open" : ""}>
+        <summary>${t(hass, "bp_users")}</summary>
+        <div class="section">
+          <div class="row">
+            <label>${t(hass, "bp_users_count")}</label>
+            <select data-role="bp-users-select">
+              ${Array.from({ length: BP_USERS_MAX + 1 }, (_, n) => `<option value="${n}" ${n === this._bpUsersList().length ? "selected" : ""}>${n}</option>`).join("")}
+            </select>
+          </div>
+        </div>
+        ${this._bpUsersList().slice(0, BP_USERS_MAX).map((_, i) => `
+          <div class="section">
+            <h4>${t(hass, "bp_user")} ${i + 1}</h4>
+            ${["name"].concat(BP_USER_FIELDS).map((k) => `<div class="picker-slot" data-slot="__bp_${k}_${i}"></div>`).join("")}
+          </div>`).join("")}
+      </details>` : ""}
       ${this._type === "power_strip" ? `
       <details class="group" data-panel="outlets" ${this._panelOpen.outlets ? "open" : ""}>
         <summary>${t(hass, "section_outlets")}</summary>
@@ -2668,6 +2755,15 @@ class ApplianceCardEditor extends HTMLElement {
           this._build();
         });
       }
+    }
+    if (this._type === "blood_pressure") {
+      this._bpUsersList().slice(0, BP_USERS_MAX).forEach((_, i) => this._mountBpUser(i));
+      const usersSelect = this._root.querySelector('[data-role="bp-users-select"]');
+      if (usersSelect) usersSelect.addEventListener("change", (ev) => {
+        this._panelOpen.bp_users = true;
+        this._countBpUsers(parseInt(ev.target.value, 10));
+        this._build();
+      });
     }
     if (this._type === "power_strip") {
       for (let i = 0; i < this._outletCount; i++) {
