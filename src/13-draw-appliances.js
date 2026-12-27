@@ -2669,16 +2669,17 @@ function robotHtml(cls, r) {
     const left = mode === "empty" ? 0 : r.water;
     const water = combo && left !== null && left !== undefined
       ? robotVial(left, vials ? (three ? 89.5 : 90) : null) : "";
-    // The mop roller, out of the robot's side while the station washes or
-    // dries it, turning in hot water (#175).
-    const roller = combo && r.tower ? `<div class="rbt-roll"><i></i></div><div class="rbt-drops">${"<b></b>".repeat(3)}</div>` : "";
+    // The mop roller, seen through the robot while the station washes or dries
+    // it, turning in hot water (#175).
+    const roller = combo && r.tower ? `<div class="rbt-roll"><i></i></div>` : "";
+    const drops = roller ? `<div class="rbt-drops">${"<b></b>".repeat(3)}</div>` : "";
     inner = `<div ${floorAt}>${wet}</div>
-          ${dock}${side}${water}${roller}
-          <div class="rbt-rb">${combo ? `<div class="rbt-pad"></div>` : ""}<div class="rbt-brush"><i></i></div><div class="rbt-sd"></div><div class="rbt-bmp"></div><div class="rbt-tp"></div><div class="rbt-lidw"></div><div class="rbt-lid"></div><div class="rbt-ring"></div>${r.tower ? `<i class="rbt-tled"></i>` : ""}${cam}${err}</div>
-          ${wash}`;
+          ${dock}${side}${water}
+          <div class="rbt-rb">${combo ? `<div class="rbt-pad"></div>` : ""}<div class="rbt-brush"><i></i></div><div class="rbt-sd"></div><div class="rbt-bmp"></div><div class="rbt-tp"></div>${roller}<div class="rbt-lidw"></div><div class="rbt-lid"></div><div class="rbt-ring"></div>${r.tower ? `<i class="rbt-tled"></i>` : ""}${cam}${err}</div>
+          ${wash}${drops}`;
   }
   return `
-        <div class="machine ${cls} rbt rbt-l-${layout} rbt-m-${draw}${r.cleanMode ? ` rbt-cm-${r.cleanMode}` : ""}${r.base ? " rbt-base" : ""}${r.turret && ["vacuum", "combo"].includes(layout) ? " rbt-turret" : ""}${vials ? " rbt-vials" : ""}${two ? ` rbt-v${three ? 3 : 2}` : ""}${r.bag ? " rbt-bag" : ""}${r.notice && r.notice !== "bag" ? ` rbt-n-${r.notice}` : ""}${r.tower && layout !== "mower" ? ` rbt-box rbt-tower rbx-${ROBOT_TOWER_SKINS[r.boxColor] ? r.boxColor : "stone"}` : r.roborock && layout !== "mower" ? ` rbt-box rbt-rrk rbx-${r.boxColor === "black" ? "black" : "white"}` : r.box && layout !== "mower" ? ` rbt-box rbx-${ROBOT_BOX_SKINS[r.boxColor] ? r.boxColor : "white"}` : ""}${r.ldsIn ? " rbt-lds-in" : ""}${r.shelter ? ` rbt-roof rbt-sh-${r.shelter}` : ""}">
+        <div class="machine ${cls} rbt rbt-l-${layout} rbt-m-${draw}${mode === "docked" ? " rbt-ok" : ""}${r.boost && draw === "cleaning" ? " rbt-boost" : ""}${r.cleanMode ? ` rbt-cm-${r.cleanMode}` : ""}${r.base ? " rbt-base" : ""}${r.turret && ["vacuum", "combo"].includes(layout) ? " rbt-turret" : ""}${vials ? " rbt-vials" : ""}${two ? ` rbt-v${three ? 3 : 2}` : ""}${r.bag ? " rbt-bag" : ""}${r.notice && r.notice !== "bag" ? ` rbt-n-${r.notice}` : ""}${r.tower && layout !== "mower" ? ` rbt-box rbt-tower rbx-${ROBOT_TOWER_SKINS[r.boxColor] ? r.boxColor : "stone"}` : r.roborock && layout !== "mower" ? ` rbt-box rbt-rrk rbx-${r.boxColor === "black" ? "black" : "white"}` : r.box && layout !== "mower" ? ` rbt-box rbx-${ROBOT_BOX_SKINS[r.boxColor] ? r.boxColor : "white"}` : ""}${r.ldsIn ? " rbt-lds-in" : ""}${r.shelter ? ` rbt-roof rbt-sh-${r.shelter}` : ""}">
           ${inner}
         </div>`;
 }

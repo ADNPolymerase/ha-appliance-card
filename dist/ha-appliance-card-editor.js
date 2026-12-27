@@ -3,7 +3,7 @@
 export default function defineEditor(deps) {
 // A page still running the card of an earlier release, the files of this one
 // on the server: its helpers are not these, so say to reload the page.
-if (!deps || deps.__v !== "5.45.0") {
+if (!deps || deps.__v !== "5.46.0") {
   if (!customElements.get("ha-appliance-card-editor")) customElements.define("ha-appliance-card-editor", class extends HTMLElement {
     setConfig() {}
     connectedCallback() {
@@ -519,6 +519,8 @@ const SECTIONS = [
     when: (c) => ["vacuum", "mop", "combo"].includes(robotLayoutOf(c, null)) },
   { field: "robot_lds_entity", types: ["robot"], labelKey: "section_robot_lds", includeDomains: ["binary_sensor", "switch", "input_boolean"],
     when: (c) => ["vacuum", "combo"].includes(robotLayoutOf(c, null)) },
+  { field: "robot_task_entity", types: ["robot"], labelKey: "section_robot_task", includeDomains: ["sensor"],
+    when: (c) => ["vacuum", "mop", "combo"].includes(robotLayoutOf(c, null)) },
   { field: "robot_room_entity", types: ["robot"], labelKey: "section_robot_room", includeDomains: ["sensor", "select", "input_select"],
     when: (c) => ["vacuum", "mop", "combo"].includes(robotLayoutOf(c, null)) },
   { field: "robot_drying_progress_entity", types: ["robot"], labelKey: "section_robot_drying_progress", includeDomains: ["sensor", "input_number"],

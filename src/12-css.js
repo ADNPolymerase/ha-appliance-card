@@ -2507,13 +2507,15 @@ ${AIR_KEYFRAMES}        @keyframes ac-drop {
         .rbt-v2>*{margin-left:5px}
         .rbt-v3>*{margin-left:2px}
         .rbt-roll,.rbt-drops{display:none;position:absolute}
-        .rbt-tower.rbt-m-washing .rbt-roll,.rbt-tower.rbt-m-drying .rbt-roll{display:block;left:2px;top:73px;width:30px;height:9px;border-radius:4.5px;overflow:hidden;background:#e7c9b8;box-shadow:0 0 0 .5px rgba(90,60,45,.7),0 0 5px 1px rgba(255,150,70,.75)}
+        .rbt-tower.rbt-m-washing .rbt-roll,.rbt-tower.rbt-m-drying .rbt-roll{display:block;left:6.5px;top:15px;width:39px;height:8px;opacity:.82;border-radius:4.5px;overflow:hidden;background:#e7c9b8;box-shadow:0 0 0 .5px rgba(90,60,45,.7),0 0 5px 1px rgba(255,150,70,.75)}
         .rbt-roll i{position:absolute;left:0;right:0;top:0;height:18px;background:radial-gradient(circle at 25% 25%,#b98f7c 0 .55px,transparent .8px) 0 0/3px 3px,radial-gradient(circle at 75% 75%,#fff3ea 0 .6px,transparent .85px) 0 0/3px 3px,repeating-linear-gradient(115deg,rgba(150,105,85,.28) 0 1px,transparent 1px 4.5px)}
         .rbt-roll::after{content:"";position:absolute;inset:0;border-radius:4.5px;background:linear-gradient(180deg,rgba(255,255,255,.55),transparent 40%,rgba(90,50,30,.45))}
         .rbt-m-washing .rbt-roll i{animation:rbt-rollup .5s linear infinite}
         .rbt-m-drying .rbt-roll i{animation:rbt-rollup 3s linear infinite}
         @keyframes rbt-rollup{0%{transform:translateY(-9px)}100%{transform:translateY(0)}}
-        .rbt-tower.rbt-m-washing .rbt-drops{display:block;left:2px;top:80px;width:28px;height:8px}
+        .rbt-tower.rbt-m-washing .rbt-drops{display:block;left:35px;top:84px;width:28px;height:8px}
+        .rbt-tower.rbt-m-washing .rbt-rb :is(.rbt-tp,.rbt-sd),.rbt-tower.rbt-m-drying .rbt-rb :is(.rbt-tp,.rbt-sd){opacity:.72}
+        .rbt-tower.rbt-m-washing .rbt-brush,.rbt-tower.rbt-m-drying .rbt-brush{display:none}
         .rbt-drops b{position:absolute;top:0;width:2px;height:3px;border-radius:50% 50% 50% 50%/65% 65% 35% 35%;background:#4fc3f7;opacity:0;animation:rbt-dropf .9s ease-in infinite;animation-delay:var(--d0,0s)}
         .rbt-drops b:nth-child(1){left:5px}
         .rbt-drops b:nth-child(2){left:13px;--d0:.3s}
@@ -2521,7 +2523,7 @@ ${AIR_KEYFRAMES}        @keyframes ac-drop {
         @keyframes rbt-dropf{0%{transform:translateY(-1px);opacity:0}20%{opacity:1}100%{transform:translateY(8px);opacity:0}}
         .rbt-tower .rbt-bubbles{display:none}
         .rbt-tower.rbt-m-washing .rbt-rb .rbt-pad,.rbt-tower.rbt-m-drying .rbt-rb .rbt-pad{display:none}
-        .rbt-tower .rbt-vapor{left:-4px;top:58px;width:34px}
+        .rbt-tower .rbt-vapor{left:26px;top:49px;width:44px}
         .machine.rbt.rbt-turret{--b:var(--ac-body,#f1f3f5);--bh:var(--ac-body-hi,#ffffff);--bl:var(--ac-body-lo,#b9c0c6)}
         .rbt-turret .rbt-rb .rbt-tp{background:radial-gradient(circle at 35% 84%,transparent 0 .8px,rgba(110,120,128,.65) .9px 1.3px,transparent 1.5px),radial-gradient(circle at 65% 84%,transparent 0 .8px,rgba(110,120,128,.65) .9px 1.3px,transparent 1.5px),radial-gradient(ellipse 10.5px 4.2px at 26px 5.5px,#e6e9ec 0 86%,rgba(110,120,128,.55) 89% 96%,transparent 100%),linear-gradient(180deg,transparent 0 5.2px,rgba(110,120,128,.55) 5.3px 5.9px,transparent 6px),radial-gradient(ellipse at 45% 40%,var(--bh),var(--b) 80%)}
         .rbt-turret .rbt-rb .rbt-lid{left:18.5px;top:-2.5px;width:15px;height:6px;background:radial-gradient(ellipse at 42% 35%,var(--bh),var(--b) 85%);box-shadow:0 0 0 .5px rgba(90,98,105,.6)}
@@ -2727,7 +2729,14 @@ ${AIR_KEYFRAMES}        @keyframes ac-drop {
         .rbt-rrk.rbx-black .rbt-rb .rbt-lidw{background:linear-gradient(180deg,#3d444a 0 34%,#0e1012 34% 72%,#33393e 72%)}
         .rbt-tower.rbt-m-cleaning .rtw-led,.rbt-tower.rbt-m-returning .rtw-led{fill:#35e0ff;filter:drop-shadow(0 0 1.6px #35e0ff)}
         .rbt-tled{display:block;left:13px;top:12.4px;width:26px;height:1.2px;border-radius:.6px;background:linear-gradient(90deg,#1a8fa3 0 18%,#0f4f5a 18% 82%,#1a8fa3 82%)}
-        .rbt-m-cleaning .rbt-tled,.rbt-m-returning .rbt-tled{background:linear-gradient(90deg,#4ff0ff 0 18%,#22d3ee 18% 82%,#4ff0ff 82%);box-shadow:0 0 3px rgba(34,211,238,.8)}
+        .rbt-m-cleaning .rbt-tled,.rbt-m-returning .rbt-tled{background:#1597ad;box-shadow:0 0 3px rgba(34,211,238,.8)}
+        /* At work, its light runs from side to side (#175), its ends lit too on
+           a harder job. */
+        .rbt-tled::after{content:"";position:absolute;display:none;left:0;top:-.2px;width:9px;height:1.6px;border-radius:.8px;background:linear-gradient(90deg,rgba(190,250,255,0),#d6fcff 50%,rgba(190,250,255,0))}
+        .rbt-m-cleaning .rbt-tled::after,.rbt-m-returning .rbt-tled::after{display:block;animation: rbt-sweep 1.5s ease-in-out infinite alternate; animation-delay: var(--anim-offset, 0s);}
+        @keyframes rbt-sweep{from{transform:none}to{transform:translateX(17px)}}
+        .rbt-boost .rbt-tled::before{content:"";position:absolute;left:-1px;right:-1px;top:-.6px;height:2.4px;border-radius:1.2px;background:linear-gradient(90deg,#c9fbff 0 5px,transparent 5px 23px,#c9fbff 23px)}
+        .rbt-tower.rbt-m-cleaning .rbt-camb,.rbt-tower.rbt-m-cleaning .rbt-cam::after{animation:none}
         .rbt-lid,.rbt-lidw{transition:transform .6s ease,opacity .6s ease}
         .rbt-lds-in .rbt-lid{transform:translateY(2.6px) scaleY(.7)}
         .rbt-lds-in .rbt-lidw{opacity:0}
@@ -2753,6 +2762,8 @@ ${AIR_KEYFRAMES}        @keyframes ac-drop {
         .rbt-m-idle .rbt-mw { transform: translate(-30px, 8px); }
         .machine.rbt-m-unav { opacity: 0.45; filter: grayscale(1); }
         @keyframes rbt-blink { 50% { opacity: 0.15; } }
+        /* Charged, on its base: a steady light (#175). */
+        .rbt-ok :is(.rbt-dled, .rbt-ring, .rbx-led, .rbt-sh-led, .rbt-st-led, .rbt-led) { animation:none!important }
         @keyframes rbt-breathe { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
         @keyframes rbt-spin { to { transform: rotate(360deg); } }
         .machine.rbt * { animation-delay: calc(var(--d0, 0s) + var(--anim-offset, 0s)) !important; }

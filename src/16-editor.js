@@ -510,6 +510,8 @@ const SECTIONS = [
     when: (c) => ["vacuum", "mop", "combo"].includes(robotLayoutOf(c, null)) },
   { field: "robot_lds_entity", types: ["robot"], labelKey: "section_robot_lds", includeDomains: ["binary_sensor", "switch", "input_boolean"],
     when: (c) => ["vacuum", "combo"].includes(robotLayoutOf(c, null)) },
+  { field: "robot_task_entity", types: ["robot"], labelKey: "section_robot_task", includeDomains: ["sensor"],
+    when: (c) => ["vacuum", "mop", "combo"].includes(robotLayoutOf(c, null)) },
   { field: "robot_room_entity", types: ["robot"], labelKey: "section_robot_room", includeDomains: ["sensor", "select", "input_select"],
     when: (c) => ["vacuum", "mop", "combo"].includes(robotLayoutOf(c, null)) },
   { field: "robot_drying_progress_entity", types: ["robot"], labelKey: "section_robot_drying_progress", includeDomains: ["sensor", "input_number"],

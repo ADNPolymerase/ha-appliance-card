@@ -383,7 +383,7 @@ const ROBOT_STYLES = ["classic", "turret"];
 const ROBOT_TANKS = ["station", "side"];
 const ROBOT_ONLY_FIELDS = ["robot_style", "robot_tanks", "robot_layout", "robot_station", "robot_station_color", "robot_camera", "robot_shelter", "robot_shelter_style", "mower_style", "mower_color", "robot_shelter_color", "robot_floor", "robot_floor_color", "robot_controls", "away_threshold", "robot_status_entity", "robot_bin_entity",
   "shortcut_entities", "robot_water_entity", "robot_clean_mode_entity", "robot_clean_tank_entity", "robot_dirty_tank_entity", "robot_rain_entity", "robot_error_entity", "robot_winter", "robot_winter_entity",
-  "robot_detergent_entity", "robot_lds_entity", "robot_drying_progress_entity", "robot_drying_left_entity", "robot_room_entity"];
+  "robot_detergent_entity", "robot_lds_entity", "robot_drying_progress_entity", "robot_drying_left_entity", "robot_room_entity", "robot_task_entity"];
 // A robot by its name, its maker's or its integration's. A robot cook is a
 // cooker, so the word robot needs what it does.
 const ROBOT_NAME_RE = /winbot|dolphin|sileno|tapo.?rv\d+|proscenic|hombot|ambrogio|tineco|aspirateur.?balai|floor.?one|ifloor|laveur.?de.?sol|floor.?washer|nass.?trocken|lavapavimenti|stick.?vac|cordless.?vac|akkusauger|stielsauger|roomba|braava|roborock|ecovacs|deebot|dreame|neato|eufy.?clean|robovac|xiaomi.?vacuum|conga|robot.?(vacuum|aspir|mop|laveur|mower|tondeuse)|robot.?(clean|sweep)|vacuum|aspirateur|saugroboter|staubsauger|wischroboter|aspiradora|aspirapolvere|robotstofzuiger|stofzuiger|dammsugare|st(o|\u00f8)vsuger|odkurzacz|vysavac|landroid|automower|mammotion|navimow|(^|[^a-z])luba([^a-z]|$)|lawn.?mower|(^|[^a-z])mower|tondeuse|m(a|ae|\u00e4)hroboter|robotmaaier|grasmaaier|cortac(e|\u00e9)sped|tosaerba|corta.?relva|robotgr(a|\u00e4)sklipp|robotgressklipp|robotpl(a|\u00e6)neklipp|kosiarka|sekacka|\u626b\u5730|\u5438\u5c18|\u62d6\u5730|\u5272\u8349|\u043f\u044b\u043b\u0435\u0441\u043e\u0441|\u0433\u0430\u0437\u043e\u043d\u043e\u043a\u043e\u0441/;
@@ -756,7 +756,19 @@ function robotTank(hass, id) {
   if (n) return { pct: Math.max(0, Math.min(100, Number(n.state))), raised: null };
   const s = stateObj(hass, id);
   if (!s || ["unknown", "unavailable"].includes(String(s.state))) return null;
-  return { pct: null, raised: robotRaised(hass, id, /empty|low|short|lack|vide|leer|full|plein|voll/) };
+  // Taken out, or "not installed or full" (Dreame, #175): worth a look, in the
+  // sensor's own words.
+  const out = /(^|_)not_?(installed|available|present|attached)|missing|removed|absent/.test(stripAccents(String(s.state)).trim().toLowerCase().replace(/[\s-]+/g, "_"));
+  return { pct: null, raised: out || robotRaised(hass, id, /empty|low|short|lack|vide|leer|full|plein|voll/), out };
+}
+
+// The job in hand, in the integration's words (#175): Dreame's task type.
+const ROBOT_NO_TASK = ["unknown", "unavailable", "none", "idle", ""];
+// The harder ones, that light the two ends of the robot's strip.
+const ROBOT_BOOST_RE = /boost|intensi|pressuri[sz]ed|increased_drum|turbo/;
+function robotTask(hass, cfg) {
+  const s = cfg.robot_task_entity ? stateObj(hass, cfg.robot_task_entity) : null;
+  return s && !ROBOT_NO_TASK.includes(String(s.state).trim().toLowerCase()) ? s : null;
 }
 
 function robotBattery(hass, cfg, st) {

@@ -18904,6 +18904,25 @@ function suggestOf(type, stateId, list) {
   check('eau du robot : basse en orange', /class="rbt-wg rbt-low"/.test(wg(10)), true);
   check('eau du robot : vide sans capteur', /class="rbt-wg rbt-low"/.test(z('docked', 'water_shortage')), true);
   // The mop roller out of the robot on the tall station.
+  {
+  // Charged, a steady light; at work, a light from side to side; the job (#175).
+  const mv = (vac, st, cfg = {}, extra = {}) => z(vac, st, { battery_entity: 'sensor.b', ...cfg }, { 'sensor.b': s(100, { unit_of_measurement: '%' }), ...extra });
+  const okCls = (h) => /class="machine[^"]* rbt-ok/.test(h);
+  check('175 : chargee, lumiere fixe', [okCls(mv('docked', 'charging_completed')), okCls(mv('docked', 'charging', {}, { 'sensor.b': s(60, { unit_of_measurement: '%' }) })), okCls(mv('docked', 'drying')), okCls(mv('cleaning', 'sweeping'))].join(' '), 'true false false false');
+  check('175 : aussi sans station haute', okCls(mv('docked', 'charging_completed', { robot_station: 'base', robot_style: 'turret', robot_layout: 'vacuum' })), true);
+  contains('175 : elle n est plus animee', tw, '.rbt-led) { animation:none!important }');
+  contains('175 : au travail, elle balaie', tw, '.rbt-m-cleaning .rbt-tled::after,.rbt-m-returning .rbt-tled::after{display:block;animation: rbt-sweep');
+  check('175 : le rouleau dans le robot', /<div class="rbt-tp"><\/div><div class="rbt-roll">/.test(tw), true);
+  const tk = (v, vac = 'cleaning') => mv(vac, vac === 'cleaning' ? 'sweeping' : 'charging_completed', { robot_task_entity: 'sensor.task' }, { 'sensor.task': s(v) });
+  const line = (h, k) => (new RegExp(`<span class="label">${k}</span><span[^>]*>([^<]*)<`).exec(h) || [])[1] || '-';
+  check('175 : la tache en cours', [line(tk('partial'), 'Current task'), line(tk('idle'), 'Current task'), line(tk('unknown'), 'Current task')].join(' '), 'partial - -');
+  const boost = (h) => /class="machine[^"]* rbt-boost/.test(h);
+  check('175 : le mode boost', ['boosted_edge_cleaning', 'pressurized_cleaning', 'intensive_stain_cleaning', 'increased_drum_speed_cleaning', 'standard', 'partial', 'idle'].map((v) => boost(tk(v))).join(' '), 'true true true true false false false');
+  check('175 : pas a la base', boost(tk('boosted_edge_cleaning', 'docked')), false);
+  const dirt = (v) => { const h = mv('docked', 'charging_completed', { robot_dirty_tank_entity: 'sensor.dt', robot_clean_tank_entity: 'sensor.ct' }, { 'sensor.dt': s(v[0]), 'sensor.ct': s(v[1]) }); return `${line(h, 'Dirty water')}/${line(h, 'Clean water')}/${(h.match(/class="info-line warn/g) || []).length}`; };
+  check('175 : reservoirs en mots', [dirt(['installed', 'installed']), dirt(['not_installed_or_full', 'not_installed']), dirt(['installed', 'low_water']), dirt(['installed', 'not_available'])].join(' | '), 'Normal/Normal/0 | not installed or full/not installed/2 | Normal/Empty/1 | Normal/not available/1');
+  check('175 : la tache trouvee toute seule', suggestOf('robot', 'vacuum.z70', [['vacuum.z70', 'docked'], ['sensor.z70_task_type', 'idle']]).robot_task_entity, 'sensor.z70_task_type');
+  }
   check('rouleau : sur la station haute', /class="rbt-roll"/.test(tw), true);
   check('rouleau : pas sur les autres', /class="rbt-roll"/.test(z('docked', 'washing', { robot_station: 'box' })), false);
   contains('rouleau : tourne au lavage', tw, '.rbt-m-washing .rbt-roll i{animation:rbt-rollup');

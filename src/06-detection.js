@@ -232,6 +232,8 @@ const TYPE_AUTO_PATTERNS = {
     robot_drying_left_entity: /drying_?(left|remaining|time_?left)|temps_restant_de_sechage|sechage_restant|restliche_trocknungszeit/i,
     robot_detergent_entity: /^(sensor|binary_sensor)\.(?!.*(auto_?add|dosing|switch)).*(detergent|detergente|reinigungsmittel|nettoyant)/i,
     robot_lds_entity: /(^|[._])lds([._]|$)/i,
+    // Dreame's task type (#175).
+    robot_task_entity: /^sensor\..*(task_?type|type_de_tache)$/i,
     // Dreame and Roborock name the room being cleaned.
     robot_room_entity: /^sensor\..*(current_?room|piece_actuelle|aktueller_raum)$/i,
   },

@@ -2054,6 +2054,7 @@ const movaCard = (name, vac, state, extra = {}, more = []) => () => card({ name,
    st("sensor.z70_drying_left", state === "drying" ? 78 : "unavailable", { unit_of_measurement: "min" }), st("sensor.z70_detergent_status", "installed"), st("binary_sensor.z70_lds_status", vac === "cleaning" ? "on" : "off"), ...more]);
 const movaDocked = movaCard("Mova Z70", "docked", "charging_completed");
 const movaCleaning = movaCard("Mova Z70", "cleaning", "sweeping_and_mopping");
+const movaBoost = movaCard("Mova Z70, boost", "cleaning", "sweeping_and_mopping", { robot_task_entity: "sensor.z70_task_type", robot_camera: true }, [st("sensor.z70_task_type", L("boosted_edge_cleaning", "Nettoyage des bords boost\u00e9"))]);
 const movaDrying = movaCard(L("Mova Z70, drying", "Mova Z70, s\u00e9chage"), "docked", "drying");
 const movaWhite = movaCard(L("Mova, white", "Mova, blanche"), "docked", "charging", { robot_station_color: "white" }, [st("sensor.z70_detergent_status", "low_detergent")]);
 // A Roborock S8 Pro Ultra on its dock (HACF #301).
@@ -2070,7 +2071,7 @@ const turretCard = (vac) => () => card({ name: L("White robot", "Robot blanc"), 
 const turretDocked = turretCard("docked"), turretCleaning = turretCard("cleaning");
 // The station's tanks as vials on the left (#175).
 const movaVials = movaCard("Mova Z70", "docked", "charging", { robot_tanks: "side", robot_clean_tank_entity: "sensor.mova_clean", robot_dirty_tank_entity: "sensor.mova_dirty" }, [W("sensor.mova_clean", 70, "%"), W("sensor.mova_dirty", 25, "%")]);
-Object.assign(EXTRA, { mova_vials: movaVials, mova_docked: movaDocked, mova_washing: movaWashing, turret_docked: turretDocked, turret_cleaning: turretCleaning, rock_docked: rockDocked, rock_cleaning: rockCleaning, rock_emptying: rockEmptying, rock_black: rockBlack, mova_cleaning: movaCleaning, mova_drying: movaDrying, mova_white: movaWhite });
+Object.assign(EXTRA, { mova_vials: movaVials, mova_docked: movaDocked, mova_washing: movaWashing, turret_docked: turretDocked, turret_cleaning: turretCleaning, rock_docked: rockDocked, rock_cleaning: rockCleaning, rock_emptying: rockEmptying, rock_black: rockBlack, mova_cleaning: movaCleaning, mova_boost: movaBoost, mova_drying: movaDrying, mova_white: movaWhite });
 // A finger bot (HACF #163): a Fingerbot Plus on Zigbee2MQTT charged by a
 // plug, one held down in switch mode, a SwitchBot Bot and the first model.
 const fbCard = (name, id, sw, mode, bat, more = {}, a = {}) => () => card({ name, appliance_type: "fingerbot", state_entity: id, bot_mode_entity: id + "_mode",

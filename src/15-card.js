@@ -4438,6 +4438,10 @@ class ApplianceCard extends HTMLElement {
           const cm = stateObj(hass, cfg.robot_clean_mode_entity);
           extraLines.push({ key: "robot_clean_mode", icon: "mdi:broom", label: t(hass, "section_robot_clean_mode"), value: formatInfoValue(cm, hass, null, cfg, cfg.robot_clean_mode_entity), entity: cfg.robot_clean_mode_entity });
         }
+        // The job in hand (#175), when there is one.
+        const task = robotTask(hass, cfg);
+        if (task) extraLines.push({ key: "robot_task", icon: "mdi:clipboard-text-outline", label: t(hass, "section_robot_task"),
+          value: translatedOrClean(hass, task, task.state, cfg), entity: cfg.robot_task_entity });
         // The room it is in (#175), while it is off its base.
         const room = ROBOT_AT_BASE.includes(mode) ? null : stateObj(hass, cfg.robot_room_entity);
         if (room && !["unknown", "unavailable", "none", ""].includes(String(room.state).toLowerCase())) {
@@ -4465,7 +4469,7 @@ class ApplianceCard extends HTMLElement {
           // Low on clean water, or the dirty one nearly full: worth a look.
           const warn = tk.pct !== null ? (clean ? tk.pct <= 15 : tk.pct >= 85) : tk.raised;
           extraLines.push({ key, icon: clean ? "mdi:water" : "mdi:water-opacity", label: t(hass, `section_${key}`),
-            value: tk.pct !== null ? keepTogether(`${Math.round(tk.pct)} %`) : t(hass, tk.raised ? (clean ? "mb_empty" : "bat_full") : "fridge_ok"),
+            value: tk.pct !== null ? keepTogether(`${Math.round(tk.pct)} %`) : tk.out ? translatedOrClean(hass, stateObj(hass, id), stateObj(hass, id).state, cfg) : t(hass, tk.raised ? (clean ? "mb_empty" : "bat_full") : "fridge_ok"),
             entity: id, ...(warn ? { warn: true } : {}) });
         }
       }
@@ -4498,7 +4502,7 @@ class ApplianceCard extends HTMLElement {
       }
       robot = { layout, mode, water: notice === "water" && ["mop", "combo"].includes(layout) ? 0 : water, cleanMode, battery, poolTime, floor: cfg.robot_floor, floorColor: cfg.robot_floor_color, base: cfg.robot_station === "base", shelter: cfg.robot_shelter ? (SHELTER_STYLES.includes(cfg.robot_shelter_style) ? cfg.robot_shelter_style : "lean_to") : "",
         shelterColor: cfg.robot_shelter_color, mowerStyle: mowerStyleOf(cfg, st), mowerColor: cfg.mower_color,
-        box: cfg.robot_station === "box", tower: cfg.robot_station === "tower", roborock: cfg.robot_station === "roborock", boxColor: cfg.robot_station_color, camera: !!cfg.robot_camera, turret: cfg.robot_style === "turret", vials: cfg.robot_tanks === "side", cleanTank: drawClean, dirtyTank: drawDirty, bag, notice,
+        box: cfg.robot_station === "box", tower: cfg.robot_station === "tower", roborock: cfg.robot_station === "roborock", boxColor: cfg.robot_station_color, camera: !!cfg.robot_camera, turret: cfg.robot_style === "turret", vials: cfg.robot_tanks === "side", cleanTank: drawClean, dirtyTank: drawDirty, bag, notice, boost: ROBOT_BOOST_RE.test(String((robotTask(hass, cfg) || {}).state || "").toLowerCase()),
         // The laser turret some robots lower into their body (#175): off is down.
         ldsIn: !!cfg.robot_lds_entity && String((stateObj(hass, cfg.robot_lds_entity) || {}).state).toLowerCase() === "off" };
       // The cleaning's progress comes from progress_entity like a cycle's;
