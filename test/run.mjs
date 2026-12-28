@@ -10673,8 +10673,8 @@ check('borne : ni un statut reconnu', evMode(evR('SuspendedEVSE', { power_entity
   check('robot : vidage par l\'attribut status', vac('docked', { battery_level: 90, status: 'Emptying the bin' }), 'Emptying the bin');
   check('robot : Roomba en vidage (evac)', vac('docked', { status: 'evac' }), 'Emptying the bin');
   check('robot : retour Roomba (hmUsrDock)', vac('cleaning', { status: 'hmUsrDock' }), 'Returning to base');
-  check('robot : lavage des patins', vac('docked', {}, { robot_status_entity: 'sensor.st' }, { 'sensor.st': s('washing_mop') }), 'Washing the pads');
-  check('robot : sechage des patins', vac('docked', {}, { robot_status_entity: 'sensor.st' }, { 'sensor.st': s('drying_mop') }), 'Drying the pads');
+  check('robot : lavage de la serpilliere', vac('docked', {}, { robot_status_entity: 'sensor.st' }, { 'sensor.st': s('washing_mop') }), 'Washing the mop');
+  check('robot : sechage de la serpilliere', vac('docked', {}, { robot_status_entity: 'sensor.st' }, { 'sensor.st': s('drying_mop') }), 'Drying the mop');
   check('robot : erreur dans le statut', vac('docked', {}, { robot_status_entity: 'sensor.st' }, { 'sensor.st': s('charging_problem') }), 'Error');
   check('robot : "no error" n\'en est pas une', vac('docked', { battery_level: 100 }, { robot_status_entity: 'sensor.st' }, { 'sensor.st': s('no error') }), 'Docked');
   check('robot : coupe des bordures', mow('mowing', { robot_status_entity: 'sensor.st' }, { 'sensor.st': s('edgecut') }), 'Edge cutting');
@@ -18829,7 +18829,7 @@ function suggestOf(type, stateId, list) {
   check('dreame : charge terminee en etat principal', stateLine(render({ state_entity: 'sensor.z70_state', robot_layout: 'combo' }, { 'sensor.z70_state': s('charging_completed') })), 'Docked');
   check('dreame : retour pour laver = retour', stateLine(z('cleaning', 'returning_to_wash')), 'Returning to base');
   check('dreame : retour pour vider = retour', stateLine(z('cleaning', 'returning_auto_empty')), 'Returning to base');
-  check('dreame : nettoyage de la station = lavage', stateLine(z('docked', 'station_cleaning')), 'Washing the pads');
+  check('dreame : nettoyage de la station = lavage', stateLine(z('docked', 'station_cleaning')), 'Washing the mop');
   check('dreame : en charge reste en charge', stateLine(render({ ...base }, { 'vacuum.z70': s('docked', { battery_level: 60 }), 'sensor.z70_state': s('charging') })), 'Charging');
 
   const tw = z('docked', 'charging_completed', { robot_station: 'tower' });

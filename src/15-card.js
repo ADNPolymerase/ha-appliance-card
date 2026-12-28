@@ -4379,7 +4379,7 @@ class ApplianceCard extends HTMLElement {
     }
 
     // A robot, from its own state and its status: the work, the way home, a
-    // pause, the station busy with the bin or the pads, rain on a mower's
+    // pause, the station busy with the bin or the mop, rain on a mower's
     // lawn. On the base it is charging until its battery is full, docked
     // after that.
     let robot = null;
@@ -4506,7 +4506,7 @@ class ApplianceCard extends HTMLElement {
         // The laser turret some robots lower into their body (#175): off is down.
         ldsIn: !!cfg.robot_lds_entity && String((stateObj(hass, cfg.robot_lds_entity) || {}).state).toLowerCase() === "off" };
       // The cleaning's progress comes from progress_entity like a cycle's;
-      // while the pads dry, the bar shows the drying instead (#175).
+      // while the mop dries, the bar shows the drying instead (#175).
       if (mode === "drying" && cfg.robot_drying_progress_entity) {
         const dp = numericState(hass, cfg.robot_drying_progress_entity);
         if (dp !== null) progressPct = Math.max(0, Math.min(100, dp));
