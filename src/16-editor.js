@@ -117,8 +117,13 @@ const SECTIONS = [
   // A Google Home speaker's alarms, timers and alarm volume (#136): sensors
   // of ha-google-home, on a device of their own, so picked by hand.
   { field: "alarms_entity", types: ["speaker"], labelKey: "section_alarms", includeDomains: ["sensor"] },
-  { field: "timers_entity", types: ["speaker"], labelKey: "section_timers", includeDomains: ["sensor"] },
+  { field: "timers_entity", types: ["speaker"], labelKey: "section_timers", includeDomains: ["sensor", "timer_list"] },
   { field: "alarm_volume_entity", types: ["speaker"], labelKey: "section_alarm_volume", includeDomains: ["number", "input_number"] },
+  // A voice satellite's assistant, its microphone switch and the timer that
+  // rings on it.
+  { field: "satellite_entity", types: ["speaker"], labelKey: "section_satellite", includeDomains: ["assist_satellite"], when: isVoicePe },
+  { field: "mic_mute_entity", types: ["speaker"], labelKey: "section_mic_mute", includeDomains: ["switch", "input_boolean"], when: isVoicePe },
+  { field: "timer_ringing_entity", types: ["speaker"], labelKey: "section_timer_ringing", includeDomains: ["switch", "input_boolean"], when: isVoicePe },
   // A screen: the players that show something on it, and on a computer the
   // lock of its session.
   { field: "media_entity", types: ["screen", "speaker", "streamer"], labelKey: "section_media", includeDomains: ["media_player"] },
@@ -331,7 +336,7 @@ const SECTIONS = [
   { field: "base_battery_entity", types: ["bbq_thermometer"], labelKey: "bbq_base_battery", includeDomains: ["sensor", "binary_sensor"], when: (c) => bbqLayoutOf(c, null) === "typhur" || Boolean(c.base_battery_entity) },
   { field: "temperature_entity", types: ["hair_dryer"], labelKey: "temperature", includeDomains: ["sensor", "number", "input_number"], when: (c) => c.hair_dryer_layout === "straightener" },
   // The light under a pergola (#109), its LED strip drawn under the beams.
-  { field: "light_entity", types: ["speaker"], labelKey: "section_light", includeDomains: ["light", "switch", "input_boolean"], when: (c) => speakerLayoutOf(c, null) === "turntable" },
+  { field: "light_entity", types: ["speaker"], labelKey: "section_light", includeDomains: ["light", "switch", "input_boolean"], when: (c) => ["turntable", "voice_pe"].includes(speakerLayoutOf(c, null)) },
   { field: "light_entity", types: ["cover"], labelKey: "cov_light", includeDomains: ["light", "switch", "input_boolean"], when: (c) => ["pergola", "bed"].includes(coverLayoutOf(c, null)) },
   // An adjustable bed's knee and its massage, a desk's height (HACF #264).
   { field: "foot_entity", types: ["cover"], labelKey: "cov_foot", includeDomains: ["cover", "number", "input_number", "sensor"], when: (c) => coverLayoutOf(c, null) === "bed" },
@@ -833,8 +838,13 @@ class ApplianceCardEditor extends HTMLElement {
     return detectApplianceType(this._config || {}, st);
   }
 
+  // A speaker's fields go by its model, which its device may be alone to name.
+  _sectionsOf(type, cfg) {
+    return sectionsForType(type, type === "speaker" ? { ...cfg, speaker_layout: speakerLayoutOf(cfg, this._hass ? stateObj(this._hass, cfg.state_entity) : null) } : cfg);
+  }
+
   _sections() {
-    const all = sectionsForType(this._currentType(), this._config || {});
+    const all = this._sectionsOf(this._currentType(), this._config || {});
     // A circulator on a plug still reports its own speed (#88).
     return this._plug() ? all.filter((sec) => !PLUG_HIDDEN_SECTIONS.has(sec.field) || (this._type === "water_pump" && sec.field === "speed_entity")) : all;
   }
@@ -1201,7 +1211,7 @@ class ApplianceCardEditor extends HTMLElement {
   }
 
   _applySuggestions() {
-    const patch = autoSuggest(this._hass, this._config, sectionsForType);
+    const patch = autoSuggest(this._hass, this._config, (type, cfg) => this._sectionsOf(type, cfg));
     if (Object.keys(patch).length > 0) {
       this._config = { ...this._config, ...patch };
       const newOpen = this._computeOpen(this._config);
@@ -2294,7 +2304,7 @@ class ApplianceCardEditor extends HTMLElement {
           type: "select",
           options: [{ value: "auto", label: t(hass, "unit_auto") }].concat(list.map((v) => ({ value: v, label: t(hass, `color_${v}`) }))),
         })).join("") : ""}
-        ${this._type === "speaker" ? this._row("speaker_color", "speaker_color", {
+        ${this._type === "speaker" && !isVoicePe(this._config, stateObj(hass, this._config.state_entity)) ? this._row("speaker_color", "speaker_color", {
           type: "select",
           options: [{ value: "auto", label: t(hass, "unit_auto") }].concat(SPK_COLORS.map((v) => ({ value: v, label: t(hass, `color_${v}`) }))),
         }) + (SPEAKER_BARS.includes(speakerLayoutOf(this._config, stateObj(hass, this._config.state_entity))) ? this._row("soundbar_tv", "soundbar_tv", { type: "checkbox", defaultOn: true }) + this._row("soundbar_sub", "soundbar_sub", { type: "checkbox" }) : "") : ""}

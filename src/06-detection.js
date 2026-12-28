@@ -910,6 +910,15 @@ function autoSuggest(hass, cfg, sectionsFor) {
     const base = String(cfg.state_entity).split(".")[1] || "";
     const own = (dom, attr, suffix) => Object.keys(hass.states).find((id) => id.startsWith(`${dom}.${base}`) && (attr ? (hass.states[id].attributes || {})[attr] !== undefined : id.endsWith(suffix)));
     const found = { alarms_entity: own("sensor", "next_alarm_status"), timers_entity: own("sensor", "next_timer_status"), alarm_volume_entity: own("number", "", "_alarm_volume") };
+    // A Voice PE's own entities: on its device, or by its exact name when the
+    // player is Music Assistant's, on a device apart. A second Voice PE only
+    // adds to that name.
+    if (isVoicePe(cfg, stateObj(hass, cfg.state_entity))) {
+      const name = base.replace(/_media_player$/, "");
+      const pick = (dom, end) => siblings.find((id) => id.startsWith(`${dom}.`) && id.endsWith(`_${end}`)) || [`${dom}.${name}_${end}`].find((id) => hass.states[id]);
+      Object.assign(found, { satellite_entity: pick("assist_satellite", "assist_satellite"), mic_mute_entity: pick("switch", "mute"), light_entity: pick("light", "led_ring"),
+        timer_ringing_entity: pick("switch", "timer_ringing"), timers_entity: pick("timer_list", "timers") });
+    }
     for (const [f, id] of Object.entries(found)) if (id && !cfg[f] && allowed.has(f)) patch[f] = id;
   }
   if (type === "network") Object.assign(patch, netSuggest(hass, cfg));
