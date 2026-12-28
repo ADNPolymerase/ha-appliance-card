@@ -12239,6 +12239,9 @@ check('borne : ni un statut reconnu', evMode(evR('SuspendedEVSE', { power_entity
     for (const id of ['miroir', 'spiegel_bad', 'armoire', 'kitchen_cabinet']) check(`armoire : pas ${id}`, shape(`light.${id}`) === 'mirror_cabinet', false);
     const edC = markup(newEditor({ state_entity: 'light.x', appliance_type: 'lamp', lamp_layout: 'mirror_cabinet' }));
     check('armoire : a l editeur', ['cabinet_doors', 'cabinet_light', 'cabinet_color'].every((f) => edC.includes(`data-field="${f}"`)), true);
+    const edF = newEditor({ state_entity: 'light.x', appliance_type: 'lamp', lamp_layout: 'mirror_cabinet' });
+    edF.setConfig({ state_entity: 'light.x', appliance_type: 'lamp', lamp_layout: 'mirror_cabinet', cabinet_light: 'frame' });
+    check('armoire : l editeur suit la couleur du cadre', /<option value="oak" selected>/.test(markup(edF)), true);
     check('armoire : pas de champ ailleurs', /cabinet_(doors|light|color)/.test(markup(newEditor({ state_entity: 'light.x', appliance_type: 'lamp', lamp_layout: 'bulb' }))), false);
     for (const f of ['README.md', 'README.fr.md']) { const r = readFileSync(new URL(`../${f}`, import.meta.url), 'utf8'); check(`armoire : ${f}`, ['`mirror_cabinet`', '| `cabinet_doors` |', '| `cabinet_light` |', '| `cabinet_color` |'].every((x) => r.includes(x)), true); }
   }
