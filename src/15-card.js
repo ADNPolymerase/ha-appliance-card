@@ -4182,7 +4182,8 @@ class ApplianceCard extends HTMLElement {
       if (mst) extraLines.push({ key: "lamp_motion", icon: motion ? "mdi:motion-sensor" : "mdi:motion-sensor-off", label: t(hass, "section_motion"), value: t(hass, motion ? "det_line_detected" : "det_line_clear"), entity: cfg.motion_entity, caution: motion });
       lampDraw = { mode: l.mode, rgb: l.rgb, pct: l.pct, fx: !!l.effect, layout: lpLayout, spots: lampSpotsOf(cfg, st), motion, pace: lampPaceOf(hass, cfg),
         music: lampSwitchOn(hass, cfg.music_entity) === true, laser: lampSwitchOn(hass, cfg.laser_entity), candle: cfg.candle_color, curtain: cfg.curtain_color, shade: cfg.shade_color,
-        stairMaterial: STAIR_MATERIAL_NAMES.includes(cfg.stair_material) ? cfg.stair_material : "oak", stairWall: cfg.stair_wall !== false, sofaColor: SOFA_COLOR_NAMES.includes(cfg.sofa_color) ? cfg.sofa_color : "grey" };
+        stairMaterial: STAIR_MATERIAL_NAMES.includes(cfg.stair_material) ? cfg.stair_material : "oak", stairWall: cfg.stair_wall !== false, sofaColor: SOFA_COLOR_NAMES.includes(cfg.sofa_color) ? cfg.sofa_color : "grey",
+        cabinetDoors: cabinetDoorsOf(cfg), cabinetLight: cabinetLightOf(cfg), cabinetColor: cabinetColorOf(cfg) };
     }
 
     // The HACF drawings: a pump, underfloor heating, a spa, a sauna, an
@@ -5094,6 +5095,7 @@ class ApplianceCard extends HTMLElement {
         .up-ring .arc { stroke: var(--up); stroke-linecap: round; }
         .up-ring ha-icon { --mdc-icon-size: 18px; }
         .up-pill .up-ring ha-icon { --mdc-icon-size: 14px; }
+        .up-badge { display: grid; place-items: center; width: 26px; height: 26px; margin: 0 3px; border-radius: 50%; cursor: pointer; color: var(--error-color, #f44336); background: color-mix(in srgb, var(--error-color, #f44336) 15%, transparent); --mdc-icon-size: 16px; }
         .upkeep .alerts-menu { padding: 0; overflow: hidden; }
         .up-row { gap: 10px; padding: 7px 5px 7px 11px; cursor: pointer; text-align: left; }
         .up-row + .up-row { border-top: 1px solid var(--divider-color, rgba(127, 127, 127, .25)); }
@@ -5502,7 +5504,14 @@ class ApplianceCard extends HTMLElement {
     // The parts to look after (#180), behind one button that shows the most
     // worn; open, each with its ring, what is left and its reset.
     const upkeep = offHidden || cfg.show_lines === false ? [] : upkeepItems(hass, cfg);
-    if (upkeep.length) {
+    // Folded with the lines of a compact card, it takes no height: a part to
+    // see to leaves a red badge beside the name, that opens the list.
+    if (this._linesOpen === undefined) this._linesOpen = linesOpenStored(cfg);
+    const upkeepFolds = compact === "side" && cfg.compact_lines === "toggle" && upkeep.length > 0;
+    const upkeepFolded = upkeepFolds && !this._linesOpen;
+    const upkeepBadge = upkeepFolded && upkeep[0].level === "low"
+      ? `<div class="up-badge${this._upkeepOpen ? " open" : ""}" data-upkeep-toggle="1" role="button" tabindex="0" aria-expanded="${!!this._upkeepOpen}" title="${esc(t(hass, "upkeep"))}" aria-label="${esc(t(hass, "upkeep"))}"><ha-icon icon="mdi:wrench"></ha-icon></div>` : "";
+    if (upkeep.length && (!upkeepFolded || (upkeepBadge && this._upkeepOpen))) {
       const open = !!this._upkeepOpen, worst = upkeep[0], lows = upkeep.filter((x) => x.level === "low").length;
       const ring = (x, inside) => `<span class="up-ring ${x.level}"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.5"/>${x.pct === null ? "" : `<circle class="arc" cx="18" cy="18" r="15.5" stroke-dasharray="${(x.pct * .9739).toFixed(1)} 97.4" transform="rotate(-90 18 18)"/>`}</svg>${inside}</span>`;
       const resets = activationOf(cfg.controls_activation) !== "off";
@@ -5680,10 +5689,9 @@ class ApplianceCard extends HTMLElement {
     // drawing under the name, or hidden behind a chevron that shows them
     // beside it, a choice each browser keeps for itself.
     const linesMode = ["beside", "toggle"].includes(cfg.compact_lines) ? cfg.compact_lines : "below";
-    if (this._linesOpen === undefined) this._linesOpen = linesOpenStored(cfg);
     const linesBeside = !!linesHtml && (linesMode === "beside" || (linesMode === "toggle" && this._linesOpen));
     const linesBelow = linesMode === "below" ? linesHtml : "";
-    const chevron = compact === "side" && linesMode === "toggle" && linesHtml
+    const chevron = compact === "side" && linesMode === "toggle" && (linesHtml || upkeepFolds)
       ? `<div class="cmp-more${this._linesOpen ? " open" : ""}" data-lines-toggle role="button" tabindex="0" aria-expanded="${!!this._linesOpen}" title="${esc(t(hass, this._linesOpen ? "lines_hide" : "lines_show"))}"><ha-icon icon="mdi:chevron-down"></ha-icon></div>` : "";
     const cardHtml = compact === "side" ? `
         <div class="cmp-wrap">
@@ -5691,7 +5699,7 @@ class ApplianceCard extends HTMLElement {
           <div class="cmp-col">
             <div class="cmp-head">
               <div class="top" id="header">${titleHtml}</div>
-              <div class="cmp-icons">${leftIcons}${rightIcons}${chevron}</div>
+              <div class="cmp-icons">${leftIcons}${rightIcons}${upkeepBadge}${chevron}</div>
             </div>
             ${linesBeside ? linesHtml.replace('class="info-lines', 'class="info-lines beside') : ""}
           </div>
@@ -5764,6 +5772,7 @@ class ApplianceCard extends HTMLElement {
       const flip = (ev) => {
         ev.stopPropagation();
         this._linesOpen = !this._linesOpen;
+        if (!this._linesOpen) this._upkeepOpen = false;
         linesOpenStore(cfg, this._linesOpen);
         this._render();
       };

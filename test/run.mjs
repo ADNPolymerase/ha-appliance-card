@@ -12221,6 +12221,30 @@ check('borne : ni un statut reconnu', evMode(evR('SuspendedEVSE', { power_entity
     check('288 : hotte a l editeur', /data-field="hood_layout"[\s\S]*<option value="cube"[^>]*>Glass cube</.test(markup(newEditor({ appliance_type: 'hood', state_entity: 'fan.x' }))), true);
     for (const f of ['README.md', 'README.fr.md']) check(`288 : hood_layout ${f}`, readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').includes('| `hood_layout` |'), true);
   }
+  // A bathroom mirror cabinet with its own light.
+  {
+    const cab = (cfg = {}, st = 'on') => lamp(st, {}, { lamp_layout: 'mirror_cabinet', ...cfg });
+    const doors = (h) => (h.match(/fill="url\(#lp-mG\)"/g) || []).length;
+    for (const cabinet_light of ['top', 'frame']) for (const cabinet_doors of [1, 2, 3]) for (const st of ['on', 'off']) {
+      const h = cab({ cabinet_light, cabinet_doors }, st), ids = [...h.matchAll(/url\(#(lp-[^)]+)\)/g)].map((x) => x[1]);
+      check(`armoire : ${cabinet_light} ${cabinet_doors} ${st}`, h.includes('lp-l-mirror_cabinet ') && doors(h) === cabinet_doors && !/undefined|NaN|\$\{/.test(h) && ids.every((i) => h.includes(`id="${i}"`)), true);
+    }
+    check('armoire : deux portes par defaut', doors(cab()), 2);
+    check('armoire : nombre de portes en texte', doors(cab({ cabinet_doors: '3' })), 3);
+    check('armoire : nombre de portes inconnu', doors(cab({ cabinet_doors: 7 })), 2);
+    check('armoire : grise par defaut', cab().includes('#a9b1ba'), true);
+    check('armoire : cadre en chene par defaut', cab({ cabinet_light: 'frame' }).includes('#dcb98a'), true);
+    for (const [c, hex] of [['grey', '#a9b1ba'], ['oak', '#dcb98a'], ['brown', '#8f6543'], ['white', '#fbfcfd'], ['black', '#3a3f45']]) check(`armoire : ${c}`, cab({ cabinet_light: 'frame', cabinet_color: c }).includes(`stop-color="${hex}"`), true);
+    for (const id of ['spiegelkasten', 'spiegelschrank_bad', 'bathroom_mirror_cabinet', 'armoire_de_toilette', 'armario_espejo', 'armario_com_espelho', 'armadietto_specchio', 'spiegelkast', 'spegelskap', 'szafka_z_lustrem']) check(`armoire : ${id}`, shape(`light.${id}`), 'mirror_cabinet');
+    for (const id of ['miroir', 'spiegel_bad', 'armoire', 'kitchen_cabinet']) check(`armoire : pas ${id}`, shape(`light.${id}`) === 'mirror_cabinet', false);
+    const edC = markup(newEditor({ state_entity: 'light.x', appliance_type: 'lamp', lamp_layout: 'mirror_cabinet' }));
+    check('armoire : a l editeur', ['cabinet_doors', 'cabinet_light', 'cabinet_color'].every((f) => edC.includes(`data-field="${f}"`)), true);
+    const edF = newEditor({ state_entity: 'light.x', appliance_type: 'lamp', lamp_layout: 'mirror_cabinet' });
+    edF.setConfig({ state_entity: 'light.x', appliance_type: 'lamp', lamp_layout: 'mirror_cabinet', cabinet_light: 'frame' });
+    check('armoire : l editeur suit la couleur du cadre', /<option value="oak" selected>/.test(markup(edF)), true);
+    check('armoire : pas de champ ailleurs', /cabinet_(doors|light|color)/.test(markup(newEditor({ state_entity: 'light.x', appliance_type: 'lamp', lamp_layout: 'bulb' }))), false);
+    for (const f of ['README.md', 'README.fr.md']) { const r = readFileSync(new URL(`../${f}`, import.meta.url), 'utf8'); check(`armoire : ${f}`, ['`mirror_cabinet`', '| `cabinet_doors` |', '| `cabinet_light` |', '| `cabinet_color` |'].every((x) => r.includes(x)), true); }
+  }
   // No square wall or floor behind a lamp, like all the others (#166).
   for (const l of ['light_bar', 'light_bar_table', 'strip', 'strip_cove', 'strip_plinth', 'strip_baseboard', 'strip_slats', 'strip_sofa', 'strip_tv', 'spot_updown', 'string', 'icicle', 'squares']) {
     const h = lamp('on', {}, { lamp_layout: l });
@@ -19194,6 +19218,20 @@ function suggestOf(type, stateId, list) {
   fire(ed._root.querySelector('[data-role="upkeep-add-select"]'), 'change', { target: { value: '__all__' } });
   check('180 : l usure du reservoir n est pas son niveau', ['robot_dirty_tank_entity', 'robot_clean_tank_entity'].map((f) => ed._config[f]).join(), ',');
   check('180 : tout ajouter', ed._config.maintenance_entities.slice().sort().join(), PARTS.slice().sort().join());
+  // Folded with the lines of a compact card.
+  {
+    const fold = (pct, more = {}) => build({ appliance_type: 'robot', state_entity: 'vacuum.f', compact: 'side', compact_lines: 'toggle', maintenance_entities: ['sensor.f_filter_left'], ...more },
+      { 'vacuum.f': { state: 'docked', attributes: { battery_level: 80 } }, 'sensor.f_filter_left': { state: String(pct), attributes: { unit_of_measurement: '%', friendly_name: 'Filter' } } });
+    const see = (h) => [/class="up-pill/, /class="up-badge/, /class="up-row/, /data-lines-toggle/].map((r) => (r.test(h) ? 1 : 0)).join('');
+    const flip = (card, map) => { card[map] = !card[map]; card._render(); return markup(card._root || card.shadowRoot); };
+    check('180 : replie avec les infos', see(fold(50).html), '0001');
+    check('180 : replie, une piece usee laisse une pastille', see(fold(4).html), '0101');
+    check('180 : deplie, le bouton revient', [see(flip(fold(50).card, '_linesOpen')), see(flip(fold(4).card, '_linesOpen'))].join(), '1001,1001');
+    check('180 : la pastille ouvre la liste', see(flip(fold(4).card, '_upkeepOpen')), '1111');
+    const bare = build({ appliance_type: 'washer', state_entity: 'sensor.w', compact: 'side', compact_lines: 'toggle', maintenance_entities: ['sensor.f'] }, { 'sensor.w': { state: 'Idle', attributes: {} }, 'sensor.f': { state: '50', attributes: { unit_of_measurement: '%' } } });
+    check('180 : le chevron meme sans autre info', see(bare.html), '0001');
+    check('180 : ailleurs, le bouton reste', [see(fold(50, { compact_lines: 'below' }).html), see(fold(4, { compact: false }).html)].join(), '1000,1000');
+  }
 }
 
 report();

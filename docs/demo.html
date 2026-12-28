@@ -1982,6 +1982,9 @@ const detLeakOffline = () => card({ name: L("Under the sink", "Sous l'\u00e9vier
 const warm = { brightness: 220, color_mode: "color_temp", color_temp_kelvin: 2700 };
 const lampPorch = lampCard(L("Porch", "Porche"), "light.porch", warm, { lamp_layout: "wall_porch" });
 const lampGlobe = lampCard(L("Hallway", "Entr\u00e9e"), "light.globe", warm, { lamp_layout: "wall_globe" });
+// A bathroom mirror cabinet with its own light (PR 186).
+const lampCabinet = (id, name, more = {}, attrs = warm) => lampCard(name, `light.cabinet_${id}`, attrs, { lamp_layout: "mirror_cabinet", ...more });
+const lampCab = lampCabinet("main", L("Bathroom", "Salle de bain"), { cabinet_light: "frame" });
 const lampLantern = lampCard(L("Gallery", "Galerie"), "light.lantern", warm, { lamp_layout: "wall_lantern" });
 const lampStripTv = lampCard(L("TV unit", "Meuble TV"), "light.tv_strip", { brightness: 230, rgb_color: [120, 90, 255] }, { lamp_layout: "strip_tv" });
 const hueCard = (name, layout, attrs) => lampCard(name, "light." + layout, attrs, { lamp_layout: layout });
@@ -2335,6 +2338,11 @@ Object.assign(EXTRA, {
   tealights_3: candleCard(L("Tealights", "Chauffe-plats"), "tealight", "on", { spots: 3, candle_color: "silver" }),
   tealights_off: candleCard(L("Tealights", "Chauffe-plats"), "tealight", "off", { spots: 3 }),
   robot_upkeep: robot("Mova Z60", "vacuum.mova", "docked", { battery_level: 100 }, { maintenance_entities: upkeepDemo.map(([k]) => `sensor.mova_${k}_left`) }, upkeepStates(upkeepDemo)),
+  cab_frame1: lampCabinet("f1", L("Frame, 1 door", "Cadre, 1 porte"), { cabinet_light: "frame", cabinet_doors: 1 }), cab_frame: lampCabinet("f2", L("Frame, oak", "Cadre, ch\u00eane"), { cabinet_light: "frame" }), cab_white: lampCabinet("f3", L("Frame, white", "Cadre, blanc"), { cabinet_light: "frame", cabinet_color: "white" }),
+  cab_top: lampCabinet("t2", L("Top light", "Lumi\u00e8re en haut")), cab_top3: lampCabinet("t3", L("3 doors, black", "3 portes, noir"), { cabinet_doors: 3, cabinet_color: "black" }), cab_off: () => card({ name: L("Off", "\u00c9teinte"), state_entity: "light.cabinet_off", lamp_layout: "mirror_cabinet", cabinet_light: "frame", cabinet_color: "brown" }, [st("light.cabinet_off", "off", {})]),
+  upkeep_fold: robot("Mova", "vacuum.mova_f", "docked", { battery_level: 100 }, { compact: "side", compact_lines: "toggle", maintenance_entities: upkeepDemo.slice(2).map(([k]) => `sensor.mova_${k}_left`) }, upkeepStates(upkeepDemo)),
+  upkeep_fold_low: robot("Mova", "vacuum.mova_g", "docked", { battery_level: 100 }, { compact: "side", compact_lines: "toggle", maintenance_entities: upkeepDemo.map(([k]) => `sensor.mova_${k}_left`) }, upkeepStates(upkeepDemo)),
+  upkeep_unfold: robot("Mova", "vacuum.mova_h", "docked", { battery_level: 100 }, { compact: "side", compact_lines: "toggle", compact_lines_open: true, maintenance_entities: upkeepDemo.map(([k]) => `sensor.mova_${k}_left`) }, upkeepStates(upkeepDemo)),
   robot_upkeep_ok: robot("Mova Z60", "vacuum.mova_b", "docked", { battery_level: 100 }, { maintenance_entities: upkeepDemo.slice(2).map(([k]) => `sensor.mova_${k}_left`) }, upkeepStates(upkeepDemo)),
   typhur: typhurCard("cooking", 58, 185, [54, 56, 58, 61, 64]),
   typhur_done: typhurCard("cooking", 63, 180, [62, 63, 64, 66, 69], 15),
@@ -2393,7 +2401,7 @@ function liveGallery() {
     [L("New: EcoFlow STREAM and PowerOcean home batteries", "Nouveau : batteries domestiques EcoFlow STREAM et PowerOcean"), [streamUltra, stream5000, powerOcean], "new"],
     [L("New: safety detectors stand out when offline (#171)", "Nouveau : les d\u00e9tecteurs de s\u00e9curit\u00e9 hors ligne se voient (#171)"), [detOffline, detLeakOffline], "new"],
     [L("New: a sit-stand desk with its presets, info lines coloured by state (#168, #174)", "Nouveau : un bureau assis-debout et ses positions, lignes color\u00e9es selon l'\u00e9tat (#168, #174)"), [deskPresets], "new"],
-    [L("New: wall lights, a gallery lantern, a cube cooker hood (HACF #282, #290, #292)", "Nouveau : appliques, lanterne de galerie, hotte cube (HACF #282, #290, #292)"), [lampPorch, lampGlobe, lampLantern, hoodCube], "new"],
+    [L("New: wall lights, a gallery lantern, a cube cooker hood (HACF #282, #290, #292)", "Nouveau : appliques, lanterne de galerie, hotte cube (HACF #282, #290, #292)"), [lampPorch, lampGlobe, lampCab, lampLantern, hoodCube], "new"],
     [L("New: Philips Hue lamps, drawn after the real ones", "Nouveau : lampes Philips Hue, dessin\u00e9es d'apr\u00e8s les vraies"), [hueGo, hueBloom, hueIris, huePlay, hueCalla, hueBeing], "new"],
     [L("New: soundbar without its TV, subwoofers and the Focal Cub (#162, #164, HACF #280)", "Nouveau : barre de son sans t\u00e9l\u00e9, caissons de basses et Focal Cub (#162, #164, HACF #280)"), [spkNoTv, spkSub, spkSonosSub, spkYamahaSub, spkCub], "new"],
     [L("New: health and comfort, blood pressure, foot massager, heated blanket, shower toilet (#157, #158, #163)", "Nouveau : sant\u00e9 et confort, tensiom\u00e8tre, massage des pieds, couverture chauffante, WC lavant (#157, #158, #163)"), [healthBp, healthBpMonitor, healthFeet, healthBlanket, healthToilet], "new"],

@@ -3,7 +3,7 @@
 export default function defineDrawing(deps) {
 // A page still running the card of an earlier release: an arrow to reload.
 if (!deps || deps.__v !== "5.47.0") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
-let { ARC_BUTTONS, ARC_COLORS, BATTERY_LAYOUTS, BBQ_LAYOUTS, BLANKET_COLORS, CAMERA_LAYOUTS, CANDLE_COLORS, CHARGER_MODES, CO2_ALERT, CO2_COLORS, CO2_WARN, CONVECTOR_LAYOUTS, DIFFUSER_LAYOUTS, DOOR_TRANS_S, EV_FLOW_DEFAULT, FT_FLAVORS, GAS_COLORS, HRV_LAYOUTS, LAMP_LAYOUTS, LAMP_SPOTS, LAMP_WARM, LAPTOP_COLORS, MAILBOX_LAYOUTS, MAILBOX_MAX_LETTERS, MB3_PAL, MOWER_COLORS, MW_DISHES, NETATMO_COLORS, NET_LAYOUTS, OVEN_DISHES, RACK_TRANS_S, ROBOT_FLOORS, ROBOT_FLOOR_COLORS, ROBOT_LAYOUTS, SCREEN_LAYOUTS, SCREEN_LIT, SCREEN_TABLETS, SHADE_COLORS, SHELTER_COLORS, SOFA_COLORS, SOLAR_LAYOUTS, STAIR_MATERIALS, STAR_LAYOUTS, T, TANK_COLORS, TOASTER_LAYOUTS, TOOL_PACK_COLORS, TREE_PALETTES, TV_LIFT_LAYOUTS, VACUUM_COLORS, VEHICLE_COLORS, co2LevelOf, cvF, esc, hueFinishOf, lampColorOf, ntPhotoArea, ntTint, numberOrNull, photoH, t, thsColor, zoneColumns } = deps;
+let { ARC_BUTTONS, ARC_COLORS, BATTERY_LAYOUTS, BBQ_LAYOUTS, BLANKET_COLORS, CABINET_COLORS, CAMERA_LAYOUTS, CANDLE_COLORS, CHARGER_MODES, CO2_ALERT, CO2_COLORS, CO2_WARN, CONVECTOR_LAYOUTS, DIFFUSER_LAYOUTS, DOOR_TRANS_S, EV_FLOW_DEFAULT, FT_FLAVORS, GAS_COLORS, HRV_LAYOUTS, LAMP_LAYOUTS, LAMP_SPOTS, LAMP_WARM, LAPTOP_COLORS, MAILBOX_LAYOUTS, MAILBOX_MAX_LETTERS, MB3_PAL, MOWER_COLORS, MW_DISHES, NETATMO_COLORS, NET_LAYOUTS, OVEN_DISHES, RACK_TRANS_S, ROBOT_FLOORS, ROBOT_FLOOR_COLORS, ROBOT_LAYOUTS, SCREEN_LAYOUTS, SCREEN_LIT, SCREEN_TABLETS, SHADE_COLORS, SHELTER_COLORS, SOFA_COLORS, SOLAR_LAYOUTS, STAIR_MATERIALS, STAR_LAYOUTS, T, TANK_COLORS, TOASTER_LAYOUTS, TOOL_PACK_COLORS, TREE_PALETTES, TV_LIFT_LAYOUTS, VACUUM_COLORS, VEHICLE_COLORS, co2LevelOf, cvF, esc, hueFinishOf, lampColorOf, ntPhotoArea, ntTint, numberOrNull, photoH, t, thsColor, zoneColumns } = deps;
 // A soft shadow on the floor, blurred so it reads as the object standing on
 // the floor rather than a grey plate laid under it. footPath takes the outline
 // of the footprint itself, for an appliance drawn in three-quarter view.
@@ -413,6 +413,56 @@ LAMP_SVGS.wall_globe = () => `<defs>${lpHalo("wbH")}
 <circle class="lp-lit" cx="29" cy="58" r="22"/><circle cx="29" cy="58" r="22" fill="url(#lp-wbG)"/><circle cx="29" cy="58" r="22" fill="url(#lp-wbS)"/>
 <ellipse cx="18.6" cy="49" rx="4" ry="6.4" fill="#fff" opacity=".5" transform="rotate(38 18.6 49)"/>
 <g transform="rotate(23 29 58)"><path d="M20.4 18 V38 A8.6 2.6 0 0 0 37.6 38 V18 Z" fill="url(#lp-wbC)"/><ellipse cx="29" cy="18" rx="8.6" ry="2.4" fill="#e3c27a" stroke="#8a6527" stroke-width=".4"/><path d="M20.4 36.4 A8.6 2.6 0 0 0 37.6 36.4" fill="none" stroke="#5c4015" stroke-width=".6"/></g>`;
+// A bathroom mirror cabinet over its basin, with one to three mirrored doors
+// and a strip under the box lighting the basin. Its other light is a band
+// across the top of the doors ("top"), or a thin one on the inside of a frame
+// standing proud of the mirror, up both sides and along the top, with an open
+// shelf below ("frame").
+LAMP_SVGS.mirror_cabinet = (c) => {
+  const frame = c.cabinetLight === "frame", n = c.cabinetDoors || 2;
+  const [k0, k1, ke] = CABINET_COLORS[c.cabinetColor] || CABINET_COLORS.grey;
+  const w = { 1: 42, 2: frame ? 66 : 60, 3: 78 }[n], x = 48 - w / 2;
+  const y = frame ? -1 : 10, h = frame ? 65 : 52;
+  // The frame's thickness, then the band of light on its inner face.
+  const e = frame ? 2.4 : 1.4, b = frame ? 1.3 : 0;
+  const sh = frame ? 9 : 0;
+  const gx = x + e + b, gw = w - 2 * (e + b), gy = y + e + b, gh = h - 2 * e - b - sh;
+  const dw = (gw - (n - 1) * 0.8) / n;
+  const row = (x0, len, yy, k, t) => Array.from({ length: k }, (_, i) => `<rect class="lp-seg lp-lit" x="${(x0 + i * len / k).toFixed(1)}" y="${yy.toFixed(1)}" width="${(len / k - 0.5).toFixed(1)}" height="${t}"/>`).join("");
+  const col = (xx, y0, len, k, t) => Array.from({ length: k }, (_, i) => `<rect class="lp-seg lp-lit" x="${xx.toFixed(1)}" y="${(y0 + i * len / k).toFixed(1)}" width="${t}" height="${(len / k + 0.1).toFixed(1)}"/>`).join("");
+  const f = (v) => +v.toFixed(2);
+  const side = (id, a, z) => `<linearGradient id="lp-${id}" x1="${a}" x2="${z}"><stop offset="0" class="lp-stop" stop-opacity=".95"/><stop offset="1" class="lp-stop" stop-opacity="0"/></linearGradient>`;
+  const doors = Array.from({ length: n }, (_, i) => {
+    const dx = gx + i * (dw + 0.8), s = gh / 50;
+    return `<rect x="${dx.toFixed(1)}" y="${gy.toFixed(1)}" width="${dw.toFixed(1)}" height="${gh.toFixed(1)}" rx=".6" fill="url(#lp-mG)"/>
+<path d="M${(dx + dw * .2).toFixed(1)} ${(gy + 46 * s).toFixed(1)} L${(dx + dw * .66).toFixed(1)} ${(gy + 12 * s).toFixed(1)} h3.4 L${(dx + dw * .2 + 3.4).toFixed(1)} ${(gy + 46 * s).toFixed(1)} Z" fill="#fff" opacity=".22"/>
+<path d="M${(dx + dw * .44).toFixed(1)} ${(gy + 46 * s).toFixed(1)} L${(dx + dw * .82).toFixed(1)} ${(gy + 18 * s).toFixed(1)} h1.4 L${(dx + dw * .44 + 1.4).toFixed(1)} ${(gy + 46 * s).toFixed(1)} Z" fill="#fff" opacity=".16"/>
+${frame ? "" : `<rect class="lp-beam" x="${dx.toFixed(1)}" y="${(gy + 6).toFixed(1)}" width="${dw.toFixed(1)}" height="${(gh - 16).toFixed(1)}" fill="url(#lp-mD)"/>
+<g>${row(dx + 1.6, dw - 2.7, gy + 2.4, 3, 3.8)}</g>`}`;
+  }).join("");
+  return `<defs>${lpHalo("mH")}${lpBeam("mB")}${lpBeam("mD")}${side("mL", 0, 1)}${side("mR", 1, 0)}
+<linearGradient id="lp-mG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c9d6df"/><stop offset=".5" stop-color="#a9bac6"/><stop offset="1" stop-color="#8b9eac"/></linearGradient>
+<linearGradient id="lp-mC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${k0}"/><stop offset="1" stop-color="${k1}"/></linearGradient>
+<linearGradient id="lp-mW" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fdfdfe"/><stop offset="1" stop-color="#d5dbe1"/></linearGradient></defs>
+<ellipse class="lp-halo" cx="48" cy="${Math.max(33, y + h / 2)}" rx="${Math.min(48, w * .8)}" ry="39" fill="url(#lp-mH)"/>
+<path class="lp-beam" d="M${f(x + 3)} ${f(y + h)} L${f(x - 5)} 84 H${f(x + w + 5)} L${f(x + w - 3)} ${f(y + h)} Z" fill="url(#lp-mB)"/>
+<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${frame ? .8 : 1.4}" fill="url(#lp-mC)" stroke="${ke}" stroke-width=".6"/>
+${doors}
+${frame ? `<rect x="${f(gx)}" y="${f(y + h - e - sh)}" width="${f(gw)}" height="${sh}" fill="${ke}"/>
+<rect x="${f(gx + 4)}" y="${f(y + h - e - 6)}" width="3" height="6" rx=".6" fill="#4f7a96"/><rect x="${f(gx + 4.7)}" y="${f(y + h - e - 7.2)}" width="1.6" height="1.4" fill="#dfe6ec"/>
+<rect x="${f(gx + 8.4)}" y="${f(y + h - e - 4.2)}" width="4" height="4.2" rx=".6" fill="#f1f3f5"/>
+<path d="M${f(gx + gw - 9)} ${f(y + h - e - 3.4)} h4.6 l-.6 3.4 h-3.4 Z" fill="#a85a3a"/><circle cx="${f(gx + gw - 6.7)}" cy="${f(y + h - e - 5)}" r="2" fill="#6f9e4a"/>` : ""}
+${frame ? `<rect class="lp-beam" x="${f(gx)}" y="${f(gy)}" width="${f(gw)}" height="16" fill="url(#lp-mD)"/>
+<rect class="lp-beam" x="${f(gx)}" y="${f(gy)}" width="11" height="${f(h - 2 * e - b)}" fill="url(#lp-mL)"/>
+<rect class="lp-beam" x="${f(gx + gw - 11)}" y="${f(gy)}" width="11" height="${f(h - 2 * e - b)}" fill="url(#lp-mR)"/>
+<g>${Array.from({ length: 4 * n }, (_, i) => `<rect class="lp-seg lp-lit" x="${(x + e + i * (w - 2 * e) / (4 * n)).toFixed(2)}" y="${f(y + e)}" width="${((w - 2 * e) / (4 * n) + 0.05).toFixed(2)}" height="${b}"/>`).join("")}</g>
+<g>${col(x + e, y + e, h - 2 * e, 8, b)}${col(x + w - e - b, y + e, h - 2 * e, 8, b)}</g>` : ""}
+<g>${row(x + 4, w - 8, y + h, 4 * n, 1.5)}</g>
+<path d="M46.4 84 V77.4 Q46.4 74.6 49.2 74.6 H54.6 V77 H49.6 Q48.8 77 48.8 78 V84 Z" fill="#7c858f"/>
+<rect x="41.6" y="80.8" width="3" height="3.2" rx=".6" fill="#7c858f"/>
+<path d="M20 84 H76 Q75 96 64 97 H32 Q21 96 20 84 Z" fill="url(#lp-mW)" stroke="#b9c1c9" stroke-width=".6"/>
+<rect x="17" y="83" width="62" height="3" rx="1.5" fill="#fdfdfe" stroke="#b9c1c9" stroke-width=".6"/>`;
+};
 // A spotlight on its spike in the grass, washing a shrub from below.
 LAMP_SVGS.garden_spot = () => `<defs>${lpHalo("zH")}
 <linearGradient id="lp-zB" x1="0" y1="1" x2=".8" y2="0"><stop offset="0" class="lp-stop" stop-opacity=".95"/><stop offset="1" class="lp-stop" stop-opacity="0"/></linearGradient>
