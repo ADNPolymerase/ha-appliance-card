@@ -1126,7 +1126,7 @@ function mailboxHtml(cls, c) {
 // A lamp, read from its light entity: on or off, how bright, in what colour,
 // and whether an effect runs. A switch or a helper only says on or off, and
 // the lamp is drawn in the warm white of a bulb.
-const LAMP_ONLY_FIELDS = ["lamp_layout", "candle_color", "curtain_color", "shade_color", "stair_material", "stair_wall", "sofa_color", "spots", "timer_entity", "motion_entity", "light_color", "scene_entity", "diy_scene_entity", "music_entity", "laser_entity", "rotation_entity", "sound_entity", "sound_volume_entity"];
+const LAMP_ONLY_FIELDS = ["lamp_layout", "candle_color", "curtain_color", "shade_color", "stair_material", "stair_wall", "sofa_color", "cabinet_doors", "cabinet_light", "cabinet_color", "spots", "timer_entity", "motion_entity", "light_color", "scene_entity", "diy_scene_entity", "music_entity", "laser_entity", "rotation_entity", "sound_entity", "sound_volume_entity"];
 // The sofa a strip lights from under (#146): its frame and its cushions.
 const SOFA_COLORS = {
   grey: ["#8a94a0", "#66707b", "#9aa4b0", "#7a8490", "#66707b"],
@@ -1141,7 +1141,20 @@ const SHADE_COLORS = {
   green: ["#2f6b5a", "#5fa98f", "#245446"], black: ["#1f2327", "#4f565d", "#15181b"], white: ["#cfd5da", "#ffffff", "#b5bdc4"],
   grey: ["#6f777e", "#aeb5bb", "#555c63"], blue: ["#1d4c8f", "#4f8fd9", "#163b70"], yellow: ["#c99a00", "#ffd84d", "#9a7600"], red: ["#8e1f1f", "#d84343", "#6d1616"],
 };
-const LAMP_LAYOUTS = ["barrel_bar", "bulb", "bedside", "floor", "floor_tree", "light_bar", "light_bar_table", "torch", "pendant", "ceiling", "ceiling_panel", "ceiling_ring", "strip", "strip_cove", "strip_plinth", "strip_baseboard", "strip_slats", "strip_sofa", "strip_tv", "spot", "spot_track", "spot_surface", "spot_updown", "panels", "desk", "wall", "wall_lantern", "wall_porch", "wall_globe", "candle", "tealight", "star_projector", "star_ball", "star_drum", "star_astronaut", "stair", "stair_under", "garden_spot", "garden_tree", "flood", "flood_pir", "bollard", "string", "curtain", "icicle", "festoon", "squares", "hue_bulb", "hue_go", "hue_go_table", "hue_bloom", "hue_iris", "hue_play", "hue_twilight", "hue_calla", "hue_lily", "hue_welcome", "hue_being"];
+// A bathroom mirror cabinet: its body, [light, dark, edge], its doors, and
+// where its light sits.
+const CABINET_COLORS = {
+  grey: ["#a9b1ba", "#868f99", "#747d87"], oak: ["#dcb98a", "#c39a66", "#a9824f"], brown: ["#8f6543", "#6d4a2f", "#573a24"],
+  white: ["#fbfcfd", "#e3e7eb", "#b9c1c9"], black: ["#3a3f45", "#23272b", "#15181b"],
+};
+const CABINET_COLOR_NAMES = Object.keys(CABINET_COLORS);
+const CABINET_LIGHTS = ["top", "frame"];
+const CABINET_DOORS = [1, 2, 3];
+const cabinetLightOf = (cfg) => (CABINET_LIGHTS.includes(cfg.cabinet_light) ? cfg.cabinet_light : "top");
+const cabinetDoorsOf = (cfg) => (CABINET_DOORS.includes(Number(cfg.cabinet_doors)) ? Number(cfg.cabinet_doors) : 2);
+// Left out, a framed cabinet is oak and the others are grey.
+const cabinetColorOf = (cfg) => (CABINET_COLOR_NAMES.includes(cfg.cabinet_color) ? cfg.cabinet_color : cabinetLightOf(cfg) === "frame" ? "oak" : "grey");
+const LAMP_LAYOUTS = ["barrel_bar", "bulb", "bedside", "floor", "floor_tree", "light_bar", "light_bar_table", "torch", "pendant", "ceiling", "ceiling_panel", "ceiling_ring", "strip", "strip_cove", "strip_plinth", "strip_baseboard", "strip_slats", "strip_sofa", "strip_tv", "spot", "spot_track", "spot_surface", "spot_updown", "panels", "desk", "wall", "wall_lantern", "wall_porch", "wall_globe", "mirror_cabinet", "candle", "tealight", "star_projector", "star_ball", "star_drum", "star_astronaut", "stair", "stair_under", "garden_spot", "garden_tree", "flood", "flood_pir", "bollard", "string", "curtain", "icicle", "festoon", "squares", "hue_bulb", "hue_go", "hue_go_table", "hue_bloom", "hue_iris", "hue_play", "hue_twilight", "hue_calla", "hue_lily", "hue_welcome", "hue_being"];
 // The classic Philips Hue lamps, drawn after the real ones. Their finish:
 // white or black, a gold Iris, an aluminium Being. [side, light, side, edge].
 const HUE_LAYOUTS = ["hue_bulb", "hue_go", "hue_go_table", "hue_bloom", "hue_iris", "hue_play", "hue_twilight", "hue_calla", "hue_lily", "hue_welcome", "hue_being"];
@@ -1257,6 +1270,8 @@ function lampLayoutOf(cfg, st) {
   if (/barrique|barrel|tonneau|tonneaux|(^|[^a-z])fass(bar)?([^a-z]|$)|barril|botte.?bar|(^|[^a-z])vat([^a-z]|$)|wijnvat|beczk/.test(hay)) return "barrel_bar";
   const hue = hueLayoutOf(hay);
   if (hue) return hue;
+  // A bathroom mirror cabinet with its own light, whatever that light is.
+  if (/(mirror|medicine).?cabinet|spiegel.?(schrank|kast)|(armoire|placard).{0,14}miroir|armoire.?de.?toilette|(armario|armadi(o|etto)).{0,8}(espejo|espelho|specchio)|spegelskap|speilskap|spejlskab|szafka.{0,4}lustr|zrcadlov.{0,3}skrin|tukros.?szekreny|aynali.?dolap/.test(hay)) return "mirror_cabinet";
   // A star projector (#181), not a planetarium's lamp nor a floodlight.
   if (/(^|[^a-z])(star(ry|s)?|galax(y|ie|ia)|nebula|nebuleuse|aurora|night.?sky|stern(en|enhimmel)?|sterren(hemel)?|gwiazd)([^a-z]|.?light.?|.?licht.?)?(projector|projecteur|projektor|proyector|proiettore|projetor|beamer)/.test(hay)
     || /(projecteur|proyector|proiettore|projetor|projektor|lampe|lampara|lampada).{0,4}([^a-z])(etoiles?|ciel.?etoile|galaxies?|galaxias?|galassia|estrellas|estrelas|stelle|gwiazd|nebuleuse|aurore)([^a-z]|$)/.test(hay)
@@ -1800,6 +1815,56 @@ const lpGrass = () => `<path d="M0 84 Q48 80 96 84 V94 H0 Z" fill="#6f9e4a"/>
 <path d="M0 86 Q48 82.4 96 86" fill="none" stroke="#8bbd5c" stroke-width="1"/>
 ${Array.from({ length: 16 }, (_, i) => `<path d="M${3 + i * 6} 85 l1.2 -3.6 l1.2 3.6" fill="none" stroke="#4f7d33" stroke-width=".9" stroke-linejoin="round"/>`).join("")}`;
 // A spotlight on its spike in the grass, washing a shrub from below.
+// A bathroom mirror cabinet over its basin, with one to three mirrored doors
+// and a strip under the box lighting the basin. Its other light is a band
+// across the top of the doors ("top"), or a thin one on the inside of a frame
+// standing proud of the mirror, up both sides and along the top, with an open
+// shelf below ("frame").
+LAMP_SVGS.mirror_cabinet = (c) => {
+  const frame = c.cabinetLight === "frame", n = c.cabinetDoors || 2;
+  const [k0, k1, ke] = CABINET_COLORS[c.cabinetColor] || CABINET_COLORS.grey;
+  const w = { 1: 42, 2: frame ? 66 : 60, 3: 78 }[n], x = 48 - w / 2;
+  const y = frame ? -1 : 10, h = frame ? 65 : 52;
+  // The frame's thickness, then the band of light on its inner face.
+  const e = frame ? 2.4 : 1.4, b = frame ? 1.3 : 0;
+  const sh = frame ? 9 : 0;
+  const gx = x + e + b, gw = w - 2 * (e + b), gy = y + e + b, gh = h - 2 * e - b - sh;
+  const dw = (gw - (n - 1) * 0.8) / n;
+  const row = (x0, len, yy, k, t) => Array.from({ length: k }, (_, i) => `<rect class="lp-seg lp-lit" x="${(x0 + i * len / k).toFixed(1)}" y="${yy.toFixed(1)}" width="${(len / k - 0.5).toFixed(1)}" height="${t}"/>`).join("");
+  const col = (xx, y0, len, k, t) => Array.from({ length: k }, (_, i) => `<rect class="lp-seg lp-lit" x="${xx.toFixed(1)}" y="${(y0 + i * len / k).toFixed(1)}" width="${t}" height="${(len / k + 0.1).toFixed(1)}"/>`).join("");
+  const f = (v) => +v.toFixed(2);
+  const side = (id, a, z) => `<linearGradient id="lp-${id}" x1="${a}" x2="${z}"><stop offset="0" class="lp-stop" stop-opacity=".95"/><stop offset="1" class="lp-stop" stop-opacity="0"/></linearGradient>`;
+  const doors = Array.from({ length: n }, (_, i) => {
+    const dx = gx + i * (dw + 0.8), s = gh / 50;
+    return `<rect x="${dx.toFixed(1)}" y="${gy.toFixed(1)}" width="${dw.toFixed(1)}" height="${gh.toFixed(1)}" rx=".6" fill="url(#lp-mG)"/>
+<path d="M${(dx + dw * .2).toFixed(1)} ${(gy + 46 * s).toFixed(1)} L${(dx + dw * .66).toFixed(1)} ${(gy + 12 * s).toFixed(1)} h3.4 L${(dx + dw * .2 + 3.4).toFixed(1)} ${(gy + 46 * s).toFixed(1)} Z" fill="#fff" opacity=".22"/>
+<path d="M${(dx + dw * .44).toFixed(1)} ${(gy + 46 * s).toFixed(1)} L${(dx + dw * .82).toFixed(1)} ${(gy + 18 * s).toFixed(1)} h1.4 L${(dx + dw * .44 + 1.4).toFixed(1)} ${(gy + 46 * s).toFixed(1)} Z" fill="#fff" opacity=".16"/>
+${frame ? "" : `<rect class="lp-beam" x="${dx.toFixed(1)}" y="${(gy + 6).toFixed(1)}" width="${dw.toFixed(1)}" height="${(gh - 16).toFixed(1)}" fill="url(#lp-mD)"/>
+<g>${row(dx + 1.6, dw - 2.7, gy + 2.4, 3, 3.8)}</g>`}`;
+  }).join("");
+  return `<defs>${lpHalo("mH")}${lpBeam("mB")}${lpBeam("mD")}${side("mL", 0, 1)}${side("mR", 1, 0)}
+<linearGradient id="lp-mG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c9d6df"/><stop offset=".5" stop-color="#a9bac6"/><stop offset="1" stop-color="#8b9eac"/></linearGradient>
+<linearGradient id="lp-mC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${k0}"/><stop offset="1" stop-color="${k1}"/></linearGradient>
+<linearGradient id="lp-mW" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fdfdfe"/><stop offset="1" stop-color="#d5dbe1"/></linearGradient></defs>
+<ellipse class="lp-halo" cx="48" cy="${Math.max(33, y + h / 2)}" rx="${Math.min(48, w * .8)}" ry="39" fill="url(#lp-mH)"/>
+<path class="lp-beam" d="M${f(x + 3)} ${f(y + h)} L${f(x - 5)} 84 H${f(x + w + 5)} L${f(x + w - 3)} ${f(y + h)} Z" fill="url(#lp-mB)"/>
+<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${frame ? .8 : 1.4}" fill="url(#lp-mC)" stroke="${ke}" stroke-width=".6"/>
+${doors}
+${frame ? `<rect x="${f(gx)}" y="${f(y + h - e - sh)}" width="${f(gw)}" height="${sh}" fill="${ke}"/>
+<rect x="${f(gx + 4)}" y="${f(y + h - e - 6)}" width="3" height="6" rx=".6" fill="#4f7a96"/><rect x="${f(gx + 4.7)}" y="${f(y + h - e - 7.2)}" width="1.6" height="1.4" fill="#dfe6ec"/>
+<rect x="${f(gx + 8.4)}" y="${f(y + h - e - 4.2)}" width="4" height="4.2" rx=".6" fill="#f1f3f5"/>
+<path d="M${f(gx + gw - 9)} ${f(y + h - e - 3.4)} h4.6 l-.6 3.4 h-3.4 Z" fill="#a85a3a"/><circle cx="${f(gx + gw - 6.7)}" cy="${f(y + h - e - 5)}" r="2" fill="#6f9e4a"/>` : ""}
+${frame ? `<rect class="lp-beam" x="${f(gx)}" y="${f(gy)}" width="${f(gw)}" height="16" fill="url(#lp-mD)"/>
+<rect class="lp-beam" x="${f(gx)}" y="${f(gy)}" width="11" height="${f(h - 2 * e - b)}" fill="url(#lp-mL)"/>
+<rect class="lp-beam" x="${f(gx + gw - 11)}" y="${f(gy)}" width="11" height="${f(h - 2 * e - b)}" fill="url(#lp-mR)"/>
+<g>${Array.from({ length: 4 * n }, (_, i) => `<rect class="lp-seg lp-lit" x="${(x + e + i * (w - 2 * e) / (4 * n)).toFixed(2)}" y="${f(y + e)}" width="${((w - 2 * e) / (4 * n) + 0.05).toFixed(2)}" height="${b}"/>`).join("")}</g>
+<g>${col(x + e, y + e, h - 2 * e, 8, b)}${col(x + w - e - b, y + e, h - 2 * e, 8, b)}</g>` : ""}
+<g>${row(x + 4, w - 8, y + h, 4 * n, 1.5)}</g>
+<path d="M46.4 84 V77.4 Q46.4 74.6 49.2 74.6 H54.6 V77 H49.6 Q48.8 77 48.8 78 V84 Z" fill="#7c858f"/>
+<rect x="41.6" y="80.8" width="3" height="3.2" rx=".6" fill="#7c858f"/>
+<path d="M20 84 H76 Q75 96 64 97 H32 Q21 96 20 84 Z" fill="url(#lp-mW)" stroke="#b9c1c9" stroke-width=".6"/>
+<rect x="17" y="83" width="62" height="3" rx="1.5" fill="#fdfdfe" stroke="#b9c1c9" stroke-width=".6"/>`;
+};
 LAMP_SVGS.garden_spot = () => `<defs>${lpHalo("zH")}
 <linearGradient id="lp-zB" x1="0" y1="1" x2=".8" y2="0"><stop offset="0" class="lp-stop" stop-opacity=".95"/><stop offset="1" class="lp-stop" stop-opacity="0"/></linearGradient>
 <radialGradient id="lp-zW" cx=".35" cy=".85" r=".8"><stop offset="0" class="lp-stop" stop-opacity=".85"/><stop offset="1" class="lp-stop" stop-opacity="0"/></radialGradient>

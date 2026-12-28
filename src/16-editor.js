@@ -2388,6 +2388,18 @@ class ApplianceCardEditor extends HTMLElement {
         }) : "") + (lampLayoutOf(this._config, stateObj(hass, this._config.state_entity)) === "barrel_bar" ? this._row("curtain_color", "curtain_color", {
           type: "select",
           options: CURTAIN_COLORS.map((v) => ({ value: v, label: t(hass, `color_${v}`) })),
+        }) : "") + (lampLayoutOf(this._config, stateObj(hass, this._config.state_entity)) === "mirror_cabinet" ? this._row("cabinet_doors", "cabinet_doors", {
+          type: "select",
+          value: String(cabinetDoorsOf(this._config)),
+          options: CABINET_DOORS.map((v) => ({ value: String(v), label: String(v) })),
+        }) + this._row("cabinet_light", "cabinet_light", {
+          type: "select",
+          value: cabinetLightOf(this._config),
+          options: CABINET_LIGHTS.map((v) => ({ value: v, label: t(hass, `cabinet_light_${v}`) })),
+        }) + this._row("cabinet_color", "cabinet_color", {
+          type: "select",
+          value: cabinetColorOf(this._config),
+          options: CABINET_COLOR_NAMES.map((v) => ({ value: v, label: t(hass, v === "oak" ? "stair_mat_oak" : `cov_c_${v}`) })),
         }) : "") + this._row("light_color", "light_color", { type: "color", default: "#ffc878" })
           + this._row("lamp_show_brightness", "show_brightness", { type: "checkbox", defaultOn: STAR_LAYOUTS.includes(lampLayoutOf(this._config, stateObj(hass, this._config.state_entity))) }) + this._row("lamp_show_effects", "show_effects", { type: "checkbox", defaultOn: STAR_LAYOUTS.includes(lampLayoutOf(this._config, stateObj(hass, this._config.state_entity))) }) + this._row("show_toggle", "show_toggle", { type: "checkbox", defaultOn: true }) : ""}
         ${this._type === "robot" ? (() => {
@@ -2917,6 +2929,9 @@ class ApplianceCardEditor extends HTMLElement {
         if (field === "temperature_decimals" && value === "0") delete this._config.temperature_decimals;
         if (field === "strip_orientation" && value === "vertical") delete this._config.strip_orientation;
         if (field === "sofa_color" && value === "grey") delete this._config.sofa_color;
+        // Two doors and the light on top are the defaults and are not written.
+        if (field === "cabinet_doors") { if (value === "2") delete this._config.cabinet_doors; else this._config.cabinet_doors = Number(value); }
+        if (field === "cabinet_light" && value === "top") delete this._config.cabinet_light;
         if ((field === "tank_color" && value === "red") || (field === "vacuum_color" && value === "red") || (field === "thermomix_color" && value === "white") || (field === "shade_color" && value === "green")) delete this._config[field];
         if (field === "pool_heat_pump_side" && value === "left") delete this._config.pool_heat_pump_side;
         if (field === "vehicle_color" && value === "auto") delete this._config.vehicle_color;
