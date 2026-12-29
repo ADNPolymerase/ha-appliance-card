@@ -87,7 +87,7 @@ function historyEntityOf(hass, cfg, type) {
   if (type === "blood_pressure") return cfg.systolic_entity || cfg.state_entity || null;
   // A washer, a dryer or a dishwasher with an energy meter alone still has
   // its days to show as bars (#79).
-  const field = (HISTORY_SOURCES[type] || []).concat(["power_entity", "temperature_entity", "state_entity"], HISTORY_BAR_TYPES.includes(type) ? ["energy_entity"] : [])
+  const field = (HISTORY_SOURCES[type] || []).concat(["power_entity", "temperature_entity", "state_entity"], HISTORY_BAR_TYPES.includes(type) || historyWantsBars(cfg, type) ? ["energy_entity"] : [])
     .find((f) => cfg[f] && numericState(hass, cfg[f]) !== null);
   return field ? cfg[field] : null;
 }
@@ -165,6 +165,11 @@ function historyDays(days, now) {
 const dayIndex = (starts, t) => { let i = -1; for (let k = 0; k < starts.length && starts[k] <= t; k++) i = k; return i; };
 // The types whose long periods are drawn as a bar per day.
 const HISTORY_BAR_TYPES = ["washer", "dryer", "dishwasher"];
+// Those whose bars count the starts too: a fridge's compressor starts all day.
+const HISTORY_START_TYPES = HISTORY_BAR_TYPES.concat(["oven", "microwave", "air_fryer", "cooker", "cooktop", "kettle", "toaster", "coffee", "rice_cooker", "printer_3d", "iron", "hair_dryer"]);
+// A bar per day over long periods (#187): history_style: bars for any type
+// with an energy or a power meter, curve for none; left out, those above.
+const historyWantsBars = (cfg, type) => (cfg.history_style === "bars" ? !!(cfg.energy_entity || cfg.power_entity) : cfg.history_style !== "curve" && HISTORY_BAR_TYPES.includes(type) && !cfg.history_entity);
 // A reading in kilowatt-hours, from what its unit says.
 const toKwh = (v, unit) => (/^mwh$/i.test(unit) ? v * 1000 : /^wh$/i.test(unit) ? v / 1000 : v);
 

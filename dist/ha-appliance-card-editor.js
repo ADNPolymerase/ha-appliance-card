@@ -3,7 +3,7 @@
 export default function defineEditor(deps) {
 // A page still running the card of an earlier release, the files of this one
 // on the server: its helpers are not these, so say to reload the page.
-if (!deps || deps.__v !== "5.48.0") {
+if (!deps || deps.__v !== "5.49.0") {
   if (!customElements.get("ha-appliance-card-editor")) customElements.define("ha-appliance-card-editor", class extends HTMLElement {
     setConfig() {}
     connectedCallback() {
@@ -13,7 +13,7 @@ if (!deps || deps.__v !== "5.48.0") {
   });
   return;
 }
-let { t, onLanguageLoaded, LANGUAGE_NAMES, localizedHass, activationOf, TH_LAYOUTS, thermostatLayoutOf, EV_POWER_THRESHOLD, stateObj, numberOrNull, parseValueMap, stringifyValueMap, alertsArray, entityEntries, coverButtonsOf, LIST_OTHER, LIST_ALL, ENTITY_LISTS, listCandidates, defaultCardName, stripDeviceName, domainOf, INFO_MAX, autoSuggest, APPLIANCE_TYPES, STATE_DOMAINS, SCREEN_ONLY_FIELDS, PRINT_PARTS, illustrationSizeOf, illustrationBackdropOf, fontScaleOf, compactModeOf, TYPE_GROUPS, caps, detectApplianceType, SCREEN_STANDBY_W, SCREEN_LAYOUTS, TV_LIFT_LAYOUTS, SCREEN_IMAGES, screenLayoutOf, screenIsTablet, HD_HEAT_W, PLUG_THRESHOLDS, ZONE_POWER_W, PLUG_SOURCE_TYPES, plugSourceOf, DW_DRY_MIN, WASH_HEAT_W, WASH_SPIN_W, DRYER_HEAT_W, ST_READY_C, NET_LAYOUTS, SWITCH_PORTS, NET_BAYS, NET_BUSY_MBIT, NET_TEMP_ALERT, ROUTER_STYLES, RASPBERRY_STYLES, netLayoutOf, ROBOT_LAYOUTS, ROBOT_STATIONS, ROBOT_BOX_COLORS, ROBOT_TOWER_COLORS, ROBOT_ROBOROCK_COLORS, ROBOT_STYLES, ROBOT_TANKS, ROBOT_FLOORS, ROBOT_FLOOR_COLORS, ROBOT_SERVICES, STICK_AWAY_W, robotLayoutOf, PRINTER_STYLES, printerStyleOf, POOL_PRESSURE_ALERT, WINTER_TYPES, SOLAR_LAYOUTS, BATTERY_LAYOUTS, BATTERY_MODEL_NAMES, BATTERY_IDLE_W, DIFFUSER_LAYOUTS, illustrationTapOf, UNIT_FILTERS, fieldUnits, unitFilterAccepts, HRV_LAYOUTS, hrvLayoutOf, CAMERA_LAYOUTS, cameraLayoutOf, MAILBOX_LAYOUTS, MAILBOX_SIDES, mailboxLayoutOf, MAILBOX_COLORS_3D, SOFA_COLOR_NAMES, SHADE_COLORS, CABINET_COLOR_NAMES, CABINET_LIGHTS, CABINET_DOORS, cabinetLightOf, cabinetDoorsOf, cabinetColorOf, LAMP_LAYOUTS, HUE_NAMES, HUE_FINISHES, STAR_LAYOUTS, hueFinishOf, LAMP_SPOTS, LAMP_SPOT_ROWS, CANDLE_COLORS, CURTAIN_COLORS, lampColorOf, lampLayoutOf, STAIR_MATERIAL_NAMES, FD_COUNTS, CONSOLE_LAYOUTS, IRRIGATION_LAYOUTS, TAP_MODELS, TAP_WALLS, LITTER_LAYOUTS, DETECTOR_LAYOUTS, SAFETY_DETECTORS, DETECTOR_MODELS, DOOR_STYLES, gateLeavesOf, gateSideOf, PHOTO_CONTACT_SIDES, PHOTO_CORNERS, photoContactOf, photoVibrationOf, WINDOW_STYLES, FRAME_COLORS, FINGERBOT_LAYOUTS, VALVE_LAYOUTS, RACK_LAYOUTS, STRIP_LAYOUTS, STRIP_ORIENTATIONS, STRIP_MAX, FP_LAYOUTS, FP_COOK_W, GAS_LAYOUTS, GAS_COLORS, GAS_LOW, GAS_CRITICAL, gasLayoutOf, BBQ_LAYOUTS, bbqLayoutOf, BLANKET_LAYOUTS, BLANKET_COLORS, blanketLayoutOf, blanketDual, WIND_LAYOUTS, BP_LAYOUTS, BP_USERS_MAX, BP_USER_FIELDS, bpPair, TOOL_LAYOUTS, toolLayoutOf, WD_LAYOUTS, WD_COOL_W, WD_CARB_W, VALVE_HANDLE_COLORS, VALVE_FLUIDS, FINGERBOT_COLORS, GRILL_LAYOUTS, SPEAKER_BARS, SPEAKER_LAYOUTS, STREAMER_LAYOUTS, THS_LAYOUTS, thsLayoutOf, MOBILITY_LAYOUTS, PUMP_LAYOUTS, CIRC_MODELS, FLOOR_LAYOUTS, NT_ONLY_FIELDS, OPT_LINES, METER_LAYOUTS, meterLayoutOf, irrigationLayoutOf, fpLayoutOf, stripLayoutOf, detectorLayoutOf, doorStyleOf, speakerLayoutOf, isVoicePe, consoleLayoutOf, mobilityLayoutOf, TREE_PALETTES, TREE_PRESENTS, pumpLayoutOf, CHARGER_TARGETS, chargerTargetOf, VEHICLE_COLOR_NAMES, CHARGER_MODES, SPK_COLORS, CO2_WARN, CO2_ALERT, NETATMO_COLORS, COVER_LAYOUTS, CURTAIN_OPENINGS, curtainOpeningOf, COVER_COLORS, FABRIC_COLORS, coverLayoutOf, PHOTO_TYPES, PHOTO_RATIOS, photoRatioOf, photoRatioValue, photoSize, photoAreaFor, photoUrlOf, photoBoxOf, PHOTO_AREAS_MAX, photoAreasOf, photoAreasValue, photoCoverCrop, photoShrink, ARC_COLORS, ARC_BUTTONS, FT_LAYOUTS, FT_LAYOUT_NAMES, FT_FLAVORS, TANK_COLORS, TOOL_PACK_COLORS, VACUUM_COLORS, COLLECTOR_STYLES, UPS_BATTERY_LOW, HISTORY_HOURS, BODY_COLORS, esc, MOWER_STYLES, MOWER_COLORS, mowerStyleOf, HOOD_LAYOUTS, SHELTER_STYLES, SHELTER_COLORS, LAPTOP_COLORS, LAPTOP_STYLES, drawn, LINES_LAYOUTS, stateFreeSource } = deps;
+let { t, onLanguageLoaded, LANGUAGE_NAMES, localizedHass, activationOf, TH_LAYOUTS, thermostatLayoutOf, EV_POWER_THRESHOLD, stateObj, numberOrNull, parseValueMap, stringifyValueMap, alertsArray, entityEntries, coverButtonsOf, LIST_OTHER, LIST_ALL, ENTITY_LISTS, listCandidates, defaultCardName, stripDeviceName, domainOf, INFO_MAX, autoSuggest, APPLIANCE_TYPES, STATE_DOMAINS, SCREEN_ONLY_FIELDS, PRINT_PARTS, illustrationSizeOf, illustrationBackdropOf, fontScaleOf, compactModeOf, TYPE_GROUPS, caps, detectApplianceType, SCREEN_STANDBY_W, SCREEN_LAYOUTS, TV_LIFT_LAYOUTS, SCREEN_IMAGES, screenLayoutOf, screenIsTablet, HD_HEAT_W, PLUG_THRESHOLDS, ZONE_POWER_W, PLUG_SOURCE_TYPES, plugSourceOf, DW_DRY_MIN, WASH_HEAT_W, WASH_SPIN_W, DRYER_HEAT_W, ST_READY_C, NET_LAYOUTS, SWITCH_PORTS, NET_BAYS, NET_BUSY_MBIT, NET_TEMP_ALERT, ROUTER_STYLES, RASPBERRY_STYLES, netLayoutOf, ROBOT_LAYOUTS, ROBOT_STATIONS, ROBOT_BOX_COLORS, ROBOT_TOWER_COLORS, ROBOT_ROBOROCK_COLORS, ROBOT_STYLES, ROBOT_TANKS, ROBOT_FLOORS, ROBOT_FLOOR_COLORS, ROBOT_SERVICES, STICK_AWAY_W, robotLayoutOf, PRINTER_STYLES, printerStyleOf, POOL_PRESSURE_ALERT, WINTER_TYPES, SOLAR_LAYOUTS, BATTERY_LAYOUTS, BATTERY_MODEL_NAMES, BATTERY_IDLE_W, DIFFUSER_LAYOUTS, illustrationTapOf, UNIT_FILTERS, fieldUnits, unitFilterAccepts, HRV_LAYOUTS, hrvLayoutOf, CAMERA_LAYOUTS, cameraLayoutOf, MAILBOX_LAYOUTS, MAILBOX_SIDES, mailboxLayoutOf, MAILBOX_COLORS_3D, SOFA_COLOR_NAMES, SHADE_COLORS, CABINET_COLOR_NAMES, CABINET_LIGHTS, CABINET_DOORS, cabinetLightOf, cabinetDoorsOf, cabinetColorOf, LAMP_LAYOUTS, HUE_NAMES, HUE_FINISHES, STAR_LAYOUTS, hueFinishOf, LAMP_SPOTS, LAMP_SPOT_ROWS, CANDLE_COLORS, CURTAIN_COLORS, lampColorOf, lampLayoutOf, STAIR_MATERIAL_NAMES, FD_COUNTS, CONSOLE_LAYOUTS, IRRIGATION_LAYOUTS, TAP_MODELS, TAP_WALLS, LITTER_LAYOUTS, DETECTOR_LAYOUTS, SAFETY_DETECTORS, DETECTOR_MODELS, DOOR_STYLES, gateLeavesOf, gateSideOf, PHOTO_CONTACT_SIDES, PHOTO_CORNERS, photoContactOf, photoVibrationOf, WINDOW_STYLES, FRAME_COLORS, FINGERBOT_LAYOUTS, VALVE_LAYOUTS, RACK_LAYOUTS, STRIP_LAYOUTS, STRIP_ORIENTATIONS, STRIP_MAX, FP_LAYOUTS, FP_COOK_W, GAS_LAYOUTS, GAS_COLORS, GAS_LOW, GAS_CRITICAL, gasLayoutOf, BBQ_LAYOUTS, bbqLayoutOf, BLANKET_LAYOUTS, BLANKET_COLORS, blanketLayoutOf, blanketDual, WIND_LAYOUTS, BP_LAYOUTS, BP_USERS_MAX, BP_USER_FIELDS, bpPair, TOOL_LAYOUTS, toolLayoutOf, WD_LAYOUTS, WD_COOL_W, WD_CARB_W, VALVE_HANDLE_COLORS, VALVE_FLUIDS, FINGERBOT_COLORS, GRILL_LAYOUTS, SPEAKER_BARS, SPEAKER_LAYOUTS, STREAMER_LAYOUTS, THS_LAYOUTS, thsLayoutOf, MOBILITY_LAYOUTS, PUMP_LAYOUTS, CIRC_MODELS, FLOOR_LAYOUTS, NT_ONLY_FIELDS, OPT_LINES, METER_LAYOUTS, meterLayoutOf, irrigationLayoutOf, fpLayoutOf, stripLayoutOf, detectorLayoutOf, doorStyleOf, speakerLayoutOf, isVoicePe, consoleLayoutOf, mobilityLayoutOf, TREE_PALETTES, TREE_PRESENTS, pumpLayoutOf, CHARGER_TARGETS, chargerTargetOf, CHARGER_MODELS, chargerModelOf, VEHICLE_COLOR_NAMES, CHARGER_MODES, SPK_COLORS, CO2_WARN, CO2_ALERT, NETATMO_COLORS, COVER_LAYOUTS, CURTAIN_OPENINGS, curtainOpeningOf, COVER_COLORS, FABRIC_COLORS, coverLayoutOf, PHOTO_TYPES, PHOTO_RATIOS, photoRatioOf, photoRatioValue, photoSize, photoAreaFor, photoUrlOf, photoBoxOf, PHOTO_AREAS_MAX, photoAreasOf, photoAreasValue, photoCoverCrop, photoShrink, ARC_COLORS, ARC_BUTTONS, FT_LAYOUTS, FT_LAYOUT_NAMES, FT_FLAVORS, TANK_COLORS, TOOL_PACK_COLORS, VACUUM_COLORS, COLLECTOR_STYLES, UPS_BATTERY_LOW, HISTORY_HOURS, BODY_COLORS, esc, MOWER_STYLES, MOWER_COLORS, mowerStyleOf, HOOD_LAYOUTS, SHELTER_STYLES, SHELTER_COLORS, LAPTOP_COLORS, LAPTOP_STYLES, drawn, LINES_LAYOUTS, stateFreeSource } = deps;
 // ---------------------------------------------------------------------------
 // Editor
 // ---------------------------------------------------------------------------
@@ -127,6 +127,8 @@ const SECTIONS = [
   // of ha-google-home, on a device of their own, so picked by hand.
   { field: "alarms_entity", types: ["speaker"], labelKey: "section_alarms", includeDomains: ["sensor"] },
   { field: "timers_entity", types: ["speaker"], labelKey: "section_timers", includeDomains: ["sensor", "timer_list"] },
+  // A battery charger's stage (#188), when its state is a plug.
+  { field: "charge_stage_entity", types: ["mobility"], labelKey: "section_charge_stage", includeDomains: ["sensor"], when: (c) => mobilityLayoutOf(c, null) === "charger" && c.charger_target !== "tool" },
   { field: "alarm_volume_entity", types: ["speaker"], labelKey: "section_alarm_volume", includeDomains: ["number", "input_number"] },
   // A voice satellite's assistant, its microphone switch and the timer that
   // rings on it.
@@ -896,7 +898,7 @@ class ApplianceCardEditor extends HTMLElement {
     // ends it.
     if (this._wizard === undefined) this._wizard = !config.appliance_type && !config.state_entity && Object.keys(config).every((k) => k === "type" || k === "state_entity");
     if (this._wizard && this._config.appliance_type && this._config.appliance_type !== "auto") this._wizard = false;
-    const form = [this._bpUsersList().length, this._wizard, !!this._config.state_entity, this._wizOther, this._wizSkip, compactModeOf(this._config.compact), this._plug(), !!this._config.speed_power_custom, this._config.cabinet_light, photoUrlOf(this._config.illustration_image), photoRatioOf(this._config.illustration_image_ratio), photoUrlOf(this._config.illustration_image_open), this._config.door_style || "", this._config.gate_leaves || "",
+    const form = [this._bpUsersList().length, this._wizard, !!this._config.state_entity, this._wizOther, this._wizSkip, compactModeOf(this._config.compact), this._plug(), !!this._config.speed_power_custom, this._config.cabinet_light, !!this._config.show_history, photoUrlOf(this._config.illustration_image), photoRatioOf(this._config.illustration_image_ratio), photoUrlOf(this._config.illustration_image_open), this._config.door_style || "", this._config.gate_leaves || "",
       ...Object.keys(this._config).filter((k) => /_layout$/.test(k)).sort().map((k) => `${k}=${this._config[k]}`)].join("|");
     if (this._form !== form) {
       this._form = form;
@@ -2336,7 +2338,11 @@ class ApplianceCardEditor extends HTMLElement {
           type: "select",
           options: [{ value: "auto", label: t(hass, "unit_auto") }].concat(MOBILITY_LAYOUTS.map((v) => ({ value: v, label: t(hass, `layout_mob_${v}`) }))),
         }) : ""}
-        ${this._type === "mobility" && mobilityLayoutOf(this._config, (hass && hass.states ? stateObj(hass, this._config.state_entity) : null)) === "charger" ? this._row("charger_target", "charger_target", {
+        ${this._type === "mobility" && mobilityLayoutOf(this._config, (hass && hass.states ? stateObj(hass, this._config.state_entity) : null)) === "charger" ? this._row("charger_model", "charger_model", {
+          type: "select",
+          value: chargerModelOf(this._config, (hass && hass.states ? stateObj(hass, this._config.state_entity) : null)),
+          options: CHARGER_MODELS.map((v) => ({ value: v, label: v === "victron" ? "Victron Blue Smart IP65" : t(hass, "charger_model_standard") })),
+        }) + this._row("charger_target", "charger_target", {
           type: "select",
           value: chargerTargetOf(this._config, (hass && hass.states ? stateObj(hass, this._config.state_entity) : null)),
           options: CHARGER_TARGETS.map((v) => ({ value: v, label: t(hass, `chg_target_${v}`) })),
@@ -2687,6 +2693,8 @@ class ApplianceCardEditor extends HTMLElement {
           })}
           ${["solar", "home_battery"].includes(this._type) ? "" : this._row("show_today", "show_today", { type: "checkbox" })}
           ${this._row("show_history", "show_history", { type: "checkbox" })}
+          ${this._config.show_history ? this._row("history_open", "history_open", { type: "checkbox" }) + this._row("history_style", "history_style", { type: "select",
+            options: ["auto", "bars", "curve"].map((v) => ({ value: v, label: t(hass, v === "auto" ? "unit_auto" : `history_style_${v}`) })) }) : ""}
           ${LAST_CYCLE_TYPES.includes(this._type) ? this._row("show_last_cycle", "show_last_cycle", { type: "checkbox" }) : ""}
           ${LAST_CYCLE_TYPES.includes(this._type) ? this._row("show_elapsed", "show_elapsed", { type: "checkbox" }) : ""}
           ${CYCLE_TYPES.includes(this._type) ? this._row("done_alert", "done_alert", { type: "checkbox" }) : ""}
@@ -2954,9 +2962,11 @@ class ApplianceCardEditor extends HTMLElement {
         if ((field === "tank_color" && value === "red") || (field === "vacuum_color" && value === "red") || (field === "thermomix_color" && value === "white") || (field === "shade_color" && value === "green")) delete this._config[field];
         if (field === "pool_heat_pump_side" && value === "left") delete this._config.pool_heat_pump_side;
         if (field === "vehicle_color" && value === "auto") delete this._config.vehicle_color;
+        if ((field === "history_style" && value === "auto") || (field === "history_open" && !value)) delete this._config[field];
         // What a charger charges is left to its name while it says the same.
         if (field === "charger_target" && value === chargerTargetOf({ ...this._config, charger_target: undefined }, (this._hass && this._hass.states ? stateObj(this._hass, this._config.state_entity) : null))) delete this._config.charger_target;
         // A tool's pack only: another target forgets its colour.
+        if (field === "charger_model" && value === chargerModelOf({ ...this._config, charger_model: undefined }, (this._hass && this._hass.states ? stateObj(this._hass, this._config.state_entity) : null))) delete this._config.charger_model;
         if (field === "charger_target" && value !== "tool") delete this._config.battery_color;
         if (field === "compact") {
           if (value === "side") this._config.compact = "side";
@@ -2966,7 +2976,7 @@ class ApplianceCardEditor extends HTMLElement {
         this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: this._config } }));
         // A choice that shows or hides rows redraws the form at once, without
         // waiting for Home Assistant to hand the config back.
-        if (/^(compact|source|speed_power_custom|cabinet_light)$|_layout$/.test(field)) this.setConfig(this._config);
+        if (/^(compact|source|speed_power_custom|cabinet_light|show_history)$|_layout$/.test(field)) this.setConfig(this._config);
       });
     });
 

@@ -11744,6 +11744,32 @@ check('borne : ni un statut reconnu', evMode(evR('SuspendedEVSE', { power_entity
   check('prise seule 7 j : les moyennes horaires de la puissance', pl.calls.slice(-1)[0]?.period, 'hour');
   check('prise seule 7 j : les kWh et les cycles', (/<div class="h-sum">([^<]*)</.exec(mp) || [])[1], `Total 2${NB}kWh · 2 starts`);
 
+  // Bars for any type (#187), and a history open from the start (#188).
+  {
+    const FR = { appliance_type: 'fridge', state_entity: 'switch.fr', power_entity: 'sensor.p', energy_entity: 'sensor.e', show_history: true };
+    const FST = { ...WST, 'switch.fr': { state: 'on', attributes: {} } };
+    const stat = (msg) => Promise.resolve(msg.type === 'recorder/statistics_during_period' ? { [msg.statistic_ids[0]]: msg.statistic_ids[0] === 'sensor.e' ? energy : powerRows } : {});
+    const week = async (more, h = 168) => { const c = open(withHistory({ ...FR, ...more }, FST, stat)); const m = await pick(c, h); return [m, c.calls]; };
+    const isBars = (m) => /class="history bars"/.test(m), sum = (m) => (/<div class="h-sum">([^<]*)</.exec(m) || [])[1];
+    check('187 : frigo, une courbe par defaut', isBars((await week({}))[0]), false);
+    const [fm, fc] = await week({ history_style: 'bars' });
+    check('187 : frigo en barres', [isBars(fm), sum(fm)].join(), `true,Total 3.5${NB}kWh`);
+    check('187 : frigo, rien que son energie est lue', fc.slice(-1).map((c) => `${c.type}|${c.statistic_ids}`).join() + fc.filter((c) => c.entity_ids?.[0] === 'switch.fr').length, 'recorder/statistics_during_period|sensor.e0');
+    check('187 : frigo, 30 jours aussi', isBars((await week({ history_style: 'bars' }, 720))[0]), true);
+    check('187 : 24 h reste une courbe', isBars((await week({ history_style: 'bars' }, 24))[0]), false);
+    check('187 : meme avec un capteur choisi', isBars((await week({ history_style: 'bars', history_entity: 'sensor.p' }))[0]), true);
+    check('187 : sans compteur d energie, la puissance', sum((await week({ history_style: 'bars', energy_entity: undefined }))[0]), `Total 2${NB}kWh`);
+    check('187 : un four compte ses demarrages', sum((await week({ history_style: 'bars', appliance_type: 'oven' }))[0]), `Total 3.5${NB}kWh · 2 starts`);
+    check('187 : rien a mesurer, pas de barres', isBars((await week({ history_style: 'bars', energy_entity: undefined, power_entity: undefined, history_entity: 'sensor.p' }))[0]), false);
+    const cu = open(withHistory({ ...WSH, history_style: 'curve' }, WST, stat));
+    check('187 : lave-linge, la courbe si on la demande', isBars(await pick(cu, 168)), false);
+    const shown = (card) => /data-history-toggle="1" aria-expanded="true"/.test(markup(card));
+    const op = withHistory({ ...FR, history_open: true }, FST, stat), shut = withHistory(FR, FST, stat);
+    check('188 : historique ouvert au depart', [shown(op.card), shown(shut.card), op.calls.length > 0, shut.calls.length].join(), 'true,false,true,0');
+    op.card._historyOpen = !op.card._historyShown(); op.card._render();
+    check('188 : un appui le referme', shown(op.card), false);
+  }
+
   // A washer's day stays a curve, and a chosen sensor too.
   const w24 = open(withHistory(WSH, WST, {}));
   check('lave-linge 24 h : la courbe', /class="history bars"/.test(markup(w24.card)), false);
@@ -13533,6 +13559,23 @@ function tvT(w) { return { 'switch.tv': { state: 'on', attributes: {} }, 'sensor
   check('chargeur : un mode inconnu ignore', bleds(render({ ...BCH, charger_modes: ['moto', 'turbo'] }, mbS('on', 40))), 1);
   check('chargeur : debranche, voyants eteints', bleds(render({ ...BCH, charger_modes: ['moto'] }, mbS('off', 0))), 0);
   check('chargeur : la batterie par defaut', render(BCH, mbS('on', 40)).includes('>12V</text>'), true);
+  {
+    const vic = (stage, more = {}, extra = {}) => render({ appliance_type: 'mobility', mobility_layout: 'charger', state_entity: 'sensor.v', ...more }, { 'sensor.v': { state: stage, attributes: { friendly_name: 'Victron Blue Smart IP65s 12/5' } }, ...extra });
+    // The stage lights lit, by their height on the face.
+    const lit = (h) => [19.4, 22.4, 25, 27.6, 31.2].map((y) => (new RegExp(`<circle cx="9.6" cy="${String(y).replace('.', '\\.')}" r="2.5"`).test(h) ? 1 : 0)).join('');
+    check('188 : le Victron par son nom', [/blue smart/.test(vic('bulk')), /blue smart/.test(render(BCH, mbS('on', 40))), /blue smart/.test(vic('bulk', { charger_model: 'standard' }))].join(), 'true,false,false');
+    check('188 : sa tension et son courant', vic('bulk').includes('>12V|5A</text>'), true);
+    check('188 : le voyant de chaque phase', ['storage', 'float', 'absorption', 'bulk', 'starting_up', 'recondition', 'power_supply', 'off'].map((x) => lit(vic(x))).join(), '10000,01000,00100,00010,00001,00100,11110,00000');
+    check('188 : l etat dit par la phase', ['bulk', 'absorption', 'float', 'storage', 'fault', 'off', 'low_power'].map((x) => stateLine(vic(x))).join(), 'Charging,Charging,Maintaining,Maintaining,Error,Off,Plugged in');
+    check('188 : en defaut, le courant ne coule plus', [/class="nta-feed/.test(vic('fault')), /class="nta-feed"/.test(vic('bulk')), /class="nta-feedslow"/.test(vic('float'))].join(), 'false,true,true');
+    check('188 : la ligne de la phase', infoLine(vic('absorption'), 'Charge stage'), 'absorption');
+    const plug = (stage, on = 'on') => render({ ...BCH, charger_model: 'victron', charge_stage_entity: 'sensor.s' }, { ...mbS(on, 3), 'sensor.s': { state: stage, attributes: {} } });
+    check('188 : la phase a cote d une prise', [stateLine(plug('bulk')), lit(plug('bulk')), stateLine(plug('bulk', 'off')), stateLine(plug('unavailable'))].join(), 'Charging,00010,Unplugged,Maintaining');
+    for (const target of ['battery', 'motorcycle', 'car', 'van']) check(`188 : ${target}, ni NaN ni undefined`, /NaN|undefined/.test(vic('bulk', { charger_target: target })), false);
+    check('188 : le voyant du mode', [/cy="27.8" r="2.5"/, /cy="34.4" r="2.5"/].map((r) => r.test(vic('bulk', { charger_modes: ['lithium'] }))).join(), 'true,false');
+    const eh = ed({ appliance_type: 'mobility', mobility_layout: 'charger', state_entity: 'switch.t', show_history: true });
+    check('188 : editeur', ['"charger_model"', '"charge_stage_entity"', '"history_style"', '"history_open"'].map((x) => eh.includes(x)).join(), 'true,true,true,true');
+  }
   check('chargeur : la moto', /fill="#a51e1e"/.test(render({ ...BCH, charger_target: 'motorcycle' }, mbS('on', 40))), true);
   check('chargeur : la voiture', /stroke="#0d47a1"/.test(render({ ...BCH, charger_target: 'car' }, mbS('on', 40))), true);
   check('249 : voiture rouge', /#ef5350/.test(render({ ...BCH, charger_target: 'car', vehicle_color: 'red' }, mbS('on', 40))) && !/#64b5f6/.test(render({ ...BCH, charger_target: 'car', vehicle_color: 'red' }, mbS('on', 40))), true);

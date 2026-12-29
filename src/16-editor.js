@@ -118,6 +118,8 @@ const SECTIONS = [
   // of ha-google-home, on a device of their own, so picked by hand.
   { field: "alarms_entity", types: ["speaker"], labelKey: "section_alarms", includeDomains: ["sensor"] },
   { field: "timers_entity", types: ["speaker"], labelKey: "section_timers", includeDomains: ["sensor", "timer_list"] },
+  // A battery charger's stage (#188), when its state is a plug.
+  { field: "charge_stage_entity", types: ["mobility"], labelKey: "section_charge_stage", includeDomains: ["sensor"], when: (c) => mobilityLayoutOf(c, null) === "charger" && c.charger_target !== "tool" },
   { field: "alarm_volume_entity", types: ["speaker"], labelKey: "section_alarm_volume", includeDomains: ["number", "input_number"] },
   // A voice satellite's assistant, its microphone switch and the timer that
   // rings on it.
@@ -887,7 +889,7 @@ class ApplianceCardEditor extends HTMLElement {
     // ends it.
     if (this._wizard === undefined) this._wizard = !config.appliance_type && !config.state_entity && Object.keys(config).every((k) => k === "type" || k === "state_entity");
     if (this._wizard && this._config.appliance_type && this._config.appliance_type !== "auto") this._wizard = false;
-    const form = [this._bpUsersList().length, this._wizard, !!this._config.state_entity, this._wizOther, this._wizSkip, compactModeOf(this._config.compact), this._plug(), !!this._config.speed_power_custom, this._config.cabinet_light, photoUrlOf(this._config.illustration_image), photoRatioOf(this._config.illustration_image_ratio), photoUrlOf(this._config.illustration_image_open), this._config.door_style || "", this._config.gate_leaves || "",
+    const form = [this._bpUsersList().length, this._wizard, !!this._config.state_entity, this._wizOther, this._wizSkip, compactModeOf(this._config.compact), this._plug(), !!this._config.speed_power_custom, this._config.cabinet_light, !!this._config.show_history, photoUrlOf(this._config.illustration_image), photoRatioOf(this._config.illustration_image_ratio), photoUrlOf(this._config.illustration_image_open), this._config.door_style || "", this._config.gate_leaves || "",
       ...Object.keys(this._config).filter((k) => /_layout$/.test(k)).sort().map((k) => `${k}=${this._config[k]}`)].join("|");
     if (this._form !== form) {
       this._form = form;
@@ -2327,7 +2329,11 @@ class ApplianceCardEditor extends HTMLElement {
           type: "select",
           options: [{ value: "auto", label: t(hass, "unit_auto") }].concat(MOBILITY_LAYOUTS.map((v) => ({ value: v, label: t(hass, `layout_mob_${v}`) }))),
         }) : ""}
-        ${this._type === "mobility" && mobilityLayoutOf(this._config, (hass && hass.states ? stateObj(hass, this._config.state_entity) : null)) === "charger" ? this._row("charger_target", "charger_target", {
+        ${this._type === "mobility" && mobilityLayoutOf(this._config, (hass && hass.states ? stateObj(hass, this._config.state_entity) : null)) === "charger" ? this._row("charger_model", "charger_model", {
+          type: "select",
+          value: chargerModelOf(this._config, (hass && hass.states ? stateObj(hass, this._config.state_entity) : null)),
+          options: CHARGER_MODELS.map((v) => ({ value: v, label: v === "victron" ? "Victron Blue Smart IP65" : t(hass, "charger_model_standard") })),
+        }) + this._row("charger_target", "charger_target", {
           type: "select",
           value: chargerTargetOf(this._config, (hass && hass.states ? stateObj(hass, this._config.state_entity) : null)),
           options: CHARGER_TARGETS.map((v) => ({ value: v, label: t(hass, `chg_target_${v}`) })),
@@ -2678,6 +2684,8 @@ class ApplianceCardEditor extends HTMLElement {
           })}
           ${["solar", "home_battery"].includes(this._type) ? "" : this._row("show_today", "show_today", { type: "checkbox" })}
           ${this._row("show_history", "show_history", { type: "checkbox" })}
+          ${this._config.show_history ? this._row("history_open", "history_open", { type: "checkbox" }) + this._row("history_style", "history_style", { type: "select",
+            options: ["auto", "bars", "curve"].map((v) => ({ value: v, label: t(hass, v === "auto" ? "unit_auto" : `history_style_${v}`) })) }) : ""}
           ${LAST_CYCLE_TYPES.includes(this._type) ? this._row("show_last_cycle", "show_last_cycle", { type: "checkbox" }) : ""}
           ${LAST_CYCLE_TYPES.includes(this._type) ? this._row("show_elapsed", "show_elapsed", { type: "checkbox" }) : ""}
           ${CYCLE_TYPES.includes(this._type) ? this._row("done_alert", "done_alert", { type: "checkbox" }) : ""}
@@ -2945,9 +2953,11 @@ class ApplianceCardEditor extends HTMLElement {
         if ((field === "tank_color" && value === "red") || (field === "vacuum_color" && value === "red") || (field === "thermomix_color" && value === "white") || (field === "shade_color" && value === "green")) delete this._config[field];
         if (field === "pool_heat_pump_side" && value === "left") delete this._config.pool_heat_pump_side;
         if (field === "vehicle_color" && value === "auto") delete this._config.vehicle_color;
+        if ((field === "history_style" && value === "auto") || (field === "history_open" && !value)) delete this._config[field];
         // What a charger charges is left to its name while it says the same.
         if (field === "charger_target" && value === chargerTargetOf({ ...this._config, charger_target: undefined }, (this._hass && this._hass.states ? stateObj(this._hass, this._config.state_entity) : null))) delete this._config.charger_target;
         // A tool's pack only: another target forgets its colour.
+        if (field === "charger_model" && value === chargerModelOf({ ...this._config, charger_model: undefined }, (this._hass && this._hass.states ? stateObj(this._hass, this._config.state_entity) : null))) delete this._config.charger_model;
         if (field === "charger_target" && value !== "tool") delete this._config.battery_color;
         if (field === "compact") {
           if (value === "side") this._config.compact = "side";
@@ -2957,7 +2967,7 @@ class ApplianceCardEditor extends HTMLElement {
         this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: this._config } }));
         // A choice that shows or hides rows redraws the form at once, without
         // waiting for Home Assistant to hand the config back.
-        if (/^(compact|source|speed_power_custom|cabinet_light)$|_layout$/.test(field)) this.setConfig(this._config);
+        if (/^(compact|source|speed_power_custom|cabinet_light|show_history)$|_layout$/.test(field)) this.setConfig(this._config);
       });
     });
 

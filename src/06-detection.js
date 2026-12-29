@@ -83,7 +83,7 @@ const TYPE_AUTO_PATTERNS = {
   filament_dryer: { temperature_entity: /temp/i, humidity_entity: /humid|hygro/i, remaining_time_entity: /remain|time_left|restant/i },
   floor_heating: { temperature_entity: /temp/i },
   aquarium: { temperature_entity: /temp|^climate\./i },
-  mobility: { battery_entity: /batter|akku|(^|[._])soc([._]|$)/i },
+  mobility: { battery_entity: /batter|akku|(^|[._])soc([._]|$)/i, charge_stage_entity: /charge_(stage|state)$|device_state$|ladephase|phase_de_charge/i },
   // linkytic's tarif_option is the contract, ptec the period running now.
   meter: { tariff_entity: /^(?!.*(option|index)).*(tarif|ptec|period|hchp|tempo)/i },
   diffuser: {

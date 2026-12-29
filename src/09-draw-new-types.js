@@ -495,7 +495,7 @@ const NT_ONLY_FIELDS = {
   floor_heating: ["floor_layout", "cooling_entity"],
   spa: ["bubbles_entity"],
   christmas_tree: ["tree_palette", "presents"],
-  mobility: ["mobility_layout", "battery_color"],
+  mobility: ["mobility_layout", "battery_color", "charger_model", "charge_stage_entity"],
   irrigation: ["irrigation_layout", "zone_entity", "rain_delay_entity", "soil_moisture_entity", "next_run_entity", "tap_model", "tap_wall", "watering_duration_entity"],
   litter_box: ["litter_layout", "waste_drawer_entity", "litter_level_entity", "pet_weight_entity", "visits_entity", "cat_present_entity", "last_use_entity"],
   detector: ["detector_layout", "detector_model", "door_style", "window_style", "frame_color", "photo_contact", "photo_vibration", "vibration_entity", "glass_break_entity", "co_level_entity", "co_entity", "tamper_entity"],
@@ -922,7 +922,7 @@ function grillLayoutOf(cfg, st) {
 function mobilityLayoutOf(cfg, st) {
   if (MOBILITY_LAYOUTS.includes(cfg.mobility_layout)) return cfg.mobility_layout;
   const hay = stripAccents(`${cfg.state_entity || ""} ${cfg.name || ""} ${stHay(st)}`).toLowerCase();
-  if (cfg.battery_color || TOOL_CHARGER_RE.test(hay) || /ctek(?!.?chargestorm)|noco|optimate|tecmate|accumate|battery.?(charger|tender|maintainer)|trickle.?charg|chargeur.?(de.?)?batter|batterieladeg|erhaltungslad|caricabatter|cargador.?de.?bater|acculader|prostownik|druppellad/.test(hay)) return "charger";
+  if (cfg.battery_color || TOOL_CHARGER_RE.test(hay) || /ctek(?!.?chargestorm)|noco|optimate|tecmate|accumate|battery.?(charger|tender|maintainer)|trickle.?charg|chargeur.?(de.?)?batter|batterieladeg|erhaltungslad|caricabatter|cargador.?de.?bater|acculader|prostownik|druppellad|blue.?smart.{0,3}(ip.?\d\d|charg)/.test(hay)) return "charger";
   if (/ausom|dualtron|kaabo|off.?road|tout.?terrain|gelande|todoterreno|fuoristrada|teren/.test(hay)) return "offroad";
   if (/gyropode|gyroroue|monowheel|hoverboard|segway.?pt|one.?wheel/.test(hay)) return "gyropode";
   if (/(^|[^a-z])moto([^a-z]|$)|motorcycle|motorrad|motocicl|motocykl|super.?soco|sur.?ron|talaria|horwin|zero.?s/.test(hay)) return "motorcycle";
@@ -2335,6 +2335,22 @@ function chargerTargetOf(cfg, st) {
   return cfg.battery_color || TOOL_CHARGER_RE.test(hay) ? "tool" : "battery";
 }
 const CHARGER_ON_W = 15;
+// The charger drawn (#188): the one chosen, else a Victron by its name.
+const CHARGER_MODELS = ["standard", "victron"];
+function chargerModelOf(cfg, st) {
+  if (CHARGER_MODELS.includes(cfg.charger_model)) return cfg.charger_model;
+  return /victron|blue.?smart/.test(stripAccents(`${cfg.state_entity || ""} ${cfg.charge_stage_entity || ""} ${cfg.name || ""} ${stHay(st)}`).toLowerCase()) ? "victron" : "standard";
+}
+// Where a charge is, as Victron's integration words it: charging, full and
+// held there, off or at fault; null when the state is not a stage.
+const CHARGE_STAGES = {
+  starting_up: ["charging", "test"], test: ["charging", "test"], bulk: ["charging", "bulk"], battery_safe: ["charging", "bulk"], absorption: ["charging", "absorption"], repeated_absorption: ["charging", "absorption"],
+  equalize_manual: ["charging", "absorption"], recondition: ["charging", "recondition"], external_control: ["charging", ""], power_supply: ["charging", "supply"], float: ["full", "float"], storage: ["full", "storage"],
+  low_power: ["idle", ""], off: ["off", ""], fault: ["error", ""],
+};
+const chargeStageOf = (raw) => CHARGE_STAGES[String(raw === undefined || raw === null ? "" : raw).trim().toLowerCase().replace(/[\s-]+/g, "_")] || null;
+// The figures on its band, from its name: "12/5" is 12 V and 5 A.
+const chargerRatingOf = (cfg, st) => { const m = /(^|[^\d])(6|12|24)\s*[/|]\s*(\d{1,2})(?!\d)/.exec(`${cfg.name || ""} ${((st || {}).attributes || {}).friendly_name || ""}`); return m ? `${m[2]}V|${m[3]}A` : ""; };
 // The colour of the motorcycle, the car or the van (HACF #249): light, dark
 // and outline. Unset, a red motorcycle, a blue car, a white van.
 const VEHICLE_COLORS = {
@@ -2466,21 +2482,77 @@ ${chgBatSmall(11, 74, 11, 8)}
 <path d="M18 80 L16 66" stroke="#b0bec5" stroke-width=".8"/>`, p: [13.2, 73.2], m: [19.8, 73.2], k: .46, at: [47, -8], cs: 1 };
   },
 };
+// A Victron Blue Smart IP65 (#188), after the real one: its blue face, the
+// five lights of its charge stages, its mode lights and its orange band. On
+// its own 34 x 76 grid, its battery lead on top and its mains lead below.
+const VIC_LIT = "#7df9e6";
+const VIC_STAGES = ["storage", "float", "absorption", "bulk", "test"];
+function chgVictron(c) {
+  const g = ntId(), f = ntId(), cap = ntId();
+  const lit = c.fault ? ["storage", "float", "absorption", "bulk"] : c.st === "off" || c.st === "plugged" ? [] : c.stage === "supply" ? ["storage", "float", "absorption", "bulk"]
+    : [VIC_STAGES.includes(c.stage) ? c.stage : c.stage === "recondition" ? "absorption" : c.st === "full" ? "float" : "bulk"];
+  const led = (x, y, on, blink) => `${on ? `<circle cx="${x}" cy="${y}" r="2.5" fill="${VIC_LIT}" opacity=".45"${blink ? ' class="nta-led"' : ""}/>` : ""}<circle cx="${x}" cy="${y}" r=".75" fill="${on ? "#fff" : "#c3d3df"}"${on && blink ? ' class="nta-led"' : ""}/>`;
+  const ys = [19.4, 22.4, 25, 27.6, 31.2];
+  const icon = [`<rect x="11.4" y="18.5" width="3" height="1.9" rx=".2" fill="#fff"/><text x="12.9" y="20.05" font-size="1.7" font-weight="700" text-anchor="middle" fill="#0b84dc" ${NT_FONT}>S</text>`]
+    .concat([1, .55, .12].map((h, i) => `<rect x="11.5" y="${ys[i + 1] - .9}" width="2.8" height="1.8" rx=".2" fill="none" stroke="#fff" stroke-width=".22"/><rect x="11.5" y="${(ys[i + 1] + .9 - 1.8 * h).toFixed(2)}" width="2.8" height="${(1.8 * h).toFixed(2)}" fill="#fff"/>`),
+      `<rect x="11.5" y="30.3" width="2.8" height="1.8" rx=".2" fill="none" stroke="#fff" stroke-width=".22"/><path d="M11.9 31.2 q.35 -.7 .7 0 t.7 0 t.7 0" fill="none" stroke="#fff" stroke-width=".2"/>`).join("");
+  const modes = Array.isArray(c.modes) ? c.modes : [], awake = c.st !== "off";
+  const mode = c.stage === "recondition" ? 1 : modes.includes("lithium") ? 0 : modes.includes("agm") ? 2 : 3;
+  const names = ["li-ion", "recondition", "high", "normal"].map((n, i) => `${led(16.2, 27.8 + i * 2.2, awake && i === mode, i === 1)}<text x="17.6" y="${(28.4 + i * 2.2).toFixed(1)}" font-size="1.75" fill="#fff" ${NT_FONT}>${n}</text>`).join("");
+  const groove = (x, k) => `<path d="M${x} 5.4 Q${x - k} 38 ${x} 70.6" fill="none" stroke="#161517" stroke-width=".45"/>`;
+  const arch = [0, 1, 2].map((i) => `<path d="M${(10.2 + i * 1.75).toFixed(2)} 63.4 C${(10 + i * 1.75).toFixed(2)} 60.4 ${(11.1 + i * 1.75).toFixed(2)} 59.2 ${(12.6 + i * 1.75).toFixed(2)} 59.2"/>`).join("");
+  return `<defs><linearGradient id="${g}" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#3a393b"/><stop offset=".1" stop-color="#6a686b"/><stop offset=".2" stop-color="#2c2b2d"/><stop offset=".8" stop-color="#2c2b2d"/><stop offset=".9" stop-color="#5f5d60"/><stop offset="1" stop-color="#333234"/></linearGradient>${ntV(f, "#27a3f5", "#0a7fd8")}${ntV(cap, "#3a393b", "#222123")}</defs>
+<path d="M14.4 0 L15 -6.6 H19 L19.6 0 Z M14.4 76 L15 82.6 H19 L19.6 76 Z" fill="#1c1b1d"/><path d="M14.7 -1.6 H19.3 M14.9 -3.4 H19.1 M15 -5.2 H19 M14.7 77.6 H19.3 M14.9 79.4 H19.1 M15 81.2 H19" stroke="#4a494b" stroke-width=".55"/>
+${[[1.6, 4.6], [32.4, 4.6], [1.6, 71.4], [32.4, 71.4]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.3" fill="#2a292b"/><circle cx="${x}" cy="${y}" r=".9" fill="#8d9298"/>`).join("")}
+<path d="M6 0 H28 L30.4 1.4 L31.4 5 Q34 16 34 38 Q34 60 31.4 71 L30.4 74.6 L28 76 H6 L3.6 74.6 L2.6 71 Q0 60 0 38 Q0 16 2.6 5 L3.6 1.4 Z" fill="url(#${g})" stroke="#1a191b" stroke-width=".4"/>
+<path d="M6 0 H28 L30.4 1.4 L31.4 5.4 H2.6 L3.6 1.4 Z M2.6 70.6 H31.4 L30.4 74.6 L28 76 H6 L3.6 74.6 Z" fill="url(#${cap})"/>
+${groove(5.6, 1.6)}${groove(6.6, 1.6)}${groove(27.4, -1.6)}${groove(28.4, -1.6)}
+<path d="M8 5.8 H26 Q28.2 38 26 70.2 H8 Q5.8 38 8 5.8 Z" fill="url(#${f})"/>
+<text x="17" y="10.2" font-size="2.2" text-anchor="middle" fill="#fff" ${NT_FONT}>IP65 | <tspan font-weight="700">waterproof</tspan></text>
+${VIC_STAGES.map((k, i) => led(9.6, ys[i], lit.includes(k), c.fault)).join("")}${icon}${names}
+<circle cx="16.2" cy="38.6" r="2.5" fill="#fff"/><text x="16.2" y="39.2" font-size="1.7" text-anchor="middle" fill="#0b84dc" ${NT_FONT}>mode</text>
+<text x="8.6" y="46.4" font-size="3.35" font-weight="700" fill="#fff" ${NT_FONT}>blue smart</text><text x="8.6" y="50" font-size="3.35" font-weight="700" fill="#fff" ${NT_FONT}>charger</text>
+<path d="M7 51.8 H20 A1.9 1.9 0 0 1 20 55.6 H7.1 Z" fill="#f0702c"/><text x="8.6" y="54.7" font-size="2.6" font-weight="700" fill="#fff" ${NT_FONT}>${esc(c.rating || "12V")}</text>
+<circle cx="19.9" cy="53.7" r="1.45" fill="#0a5fb4"/><path d="M19.3 53.1 L20.5 54.3 L19.9 54.8 V52.6 L20.5 53.1 L19.3 54.3" fill="none" stroke="#fff" stroke-width=".25"/>
+<g fill="none" stroke="#fff" stroke-width="1" stroke-linecap="round">${arch}<g transform="rotate(180 17 61.2)">${arch}</g><ellipse cx="17" cy="61.2" rx="2" ry="3.1" transform="rotate(-18 17 61.2)"/></g>
+<text x="17" y="68.8" font-size="2.3" font-weight="700" text-anchor="middle" fill="#fff" ${NT_FONT}>victron energy</text>`;
+}
+// The leads: the red drawn from the battery up, so the current running to its
+// start goes down to the battery; the black from the charger down, so it
+// comes back up.
+function chgLeads(c, red, blk) {
+  const cab = (d, core) => `<path d="${d}" fill="none" stroke="#7a8288" stroke-width="2.4" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${core}" stroke-width="1.8" stroke-linecap="round"/>`;
+  const flowing = !c.fault && (c.st === "charging" || c.st === "full"), cls = c.st === "full" ? "nta-feedslow" : "nta-feed";
+  const flow = (d) => `<path class="${cls}" d="${d}" fill="none" stroke="#ffcf6b" stroke-width=".9" stroke-dasharray="2 4" stroke-linecap="round"/>`;
+  return `${cab(blk, "#1c1e20")}${cab(red, c.model === "victron" ? "#c62828" : "#1c1e20")}${flowing ? flow(red) + flow(blk) : ""}`;
+}
+function mobVictron(c) {
+  const f = (n) => +n.toFixed(2), tip = (x, y, a, k) => [f(x + 13 * k * Math.sin(a * Math.PI / 180)), f(y - 13 * k * Math.cos(a * Math.PI / 180))];
+  const T = (CHG_TARGET_DRAW[c.target] || CHG_TARGET_DRAW.battery)(c.vcolor);
+  // Upright beside a battery on its own, on its side over a vehicle.
+  if (T.k === 1) {
+    const k = .72, p = [75.7, 85.8], m = [107.4, 85.8], tp = tip(p[0], p[1], -18, k), tm = tip(m[0], m[1], 18, k);
+    return `<g transform="translate(45.5 34) scale(${k})">${T.svg}</g><path d="M24.2 106 C24.2 114 16 117 2 117" fill="none" stroke="#232225" stroke-width="2.2" stroke-linecap="round"/>
+${chgLeads(c, `M${tp[0]} ${tp[1]} C70 40 58 -7.4 34 -7.4 Q24 -7.4 23.2 -2.2`, `M25.2 -2.2 Q26.6 -4.8 36 -4.8 C78 -4.8 112 26 ${tm[0]} ${tm[1]}`)}
+${chgClamp(p[0], p[1], -18, true, k)}${chgClamp(m[0], m[1], 18, false, k)}
+<g transform="translate(3.4 5.8) scale(1.22)">${chgVictron(c)}</g>`;
+  }
+  const [ax, ay] = T.at, k = .84, x0 = ax + 7, y0 = ay + 1, tp = tip(T.p[0], T.p[1], -18, T.k), tm = tip(T.m[0], T.m[1], 18, T.k);
+  const ox = f(x0 - 6.4 * k), r = [ox, f(y0 + 16.2 * k)], b = [ox, f(y0 + 17.8 * k)];
+  return `${T.svg}${chgLeads(c, `M${tp[0]} ${tp[1]} C${f(tp[0] - 6)} ${f(tp[1] - 24)} ${f(r[0] - 16)} ${r[1]} ${r[0]} ${r[1]}`, `M${b[0]} ${b[1]} C${f(b[0] - 9)} ${f(b[1] + 1)} ${f(tm[0] + 2)} ${f(tm[1] - 26)} ${tm[0]} ${tm[1]}`)}
+${chgClamp(T.p[0], T.p[1], -18, true, T.k)}${chgClamp(T.m[0], T.m[1], 18, false, T.k)}
+<g transform="translate(${x0} ${f(y0 + 34 * k)}) scale(${k}) rotate(-90)">${chgVictron(c)}</g>`;
+}
 function mobBatCharger(c) {
   if (c.target === "tool") return mobToolCharger(c);
+  if (c.model === "victron") return mobVictron(c);
   const T = (CHG_TARGET_DRAW[c.target] || CHG_TARGET_DRAW.battery)(c.vcolor);
   const f = (n) => +n.toFixed(2), tip = (x, y, a, k) => [f(x + 13 * k * Math.sin(a * Math.PI / 180)), f(y - 13 * k * Math.cos(a * Math.PI / 180))];
   const [ax, ay] = T.at, cs = T.cs, tp = tip(T.p[0], T.p[1], -18, T.k), tm = tip(T.m[0], T.m[1], 18, T.k);
   const r0 = [f(ax + 16 * cs), f(ay + 36 * cs)], b0 = [f(ax + 24 * cs), f(ay + 36 * cs)];
-  // The red lead drawn from the battery up, so the current running to its
-  // start goes down to the battery; the black from the charger down, so it
-  // comes back up.
   const red = `M${tp[0]} ${tp[1]} C${f(tp[0] - 10)} ${f(tp[1] - 10)} ${f(r0[0] - 2)} ${f(r0[1] + 12)} ${r0[0]} ${r0[1]}`;
   const blk = `M${b0[0]} ${b0[1]} C${f(b0[0] + 4)} ${f(b0[1] + 12)} ${f(tm[0] - 4)} ${f(tm[1] - 14)} ${tm[0]} ${tm[1]}`;
-  const cab = (d) => `<path d="${d}" fill="none" stroke="#7a8288" stroke-width="2.4" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#1c1e20" stroke-width="1.8" stroke-linecap="round"/>`;
-  const flowing = c.st === "charging" || c.st === "full", cls = c.st === "full" ? "nta-feedslow" : "nta-feed";
-  const flow = (d) => `<path class="${cls}" d="${d}" fill="none" stroke="#ffcf6b" stroke-width=".9" stroke-dasharray="2 4" stroke-linecap="round"/>`;
-  return `${T.svg}${cab(blk)}${cab(red)}${flowing ? flow(red) + flow(blk) : ""}
+  return `${T.svg}${chgLeads(c, red, blk)}
 ${chgClamp(T.p[0], T.p[1], -18, true, T.k)}${chgClamp(T.m[0], T.m[1], 18, false, T.k)}
 <g transform="translate(${ax} ${ay}) scale(${cs})">${chgBox(c)}</g>`;
 }
@@ -10587,7 +10659,10 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
     const charger = layout === "charger";
     if (charger && (cfg.power_on_threshold === undefined || cfg.power_on_threshold === "")) threshold = CHARGER_ON_W;
     const target = charger ? chargerTargetOf(cfg, st) : "";
-    const extra = charger ? { target, pack: TOOL_PACK_COLORS[cfg.battery_color] ? cfg.battery_color : "teal", vcolor: VEHICLE_COLOR_NAMES.includes(cfg.vehicle_color) ? cfg.vehicle_color : "",
+    // The charge stage, on its own sensor or as the card's state (#188).
+    const stageId = !charger || target === "tool" ? "" : cfg.charge_stage_entity || (chargeStageOf(raw) && !["off", "test"].includes(raw) || domainOf(cfg.state_entity) === "sensor" && raw === "off" ? cfg.state_entity : "");
+    const stageOf = stageId ? chargeStageOf((stateObj(hass, stageId) || {}).state) : null;
+    const extra = charger ? { target, model: chargerModelOf(cfg, st), rating: chargerRatingOf(cfg, st), stage: stageOf ? stageOf[1] : "", pack: TOOL_PACK_COLORS[cfg.battery_color] ? cfg.battery_color : "teal", vcolor: VEHICLE_COLOR_NAMES.includes(cfg.vehicle_color) ? cfg.vehicle_color : "",
       modes: (Array.isArray(cfg.charger_modes) ? cfg.charger_modes : typeof cfg.charger_modes === "string" ? cfg.charger_modes.split(/[\s,]+/) : []).filter((m) => CHARGER_MODES.includes(m)) } : {};
     const lvUnit = cfg.battery_entity ? unitOf(hass, cfg.battery_entity) : "";
     const lv = cfg.battery_entity && (!lvUnit || lvUnit === "%") ? numericState(hass, cfg.battery_entity) : null;
@@ -10596,12 +10671,22 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
       lines.push({ key: "mob_battery", icon: level >= 95 ? "mdi:battery" : `mdi:battery-${Math.max(10, Math.round(level / 10) * 10)}`, label: t(hass, "section_battery"),
         value: keepTogether(`${Math.round(level)} %`), entity: cfg.battery_entity, caution: level <= 15 });
     }
+    if (stageId && !(cfg.info_entities || []).some((x) => (x && x.entity ? x.entity : x) === stageId)) {
+      const l = ntLine(hass, cfg, "mob_stage", "mdi:battery-charging-medium", "section_charge_stage", stageId);
+      if (l) lines.push(l);
+    }
     const isOff = !dead && ["off", "false", "0", "no", "unplugged"].includes(raw);
     const metered = cfg.power_entity && watts !== null && isFinite(threshold);
-    if (isOff) return out("off", "mob_unplugged", NT_COLORS.off, { kind, on: false, st: "off", level, ...extra });
+    if (isOff) return out("off", stageId === cfg.state_entity && stageId ? "str_off" : "mob_unplugged", NT_COLORS.off, { kind, on: false, st: "off", level, ...extra });
     // A power tool's charger says its pack is charged, it maintains nothing.
     const done = charger ? out("full", target === "tool" ? "mob_charged" : "mob_care", NT_COLORS.lit, { kind, on: true, st: "full", level, ...extra })
       : out("full", "mob_charged", NT_COLORS.lit, { kind, on: false, st: "full", level });
+    if (stageOf && !dead) {
+      if (stageOf[0] === "error") return out("error", "error", NT_COLORS.alarm, { kind, on: false, st: "plugged", level, fault: true, ...extra });
+      if (stageOf[0] === "full") return done;
+      if (stageOf[0] === "charging") return out("charging", "mob_charging", "#fb8c00", { kind, on: true, st: "charging", level, ...extra });
+      return out(stageOf[0], stageOf[0] === "off" ? "str_off" : "mob_plugged", stageOf[0] === "off" ? NT_COLORS.off : NT_COLORS.idle, { kind, on: false, st: stageOf[0] === "off" ? "off" : "plugged", level, ...extra });
+    }
     if (level !== null && level >= 100) return done;
     if (metered) return watts >= threshold ? out("charging", "mob_charging", "#fb8c00", { kind, on: true, st: "charging", level, ...extra }) : done;
     // A level alone says nothing of a charger (Cowboy, MySmartBike): only a

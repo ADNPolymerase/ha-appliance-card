@@ -1,5 +1,5 @@
 // Built by tools/build.mjs from the files of src/: edit those, not this file.
-const CARD_VERSION = "5.48.0";
+const CARD_VERSION = "5.49.0";
 
 console.info(
   "%c HA-APPLIANCE-CARD %c v" + CARD_VERSION + " ",
@@ -155,7 +155,7 @@ const T = {
     type_network: "Network device (switch, NAS, server)", group_network: "Network and servers", layout_net_switch: "Switch", layout_net_server: "Server", layout_net_nas: "NAS", layout_net_rack: "Rack", net_ports_count: "Ports drawn", net_bays: "NAS bays", net_online: "Online", net_update: "Update", net_update_available: "Update available", net_guest_wifi: "Guest Wi-Fi", net_on: "On", net_off: "Off", router_style: "Model", router_style_generic: "Router with antennas", router_style_fritz: "FRITZ!Box (upright)", router_style_fritz_flat: "FRITZ!Box (flat)", net_busy: "Busy", net_alert: "Alert", net_warn: "Disk to watch", section_net_cpu: "CPU usage (%)", section_net_memory: "Memory usage (%)", section_net_volume: "Volume used (%)", section_net_download: "Download rate", section_net_upload: "Upload rate", section_net_ports: "Active ports", net_ports_total: "Port count", section_net_poe: "PoE power", section_net_problem: "Problem alert", section_net_temperature: "Temperature", net_temp_alert: "Alert above this temperature (\u00b0C)", net_busy_threshold: "Busy above this rate (Mbit/s)", net_line_rate: "Throughput", net_line_load: "Load", net_line_volume: "Volume", section_net_disk1: "Disk 1", section_net_disk2: "Disk 2", section_net_disk3: "Disk 3", section_net_disk4: "Disk 4", section_net_disk5: "Disk 5", section_net_disk6: "Disk 6", section_net_disk7: "Disk 7", section_net_disk8: "Disk 8",
     type_robot: "Robot (vacuum, mop, mower)", layout_robot_vacuum: "Robot vacuum", layout_robot_mop: "Mopping robot", layout_robot_combo: "Vacuum and mop robot", layout_robot_mower: "Robot mower", section_robot_station: "Base", robot_station_station: "Emptying or washing station", robot_station_base: "Charging base only", robot_shelter: "Shelter over the base", robot_shelter_style: "Shelter style", mower_style: "Mower style", mower_classic: "Classic", mower_navimow: "Navimow, orange wheels", shelter_lean_to: "Wooden lean-to", shelter_shell: "Shell", shelter_garage: "Garage", robot_shelter_color: "Shell colour", delay_starts_in: "Starts in", section_delay: "Delayed start countdown", state_entity_optional: "State entity (optional)", color_green: "Green", color_orange: "Orange", robot_charging: "Charging", robot_docked: "Docked", robot_cleaning: "Cleaning", robot_mopping: "Mopping", robot_mowing: "Mowing", robot_edgecut: "Edge cutting", robot_returning: "Returning to base", robot_emptying: "Emptying the bin", robot_bin_full: "Bin full", robot_low_battery: "Low battery", robot_bag_full: "Bag full", robot_washing: "Washing the mop", robot_drying: "Drying the mop", robot_water_empty: "Water tank empty", robot_rain: "Rain delay", robot_idle: "Stopped", section_robot_status: "Detailed status", section_battery: "Battery", section_robot_bin: "Bin full alert", section_robot_water: "Water tank", section_robot_rain: "Rain", section_robot_error: "Error", section_robot_detergent: "Detergent", section_robot_lds: "Laser sensor (LDS)", section_robot_drying_progress: "Mop drying progress", section_robot_drying_left: "Drying time left", robot_station_tower: "Tall station (Mova style)", robot_station_roborock: "Roborock Ultra station", section_robot_task: "Current task", section_robot_room: "Current room", section_robot_tanks: "Water tanks", robot_tanks_station: "On the station", robot_tanks_side: "Vials on the left", section_robot_style: "Robot's look", robot_style_classic: "Standard", robot_style_turret: "White, raised laser turret (Xiaomi, Roborock)", color_stone: "Stone", robot_station_box: "Rectangular station", robot_station_color: "Station colour", color_gold: "Gold", robot_camera: "Camera module on the robot", section_robot_clean_tank: "Clean water", section_robot_dirty_tank: "Dirty water",
     type_pool_pump: "Pool pump", pool_filtering: "Filtering", pool_chlorinating: "Chlorine injection", pool_backwash: "Backwash", pool_frost: "Frost protection", pool_light_on: "light on", section_water_temperature: "Water temperature", section_air_temperature: "Air temperature", section_ph: "pH", section_redox: "RedOx (ORP)", section_filtration_time: "Filtration time today", section_filter_pressure: "Filter pressure", pool_pressure_alert: "Alert above this pressure (bar)", section_pool_mode: "Pump mode", section_chlorine_pump: "Chlorine pump", section_chlorine_level: "Chlorine tank level", section_backwash: "Backwash", section_frost: "Frost protection", section_pool_alert: "Alert", pool_line_water: "Water", pool_line_air: "Air", pool_line_filtered: "Filtered today", pool_line_pressure: "Pressure", pool_line_chlorine: "Chlorine tank", pool_line_mode: "Mode",
-    history_last: "Last {h} h", show_history: "Show the history", section_history: "History sensor", history_hours: "Hours of history", history_empty: "No history yet", history_last_days: "Last {d} days", history_chip_h: "{h} h", history_chip_d: "{d} d", history_periods: "History periods", history_total: "Total", delay_set: "Delayed start", delay_none: "None", section_delay_set: "Delayed start setting", hide_when_off: "Show only the state when off", robot_winter: "Winter storage", section_robot_winter: "Winter storage switch",
+    history_last: "Last {h} h", show_history: "Show the history", section_history: "History sensor", history_open: "History open from the start", history_style: "Long periods as", history_style_bars: "Energy per day (bars)", history_style_curve: "Curve", charger_model: "Charger", charger_model_standard: "Standard", section_charge_stage: "Charge stage", history_hours: "Hours of history", history_empty: "No history yet", history_last_days: "Last {d} days", history_chip_h: "{h} h", history_chip_d: "{d} d", history_periods: "History periods", history_total: "Total", delay_set: "Delayed start", delay_none: "None", section_delay_set: "Delayed start setting", hide_when_off: "Show only the state when off", robot_winter: "Winter storage", section_robot_winter: "Winter storage switch",
     type_scale: "Bathroom scale", scale_weighed: "Weighed", scale_goal_reached: "Goal reached", section_weight_goal: "Weight goal", scale_goal_value: "Weight goal, without a sensor", section_fat_ratio: "Body fat (%)", section_fat_mass: "Fat mass", section_muscle_mass: "Muscle mass", section_bone_mass: "Bone mass", scale_line_goal: "Goal", scale_line_fat: "Fat", scale_line_muscle: "Muscle", scale_line_bone: "Bone", scale_to_lose: "to lose", scale_to_gain: "to gain",
     type_ups: "UPS (uninterruptible power supply)", ups_online: "On mains", ups_battery: "On battery", ups_bypass: "Bypass", ups_charging: "charging", ups_low: "Battery low", ups_replace: "Replace battery", ups_overload: "Overload", section_ups_runtime: "Runtime", section_ups_load: "Load (%)", section_ups_input_voltage: "Input voltage", ups_nominal_power: "Nominal power, for the load in watts (W)", ups_battery_low: "Battery low below (%)", ups_line_battery: "Battery", ups_line_runtime: "Runtime", ups_line_load: "Load", ups_line_input: "Input",
     door_corner: "Show it in a corner of the card", controls_always: "Always show every button", show_unavailable_controls: "Show buttons whose entity is unavailable",
@@ -3075,7 +3075,7 @@ const TYPE_AUTO_PATTERNS = {
   filament_dryer: { temperature_entity: /temp/i, humidity_entity: /humid|hygro/i, remaining_time_entity: /remain|time_left|restant/i },
   floor_heating: { temperature_entity: /temp/i },
   aquarium: { temperature_entity: /temp|^climate\./i },
-  mobility: { battery_entity: /batter|akku|(^|[._])soc([._]|$)/i },
+  mobility: { battery_entity: /batter|akku|(^|[._])soc([._]|$)/i, charge_stage_entity: /charge_(stage|state)$|device_state$|ladephase|phase_de_charge/i },
   // linkytic's tarif_option is the contract, ptec the period running now.
   meter: { tariff_entity: /^(?!.*(option|index)).*(tarif|ptec|period|hchp|tempo)/i },
   diffuser: {
@@ -7350,7 +7350,7 @@ const NT_ONLY_FIELDS = {
   floor_heating: ["floor_layout", "cooling_entity"],
   spa: ["bubbles_entity"],
   christmas_tree: ["tree_palette", "presents"],
-  mobility: ["mobility_layout", "battery_color"],
+  mobility: ["mobility_layout", "battery_color", "charger_model", "charge_stage_entity"],
   irrigation: ["irrigation_layout", "zone_entity", "rain_delay_entity", "soil_moisture_entity", "next_run_entity", "tap_model", "tap_wall", "watering_duration_entity"],
   litter_box: ["litter_layout", "waste_drawer_entity", "litter_level_entity", "pet_weight_entity", "visits_entity", "cat_present_entity", "last_use_entity"],
   detector: ["detector_layout", "detector_model", "door_style", "window_style", "frame_color", "photo_contact", "photo_vibration", "vibration_entity", "glass_break_entity", "co_level_entity", "co_entity", "tamper_entity"],
@@ -7777,7 +7777,7 @@ function grillLayoutOf(cfg, st) {
 function mobilityLayoutOf(cfg, st) {
   if (MOBILITY_LAYOUTS.includes(cfg.mobility_layout)) return cfg.mobility_layout;
   const hay = stripAccents(`${cfg.state_entity || ""} ${cfg.name || ""} ${stHay(st)}`).toLowerCase();
-  if (cfg.battery_color || TOOL_CHARGER_RE.test(hay) || /ctek(?!.?chargestorm)|noco|optimate|tecmate|accumate|battery.?(charger|tender|maintainer)|trickle.?charg|chargeur.?(de.?)?batter|batterieladeg|erhaltungslad|caricabatter|cargador.?de.?bater|acculader|prostownik|druppellad/.test(hay)) return "charger";
+  if (cfg.battery_color || TOOL_CHARGER_RE.test(hay) || /ctek(?!.?chargestorm)|noco|optimate|tecmate|accumate|battery.?(charger|tender|maintainer)|trickle.?charg|chargeur.?(de.?)?batter|batterieladeg|erhaltungslad|caricabatter|cargador.?de.?bater|acculader|prostownik|druppellad|blue.?smart.{0,3}(ip.?\d\d|charg)/.test(hay)) return "charger";
   if (/ausom|dualtron|kaabo|off.?road|tout.?terrain|gelande|todoterreno|fuoristrada|teren/.test(hay)) return "offroad";
   if (/gyropode|gyroroue|monowheel|hoverboard|segway.?pt|one.?wheel/.test(hay)) return "gyropode";
   if (/(^|[^a-z])moto([^a-z]|$)|motorcycle|motorrad|motocicl|motocykl|super.?soco|sur.?ron|talaria|horwin|zero.?s/.test(hay)) return "motorcycle";
@@ -8150,6 +8150,22 @@ function chargerTargetOf(cfg, st) {
   return cfg.battery_color || TOOL_CHARGER_RE.test(hay) ? "tool" : "battery";
 }
 const CHARGER_ON_W = 15;
+// The charger drawn (#188): the one chosen, else a Victron by its name.
+const CHARGER_MODELS = ["standard", "victron"];
+function chargerModelOf(cfg, st) {
+  if (CHARGER_MODELS.includes(cfg.charger_model)) return cfg.charger_model;
+  return /victron|blue.?smart/.test(stripAccents(`${cfg.state_entity || ""} ${cfg.charge_stage_entity || ""} ${cfg.name || ""} ${stHay(st)}`).toLowerCase()) ? "victron" : "standard";
+}
+// Where a charge is, as Victron's integration words it: charging, full and
+// held there, off or at fault; null when the state is not a stage.
+const CHARGE_STAGES = {
+  starting_up: ["charging", "test"], test: ["charging", "test"], bulk: ["charging", "bulk"], battery_safe: ["charging", "bulk"], absorption: ["charging", "absorption"], repeated_absorption: ["charging", "absorption"],
+  equalize_manual: ["charging", "absorption"], recondition: ["charging", "recondition"], external_control: ["charging", ""], power_supply: ["charging", "supply"], float: ["full", "float"], storage: ["full", "storage"],
+  low_power: ["idle", ""], off: ["off", ""], fault: ["error", ""],
+};
+const chargeStageOf = (raw) => CHARGE_STAGES[String(raw === undefined || raw === null ? "" : raw).trim().toLowerCase().replace(/[\s-]+/g, "_")] || null;
+// The figures on its band, from its name: "12/5" is 12 V and 5 A.
+const chargerRatingOf = (cfg, st) => { const m = /(^|[^\d])(6|12|24)\s*[/|]\s*(\d{1,2})(?!\d)/.exec(`${cfg.name || ""} ${((st || {}).attributes || {}).friendly_name || ""}`); return m ? `${m[2]}V|${m[3]}A` : ""; };
 // The colour of the motorcycle, the car or the van (HACF #249): light, dark
 // and outline. Unset, a red motorcycle, a blue car, a white van.
 const VEHICLE_COLORS = {
@@ -9707,7 +9723,10 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
     const charger = layout === "charger";
     if (charger && (cfg.power_on_threshold === undefined || cfg.power_on_threshold === "")) threshold = CHARGER_ON_W;
     const target = charger ? chargerTargetOf(cfg, st) : "";
-    const extra = charger ? { target, pack: TOOL_PACK_COLORS[cfg.battery_color] ? cfg.battery_color : "teal", vcolor: VEHICLE_COLOR_NAMES.includes(cfg.vehicle_color) ? cfg.vehicle_color : "",
+    // The charge stage, on its own sensor or as the card's state (#188).
+    const stageId = !charger || target === "tool" ? "" : cfg.charge_stage_entity || (chargeStageOf(raw) && !["off", "test"].includes(raw) || domainOf(cfg.state_entity) === "sensor" && raw === "off" ? cfg.state_entity : "");
+    const stageOf = stageId ? chargeStageOf((stateObj(hass, stageId) || {}).state) : null;
+    const extra = charger ? { target, model: chargerModelOf(cfg, st), rating: chargerRatingOf(cfg, st), stage: stageOf ? stageOf[1] : "", pack: TOOL_PACK_COLORS[cfg.battery_color] ? cfg.battery_color : "teal", vcolor: VEHICLE_COLOR_NAMES.includes(cfg.vehicle_color) ? cfg.vehicle_color : "",
       modes: (Array.isArray(cfg.charger_modes) ? cfg.charger_modes : typeof cfg.charger_modes === "string" ? cfg.charger_modes.split(/[\s,]+/) : []).filter((m) => CHARGER_MODES.includes(m)) } : {};
     const lvUnit = cfg.battery_entity ? unitOf(hass, cfg.battery_entity) : "";
     const lv = cfg.battery_entity && (!lvUnit || lvUnit === "%") ? numericState(hass, cfg.battery_entity) : null;
@@ -9716,12 +9735,22 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
       lines.push({ key: "mob_battery", icon: level >= 95 ? "mdi:battery" : `mdi:battery-${Math.max(10, Math.round(level / 10) * 10)}`, label: t(hass, "section_battery"),
         value: keepTogether(`${Math.round(level)} %`), entity: cfg.battery_entity, caution: level <= 15 });
     }
+    if (stageId && !(cfg.info_entities || []).some((x) => (x && x.entity ? x.entity : x) === stageId)) {
+      const l = ntLine(hass, cfg, "mob_stage", "mdi:battery-charging-medium", "section_charge_stage", stageId);
+      if (l) lines.push(l);
+    }
     const isOff = !dead && ["off", "false", "0", "no", "unplugged"].includes(raw);
     const metered = cfg.power_entity && watts !== null && isFinite(threshold);
-    if (isOff) return out("off", "mob_unplugged", NT_COLORS.off, { kind, on: false, st: "off", level, ...extra });
+    if (isOff) return out("off", stageId === cfg.state_entity && stageId ? "str_off" : "mob_unplugged", NT_COLORS.off, { kind, on: false, st: "off", level, ...extra });
     // A power tool's charger says its pack is charged, it maintains nothing.
     const done = charger ? out("full", target === "tool" ? "mob_charged" : "mob_care", NT_COLORS.lit, { kind, on: true, st: "full", level, ...extra })
       : out("full", "mob_charged", NT_COLORS.lit, { kind, on: false, st: "full", level });
+    if (stageOf && !dead) {
+      if (stageOf[0] === "error") return out("error", "error", NT_COLORS.alarm, { kind, on: false, st: "plugged", level, fault: true, ...extra });
+      if (stageOf[0] === "full") return done;
+      if (stageOf[0] === "charging") return out("charging", "mob_charging", "#fb8c00", { kind, on: true, st: "charging", level, ...extra });
+      return out(stageOf[0], stageOf[0] === "off" ? "str_off" : "mob_plugged", stageOf[0] === "off" ? NT_COLORS.off : NT_COLORS.idle, { kind, on: false, st: stageOf[0] === "off" ? "off" : "plugged", level, ...extra });
+    }
     if (level !== null && level >= 100) return done;
     if (metered) return watts >= threshold ? out("charging", "mob_charging", "#fb8c00", { kind, on: true, st: "charging", level, ...extra }) : done;
     // A level alone says nothing of a charger (Cowboy, MySmartBike): only a
@@ -10728,7 +10757,7 @@ function historyEntityOf(hass, cfg, type) {
   if (type === "blood_pressure") return cfg.systolic_entity || cfg.state_entity || null;
   // A washer, a dryer or a dishwasher with an energy meter alone still has
   // its days to show as bars (#79).
-  const field = (HISTORY_SOURCES[type] || []).concat(["power_entity", "temperature_entity", "state_entity"], HISTORY_BAR_TYPES.includes(type) ? ["energy_entity"] : [])
+  const field = (HISTORY_SOURCES[type] || []).concat(["power_entity", "temperature_entity", "state_entity"], HISTORY_BAR_TYPES.includes(type) || historyWantsBars(cfg, type) ? ["energy_entity"] : [])
     .find((f) => cfg[f] && numericState(hass, cfg[f]) !== null);
   return field ? cfg[field] : null;
 }
@@ -10806,6 +10835,11 @@ function historyDays(days, now) {
 const dayIndex = (starts, t) => { let i = -1; for (let k = 0; k < starts.length && starts[k] <= t; k++) i = k; return i; };
 // The types whose long periods are drawn as a bar per day.
 const HISTORY_BAR_TYPES = ["washer", "dryer", "dishwasher"];
+// Those whose bars count the starts too: a fridge's compressor starts all day.
+const HISTORY_START_TYPES = HISTORY_BAR_TYPES.concat(["oven", "microwave", "air_fryer", "cooker", "cooktop", "kettle", "toaster", "coffee", "rice_cooker", "printer_3d", "iron", "hair_dryer"]);
+// A bar per day over long periods (#187): history_style: bars for any type
+// with an energy or a power meter, curve for none; left out, those above.
+const historyWantsBars = (cfg, type) => (cfg.history_style === "bars" ? !!(cfg.energy_entity || cfg.power_entity) : cfg.history_style !== "curve" && HISTORY_BAR_TYPES.includes(type) && !cfg.history_entity);
 // A reading in kilowatt-hours, from what its unit says.
 const toKwh = (v, unit) => (/^mwh$/i.test(unit) ? v * 1000 : /^wh$/i.test(unit) ? v / 1000 : v);
 
@@ -12163,6 +12197,11 @@ class ApplianceCard extends HTMLElement {
     return this._bpFound || null;
   }
 
+  // Unfolded by a tap, or from the start with history_open (#188).
+  _historyShown() {
+    return this._historyOpen === undefined ? !!(this._config && this._config.history_open) : !!this._historyOpen;
+  }
+
   // Reads the history once the curve is unfolded, then keeps it five
   // minutes: a dashboard left open does not ask the recorder at every render.
   // Up to two days the raw history; past that Home Assistant's statistics, or
@@ -12187,7 +12226,7 @@ class ApplianceCard extends HTMLElement {
     if (bars) {
       const starts = historyDays(Math.round(hours / 24), now);
       const s0 = starts[0];
-      const needPower = bars.power && (!bars.energy || !bars.state);
+      const needPower = bars.power && (!bars.energy || (!bars.state && bars.threshold !== null));
       job = Promise.all([
         bars.energy ? stats(bars.energy, s0, "day", ["change"]) : null,
         needPower ? stats(bars.power, s0, "hour", ["mean", "max"]) : null,
@@ -12213,7 +12252,7 @@ class ApplianceCard extends HTMLElement {
       if (this._historyPending !== key) return;
       this._historyPending = null;
       this._history = bars ? { key, at: Date.now(), bars: v } : { key, at: Date.now(), ...v };
-      if (this._historyOpen) this._render();
+      if (this._historyShown()) this._render();
     }, () => { this._historyPending = null; });
   }
 
@@ -16900,17 +16939,18 @@ class ApplianceCard extends HTMLElement {
       const hSecond = windHist || (bpHist && !cfg.history_entity && cfg.diastolic_entity && cfg.diastolic_entity !== historyEntity ? cfg.diastolic_entity : "");
       const periods = historyPeriodsOf(bpHist && !cfg.history_periods && !cfg.history_hours ? { history_periods: "7d, 30d, 90d" } : cfg);
       const hours = periods.includes(this._historyHours) ? this._historyHours : periods.includes(historyHoursOf(cfg)) ? historyHoursOf(cfg) : periods[0];
-      const open = !!this._historyOpen;
+      const open = this._historyShown();
       let body = "";
       if (open) {
         // A washer's, a dryer's or a dishwasher's week or month, as a bar per
         // day: a power curve says nothing at that scale (HACF #138).
         const unitOf = (id) => { const o = id && stateObj(hass, id); return (o && o.attributes.unit_of_measurement) || ""; };
-        const bars = HISTORY_BAR_TYPES.includes(applianceType) && !cfg.history_entity && historyInDays(hours) && hours > HISTORY_RAW_HOURS ? {
+        const counted = HISTORY_START_TYPES.includes(applianceType);
+        const bars = historyWantsBars(cfg, applianceType) && historyInDays(hours) && hours > HISTORY_RAW_HOURS ? {
           energy: cfg.energy_entity || null, energyUnit: unitOf(cfg.energy_entity),
           power: cfg.power_entity || null, powerUnit: unitOf(cfg.power_entity),
-          state: cfg.state_entity && !powerDerived ? cfg.state_entity : null, stateMap: cfg.state_map || null,
-          type: applianceType, threshold: isFinite(threshold) ? threshold : 10,
+          state: counted && cfg.state_entity && !powerDerived ? cfg.state_entity : null, stateMap: cfg.state_map || null,
+          type: applianceType, threshold: !counted ? null : isFinite(threshold) ? threshold : 10,
         } : null;
         this._lookUpHistory(historyEntity, hours, bars, hSecond);
         const hkey = `${historyEntity}|${hours}|${bars ? JSON.stringify(bars) : ""}${hSecond ? `|${hSecond}` : ""}`;
@@ -17476,7 +17516,7 @@ class ApplianceCard extends HTMLElement {
     this._root.querySelectorAll("[data-history-toggle]").forEach((el) => {
       el.addEventListener("click", (ev) => {
         ev.stopPropagation();
-        this._historyOpen = !this._historyOpen;
+        this._historyOpen = !this._historyShown();
         this._render();
       });
     });
@@ -17569,7 +17609,7 @@ function loadEditor() {
   if (customElements.get("ha-appliance-card-editor")) return Promise.resolve();
   if (!editorLoading) {
     editorLoading = import(assetUrl("ha-appliance-card-editor.js"))
-      .then((m) => m.default({ __v: CARD_VERSION, t, onLanguageLoaded, LANGUAGE_NAMES, localizedHass, activationOf, TH_LAYOUTS, thermostatLayoutOf, EV_POWER_THRESHOLD, stateObj, numberOrNull, parseValueMap, stringifyValueMap, alertsArray, entityEntries, coverButtonsOf, LIST_OTHER, LIST_ALL, ENTITY_LISTS, listCandidates, defaultCardName, stripDeviceName, domainOf, INFO_MAX, autoSuggest, APPLIANCE_TYPES, STATE_DOMAINS, SCREEN_ONLY_FIELDS, PRINT_PARTS, illustrationSizeOf, illustrationBackdropOf, fontScaleOf, compactModeOf, TYPE_GROUPS, caps, detectApplianceType, SCREEN_STANDBY_W, SCREEN_LAYOUTS, TV_LIFT_LAYOUTS, SCREEN_IMAGES, screenLayoutOf, screenIsTablet, HD_HEAT_W, PLUG_THRESHOLDS, ZONE_POWER_W, PLUG_SOURCE_TYPES, plugSourceOf, DW_DRY_MIN, WASH_HEAT_W, WASH_SPIN_W, DRYER_HEAT_W, ST_READY_C, NET_LAYOUTS, SWITCH_PORTS, NET_BAYS, NET_BUSY_MBIT, NET_TEMP_ALERT, ROUTER_STYLES, RASPBERRY_STYLES, netLayoutOf, ROBOT_LAYOUTS, ROBOT_STATIONS, ROBOT_BOX_COLORS, ROBOT_TOWER_COLORS, ROBOT_ROBOROCK_COLORS, ROBOT_STYLES, ROBOT_TANKS, ROBOT_FLOORS, ROBOT_FLOOR_COLORS, ROBOT_SERVICES, STICK_AWAY_W, robotLayoutOf, PRINTER_STYLES, printerStyleOf, POOL_PRESSURE_ALERT, WINTER_TYPES, SOLAR_LAYOUTS, BATTERY_LAYOUTS, BATTERY_MODEL_NAMES, BATTERY_IDLE_W, DIFFUSER_LAYOUTS, illustrationTapOf, UNIT_FILTERS, fieldUnits, unitFilterAccepts, HRV_LAYOUTS, hrvLayoutOf, CAMERA_LAYOUTS, cameraLayoutOf, MAILBOX_LAYOUTS, MAILBOX_SIDES, mailboxLayoutOf, MAILBOX_COLORS_3D, SOFA_COLOR_NAMES, SHADE_COLORS, CABINET_COLOR_NAMES, CABINET_LIGHTS, CABINET_DOORS, cabinetLightOf, cabinetDoorsOf, cabinetColorOf, LAMP_LAYOUTS, HUE_NAMES, HUE_FINISHES, STAR_LAYOUTS, hueFinishOf, LAMP_SPOTS, LAMP_SPOT_ROWS, CANDLE_COLORS, CURTAIN_COLORS, lampColorOf, lampLayoutOf, STAIR_MATERIAL_NAMES, FD_COUNTS, CONSOLE_LAYOUTS, IRRIGATION_LAYOUTS, TAP_MODELS, TAP_WALLS, LITTER_LAYOUTS, DETECTOR_LAYOUTS, SAFETY_DETECTORS, DETECTOR_MODELS, DOOR_STYLES, gateLeavesOf, gateSideOf, PHOTO_CONTACT_SIDES, PHOTO_CORNERS, photoContactOf, photoVibrationOf, WINDOW_STYLES, FRAME_COLORS, FINGERBOT_LAYOUTS, VALVE_LAYOUTS, RACK_LAYOUTS, STRIP_LAYOUTS, STRIP_ORIENTATIONS, STRIP_MAX, FP_LAYOUTS, FP_COOK_W, GAS_LAYOUTS, GAS_COLORS, GAS_LOW, GAS_CRITICAL, gasLayoutOf, BBQ_LAYOUTS, bbqLayoutOf, BLANKET_LAYOUTS, BLANKET_COLORS, blanketLayoutOf, blanketDual, WIND_LAYOUTS, BP_LAYOUTS, BP_USERS_MAX, BP_USER_FIELDS, bpPair, TOOL_LAYOUTS, toolLayoutOf, WD_LAYOUTS, WD_COOL_W, WD_CARB_W, VALVE_HANDLE_COLORS, VALVE_FLUIDS, FINGERBOT_COLORS, GRILL_LAYOUTS, SPEAKER_BARS, SPEAKER_LAYOUTS, STREAMER_LAYOUTS, THS_LAYOUTS, thsLayoutOf, MOBILITY_LAYOUTS, PUMP_LAYOUTS, CIRC_MODELS, FLOOR_LAYOUTS, NT_ONLY_FIELDS, OPT_LINES, METER_LAYOUTS, meterLayoutOf, irrigationLayoutOf, fpLayoutOf, stripLayoutOf, detectorLayoutOf, doorStyleOf, speakerLayoutOf, isVoicePe, consoleLayoutOf, mobilityLayoutOf, TREE_PALETTES, TREE_PRESENTS, pumpLayoutOf, CHARGER_TARGETS, chargerTargetOf, VEHICLE_COLOR_NAMES, CHARGER_MODES, SPK_COLORS, CO2_WARN, CO2_ALERT, NETATMO_COLORS, COVER_LAYOUTS, CURTAIN_OPENINGS, curtainOpeningOf, COVER_COLORS, FABRIC_COLORS, coverLayoutOf, PHOTO_TYPES, PHOTO_RATIOS, photoRatioOf, photoRatioValue, photoSize, photoAreaFor, photoUrlOf, photoBoxOf, PHOTO_AREAS_MAX, photoAreasOf, photoAreasValue, photoCoverCrop, photoShrink, ARC_COLORS, ARC_BUTTONS, FT_LAYOUTS, FT_LAYOUT_NAMES, FT_FLAVORS, TANK_COLORS, TOOL_PACK_COLORS, VACUUM_COLORS, COLLECTOR_STYLES, UPS_BATTERY_LOW, HISTORY_HOURS, BODY_COLORS, esc, MOWER_STYLES, MOWER_COLORS, mowerStyleOf, HOOD_LAYOUTS, SHELTER_STYLES, SHELTER_COLORS, LAPTOP_COLORS, LAPTOP_STYLES, drawn, LINES_LAYOUTS, stateFreeSource }))
+      .then((m) => m.default({ __v: CARD_VERSION, t, onLanguageLoaded, LANGUAGE_NAMES, localizedHass, activationOf, TH_LAYOUTS, thermostatLayoutOf, EV_POWER_THRESHOLD, stateObj, numberOrNull, parseValueMap, stringifyValueMap, alertsArray, entityEntries, coverButtonsOf, LIST_OTHER, LIST_ALL, ENTITY_LISTS, listCandidates, defaultCardName, stripDeviceName, domainOf, INFO_MAX, autoSuggest, APPLIANCE_TYPES, STATE_DOMAINS, SCREEN_ONLY_FIELDS, PRINT_PARTS, illustrationSizeOf, illustrationBackdropOf, fontScaleOf, compactModeOf, TYPE_GROUPS, caps, detectApplianceType, SCREEN_STANDBY_W, SCREEN_LAYOUTS, TV_LIFT_LAYOUTS, SCREEN_IMAGES, screenLayoutOf, screenIsTablet, HD_HEAT_W, PLUG_THRESHOLDS, ZONE_POWER_W, PLUG_SOURCE_TYPES, plugSourceOf, DW_DRY_MIN, WASH_HEAT_W, WASH_SPIN_W, DRYER_HEAT_W, ST_READY_C, NET_LAYOUTS, SWITCH_PORTS, NET_BAYS, NET_BUSY_MBIT, NET_TEMP_ALERT, ROUTER_STYLES, RASPBERRY_STYLES, netLayoutOf, ROBOT_LAYOUTS, ROBOT_STATIONS, ROBOT_BOX_COLORS, ROBOT_TOWER_COLORS, ROBOT_ROBOROCK_COLORS, ROBOT_STYLES, ROBOT_TANKS, ROBOT_FLOORS, ROBOT_FLOOR_COLORS, ROBOT_SERVICES, STICK_AWAY_W, robotLayoutOf, PRINTER_STYLES, printerStyleOf, POOL_PRESSURE_ALERT, WINTER_TYPES, SOLAR_LAYOUTS, BATTERY_LAYOUTS, BATTERY_MODEL_NAMES, BATTERY_IDLE_W, DIFFUSER_LAYOUTS, illustrationTapOf, UNIT_FILTERS, fieldUnits, unitFilterAccepts, HRV_LAYOUTS, hrvLayoutOf, CAMERA_LAYOUTS, cameraLayoutOf, MAILBOX_LAYOUTS, MAILBOX_SIDES, mailboxLayoutOf, MAILBOX_COLORS_3D, SOFA_COLOR_NAMES, SHADE_COLORS, CABINET_COLOR_NAMES, CABINET_LIGHTS, CABINET_DOORS, cabinetLightOf, cabinetDoorsOf, cabinetColorOf, LAMP_LAYOUTS, HUE_NAMES, HUE_FINISHES, STAR_LAYOUTS, hueFinishOf, LAMP_SPOTS, LAMP_SPOT_ROWS, CANDLE_COLORS, CURTAIN_COLORS, lampColorOf, lampLayoutOf, STAIR_MATERIAL_NAMES, FD_COUNTS, CONSOLE_LAYOUTS, IRRIGATION_LAYOUTS, TAP_MODELS, TAP_WALLS, LITTER_LAYOUTS, DETECTOR_LAYOUTS, SAFETY_DETECTORS, DETECTOR_MODELS, DOOR_STYLES, gateLeavesOf, gateSideOf, PHOTO_CONTACT_SIDES, PHOTO_CORNERS, photoContactOf, photoVibrationOf, WINDOW_STYLES, FRAME_COLORS, FINGERBOT_LAYOUTS, VALVE_LAYOUTS, RACK_LAYOUTS, STRIP_LAYOUTS, STRIP_ORIENTATIONS, STRIP_MAX, FP_LAYOUTS, FP_COOK_W, GAS_LAYOUTS, GAS_COLORS, GAS_LOW, GAS_CRITICAL, gasLayoutOf, BBQ_LAYOUTS, bbqLayoutOf, BLANKET_LAYOUTS, BLANKET_COLORS, blanketLayoutOf, blanketDual, WIND_LAYOUTS, BP_LAYOUTS, BP_USERS_MAX, BP_USER_FIELDS, bpPair, TOOL_LAYOUTS, toolLayoutOf, WD_LAYOUTS, WD_COOL_W, WD_CARB_W, VALVE_HANDLE_COLORS, VALVE_FLUIDS, FINGERBOT_COLORS, GRILL_LAYOUTS, SPEAKER_BARS, SPEAKER_LAYOUTS, STREAMER_LAYOUTS, THS_LAYOUTS, thsLayoutOf, MOBILITY_LAYOUTS, PUMP_LAYOUTS, CIRC_MODELS, FLOOR_LAYOUTS, NT_ONLY_FIELDS, OPT_LINES, METER_LAYOUTS, meterLayoutOf, irrigationLayoutOf, fpLayoutOf, stripLayoutOf, detectorLayoutOf, doorStyleOf, speakerLayoutOf, isVoicePe, consoleLayoutOf, mobilityLayoutOf, TREE_PALETTES, TREE_PRESENTS, pumpLayoutOf, CHARGER_TARGETS, chargerTargetOf, CHARGER_MODELS, chargerModelOf, VEHICLE_COLOR_NAMES, CHARGER_MODES, SPK_COLORS, CO2_WARN, CO2_ALERT, NETATMO_COLORS, COVER_LAYOUTS, CURTAIN_OPENINGS, curtainOpeningOf, COVER_COLORS, FABRIC_COLORS, coverLayoutOf, PHOTO_TYPES, PHOTO_RATIOS, photoRatioOf, photoRatioValue, photoSize, photoAreaFor, photoUrlOf, photoBoxOf, PHOTO_AREAS_MAX, photoAreasOf, photoAreasValue, photoCoverCrop, photoShrink, ARC_COLORS, ARC_BUTTONS, FT_LAYOUTS, FT_LAYOUT_NAMES, FT_FLAVORS, TANK_COLORS, TOOL_PACK_COLORS, VACUUM_COLORS, COLLECTOR_STYLES, UPS_BATTERY_LOW, HISTORY_HOURS, BODY_COLORS, esc, MOWER_STYLES, MOWER_COLORS, mowerStyleOf, HOOD_LAYOUTS, SHELTER_STYLES, SHELTER_COLORS, LAPTOP_COLORS, LAPTOP_STYLES, drawn, LINES_LAYOUTS, stateFreeSource }))
       .catch((err) => {
         editorLoading = null;
         throw err;

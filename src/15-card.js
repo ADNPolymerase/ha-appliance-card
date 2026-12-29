@@ -639,6 +639,11 @@ class ApplianceCard extends HTMLElement {
     return this._bpFound || null;
   }
 
+  // Unfolded by a tap, or from the start with history_open (#188).
+  _historyShown() {
+    return this._historyOpen === undefined ? !!(this._config && this._config.history_open) : !!this._historyOpen;
+  }
+
   // Reads the history once the curve is unfolded, then keeps it five
   // minutes: a dashboard left open does not ask the recorder at every render.
   // Up to two days the raw history; past that Home Assistant's statistics, or
@@ -663,7 +668,7 @@ class ApplianceCard extends HTMLElement {
     if (bars) {
       const starts = historyDays(Math.round(hours / 24), now);
       const s0 = starts[0];
-      const needPower = bars.power && (!bars.energy || !bars.state);
+      const needPower = bars.power && (!bars.energy || (!bars.state && bars.threshold !== null));
       job = Promise.all([
         bars.energy ? stats(bars.energy, s0, "day", ["change"]) : null,
         needPower ? stats(bars.power, s0, "hour", ["mean", "max"]) : null,
@@ -689,7 +694,7 @@ class ApplianceCard extends HTMLElement {
       if (this._historyPending !== key) return;
       this._historyPending = null;
       this._history = bars ? { key, at: Date.now(), bars: v } : { key, at: Date.now(), ...v };
-      if (this._historyOpen) this._render();
+      if (this._historyShown()) this._render();
     }, () => { this._historyPending = null; });
   }
 
@@ -5376,17 +5381,18 @@ class ApplianceCard extends HTMLElement {
       const hSecond = windHist || (bpHist && !cfg.history_entity && cfg.diastolic_entity && cfg.diastolic_entity !== historyEntity ? cfg.diastolic_entity : "");
       const periods = historyPeriodsOf(bpHist && !cfg.history_periods && !cfg.history_hours ? { history_periods: "7d, 30d, 90d" } : cfg);
       const hours = periods.includes(this._historyHours) ? this._historyHours : periods.includes(historyHoursOf(cfg)) ? historyHoursOf(cfg) : periods[0];
-      const open = !!this._historyOpen;
+      const open = this._historyShown();
       let body = "";
       if (open) {
         // A washer's, a dryer's or a dishwasher's week or month, as a bar per
         // day: a power curve says nothing at that scale (HACF #138).
         const unitOf = (id) => { const o = id && stateObj(hass, id); return (o && o.attributes.unit_of_measurement) || ""; };
-        const bars = HISTORY_BAR_TYPES.includes(applianceType) && !cfg.history_entity && historyInDays(hours) && hours > HISTORY_RAW_HOURS ? {
+        const counted = HISTORY_START_TYPES.includes(applianceType);
+        const bars = historyWantsBars(cfg, applianceType) && historyInDays(hours) && hours > HISTORY_RAW_HOURS ? {
           energy: cfg.energy_entity || null, energyUnit: unitOf(cfg.energy_entity),
           power: cfg.power_entity || null, powerUnit: unitOf(cfg.power_entity),
-          state: cfg.state_entity && !powerDerived ? cfg.state_entity : null, stateMap: cfg.state_map || null,
-          type: applianceType, threshold: isFinite(threshold) ? threshold : 10,
+          state: counted && cfg.state_entity && !powerDerived ? cfg.state_entity : null, stateMap: cfg.state_map || null,
+          type: applianceType, threshold: !counted ? null : isFinite(threshold) ? threshold : 10,
         } : null;
         this._lookUpHistory(historyEntity, hours, bars, hSecond);
         const hkey = `${historyEntity}|${hours}|${bars ? JSON.stringify(bars) : ""}${hSecond ? `|${hSecond}` : ""}`;
@@ -5952,7 +5958,7 @@ class ApplianceCard extends HTMLElement {
     this._root.querySelectorAll("[data-history-toggle]").forEach((el) => {
       el.addEventListener("click", (ev) => {
         ev.stopPropagation();
-        this._historyOpen = !this._historyOpen;
+        this._historyOpen = !this._historyShown();
         this._render();
       });
     });

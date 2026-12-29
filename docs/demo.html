@@ -1580,6 +1580,9 @@ const demo_chgBattery = chgCard(L("Battery charger", "Chargeur de batterie"), "b
 const demo_chgMoto = chgCard(L("Motorcycle battery", "Batterie de la moto"), "motorcycle", 52, ["moto", "agm"]);
 const demo_chgCar = chgCard(L("Car battery", "Batterie de la voiture"), "car", 3, ["car"]);
 const demo_chgVan = chgCard(L("Van battery", "Batterie de la camionnette"), "van", 60, ["car", "cold"]);
+// A Victron Blue Smart IP65 (#188), its lights on the stage of its charge.
+const vicCard = (id, name, stage, more = {}) => () => card({ name, appliance_type: "mobility", mobility_layout: "charger", state_entity: `sensor.vic_${id}`, charger_model: "victron", ...more }, [st(`sensor.vic_${id}`, stage, { friendly_name: "Victron Blue Smart IP65s 12/5" })]);
+const demo_vic = vicCard("demo", "Blue Smart 12/5", "absorption");
 const demo_chgOff = chgCard(L("Battery charger", "Chargeur de batterie"), "battery", 0, ["agm"], "off");
 const demoTreeRed = () => card({ name: L("Red and gold", "Rouge et or"), appliance_type: "christmas_tree", state_entity: "switch.tree2", tree_palette: "red_gold" }, [st("switch.tree2", "on")]);
 // Watering, litter boxes, detectors and speakers.
@@ -2187,6 +2190,8 @@ Object.assign(EXTRA, {
   door_barn: detCard(L("Barn door", "Porte de grange"), "door", true, { door_style: "sliding_wood", detector_model: "ikea" }),
   nest_white: spkCard(L("Kitchen", "Cuisine"), "nest_mini", "playing", { media_title: "Podcast" }, "white"),
   nest_black: spkCard(L("Studio", "Studio"), "nest_mini", "playing", { media_title: "Podcast" }, "black"),
+  vic_bulk: vicCard("a", "Bulk", "bulk"), vic_abs: vicCard("b", "Absorption", "absorption"), vic_float: vicCard("c", "Float", "float"), vic_storage: vicCard("d", "Storage", "storage"), vic_off: vicCard("e", L("Off", "Arr\u00eat"), "off"), vic_fault: vicCard("f", L("Fault", "D\u00e9faut"), "fault"),
+  vic_moto: vicCard("g", L("Motorcycle", "Moto"), "bulk", { charger_target: "motorcycle" }), vic_car: vicCard("h", L("Car", "Voiture"), "absorption", { charger_target: "car" }), vic_van: vicCard("i", L("Van", "Camionnette"), "float", { charger_target: "van" }),
   vpe_listen: spkVpe("listen", L("Listening", "Écoute"), "listening"), vpe_think: spkVpe("think", L("Thinking", "Réfléchit"), "processing"), vpe_answer: spkVpe("answer", L("Answering", "Répond"), "responding"),
   vpe_muted: spkVpe("muted", L("Muted", "Micro coupé"), "idle", { mute: true }), vpe_play: spkVpe("play", L("Playing", "Lecture"), "idle", { mp: "playing", ring: [255, 140, 0] }), vpe_ring: spkVpe("ring", L("Timer", "Minuteur"), "idle", { ringing: true }),
   nest_blue: spkCard(L("Bedroom", "Chambre"), "nest_mini", "idle", {}, "blue"),
@@ -2429,7 +2434,7 @@ function liveGallery() {
     [L("Gates", "Portails"), [EXTRA.gate_swing, EXTRA.gate_swing_open, EXTRA.gate_white, EXTRA.gate_white_open]],
     [L("The pool itself, its spots, its floating cover, its solar shower and its winter tarp (HACF #217)", "Le bassin, ses spots, son volet flottant, sa douche solaire et sa b\u00e2che d'hivernage (HACF #217)"), [poolBasin, poolBasinNight, poolBasinWinter]],
     [L("Ninja CREAMi and SLUSHi ice cream and slush makers (HACF #217)", "Machines \u00e0 glace et granit\u00e9 Ninja CREAMi et SLUSHi (HACF #217)"), [EXTRA.ft_creami, EXTRA.ft_creami_bar, EXTRA.ft_creami_deluxe, EXTRA.ft_creami_xl, EXTRA.ft_creami_swirl, EXTRA.ft_creami_scoop_swirl, EXTRA.ft_slushi, EXTRA.ft_slushi_duo]],
-    [L("Battery chargers, for a battery, a motorcycle, a car or a van (HACF #209)", "Chargeurs de batterie, pour une batterie, une moto, une voiture ou une camionnette (HACF #209)"), [demo_chgBattery, demo_chgMoto, demo_chgCar, demo_chgVan, demo_chgOff]],
+    [L("Battery chargers, for a battery, a motorcycle, a car or a van (HACF #209)", "Chargeurs de batterie, pour une batterie, une moto, une voiture ou une camionnette (HACF #209)"), [demo_chgBattery, demo_chgMoto, demo_chgCar, demo_chgVan, demo_vic, demo_chgOff]],
     [L("A jukebox and a barrel bar (HACF #200)", "Un jukebox et un bar tonneau (HACF #200)"), [EXTRA.jukebox_play, EXTRA.jukebox_idle, EXTRA.jukebox_off, EXTRA.barrel_open, EXTRA.barrel_closed, EXTRA.barrel_red]],
     [L("Water dispensers, chillers and carbonators (#140)", "Distributeurs d'eau, refroidisseurs et gaz\u00e9ificateurs (#140)"), [EXTRA.wd_cooling, EXTRA.wd_sparkling, EXTRA.wd_carbonating, EXTRA.wd_co2_low, EXTRA.wd_column, EXTRA.wd_column_cool]],
     [L("Pinball cabinets (pincab), the ball in play", "Flippers virtuels (pincab), la bille en jeu"), [EXTRA.pincab_menu, EXTRA.pincab_play, EXTRA.pincab_blue, EXTRA.pincab_off]],
