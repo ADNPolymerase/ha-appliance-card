@@ -1,5 +1,5 @@
 // Built by tools/build.mjs from the files of src/: edit those, not this file.
-const CARD_VERSION = "5.49.0";
+const CARD_VERSION = "5.49.1";
 
 console.info(
   "%c HA-APPLIANCE-CARD %c v" + CARD_VERSION + " ",
@@ -10868,6 +10868,8 @@ function historyDayBars(starts, now, src) {
       const i = dayIndex(starts, r.start);
       if (i >= 0 && days[i].cycles !== null) days[i].cycles += 1;
     });
+    // The day the history begins in: none seen does not mean none.
+    days.forEach((d) => { if (d.start < from && d.cycles === 0) d.cycles = null; });
   } else if (src.powerRows && Number.isFinite(src.threshold)) {
     let was = false;
     src.powerRows.slice().sort((a, b) => statStart(a) - statStart(b)).forEach((r) => {
@@ -10882,29 +10884,44 @@ function historyDayBars(starts, now, src) {
   }
   const kwh = days.some((d) => d.kwh !== null);
   const cycles = days.some((d) => d.cycles !== null);
-  return kwh || cycles ? { days, kwh, cycles } : null;
+  // How many days the starts cover, when the state's history is shorter than
+  // the period: a recorder keeps ten days, its statistics for good (#189).
+  const covers = src.runs && days.some((d) => d.cycles === null) ? Math.max(1, Math.round((now - src.covered) / 86400000)) : null;
+  return kwh || cycles ? { days, kwh, cycles, covers } : null;
 }
 
-// The bars, one per day, the cycles over them; their height is the energy,
-// or the cycles when there is no energy to read.
+// Up to a fortnight, a bar has the room to say its day, its reading and its starts.
+const historyBarsNamed = (bars) => bars.days.length <= 14;
+// The bars, one per day; their height is the energy, or the cycles when there
+// is no energy to read. Over a bar, what it measures; under its day, the
+// starts as "2\u00d7", a dash where the history does not go that far (#189).
 function historyBarsHtml(hass, bars) {
   const val = (d) => (bars.kwh ? d.kwh : d.cycles);
   const top = Math.max(0, ...bars.days.map((d) => val(d) || 0));
-  const kwhText = (v) => keepTogether(`${netNumber(hass, v, v < 10 ? 1 : 0)} kWh`);
+  const named = historyBarsNamed(bars);
+  // Small readings keep two decimals where a column is wide enough for them.
+  const digits = (v) => (v < 1 && bars.days.length <= 7 ? 2 : v < 10 ? 1 : 0);
+  const kwhText = (v) => keepTogether(`${netNumber(hass, v, v < 1 ? 2 : v < 10 ? 1 : 0)} kWh`);
+  const startsText = (n) => t(hass, n === 1 ? "starts_one" : "starts_other").replace("{n}", String(n));
   const cols = bars.days.map((d) => {
     const v = val(d);
     const pct = top > 0 && v ? Math.max(2, Math.round((v / top) * 100)) : 0;
     const when = new Date(d.start).toLocaleDateString(lang(hass), { weekday: "short", day: "numeric", month: "short" });
-    const parts = [bars.kwh && d.kwh !== null ? kwhText(d.kwh) : "", d.cycles !== null ? t(hass, d.cycles === 1 ? "starts_one" : "starts_other").replace("{n}", String(d.cycles)) : ""].filter(Boolean);
-    return `<div class="h-col" title="${esc([when, ...parts].join(" \u00b7 "))}"><span class="h-n">${bars.kwh && d.cycles ? d.cycles : ""}</span><div class="h-bar" style="height:${pct}%"></div></div>`;
+    const parts = [bars.kwh && d.kwh !== null ? kwhText(d.kwh) : "", d.cycles !== null ? startsText(d.cycles) : ""].filter(Boolean);
+    const over = !named || !v ? "" : bars.kwh ? netNumber(hass, v, digits(v)) : String(v);
+    return `<div class="h-col" title="${esc([when, ...parts].join(" \u00b7 "))}"><span class="h-n">${esc(over)}</span><div class="h-bar" style="height:${pct}%"></div></div>`;
   }).join("");
   const total = bars.days.reduce((s, d) => s + (d.kwh || 0), 0);
   const count = bars.days.reduce((s, d) => s + (d.cycles || 0), 0);
-  const sum = [bars.kwh ? kwhText(total) : "", bars.cycles ? t(hass, count === 1 ? "starts_one" : "starts_other").replace("{n}", String(count)) : ""].filter(Boolean).join(" \u00b7 ");
+  // The starts come from the raw history, often shorter than the energy's.
+  const since = bars.covers === 1 ? historyChip(hass, 24) : t(hass, "history_last_days").replace("{d}", String(bars.covers));
+  const partly = bars.covers ? ` (${since.charAt(0).toLowerCase() + since.slice(1)})` : "";
+  const sum = [bars.kwh ? kwhText(total) : "", bars.cycles ? `${startsText(count)}${partly}` : ""].filter(Boolean).join(" \u00b7 ");
   const maxText = bars.kwh ? kwhText(top) : String(top);
-  // The days under a week or two, by the first letters of their names.
-  const days = bars.days.length <= 14 ? `<div class="h-days">${bars.days.map((d) => `<span>${esc(new Date(d.start).toLocaleDateString(lang(hass), { weekday: "narrow" }))}</span>`).join("")}</div>` : "";
-  return `<span class="h-max">${esc(maxText)}</span><div class="h-bars">${cols}</div><span class="h-min">0</span></div>${days}<div class="h-sum">${esc(`${t(hass, "history_total")} ${sum}`)}</div>`;
+  const row = (cls, text) => `<div class="h-days${cls}">${bars.days.map((d) => `<span>${esc(text(d))}</span>`).join("")}</div>`;
+  const days = named ? row("", (d) => new Date(d.start).toLocaleDateString(lang(hass), { weekday: "narrow" })) : "";
+  const starts = named && bars.kwh && bars.cycles ? row(" h-starts", (d) => (d.cycles === null ? "\u2013" : d.cycles ? `${d.cycles}\u00d7` : "")) : "";
+  return `<span class="h-max">${esc(maxText)}</span><div class="h-bars">${cols}</div><span class="h-min">0</span></div>${days}${starts}<div class="h-sum">${esc(`${t(hass, "history_total")} ${sum}`)}</div>`;
 }
 
 // Each step's mean, weighted by how long each reading lasted, from Home
@@ -16591,10 +16608,12 @@ class ApplianceCard extends HTMLElement {
         .h-chip.on { background: var(--primary-color, #03a9f4); border-color: var(--primary-color, #03a9f4); color: var(--text-primary-color, #fff); }
         .history .h-bars { display: flex; align-items: flex-end; gap: 1px; height: 100%; }
         .history .h-col { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
-        .history .h-bar { width: 72%; background: var(--h-color, var(--primary-color)); opacity: 0.75; border-radius: 2px 2px 0 0; }
-        .history .h-n { font-size: 0.6em; line-height: 1.3; color: var(--secondary-text-color); }
+        .history .h-bar { flex-shrink: 0; width: 72%; background: var(--h-color, var(--primary-color)); opacity: 0.75; border-radius: 2px 2px 0 0; }
+        .history.bars.named { margin-top: 16px; }
+        .history .h-n { flex-shrink: 0; font-size: 0.6em; line-height: 1.3; white-space: nowrap; color: var(--secondary-text-color); }
         .h-days { display: flex; gap: 1px; padding-right: 52px; margin-top: 2px; }
         .h-days span { flex: 1; text-align: center; font-size: 0.6em; color: var(--secondary-text-color); }
+        .h-days.h-starts { margin-top: 0; }
         .h-sum { margin-top: 4px; font-size: 0.75em; color: var(--secondary-text-color); }
         .history .h-empty { text-align: center; font-size: 0.85em; line-height: 56px; color: var(--secondary-text-color); }
         .info-line.clickable { cursor: pointer; }
@@ -16961,7 +16980,7 @@ class ApplianceCard extends HTMLElement {
         const unit = (hst && hst.attributes.unit_of_measurement) || "";
         const fmt = (v) => keepTogether(`${netNumber(hass, v, Math.abs(v) < 100 ? 1 : 0)}${unit ? ` ${unit}` : ""}`);
         body = chips + (!h ? `<div class="history"><div class="h-empty">\u2026</div></div>`
-          : bars ? (h.bars ? `<div class="history bars" style="--h-color:var(--primary-color, #03a9f4)">${historyBarsHtml(hass, h.bars)}` : `<div class="history"><div class="h-empty">${esc(t(hass, "history_empty"))}</div></div>`)
+          : bars ? (h.bars ? `<div class="history bars${historyBarsNamed(h.bars) ? " named" : ""}" style="--h-color:var(--primary-color, #03a9f4)">${historyBarsHtml(hass, h.bars)}` : `<div class="history"><div class="h-empty">${esc(t(hass, "history_empty"))}</div></div>`)
           : chart ? `<div class="history" style="--h-color:${color}"><span class="h-max">${esc(fmt(chart.max))}</span>${chart.svg}<span class="h-min">${esc(fmt(chart.min))}</span></div>`
             : `<div class="history"><div class="h-empty">${esc(t(hass, "history_empty"))}</div></div>`);
       }

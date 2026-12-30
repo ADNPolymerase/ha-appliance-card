@@ -5033,10 +5033,12 @@ class ApplianceCard extends HTMLElement {
         .h-chip.on { background: var(--primary-color, #03a9f4); border-color: var(--primary-color, #03a9f4); color: var(--text-primary-color, #fff); }
         .history .h-bars { display: flex; align-items: flex-end; gap: 1px; height: 100%; }
         .history .h-col { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
-        .history .h-bar { width: 72%; background: var(--h-color, var(--primary-color)); opacity: 0.75; border-radius: 2px 2px 0 0; }
-        .history .h-n { font-size: 0.6em; line-height: 1.3; color: var(--secondary-text-color); }
+        .history .h-bar { flex-shrink: 0; width: 72%; background: var(--h-color, var(--primary-color)); opacity: 0.75; border-radius: 2px 2px 0 0; }
+        .history.bars.named { margin-top: 16px; }
+        .history .h-n { flex-shrink: 0; font-size: 0.6em; line-height: 1.3; white-space: nowrap; color: var(--secondary-text-color); }
         .h-days { display: flex; gap: 1px; padding-right: 52px; margin-top: 2px; }
         .h-days span { flex: 1; text-align: center; font-size: 0.6em; color: var(--secondary-text-color); }
+        .h-days.h-starts { margin-top: 0; }
         .h-sum { margin-top: 4px; font-size: 0.75em; color: var(--secondary-text-color); }
         .history .h-empty { text-align: center; font-size: 0.85em; line-height: 56px; color: var(--secondary-text-color); }
         .info-line.clickable { cursor: pointer; }
@@ -5403,7 +5405,7 @@ class ApplianceCard extends HTMLElement {
         const unit = (hst && hst.attributes.unit_of_measurement) || "";
         const fmt = (v) => keepTogether(`${netNumber(hass, v, Math.abs(v) < 100 ? 1 : 0)}${unit ? ` ${unit}` : ""}`);
         body = chips + (!h ? `<div class="history"><div class="h-empty">\u2026</div></div>`
-          : bars ? (h.bars ? `<div class="history bars" style="--h-color:var(--primary-color, #03a9f4)">${historyBarsHtml(hass, h.bars)}` : `<div class="history"><div class="h-empty">${esc(t(hass, "history_empty"))}</div></div>`)
+          : bars ? (h.bars ? `<div class="history bars${historyBarsNamed(h.bars) ? " named" : ""}" style="--h-color:var(--primary-color, #03a9f4)">${historyBarsHtml(hass, h.bars)}` : `<div class="history"><div class="h-empty">${esc(t(hass, "history_empty"))}</div></div>`)
           : chart ? `<div class="history" style="--h-color:${color}"><span class="h-max">${esc(fmt(chart.max))}</span>${chart.svg}<span class="h-min">${esc(fmt(chart.min))}</span></div>`
             : `<div class="history"><div class="h-empty">${esc(t(hass, "history_empty"))}</div></div>`);
       }

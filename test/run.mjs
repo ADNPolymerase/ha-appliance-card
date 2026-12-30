@@ -11729,7 +11729,8 @@ check('borne : ni un statut reconnu', evMode(evR('SuspendedEVSE', { power_entity
   check('lave-linge 7 j : une barre par jour', (mw.match(/class="h-col"/g) || []).length, 7);
   check('lave-linge 7 j : la plus haute barre', (/<span class="h-max">([^<]*)</.exec(mw) || [])[1], `1.4${NB}kWh`);
   check('lave-linge 7 j : le total', (/<div class="h-sum">([^<]*)</.exec(mw) || [])[1], `Total 3.5${NB}kWh · 3 starts`);
-  check('lave-linge 7 j : deux cycles un jour', /<span class="h-n">2<\/span>/.test(mw), true);
+  check('lave-linge 7 j : deux cycles un jour', /<div class="h-days h-starts"><span>1×<\/span>(<span><\/span>){3}<span>2×<\/span>(<span><\/span>){2}<\/div>/.test(mw), true);
+  check('189 : les kWh sur les barres', (mw.match(/class="h-n">([^<]*)</g) || []).map((x) => x.slice(12, -1)).join('|'), '1.2||||0.9||1.4');
   check('lave-linge 7 j : un jour sans rien', /<span class="h-n"><\/span><div class="h-bar" style="height:0%"><\/div>/.test(mw), true);
   check('lave-linge 7 j : pas de courbe', /class="h-line"/.test(mw), false);
 
@@ -11750,7 +11751,7 @@ check('borne : ni un statut reconnu', evMode(evR('SuspendedEVSE', { power_entity
     const FST = { ...WST, 'switch.fr': { state: 'on', attributes: {} } };
     const stat = (msg) => Promise.resolve(msg.type === 'recorder/statistics_during_period' ? { [msg.statistic_ids[0]]: msg.statistic_ids[0] === 'sensor.e' ? energy : powerRows } : {});
     const week = async (more, h = 168) => { const c = open(withHistory({ ...FR, ...more }, FST, stat)); const m = await pick(c, h); return [m, c.calls]; };
-    const isBars = (m) => /class="history bars"/.test(m), sum = (m) => (/<div class="h-sum">([^<]*)</.exec(m) || [])[1];
+    const isBars = (m) => /class="history bars( named)?"/.test(m), sum = (m) => (/<div class="h-sum">([^<]*)</.exec(m) || [])[1];
     check('187 : frigo, une courbe par defaut', isBars((await week({}))[0]), false);
     const [fm, fc] = await week({ history_style: 'bars' });
     check('187 : frigo en barres', [isBars(fm), sum(fm)].join(), `true,Total 3.5${NB}kWh`);
@@ -11763,6 +11764,17 @@ check('borne : ni un statut reconnu', evMode(evR('SuspendedEVSE', { power_entity
     check('187 : rien a mesurer, pas de barres', isBars((await week({ history_style: 'bars', energy_entity: undefined, power_entity: undefined, history_entity: 'sensor.p' }))[0]), false);
     const cu = open(withHistory({ ...WSH, history_style: 'curve' }, WST, stat));
     check('187 : lave-linge, la courbe si on la demande', isBars(await pick(cu, 168)), false);
+    // The starts from a history shorter than the energy's (#189).
+    const five = Date.now() - 5 * 24 * HR;
+    const late = [{ s: 'Idle', lu: five / 1000 }, at(2, 8), { s: 'Idle', lu: (dayStart(2) + 10 * HR) / 1000 }, at(1, 8), { s: 'Idle', lu: (dayStart(1) + 10 * HR) / 1000 }];
+    const small = [{ start: dayStart(2), change: 0.7 }, { start: dayStart(1), change: 0.97 }, { start: dayStart(6), change: 0.41 }];
+    const part = async (h) => pick(open(withHistory(WSH, WST, (msg) => Promise.resolve(msg.type === 'recorder/statistics_during_period' ? { 'sensor.e': small } : { 'sensor.w': late }))), h);
+    const p7 = await part(168), p30 = await part(720);
+    check('189 : le total dit ce que couvrent les demarrages', [sum(p7), sum(p30)].join(), Array(2).fill(`Total 2.1${NB}kWh · 2 starts (last 5 days)`).join());
+    check('189 : un tiret ou l historique ne va pas', /class="h-days h-starts"><span>–<\/span><span>–<\/span><span><\/span><span><\/span><span>1×<\/span>/.test(p7), true);
+    check('189 : deux decimales sous 1 kWh', [/class="h-n">0\.97</.test(p7), /class="h-n">0\.7</.test(p7), /<span class="h-max">0\.97\u00a0kWh</.test(p7)].join(), 'true,true,true');
+    check('189 : un mois, ni nombre ni jour', [/class="h-n">[^<]/.test(p30), /class="h-days/.test(p30), /history bars named/.test(p30)].join(), 'false,false,false');
+    check('189 : la barre ne retrecit pas', /\.h-bar \{ flex-shrink: 0;/.test(p7), true);
     const shown = (card) => /data-history-toggle="1" aria-expanded="true"/.test(markup(card));
     const op = withHistory({ ...FR, history_open: true }, FST, stat), shut = withHistory(FR, FST, stat);
     check('188 : historique ouvert au depart', [shown(op.card), shown(shut.card), op.calls.length > 0, shut.calls.length].join(), 'true,false,true,0');
@@ -11772,7 +11784,7 @@ check('borne : ni un statut reconnu', evMode(evR('SuspendedEVSE', { power_entity
 
   // A washer's day stays a curve, and a chosen sensor too.
   const w24 = open(withHistory(WSH, WST, {}));
-  check('lave-linge 24 h : la courbe', /class="history bars"/.test(markup(w24.card)), false);
+  check('lave-linge 24 h : la courbe', /class="history bars/.test(markup(w24.card)), false);
   const wOwn = open(withHistory({ ...WSH, history_entity: 'sensor.p' }, WST, {}));
   await pick(wOwn, 168);
   check('lave-linge : un capteur choisi reste une courbe', wOwn.calls.find((c) => c.type === 'recorder/statistics_during_period')?.statistic_ids?.[0], 'sensor.p');
