@@ -5381,8 +5381,8 @@ class ApplianceCard extends HTMLElement {
       // The wind and its gusts likewise (#172).
       const windHist = applianceType === "wind_sensor" && !cfg.history_entity && cfg.gust_entity && cfg.gust_entity !== historyEntity ? cfg.gust_entity : "";
       const hSecond = windHist || (bpHist && !cfg.history_entity && cfg.diastolic_entity && cfg.diastolic_entity !== historyEntity ? cfg.diastolic_entity : "");
-      const periods = historyPeriodsOf(bpHist && !cfg.history_periods && !cfg.history_hours ? { history_periods: "7d, 30d, 90d" } : cfg);
-      const hours = periods.includes(this._historyHours) ? this._historyHours : periods.includes(historyHoursOf(cfg)) ? historyHoursOf(cfg) : periods[0];
+      const periods = historyPeriodsOf(cfg, applianceType);
+      const hours = periods.includes(this._historyHours) ? this._historyHours : historyOpensOn(cfg, applianceType);
       const open = this._historyShown();
       let body = "";
       if (open) {

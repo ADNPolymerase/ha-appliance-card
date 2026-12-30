@@ -92,21 +92,27 @@ function historyEntityOf(hass, cfg, type) {
   return field ? cfg[field] : null;
 }
 
-function historyHoursOf(cfg) {
-  const n = parseFloat(cfg.history_hours);
-  return isFinite(n) && n > 0 ? Math.min(168, Math.max(1, Math.round(n))) : HISTORY_HOURS;
-}
-
 // The longest period offered: a year.
 const HISTORY_MAX_HOURS = 8760;
+function historyHoursOf(cfg) {
+  const n = parseFloat(cfg.history_hours);
+  return isFinite(n) && n > 0 ? Math.min(HISTORY_MAX_HOURS, Math.max(1, Math.round(n))) : HISTORY_HOURS;
+}
 // Past two days, the card reads Home Assistant's statistics rather than the
 // raw history: they are kept for good and weigh far less.
 const HISTORY_RAW_HOURS = 48;
 
+function historyDefaults(cfg, type) {
+  const base = type === "blood_pressure" ? [168, 720, 2160] : [HISTORY_HOURS, 168, 720];
+  const own = historyHoursOf(cfg);
+  return !cfg.history_hours || base.includes(own) ? base : [own, ...base.filter((h) => h !== HISTORY_HOURS)].sort((a, b) => a - b);
+}
+
 // The periods offered above the curve, in hours: history_periods when set
-// ("24h, 7d, 30d" or a list of hours), else the hours chosen, a week and a
-// month (HACF #138).
-function historyPeriodsOf(cfg) {
+// ("24h, 7d, 30d" or a list of hours), else a day, a week and a month (HACF
+// #138), weeks for a blood pressure (#163); other hours chosen to open on take
+// the day's place.
+function historyPeriodsOf(cfg, type) {
   const parse = (v) => {
     if (typeof v === "number") return v;
     const m = /^\s*(\d+(?:[.,]\d+)?)\s*([a-z]*)\.?\s*$/i.exec(String(v));
@@ -119,9 +125,16 @@ function historyPeriodsOf(cfg) {
   };
   const raw = Array.isArray(cfg.history_periods) ? cfg.history_periods
     : typeof cfg.history_periods === "string" && cfg.history_periods.trim() ? cfg.history_periods.split(/[,;]+|\s+(?=\d)/)
-      : [historyHoursOf(cfg), 168, 720];
+      : historyDefaults(cfg, type);
   const out = [...new Set(raw.map(parse).filter((n) => isFinite(n) && n > 0).map((n) => Math.min(HISTORY_MAX_HOURS, Math.max(1, Math.round(n)))))];
   return out.length ? out : [historyHoursOf(cfg)];
+}
+
+// The period the history opens on: history_hours when it is offered, else the
+// first one.
+function historyOpensOn(cfg, type) {
+  const periods = historyPeriodsOf(cfg, type);
+  return periods.includes(historyHoursOf(cfg)) ? historyHoursOf(cfg) : periods[0];
 }
 
 // A period as the button and the chips say it: in days from two days up.

@@ -734,9 +734,10 @@ const SECTIONS = [
   // A charger's threshold says when power flows: it stands in for a missing
   // status and tells a finished charge from a pause. There is no cycle whose
   // end it would have to wait for.
-  // The history's sensor and its hours, once the history is on.
+  // The history's sensor, once the history is on; its periods are with the
+  // display's own settings (#190).
   { field: "history_entity", types: APPLIANCE_TYPES, labelKey: "section_history", includeDomains: ["sensor", "number", "input_number"],
-    when: (c) => !!c.show_history, extra: (c) => c._row("history_hours", "history_hours", { placeholder: String(HISTORY_HOURS) }) + c._row("history_periods", "history_periods", { placeholder: "24h, 7d, 30d" }) },
+    when: (c) => !!c.show_history },
   { field: "power_entity", types: APPLIANCE_TYPES, includeDomains: ["sensor"], units: "power",
     labelKey: (type) => (type === "solar" ? "section_solar_power" : type === "home_battery" ? "section_battery_power" : type === "heat_pump" ? "section_heating_power" : "section_power"), extra: (c) => {
       const cap = caps(c._currentType());
@@ -1287,6 +1288,21 @@ class ApplianceCardEditor extends HTMLElement {
         <label>${t(hass, labelKey)}</label>
         <input type="text" data-field="${field}" value="${esc(value)}" placeholder="${esc(opts.placeholder || "")}" />
       </div>`;
+  }
+
+  // The history's settings, right under its box (#190): the period it opens
+  // on, picked among those offered, the periods themselves, the bars.
+  _historyRows() {
+    const hass = this._l10n, cfg = this._config, type = this._type;
+    // The usual periods stay on offer when other hours are written by hand.
+    const offered = [...new Set(cfg.history_periods ? historyPeriodsOf(cfg, type) : [...historyPeriodsOf({}, type), ...historyPeriodsOf(cfg, type)].sort((a, b) => a - b))];
+    return this._row("history_hours", "history_hours", { type: "select", value: String(historyOpensOn(cfg, type)),
+      options: offered.map((h) => ({ value: String(h), label: historyChip(hass, h) })) })
+      + this._row("history_periods", "history_periods", { value: Array.isArray(cfg.history_periods) ? cfg.history_periods.join(", ") : cfg.history_periods || "",
+        placeholder: historyPeriodsOf({}, type).map((h) => (historyInDays(h) ? `${h / 24}d` : `${h}h`)).join(", ") })
+      + this._row("history_style", "history_style", { type: "select",
+        options: ["auto", "bars", "curve"].map((v) => ({ value: v, label: t(hass, v === "auto" ? "unit_auto" : `history_style_${v}`) })) })
+      + this._row("history_open", "history_open", { type: "checkbox" });
   }
 
   // Your own photo in place of the drawing (HACF #167): sent to Home
@@ -1949,6 +1965,9 @@ class ApplianceCardEditor extends HTMLElement {
         .grid2 > :not(.row), .grid2 > .row:has(input[type="range"]), .grid2 > .row:has(textarea), .grid2 > .row:has(.checks), .grid2 > .row:has(input[type="text"]) { grid-column: 1 / -1; }
         .row.row-inline { flex-direction: row; justify-content: flex-start; margin: 4px 0; }
         .grid2 > .row.row-inline { order: 3; align-self: start; }
+        .grid2 > .under { order: 3; grid-column: 1 / -1; }
+        .under > .grid2 { margin: 0 0 6px 9px; padding-left: 16px; border-left: 2px solid var(--divider-color, #ddd); }
+        .under > .grid2 > .row:has(input[type="text"]) { grid-column: auto; }
         .grid2 > .brk { order: 2; height: 0; }
         .adds { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
         .adds-label { font-size: 0.95em; color: var(--secondary-text-color, #767676); margin-right: 2px; }
@@ -2683,9 +2702,7 @@ class ApplianceCardEditor extends HTMLElement {
             options: LINES_LAYOUTS.map((v) => ({ value: v, label: t(hass, `lines_${v}`) })),
           })}
           ${["solar", "home_battery"].includes(this._type) ? "" : this._row("show_today", "show_today", { type: "checkbox" })}
-          ${this._row("show_history", "show_history", { type: "checkbox" })}
-          ${this._config.show_history ? this._row("history_open", "history_open", { type: "checkbox" }) + this._row("history_style", "history_style", { type: "select",
-            options: ["auto", "bars", "curve"].map((v) => ({ value: v, label: t(hass, v === "auto" ? "unit_auto" : `history_style_${v}`) })) }) : ""}
+          <div class="under">${this._row("show_history", "show_history", { type: "checkbox" })}${this._config.show_history ? `<div class="grid2">${this._historyRows()}</div>` : ""}</div>
           ${LAST_CYCLE_TYPES.includes(this._type) ? this._row("show_last_cycle", "show_last_cycle", { type: "checkbox" }) : ""}
           ${LAST_CYCLE_TYPES.includes(this._type) ? this._row("show_elapsed", "show_elapsed", { type: "checkbox" }) : ""}
           ${CYCLE_TYPES.includes(this._type) ? this._row("done_alert", "done_alert", { type: "checkbox" }) : ""}
@@ -2953,6 +2970,14 @@ class ApplianceCardEditor extends HTMLElement {
         if ((field === "tank_color" && value === "red") || (field === "vacuum_color" && value === "red") || (field === "thermomix_color" && value === "white") || (field === "shade_color" && value === "green")) delete this._config[field];
         if (field === "pool_heat_pump_side" && value === "left") delete this._config.pool_heat_pump_side;
         if (field === "vehicle_color" && value === "auto") delete this._config.vehicle_color;
+        // The hours are a number, and not written when the history opens there anyway.
+        if (field === "history_hours") {
+          delete this._config.history_hours;
+          if (Number(value) !== historyOpensOn(this._config, this._type)) this._config.history_hours = Number(value);
+        }
+        if (field === "history_periods" && !String(value).trim()) delete this._config.history_periods;
+        // Hours the periods no longer offer would do nothing.
+        if (field === "history_periods" && this._config.history_hours && historyOpensOn(this._config, this._type) !== historyHoursOf(this._config)) delete this._config.history_hours;
         if ((field === "history_style" && value === "auto") || (field === "history_open" && !value)) delete this._config[field];
         // What a charger charges is left to its name while it says the same.
         if (field === "charger_target" && value === chargerTargetOf({ ...this._config, charger_target: undefined }, (this._hass && this._hass.states ? stateObj(this._hass, this._config.state_entity) : null))) delete this._config.charger_target;
@@ -2967,7 +2992,7 @@ class ApplianceCardEditor extends HTMLElement {
         this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: this._config } }));
         // A choice that shows or hides rows redraws the form at once, without
         // waiting for Home Assistant to hand the config back.
-        if (/^(compact|source|speed_power_custom|cabinet_light|show_history)$|_layout$/.test(field)) this.setConfig(this._config);
+        if (/^(compact|source|speed_power_custom|cabinet_light|show_history|history_periods)$|_layout$/.test(field)) this.setConfig(this._config);
       });
     });
 

@@ -11790,7 +11790,29 @@ check('borne : ni un statut reconnu', evMode(evR('SuspendedEVSE', { power_entity
   check('lave-linge : un capteur choisi reste une courbe', wOwn.calls.find((c) => c.type === 'recorder/statistics_during_period')?.statistic_ids?.[0], 'sensor.p');
 
   // The editor.
-  check('editeur historique : les periodes', markup(newEditor({ state_entity: 'sensor.w', appliance_type: 'washer', show_history: true, history_entity: 'sensor.p' })).includes('data-field="history_periods"'), true);
+  // The periods sit under "Show the history", without a history sensor (#190).
+  {
+    const W = { state_entity: 'sensor.w', appliance_type: 'washer', show_history: true };
+    const row = (ed) => { const m = markup(ed), k = m.indexOf('<select data-field="history_hours">'), h = k < 0 ? '' : m.slice(k, m.indexOf('</select>', k)); return [...h.matchAll(/<option value="(\d+)" (selected)?/g)].map((x) => x[1] + (x[2] ? '*' : '')).join(); };
+    const has = (ed, f) => markup(ed).includes(`data-field="${f}"`);
+    const e = newEditor(W);
+    check('190 : visibles sans capteur', ['history_hours', 'history_periods', 'history_style', 'history_open'].map((f) => has(e, f)).join(), 'true,true,true,true');
+    check('190 : dans le bloc de sa case', /<div class="under">\s*<div class="row row-inline">\s*<label><input type="checkbox" data-field="show_history"[^>]*>[^<]*<\/label>\s*<\/div><div class="grid2">\s*<div class="row">\s*<label>[^<]*<\/label>\s*<select data-field="history_hours"/.test(markup(e)), true);
+    check('190 : absentes sans historique', has(newEditor({ ...W, show_history: false }), 'history_hours'), false);
+    check('190 : une seule fois avec un capteur', (markup(newEditor({ ...W, history_entity: 'sensor.p' })).match(/data-field="history_(hours|periods)"/g) || []).length, 2);
+    check('190 : le menu des periodes', [row(e), row(newEditor({ ...W, history_hours: 168 })), row(newEditor({ ...W, history_hours: 6 })), row(newEditor({ ...W, history_periods: '7d, 30d' })), row(newEditor({ ...W, history_periods: '24h, 7d, 30d', history_hours: 720 }))].join(' '),
+      '24*,168,720 24,168*,720 6*,24,168,720 168*,720 24,168,720*');
+    check('190 : la tension, en semaines', row(newEditor({ ...W, appliance_type: 'blood_pressure' })), '168*,720,2160');
+    const set = (cfg, field, value) => { const x = newEditor(cfg); const n = x._root.querySelectorAll('[data-field]').find((y) => y.getAttribute('data-field') === field); n.value = value; fire(n, 'change', { target: n }); const c = x.events.filter((v) => v.type === 'config-changed').at(-1).detail.config; return JSON.stringify([c.history_hours, c.history_periods]); };
+    check('190 : 7 jours, un nombre', set(W, 'history_hours', '168'), '[168,null]');
+    check('190 : la periode d origine n est pas ecrite', set({ ...W, history_hours: 168 }, 'history_hours', '24'), '[null,null]');
+    check('190 : les heures qui ne sont plus offertes partent', [set({ ...W, history_hours: 168 }, 'history_periods', '24h, 30d'), set({ ...W, history_hours: 168 }, 'history_periods', '24h, 7d')].join(), '[null,"24h, 30d"],[168,"24h, 7d"]');
+    check('190 : periodes effacees', set({ ...W, history_periods: '7d' }, 'history_periods', ' '), '[null,null]');
+    const chips = (more, st = UST) => (markup(open(withHistory({ ...UPS, ...more }, st, {})).card).match(/class="h-chip[^>]*/g) || []).map((x) => /"(\d+)"/.exec(x)[1] + (/ on"/.test(x) ? '*' : '')).join();
+    check('190 : la carte s ouvre sur 30 jours', [chips({ history_hours: 720 }), chips({ history_hours: 720, history_periods: '24h, 7d, 30d' })].join(' '), '24,168,720* 24,168,720*');
+    check('190 : 7 jours garde les 24 h', chips({ history_hours: 168 }), '24,168*,720');
+    check('190 : d autres heures', [chips({ history_hours: 6 }), chips({ history_hours: 2160 })].join(' '), '6*,168,720 168,720,2160*');
+  }
 }
 
 // A dishwasher's program and delayed start picked in the card, and
