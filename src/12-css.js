@@ -2401,6 +2401,29 @@ ${AIR_KEYFRAMES}        @keyframes ac-drop {
         .rbt-m-washing .fw-ringf{stroke:#29b6f6;animation:fw-spin 1.2s linear infinite;stroke-dasharray:6 12.9}
         @keyframes fw-fill{0%,100%{opacity:1}50%{opacity:.3}}
         @keyframes fw-spin{to{stroke-dashoffset:-18.9}}
+        .rbt-m-cleaning .fw-ringf{stroke:#29b6f6}
+        .rbt-m-idle .fw-ringf{stroke:#8a939b}
+        .rbt-m-paused .fw-ringf{stroke:#fb8c00}
+        .fw-push{animation:fw-push 3.4s ease-in-out infinite}
+        @keyframes fw-push{0%,100%{transform:translateX(-5px)}50%{transform:translateX(6px)}}
+        .fw-puff{fill:#f7f9ff;stroke:#97a5c4;stroke-width:.6;opacity:0;transform-box:fill-box;transform-origin:50% 100%;animation:fw-puff 1.8s ease-out infinite}
+        @keyframes fw-puff{0%{transform:scale(.4);opacity:0}20%{opacity:1}65%{opacity:.9}100%{transform:translate(var(--dx,0),4px) scale(1.7);opacity:0}}
+        .fw-in,.fw-water,.fw-warm,.fw-heat{display:none}
+        :is(.rbt-m-washing,.rbt-m-drying) .fw-in{display:block}
+        .fw-front{transition:fill-opacity .4s}
+        :is(.rbt-m-washing,.rbt-m-drying) .fw-front{fill-opacity:.22}
+        .rbt-m-washing .fw-water{display:block;fill:rgba(64,164,240,.5);animation:fw-wave 1.6s linear infinite}
+        @keyframes fw-wave{to{transform:translateX(-16px)}}
+        .rbt-m-drying .fw-warm{display:block;animation:fw-warm 2.4s ease-in-out infinite}
+        @keyframes fw-warm{0%,100%{opacity:.75}50%{opacity:1}}
+        .rbt-m-drying .fw-heat{display:block}
+        .fw-heat path{fill:none;stroke:#ff8a50;stroke-width:1.5;stroke-linecap:round;opacity:0;animation:fw-heat 2s ease-out infinite}
+        @keyframes fw-heat{0%{transform:translateY(4px);opacity:0}40%{opacity:.9}100%{transform:translateY(-6px);opacity:0}}
+        .rbt-m-drying .fw-roll{animation:fw-roll 2.4s linear infinite}
+        .rbt-m-cleaning .fw-roll{animation:fw-roll .4s linear infinite}
+        .stk-halo{fill:#43d65a;opacity:0}
+        .rbt-m-charging .stk-halo{animation:stk-halo 1.6s ease-in-out infinite}
+        @keyframes stk-halo{0%,100%{opacity:0}50%{opacity:.4}}
         .fw-dirt{display:none}
         .rbt-m-full .fw-dirt{display:block}
         .rbt-m-empty .fw-clean{fill:#5c656d}
@@ -2416,6 +2439,7 @@ ${AIR_KEYFRAMES}        @keyframes ac-drop {
         .stk-led{fill:#5a636b}
         .rbt-m-charging .stk-led{fill:#43a047;animation:stk-breathe 1.6s ease-in-out infinite}
         .rbt-m-docked .stk-led,.rbt-m-away .stk-led,.rbt-m-washing .stk-led{fill:#43a047}
+        .rbt-m-drying .stk-led,.rbt-m-paused .stk-led{fill:#fb8c00}
         .rbt-m-error .stk-led{fill:#f44336;animation:rbt-blink 1s steps(1) infinite}
         @keyframes stk-breathe{0%,100%{opacity:.35}50%{opacity:1}}
         .rbt-l-stick .en-smoke,.rbt-l-stick .en-ang,.rbt-l-floor_washer .en-smoke,.rbt-l-floor_washer .en-ang{display:none}

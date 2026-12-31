@@ -500,7 +500,7 @@ const SECTIONS = [
   { field: "robot_water_entity", types: ["robot"], labelKey: "section_robot_water", includeDomains: ["binary_sensor", "sensor"],
     when: (c) => robotLayoutOf(c, null) !== "mower" },
   { field: "robot_clean_mode_entity", types: ["robot"], labelKey: "section_robot_clean_mode", includeDomains: ["select", "sensor", "input_select"],
-    when: (c) => robotLayoutOf(c, null) === "combo" },
+    when: (c) => ["combo", "floor_washer"].includes(robotLayoutOf(c, null)) },
   { field: "robot_clean_tank_entity", types: ["robot"], labelKey: "section_robot_clean_tank", includeDomains: ["sensor", "binary_sensor"],
     when: (c) => ["vacuum", "mop", "combo"].includes(robotLayoutOf(c, null)) },
   { field: "robot_dirty_tank_entity", types: ["robot"], labelKey: "section_robot_dirty_tank", includeDomains: ["sensor", "binary_sensor"],
@@ -2414,7 +2414,7 @@ class ApplianceCardEditor extends HTMLElement {
           + this._row("wood_scale", "temperature_scale", { placeholder: "1" }) : ""}
         ${this._type === "lamp" ? this._row("section_screen_layout", "lamp_layout", {
           type: "select",
-          options: [{ value: "auto", label: t(hass, "unit_auto") }].concat(LAMP_LAYOUTS.map((v) => ({ value: v, label: HUE_NAMES[v] || t(hass, `layout_lamp_${v}`) }))),
+          options: [{ value: "auto", label: t(hass, "unit_auto") }].concat(LAMP_LAYOUTS.map((v) => ({ value: v, label: v === "ikea_donut_wall" ? `${HUE_NAMES.ikea_donut} (${t(hass, "lamp_on_wall")})` : HUE_NAMES[v] || t(hass, `layout_lamp_${v}`) }))),
         }) + (LAMP_SPOT_ROWS.includes(lampLayoutOf(this._config, stateObj(hass, this._config.state_entity))) ? this._row(["candle", "tealight"].includes(lampLayoutOf(this._config, stateObj(hass, this._config.state_entity))) ? "lamp_candles" : "lamp_spots", "spots", {
           type: "select",
           options: [{ value: "auto", label: t(hass, "unit_auto") }].concat(LAMP_SPOTS.map((v) => ({ value: String(v), label: String(v) }))),
@@ -2453,7 +2453,7 @@ class ApplianceCardEditor extends HTMLElement {
           value: cabinetColorOf(this._config),
           options: CABINET_COLOR_NAMES.map((v) => ({ value: v, label: t(hass, v === "oak" ? "stair_mat_oak" : `cov_c_${v}`) })),
         }) : "") + this._row("light_color", "light_color", { type: "color", default: "#ffc878" })
-          + this._row("lamp_show_brightness", "show_brightness", { type: "checkbox", defaultOn: STAR_LAYOUTS.includes(lampLayoutOf(this._config, stateObj(hass, this._config.state_entity))) }) + this._row("lamp_show_effects", "show_effects", { type: "checkbox", defaultOn: STAR_LAYOUTS.includes(lampLayoutOf(this._config, stateObj(hass, this._config.state_entity))) }) + this._row("show_toggle", "show_toggle", { type: "checkbox", defaultOn: true }) : ""}
+          + this._row("lamp_show_brightness", "show_brightness", { type: "checkbox", defaultOn: STAR_LAYOUTS.includes(lampLayoutOf(this._config, stateObj(hass, this._config.state_entity))) }) + this._row("lamp_show_effects", "show_effects", { type: "checkbox", defaultOn: STAR_LAYOUTS.includes(lampLayoutOf(this._config, stateObj(hass, this._config.state_entity))) }) + this._row("lamp_show_color", "show_color", { type: "checkbox" }) + this._row("show_toggle", "show_toggle", { type: "checkbox", defaultOn: true }) : ""}
         ${this._type === "robot" ? (() => {
           const layout = robotLayoutOf(this._config, stateObj(hass, this._config.state_entity));
           return this._row("section_screen_layout", "robot_layout", {
@@ -2474,7 +2474,10 @@ class ApplianceCardEditor extends HTMLElement {
                 options: Object.keys(SHELTER_COLORS).map((v) => ({ value: v, label: t(hass, `color_${v}`) })),
               }) : "") : "")
             : layout === "stick" || layout === "floor_washer"
-              ? this._row("stick_away_threshold", "away_threshold", { placeholder: String(STICK_AWAY_W) })
+              ? this._row("stick_away_threshold", "away_threshold", { placeholder: String(STICK_AWAY_W) }) + (layout === "floor_washer" ? this._row("washer_light", "washer_light", {
+                type: "select",
+                options: [{ value: "auto", label: t(hass, "unit_auto") }, { value: "none", label: t(hass, "delay_none") }].concat(Object.keys(FW_LIGHTS).map((v) => ({ value: v, label: t(hass, `color_${v}`) }))),
+              }) : "")
             : this._row("section_robot_station", "robot_station", {
               type: "select",
               options: ROBOT_STATIONS.map((v) => ({ value: v, label: t(hass, `robot_station_${v}`) })),

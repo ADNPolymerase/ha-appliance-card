@@ -1154,12 +1154,12 @@ const cabinetLightOf = (cfg) => (CABINET_LIGHTS.includes(cfg.cabinet_light) ? cf
 const cabinetDoorsOf = (cfg) => (CABINET_DOORS.includes(Number(cfg.cabinet_doors)) ? Number(cfg.cabinet_doors) : 2);
 // Left out, a framed cabinet is oak and the others are grey.
 const cabinetColorOf = (cfg) => (CABINET_COLOR_NAMES.includes(cfg.cabinet_color) ? cfg.cabinet_color : cabinetLightOf(cfg) === "frame" ? "oak" : "grey");
-const LAMP_LAYOUTS = ["barrel_bar", "bulb", "bedside", "floor", "floor_tree", "light_bar", "light_bar_table", "torch", "pendant", "ceiling", "ceiling_panel", "ceiling_ring", "strip", "strip_cove", "strip_plinth", "strip_baseboard", "strip_slats", "strip_sofa", "strip_tv", "spot", "spot_track", "spot_surface", "spot_updown", "panels", "desk", "wall", "wall_lantern", "wall_porch", "wall_globe", "mirror_cabinet", "candle", "tealight", "star_projector", "star_ball", "star_drum", "star_astronaut", "stair", "stair_under", "garden_spot", "garden_tree", "flood", "flood_pir", "bollard", "string", "curtain", "icicle", "festoon", "squares", "hue_bulb", "hue_go", "hue_go_table", "hue_bloom", "hue_iris", "hue_play", "hue_twilight", "hue_calla", "hue_lily", "hue_welcome", "hue_being"];
+const LAMP_LAYOUTS = ["barrel_bar", "bulb", "bedside", "floor", "floor_tree", "light_bar", "light_bar_table", "torch", "pendant", "ceiling", "ceiling_panel", "ceiling_ring", "strip", "strip_cove", "strip_plinth", "strip_baseboard", "strip_slats", "strip_sofa", "strip_tv", "spot", "spot_track", "spot_surface", "spot_updown", "panels", "desk", "wall", "wall_lantern", "wall_porch", "wall_globe", "mirror_cabinet", "candle", "tealight", "star_projector", "star_ball", "star_drum", "star_astronaut", "stair", "stair_under", "garden_spot", "garden_tree", "flood", "flood_pir", "bollard", "string", "curtain", "icicle", "festoon", "squares", "hue_bulb", "hue_go", "hue_go_table", "hue_bloom", "hue_iris", "hue_play", "hue_twilight", "hue_calla", "hue_lily", "hue_welcome", "hue_being", "ikea_donut", "ikea_donut_wall"];
 // The classic Philips Hue lamps, drawn after the real ones. Their finish:
 // white or black, a gold Iris, an aluminium Being. [side, light, side, edge].
 const HUE_LAYOUTS = ["hue_bulb", "hue_go", "hue_go_table", "hue_bloom", "hue_iris", "hue_play", "hue_twilight", "hue_calla", "hue_lily", "hue_welcome", "hue_being"];
 // Product names, the same in every language.
-const HUE_NAMES = { hue_bulb: "Philips Hue E27", hue_go: "Philips Hue Go", hue_go_table: "Philips Hue Go Table", hue_bloom: "Philips Hue Bloom", hue_iris: "Philips Hue Iris", hue_play: "Philips Hue Play", hue_twilight: "Philips Hue Twilight", hue_calla: "Philips Hue Calla", hue_lily: "Philips Hue Lily", hue_welcome: "Philips Hue Welcome / Discover", hue_being: "Philips Hue Being" };
+const HUE_NAMES = { hue_bulb: "Philips Hue E27", hue_go: "Philips Hue Go", hue_go_table: "Philips Hue Go Table", hue_bloom: "Philips Hue Bloom", hue_iris: "Philips Hue Iris", hue_play: "Philips Hue Play", hue_twilight: "Philips Hue Twilight", hue_calla: "Philips Hue Calla", hue_lily: "Philips Hue Lily", hue_welcome: "Philips Hue Welcome / Discover", hue_being: "Philips Hue Being", ikea_donut: "IKEA VARMBLIXT Donut" };
 const HUE_FINISH = { white: ["#cdd4da", "#ffffff", "#b9c2ca", "#aab3bb"], black: ["#1d2023", "#4c535a", "#121416", "#0c0d0f"], gold: ["#a97c22", "#f6dc93", "#8d6418", "#7a5714"], silver: ["#848d96", "#f1f4f6", "#737c85", "#69727b"] };
 const HUE_FINISHES = { hue_go_table: ["white", "black"], hue_bloom: ["white", "black"], hue_iris: ["white", "black", "gold"], hue_play: ["black", "white"], hue_twilight: ["white", "black"], hue_being: ["white", "black", "silver"], star_projector: ["black", "white"], star_ball: ["black", "white"], star_drum: ["black", "white"] };
 // The star projectors (#181), after the real ones: Govee's tilted head and its
@@ -1270,6 +1270,11 @@ function lampLayoutOf(cfg, st) {
   if (/barrique|barrel|tonneau|tonneaux|(^|[^a-z])fass(bar)?([^a-z]|$)|barril|botte.?bar|(^|[^a-z])vat([^a-z]|$)|wijnvat|beczk/.test(hay)) return "barrel_bar";
   const hue = hueLayoutOf(hay);
   if (hue) return hue;
+  // The IKEA VARMBLIXT donut (#192), on a table or hung on the wall. The
+  // VARMBLIXT pendants are not donuts.
+  if (/do(ugh)?nut|varmblixt/.test(hay) && !/pendant|suspension|pendel|hange|colgante|sospensione/.test(hay)) {
+    return /(^|[^a-z])(wall|wand|mur(al|ale)?|pared|parete|parede|vagg|vegg|vaeg|sciana|stena|fali|duvar)([^a-z]|$)/.test(hay) ? "ikea_donut_wall" : "ikea_donut";
+  }
   // A bathroom mirror cabinet with its own light, whatever that light is.
   if (/(mirror|medicine).?cabinet|spiegel.?(schrank|kast)|(armoire|placard).{0,14}miroir|armoire.?de.?toilette|(armario|armadi(o|etto)).{0,8}(espejo|espelho|specchio)|spegelskap|speilskap|spejlskab|szafka.{0,4}lustr|zrcadlov.{0,3}skrin|tukros.?szekreny|aynali.?dolap/.test(hay)) return "mirror_cabinet";
   // A star projector (#181), not a planetarium's lamp nor a floodlight.
@@ -2119,6 +2124,39 @@ ${softShadow(52, 86.2, 19, 2, 0.3)}
 <ellipse rx="32" ry="17" fill="#fff" stroke="#e3e8ec" stroke-width="1.4"/>
 <ellipse rx="30.4" ry="15.6" fill="url(#lp-hgF)"/>
 <path d="M-25 -6.4 Q-14 -13.2 2 -13.4" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".7"/></g>`;
+// IKEA VARMBLIXT, the frosted glass donut by Sabine Marcelis (#192): lying on
+// a table, seen from a little above, all of its glass lit.
+LAMP_SVGS.ikea_donut = () => {
+  const body = "M7 62.6 C7 47 25 38.4 48 38.4 C71 38.4 89 47 89 62.6 C89 75.6 79 83.2 66.5 85 Q48 87.4 29.5 85 C17 83.2 7 75.6 7 62.6 Z";
+  return `<defs>${lpHalo("ikH")}
+<radialGradient id="lp-ikG" cx=".5" cy=".5" r=".56" gradientTransform="translate(0 .08)"><stop offset="0" class="lp-stop" stop-opacity=".42"/><stop offset=".55" class="lp-stop" stop-opacity=".55"/><stop offset=".86" class="lp-stop" stop-opacity=".88"/><stop offset="1" class="lp-stop"/></radialGradient>
+<linearGradient id="lp-ikD" x1="0" y1="0" x2="0" y2="1"><stop offset=".55" stop-color="#1b2430" stop-opacity="0"/><stop offset="1" stop-color="#1b2430" stop-opacity=".15"/></linearGradient>
+<radialGradient id="lp-ikF" cx=".5" cy=".5" r=".5"><stop offset=".5" stop-color="#1b2430" stop-opacity=".13"/><stop offset="1" stop-color="#1b2430" stop-opacity="0"/></radialGradient>
+<linearGradient id="lp-ikC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".25"/><stop offset=".4" stop-color="#1b2430" stop-opacity=".08"/><stop offset="1" stop-color="#1b2430" stop-opacity=".34"/></linearGradient>
+<linearGradient id="lp-ikL" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".75"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
+<circle class="lp-halo" cx="48" cy="54" r="47" fill="url(#lp-ikH)"/>
+${lpHueTable()}
+<ellipse class="lp-wash lp-lit" cx="48" cy="87" rx="42" ry="2.4" opacity=".7"/>
+${softShadow(48, 86.4, 29, 1.7, 0.34)}
+<path d="M24 83.4 Q48 88.6 72 83.4 L70 86 Q48 88.8 26 86 Z" fill="#b9c1c9"/>
+<path d="${body}" fill="#fff"/><path d="${body}" fill="url(#lp-ikG)"/><path d="${body}" fill="url(#lp-ikD)"/>
+<ellipse cx="48" cy="47.6" rx="25" ry="8.6" fill="url(#lp-ikF)"/>
+<path d="M34 47.4 C35 43.6 41 42.4 48 42.4 C55 42.4 61 43.6 62 47.4 C61 51.6 55 53.6 48 53.6 C41 53.6 35 51.6 34 47.4 Z" class="lp-lit"/>
+<path d="M34 47.4 C35 43.6 41 42.4 48 42.4 C55 42.4 61 43.6 62 47.4 C61 51.6 55 53.6 48 53.6 C41 53.6 35 51.6 34 47.4 Z" fill="url(#lp-ikC)"/>
+<path d="M33.6 49.4 C37 53 42 54.4 48 54.4 C54 54.4 59 53 62.4 49.4" fill="none" stroke="url(#lp-ikL)" stroke-width="1.5" stroke-linecap="round"/>`;
+};
+// The same donut hung on the wall, face on, its cord running down.
+LAMP_SVGS.ikea_donut_wall = () => `<defs>${lpHalo("iwH")}
+<radialGradient id="lp-iwG" cx=".5" cy=".5" r=".5"><stop offset=".12" class="lp-stop"/><stop offset=".34" class="lp-stop" stop-opacity=".62"/><stop offset=".62" class="lp-stop" stop-opacity=".4"/><stop offset="1" class="lp-stop"/></radialGradient>
+<linearGradient id="lp-iwD" x1=".2" y1="0" x2=".8" y2="1"><stop offset=".45" stop-color="#1b2430" stop-opacity="0"/><stop offset="1" stop-color="#1b2430" stop-opacity=".16"/></linearGradient></defs>
+<circle class="lp-halo" cx="48" cy="42" r="48" fill="url(#lp-iwH)"/>
+<path d="M48 74 V95" stroke="#cfd5da" stroke-width="1.3" stroke-linecap="round"/>
+${softShadow(49.4, 45, 34, 33.4, 0.2)}
+<circle cx="48" cy="42" r="34.6" fill="#fff"/><circle cx="48" cy="42" r="34.6" fill="url(#lp-iwG)"/><circle cx="48" cy="42" r="34.6" fill="url(#lp-iwD)" stroke="#fff" stroke-opacity=".55" stroke-width=".6"/>
+<circle cx="48" cy="42" r="6.4" class="lp-lit"/><circle cx="48" cy="42" r="6.4" fill="#1b2430" opacity=".16"/>
+<path d="M42.2 44.6 A6.4 6.4 0 0 0 53.8 44.6" fill="none" stroke="#fff" stroke-width="1" stroke-linecap="round" opacity=".65"/>
+<path d="M42.2 39.4 A6.4 6.4 0 0 1 53.8 39.4" fill="none" stroke="#1b2430" stroke-width="1" stroke-linecap="round" opacity=".18"/>
+<path d="M20.6 29.6 C25 20.8 34 15 44 14.2" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".5"/>`;
 // Hue Go as a cordless table lamp: a shade, a stem with its grip, a foot.
 LAMP_SVGS.hue_go_table = (c) => {
   const f = HUE_FINISH[hueFinishOf("hue_go_table", c.shade)];

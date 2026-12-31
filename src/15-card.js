@@ -250,6 +250,49 @@ class ApplianceCard extends HTMLElement {
     this._render();
   }
 
+  // The colours of a light (#192), open under its line: swatches to tap, then
+  // the hue and the saturation. It stays open, to try one after the other.
+  _colorMenuHtml(hass, menu) {
+    // White has no hue: the last one picked is kept, for the saturation.
+    const h = menu.hs[1] > 3 || !isFinite(this._colorHue) ? menu.hs[0] : this._colorHue, s = menu.white ? 0 : menu.hs[1];
+    const row = (kind, label, max, v) => `<div class="slider-row"><span class="s-label">${esc(label)}</span><input type="range" class="c-range ${kind}" data-color-range="${kind}" min="0" max="${max}" step="1" value="${v}" aria-label="${esc(label)}"></div>`;
+    return `<div class="line-menu color-menu" data-color-menu="1" style="--ch:${h}"><div class="c-sws">${menu.swatches.map((w) => { const c = w.rgb.map((v) => Math.round(v)), hex = w.label || `#${c.map((v) => v.toString(16).padStart(2, "0")).join("")}`; return `<span class="c-sw${w.on ? " on" : ""}" role="button" tabindex="0" title="${esc(hex)}" aria-label="${esc(hex)}" aria-pressed="${!!w.on}" data-color-pick="${w.pick}" style="background:rgb(${c.join(",")})"></span>`; }).join("")}</div>${row("hue", t(hass, "lamp_hue"), 360, h)}${row("sat", t(hass, "lamp_saturation"), 100, s)}</div>`;
+  }
+
+  _setLampColor(hue, sat, kelvin) {
+    const menu = this._lineMenus && this._lineMenus.lp_color;
+    if (!menu) return;
+    if (kelvin) return this._hass.callService("light", "turn_on", { entity_id: menu.entity, color_temp_kelvin: kelvin });
+    if (sat > 0) this._colorHue = hue;
+    this._hass.callService("light", "turn_on", { entity_id: menu.entity, hs_color: [hue, sat] });
+  }
+
+  _wireColorMenu() {
+    this._root.querySelectorAll("[data-color-menu]").forEach((el) => ["click", "pointerdown", "touchstart"].forEach((n) => el.addEventListener(n, (ev) => ev.stopPropagation())));
+    this._root.querySelectorAll("[data-color-pick]").forEach((el) => {
+      const pick = (ev) => {
+        ev.stopPropagation();
+        const [kind, v] = el.getAttribute("data-color-pick").split(":");
+        if (kind === "k") this._setLampColor(0, 0, Number(v));
+        else this._setLampColor(...v.split(",").map(Number));
+      };
+      el.addEventListener("click", pick);
+      el.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); pick(ev); } });
+    });
+    this._root.querySelectorAll("[data-color-range]").forEach((el) => {
+      const isHue = el.getAttribute("data-color-range") === "hue";
+      if (isHue) el.addEventListener("input", () => { const box = this._root.querySelector("[data-color-menu]"); if (box && box.style) box.style.setProperty("--ch", el.value); });
+      el.addEventListener("change", () => {
+        const menu = this._lineMenus && this._lineMenus.lp_color;
+        if (!menu) return;
+        const kept = menu.hs[1] > 3 || !isFinite(this._colorHue) ? menu.hs[0] : this._colorHue;
+        // A hue moved on a white light gives that colour, not white again.
+        if (isHue) this._setLampColor(Number(el.value) % 360, menu.white || menu.hs[1] < 10 ? 100 : menu.hs[1]);
+        else this._setLampColor(kept, Number(el.value));
+      });
+    });
+  }
+
   _clearClockTimer() {
     if (this._clockTimer) {
       clearInterval(this._clockTimer);
@@ -4177,6 +4220,7 @@ class ApplianceCard extends HTMLElement {
       if (l.effect || lpMenus.lp_effect) {
         extraLines.push({ key: "lamp_effect", icon: "mdi:auto-fix", label: t(hass, "lamp_line_effect"), value: l.effect || t(hass, "delay_none"), entity: cfg.state_entity, ...(lpMenus.lp_effect ? { menu: "lp_effect" } : {}) });
       }
+      if (lpMenus.lp_color) extraLines.push({ key: "lamp_color", icon: "mdi:palette", label: t(hass, "lamp_line_color"), swatch: `rgb(${lpMenus.lp_color.rgb.map(Math.round).join(",")})`, entity: cfg.state_entity, menu: "lp_color" });
       for (const [kind, , icon, label] of LAMP_LINE_MENUS) {
         const m = lpMenus[kind];
         if (m) extraLines.push({ key: kind, icon, label: t(hass, label), value: ["unknown", ""].includes(m.current) ? t(hass, "delay_none") : lineMenuLabel(hass, cfg, m, m.current), entity: m.entity, menu: kind });
@@ -4407,8 +4451,11 @@ class ApplianceCard extends HTMLElement {
         && entityUsable(hass, cfg.robot_status_entity) ? stateObj(hass, cfg.robot_status_entity) : null;
       if (own) stateLabel = mode === "docked" ? t(hass, "robot_docked") : translatedOrClean(hass, own, own.state, cfg);
       if (!cfg.state_show_raw || mode === "unav") {
-        const washer = layout === "floor_washer" ? { washing: "fw_self_cleaning", full: "fw_dirty_full", empty: "fw_clean_empty" } : {};
-        stateLabel = t(hass, mode === "cleaning" ? ROBOT_WORK_LABELS[layout] : stick && mode === "docked" ? "stick_charged" : washer[mode] || ROBOT_LABELS[mode]);
+        const washer = layout === "floor_washer" ? { washing: "fw_self_cleaning", drying: "fw_drying", full: "fw_dirty_full", empty: "fw_clean_empty" } : {};
+        const said = layout === "floor_washer" && mode === "idle" && !!st;
+        // At rest with its battery half empty, it is not charged (#193).
+        const rest = layout === "floor_washer" && mode === "docked" && battery !== null && battery < 95 && /^(idle|ready|standby)$/i.test(String((st || {}).state));
+        stateLabel = said ? translatedOrClean(hass, st, st.state, cfg) : rest ? t(hass, "robot_idle") : t(hass, mode === "cleaning" ? ROBOT_WORK_LABELS[layout] : stick && mode === "docked" ? "stick_charged" : washer[mode] || ROBOT_LABELS[mode]);
       }
       color = ROBOT_COLORS[mode];
       // What the robot asks for (#104): the station's bag full, its water
@@ -4440,7 +4487,7 @@ class ApplianceCard extends HTMLElement {
           extraLines.push({ key: "robot_water", icon: "mdi:water", label: t(hass, "section_robot_water"),
             value: keepTogether(`${Math.round(water)} %`), entity: cfg.robot_water_entity });
         }
-        if (cleanMode) {
+        if (cleanMode || (layout === "floor_washer" && entityUsable(hass, cfg.robot_clean_mode_entity))) {
           const cm = stateObj(hass, cfg.robot_clean_mode_entity);
           extraLines.push({ key: "robot_clean_mode", icon: "mdi:broom", label: t(hass, "section_robot_clean_mode"), value: formatInfoValue(cm, hass, null, cfg, cfg.robot_clean_mode_entity), entity: cfg.robot_clean_mode_entity });
         }
@@ -4506,7 +4553,7 @@ class ApplianceCard extends HTMLElement {
         const secs = ntRemaining(hass, cfg.remaining_time_entity);
         if (secs !== null) poolTime = formatDuration(secs, hass);
       }
-      robot = { layout, mode, water: notice === "water" && ["mop", "combo"].includes(layout) ? 0 : water, cleanMode, battery, poolTime, floor: cfg.robot_floor, floorColor: cfg.robot_floor_color, base: cfg.robot_station === "base", shelter: cfg.robot_shelter ? (SHELTER_STYLES.includes(cfg.robot_shelter_style) ? cfg.robot_shelter_style : "lean_to") : "",
+      robot = { layout, mode, light: layout === "floor_washer" ? washerLightOf(cfg, st) : "", steam: layout === "floor_washer" && washerSteam(hass, cfg), dark: layout === "floor_washer" && isRoborock(cfg, st), water: notice === "water" && ["mop", "combo"].includes(layout) ? 0 : water, cleanMode, battery, poolTime, floor: cfg.robot_floor, floorColor: cfg.robot_floor_color, base: cfg.robot_station === "base", shelter: cfg.robot_shelter ? (SHELTER_STYLES.includes(cfg.robot_shelter_style) ? cfg.robot_shelter_style : "lean_to") : "",
         shelterColor: cfg.robot_shelter_color, mowerStyle: mowerStyleOf(cfg, st), mowerColor: cfg.mower_color,
         box: cfg.robot_station === "box", tower: cfg.robot_station === "tower", roborock: cfg.robot_station === "roborock", boxColor: cfg.robot_station_color, camera: !!cfg.robot_camera, turret: cfg.robot_style === "turret", vials: cfg.robot_tanks === "side", cleanTank: drawClean, dirtyTank: drawDirty, bag, notice, boost: ROBOT_BOOST_RE.test(String((robotTask(hass, cfg) || {}).state || "").toLowerCase()),
         // The laser turret some robots lower into their body (#175): off is down.
@@ -5007,7 +5054,7 @@ class ApplianceCard extends HTMLElement {
         .info-lines.tiles .info-line ha-icon, .info-lines.tiles .info-line.fit ha-icon { position: static; grid-column: 2; grid-row: 1; --mdc-icon-size: 14px; }
         .info-lines.tiles .info-line .label { grid-column: 3; grid-row: 1; font-size: 0.75em; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .info-lines.tiles .info-line > span:not(.label):not(.lbar) { grid-column: 1 / -1; grid-row: 2; font-weight: 600; font-size: 1.05em; justify-self: center; }
-        .info-lines.tiles .info-line .chev { grid-column: 4; grid-row: 1; justify-self: start; }
+        .info-lines.tiles .info-line ha-icon.chev, .info-lines.tiles .info-line.fit ha-icon.chev { grid-column: 4; grid-row: 1; justify-self: start; }
         .info-lines.tiles .info-line .lbar { grid-column: 1 / -1; grid-row: 3; }
         .info-lines.columns .info-line.has-bar, .info-lines.columns .info-line.wrap, .info-lines.tiles .info-line.has-bar, .info-lines.tiles .info-line.wrap { grid-column: 1 / -1; }
         .history-toggle {
@@ -5028,6 +5075,18 @@ class ApplianceCard extends HTMLElement {
         .line-menu .mode-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 12px; cursor: pointer; font-size: .9em; }
         .line-menu .mode-row.sel { color: var(--primary-color, #03a9f4); }
         .line-menu .mode-row ha-icon { --mdc-icon-size: 18px; }
+        .info-line .c-now { display: inline-block; width: 34px; height: 16px; border-radius: 8px; border: 1px solid var(--divider-color, rgba(127,127,127,.35)); box-sizing: border-box; flex: none; }
+        .color-menu { padding: 10px 12px; max-height: none; display: grid; gap: 10px; cursor: default; }
+        .color-menu .c-sws { display: grid; grid-template-columns: repeat(auto-fill, minmax(30px, 1fr)); gap: 8px; justify-items: center; }
+        .c-sw { width: 28px; height: 28px; border-radius: 50%; cursor: pointer; box-sizing: border-box; border: 1px solid var(--divider-color, rgba(127,127,127,.35)); }
+        .c-sw.on { box-shadow: 0 0 0 2px var(--ha-card-background, var(--card-background-color, #fff)), 0 0 0 4px var(--primary-color, #03a9f4); }
+        .c-sw:focus-visible { outline: 2px solid var(--primary-color, #03a9f4); outline-offset: 2px; }
+        .color-menu .slider-row .s-label { flex: 0 0 5.6em; }
+        .c-range { -webkit-appearance: none; appearance: none; height: 16px; border-radius: 8px; cursor: pointer; }
+        .c-range.hue { background: linear-gradient(90deg, #f00, #ff0 17%, #0f0 33%, #0ff 50%, #00f 67%, #f0f 83%, #f00); }
+        .c-range.sat { background: linear-gradient(90deg, #fff, hsl(var(--ch, 0), 100%, 50%)); }
+        .c-range::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; border-radius: 50%; background: #fff; border: 1px solid rgba(0,0,0,.25); box-shadow: 0 1px 4px rgba(0,0,0,.4); }
+        .c-range::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: #fff; border: 1px solid rgba(0,0,0,.25); box-shadow: 0 1px 4px rgba(0,0,0,.4); }
         .h-periods { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
         .h-chip { font-size: 0.75em; padding: 2px 9px; border-radius: 10px; border: 1px solid var(--divider-color, rgba(127,127,127,.3)); color: var(--secondary-text-color); cursor: pointer; user-select: none; }
         .h-chip.on { background: var(--primary-color, #03a9f4); border-color: var(--primary-color, #03a9f4); color: var(--text-primary-color, #fff); }
@@ -5414,7 +5473,7 @@ class ApplianceCard extends HTMLElement {
     // A line's menu, open under the lines: every option, the current one ticked.
     const lineMenu = this._lineMenu ? this._lineMenus[this._lineMenu] : null;
     const lineMenuHtml = lineMenu && lines.some((l) => l.menu === this._lineMenu)
-      ? `<div class="line-menu" role="listbox">${lineMenu.options.map((o) => `<div class="mode-row${o === lineMenu.current ? " sel" : ""}" role="option" aria-selected="${o === lineMenu.current}" data-line-option="${esc(o)}"><span>${esc(lineMenuLabel(hass, cfg, lineMenu, o))}</span>${o === lineMenu.current ? `<ha-icon icon="mdi:check"></ha-icon>` : ""}</div>`).join("")}</div>`
+      ? lineMenu.kind === "lp_color" ? this._colorMenuHtml(hass, lineMenu) : `<div class="line-menu" role="listbox">${lineMenu.options.map((o) => `<div class="mode-row${o === lineMenu.current ? " sel" : ""}" role="option" aria-selected="${o === lineMenu.current}" data-line-option="${esc(o)}"><span>${esc(lineMenuLabel(hass, cfg, lineMenu, o))}</span>${o === lineMenu.current ? `<ha-icon icon="mdi:check"></ha-icon>` : ""}</div>`).join("")}</div>`
       : "";
     // show_lines: false leaves the lines out, for a card that shows its
     // drawing alone in a narrow column (#159).
@@ -5431,7 +5490,7 @@ class ApplianceCard extends HTMLElement {
             const tick = l.tick ? ` data-fire="${l.tick.fire}" data-dur="${l.tick.dur}"` : "";
             if (tick) this._hasTick = true;
             const bar = !armed && l.bar !== undefined && l.bar !== null ? `<span class="lbar"><i${tick} style="width:${Math.round(l.bar * 10) / 10}%"></i></span>` : "";
-            return `<div class="info-line ${armed || l.warn ? "warn" : l.caution ? "caution" : ""}${l.open || l.menu || l.slide || l.toggle || delKey ? " clickable" : ""}${l.menu || l.slide ? " has-menu" : ""}${l.wrap && !bar ? " wrap" : ""}${l.lit ? " lit" : ""}${l.dim ? " dim" : ""}${l.good ? " good" : ""}${l.bad ? " bad" : ""}${l.del ? " timed" : ""}${armed ? " armed" : ""}${bar ? " has-bar" : ""}${l.tint && !armed ? " tinted" : ""}${!bar && !l.wrap && !l.bare && value && String(value).length <= 14 ? " fit" : ""}"${l.tint && !armed ? ` style="--line-tint:${l.tint}"` : ""}${l.open ? ` data-more="${esc(l.entity)}"` : ""}${l.toggle ? ` data-line-toggle="${esc(l.toggle)}"` : ""}${delKey ? ` data-del="${esc(delKey)}"` : ""}${l.menu ? ` data-line-menu="${l.menu}" aria-expanded="${this._lineMenu === l.menu}"` : ""}${l.slide ? ` data-line-slide="${esc(l.slide)}" aria-expanded="${this._lineSlide === l.slide}"` : ""} title="${esc(l.label)}"><ha-icon icon="${esc(armed ? "mdi:delete" : l.icon)}"></ha-icon>${l.bare && value ? "" : `<span class="label">${esc(l.label)}</span>`}${bar}${value ? `<span${!armed && tick ? ` class="cd"${tick}` : ""}>${esc(value)}</span>` : ""}${l.menu ? `<ha-icon class="chev" icon="mdi:chevron-${this._lineMenu === l.menu ? "up" : "down"}"></ha-icon>` : ""}${l.slide ? `<ha-icon class="chev" icon="mdi:chevron-${this._lineSlide === l.slide ? "up" : "down"}"></ha-icon>` : ""}</div>`;
+            return `<div class="info-line ${armed || l.warn ? "warn" : l.caution ? "caution" : ""}${l.open || l.menu || l.slide || l.toggle || delKey ? " clickable" : ""}${l.menu || l.slide ? " has-menu" : ""}${l.wrap && !bar ? " wrap" : ""}${l.lit ? " lit" : ""}${l.dim ? " dim" : ""}${l.good ? " good" : ""}${l.bad ? " bad" : ""}${l.del ? " timed" : ""}${armed ? " armed" : ""}${bar ? " has-bar" : ""}${l.tint && !armed ? " tinted" : ""}${!bar && !l.wrap && !l.bare && (l.swatch || (value && String(value).length <= 14)) ? " fit" : ""}"${l.tint && !armed ? ` style="--line-tint:${l.tint}"` : ""}${l.open ? ` data-more="${esc(l.entity)}"` : ""}${l.toggle ? ` data-line-toggle="${esc(l.toggle)}"` : ""}${delKey ? ` data-del="${esc(delKey)}"` : ""}${l.menu ? ` data-line-menu="${l.menu}" aria-expanded="${this._lineMenu === l.menu}"` : ""}${l.slide ? ` data-line-slide="${esc(l.slide)}" aria-expanded="${this._lineSlide === l.slide}"` : ""} title="${esc(l.label)}"><ha-icon icon="${esc(armed ? "mdi:delete" : l.icon)}"></ha-icon>${l.bare && value ? "" : `<span class="label">${esc(l.label)}</span>`}${bar}${value ? `<span${!armed && tick ? ` class="cd"${tick}` : ""}>${esc(value)}</span>` : l.swatch ? `<span class="c-now" style="background:${esc(l.swatch)}"></span>` : ""}${l.menu ? `<ha-icon class="chev" icon="mdi:chevron-${this._lineMenu === l.menu ? "up" : "down"}"></ha-icon>` : ""}${l.slide ? `<ha-icon class="chev" icon="mdi:chevron-${this._lineSlide === l.slide ? "up" : "down"}"></ha-icon>` : ""}</div>`;
           })
           .join("")}${lineMenuHtml}</div>`
       : "";
@@ -5933,6 +5992,7 @@ class ApplianceCard extends HTMLElement {
       el.addEventListener("input", () => { if (out) out.textContent = `${el.value}${unit ? ` ${unit}` : ""}`; });
       el.addEventListener("change", () => this._call(el.getAttribute("data-slider"), { value: el.value }));
     });
+    this._wireColorMenu();
     this._root.querySelectorAll("[data-line-menu]").forEach((el) => el.addEventListener("click", (ev) => {
       ev.stopPropagation();
       const kind = el.getAttribute("data-line-menu");

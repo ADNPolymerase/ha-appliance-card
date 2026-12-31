@@ -2,8 +2,8 @@
 // The lamp drawing and its CSS, loaded by the card the first time it shows one.
 export default function defineDrawing(deps) {
 // A page still running the card of an earlier release: an arrow to reload.
-if (!deps || deps.__v !== "5.49.3") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
-let { ARC_BUTTONS, ARC_COLORS, BATTERY_LAYOUTS, BBQ_LAYOUTS, BLANKET_COLORS, CABINET_COLORS, CAMERA_LAYOUTS, CANDLE_COLORS, CHARGER_MODES, CO2_ALERT, CO2_COLORS, CO2_WARN, CONVECTOR_LAYOUTS, DIFFUSER_LAYOUTS, DOOR_TRANS_S, EV_FLOW_DEFAULT, FT_FLAVORS, GAS_COLORS, HRV_LAYOUTS, LAMP_LAYOUTS, LAMP_SPOTS, LAMP_WARM, LAPTOP_COLORS, MAILBOX_LAYOUTS, MAILBOX_MAX_LETTERS, MB3_PAL, MOWER_COLORS, MW_DISHES, NETATMO_COLORS, NET_LAYOUTS, OVEN_DISHES, RACK_TRANS_S, ROBOT_FLOORS, ROBOT_FLOOR_COLORS, ROBOT_LAYOUTS, SCREEN_LAYOUTS, SCREEN_LIT, SCREEN_TABLETS, SHADE_COLORS, SHELTER_COLORS, SOFA_COLORS, SOLAR_LAYOUTS, STAIR_MATERIALS, STAR_LAYOUTS, T, TANK_COLORS, TOASTER_LAYOUTS, TOOL_PACK_COLORS, TREE_PALETTES, TV_LIFT_LAYOUTS, VACUUM_COLORS, VEHICLE_COLORS, co2LevelOf, cvF, esc, hueFinishOf, lampColorOf, ntPhotoArea, ntTint, numberOrNull, photoH, t, thsColor, zoneColumns } = deps;
+if (!deps || deps.__v !== "5.50.0") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
+let { ARC_BUTTONS, ARC_COLORS, BATTERY_LAYOUTS, BBQ_LAYOUTS, BLANKET_COLORS, CABINET_COLORS, CAMERA_LAYOUTS, CANDLE_COLORS, CHARGER_MODES, CO2_ALERT, CO2_COLORS, CO2_WARN, CONVECTOR_LAYOUTS, DIFFUSER_LAYOUTS, DOOR_TRANS_S, EV_FLOW_DEFAULT, FT_FLAVORS, FW_LIGHTS, GAS_COLORS, HRV_LAYOUTS, LAMP_LAYOUTS, LAMP_SPOTS, LAMP_WARM, LAPTOP_COLORS, MAILBOX_LAYOUTS, MAILBOX_MAX_LETTERS, MB3_PAL, MOWER_COLORS, MW_DISHES, NETATMO_COLORS, NET_LAYOUTS, OVEN_DISHES, RACK_TRANS_S, ROBOT_FLOORS, ROBOT_FLOOR_COLORS, ROBOT_LAYOUTS, SCREEN_LAYOUTS, SCREEN_LIT, SCREEN_TABLETS, SHADE_COLORS, SHELTER_COLORS, SOFA_COLORS, SOLAR_LAYOUTS, STAIR_MATERIALS, STAR_LAYOUTS, T, TANK_COLORS, TOASTER_LAYOUTS, TOOL_PACK_COLORS, TREE_PALETTES, TV_LIFT_LAYOUTS, VACUUM_COLORS, VEHICLE_COLORS, co2LevelOf, cvF, esc, hueFinishOf, lampColorOf, ntPhotoArea, ntTint, numberOrNull, photoH, t, thsColor, zoneColumns } = deps;
 // A soft shadow on the floor, blurred so it reads as the object standing on
 // the floor rather than a grey plate laid under it. footPath takes the outline
 // of the footprint itself, for an appliance drawn in three-quarter view.
@@ -712,6 +712,39 @@ ${softShadow(52, 86.2, 19, 2, 0.3)}
 <ellipse rx="32" ry="17" fill="#fff" stroke="#e3e8ec" stroke-width="1.4"/>
 <ellipse rx="30.4" ry="15.6" fill="url(#lp-hgF)"/>
 <path d="M-25 -6.4 Q-14 -13.2 2 -13.4" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".7"/></g>`;
+// IKEA VARMBLIXT, the frosted glass donut by Sabine Marcelis (#192): lying on
+// a table, seen from a little above, all of its glass lit.
+LAMP_SVGS.ikea_donut = () => {
+  const body = "M7 62.6 C7 47 25 38.4 48 38.4 C71 38.4 89 47 89 62.6 C89 75.6 79 83.2 66.5 85 Q48 87.4 29.5 85 C17 83.2 7 75.6 7 62.6 Z";
+  return `<defs>${lpHalo("ikH")}
+<radialGradient id="lp-ikG" cx=".5" cy=".5" r=".56" gradientTransform="translate(0 .08)"><stop offset="0" class="lp-stop" stop-opacity=".42"/><stop offset=".55" class="lp-stop" stop-opacity=".55"/><stop offset=".86" class="lp-stop" stop-opacity=".88"/><stop offset="1" class="lp-stop"/></radialGradient>
+<linearGradient id="lp-ikD" x1="0" y1="0" x2="0" y2="1"><stop offset=".55" stop-color="#1b2430" stop-opacity="0"/><stop offset="1" stop-color="#1b2430" stop-opacity=".15"/></linearGradient>
+<radialGradient id="lp-ikF" cx=".5" cy=".5" r=".5"><stop offset=".5" stop-color="#1b2430" stop-opacity=".13"/><stop offset="1" stop-color="#1b2430" stop-opacity="0"/></radialGradient>
+<linearGradient id="lp-ikC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".25"/><stop offset=".4" stop-color="#1b2430" stop-opacity=".08"/><stop offset="1" stop-color="#1b2430" stop-opacity=".34"/></linearGradient>
+<linearGradient id="lp-ikL" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".75"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
+<circle class="lp-halo" cx="48" cy="54" r="47" fill="url(#lp-ikH)"/>
+${lpHueTable()}
+<ellipse class="lp-wash lp-lit" cx="48" cy="87" rx="42" ry="2.4" opacity=".7"/>
+${softShadow(48, 86.4, 29, 1.7, 0.34)}
+<path d="M24 83.4 Q48 88.6 72 83.4 L70 86 Q48 88.8 26 86 Z" fill="#b9c1c9"/>
+<path d="${body}" fill="#fff"/><path d="${body}" fill="url(#lp-ikG)"/><path d="${body}" fill="url(#lp-ikD)"/>
+<ellipse cx="48" cy="47.6" rx="25" ry="8.6" fill="url(#lp-ikF)"/>
+<path d="M34 47.4 C35 43.6 41 42.4 48 42.4 C55 42.4 61 43.6 62 47.4 C61 51.6 55 53.6 48 53.6 C41 53.6 35 51.6 34 47.4 Z" class="lp-lit"/>
+<path d="M34 47.4 C35 43.6 41 42.4 48 42.4 C55 42.4 61 43.6 62 47.4 C61 51.6 55 53.6 48 53.6 C41 53.6 35 51.6 34 47.4 Z" fill="url(#lp-ikC)"/>
+<path d="M33.6 49.4 C37 53 42 54.4 48 54.4 C54 54.4 59 53 62.4 49.4" fill="none" stroke="url(#lp-ikL)" stroke-width="1.5" stroke-linecap="round"/>`;
+};
+// The same donut hung on the wall, face on, its cord running down.
+LAMP_SVGS.ikea_donut_wall = () => `<defs>${lpHalo("iwH")}
+<radialGradient id="lp-iwG" cx=".5" cy=".5" r=".5"><stop offset=".12" class="lp-stop"/><stop offset=".34" class="lp-stop" stop-opacity=".62"/><stop offset=".62" class="lp-stop" stop-opacity=".4"/><stop offset="1" class="lp-stop"/></radialGradient>
+<linearGradient id="lp-iwD" x1=".2" y1="0" x2=".8" y2="1"><stop offset=".45" stop-color="#1b2430" stop-opacity="0"/><stop offset="1" stop-color="#1b2430" stop-opacity=".16"/></linearGradient></defs>
+<circle class="lp-halo" cx="48" cy="42" r="48" fill="url(#lp-iwH)"/>
+<path d="M48 74 V95" stroke="#cfd5da" stroke-width="1.3" stroke-linecap="round"/>
+${softShadow(49.4, 45, 34, 33.4, 0.2)}
+<circle cx="48" cy="42" r="34.6" fill="#fff"/><circle cx="48" cy="42" r="34.6" fill="url(#lp-iwG)"/><circle cx="48" cy="42" r="34.6" fill="url(#lp-iwD)" stroke="#fff" stroke-opacity=".55" stroke-width=".6"/>
+<circle cx="48" cy="42" r="6.4" class="lp-lit"/><circle cx="48" cy="42" r="6.4" fill="#1b2430" opacity=".16"/>
+<path d="M42.2 44.6 A6.4 6.4 0 0 0 53.8 44.6" fill="none" stroke="#fff" stroke-width="1" stroke-linecap="round" opacity=".65"/>
+<path d="M42.2 39.4 A6.4 6.4 0 0 1 53.8 39.4" fill="none" stroke="#1b2430" stroke-width="1" stroke-linecap="round" opacity=".18"/>
+<path d="M20.6 29.6 C25 20.8 34 15 44 14.2" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".5"/>`;
 // Hue Go as a cordless table lamp: a shade, a stem with its grip, a foot.
 LAMP_SVGS.hue_go_table = (c) => {
   const f = HUE_FINISH[hueFinishOf("hue_go_table", c.shade)];

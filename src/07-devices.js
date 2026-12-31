@@ -383,7 +383,7 @@ const ROBOT_STYLES = ["classic", "turret"];
 const ROBOT_TANKS = ["station", "side"];
 const ROBOT_ONLY_FIELDS = ["robot_style", "robot_tanks", "robot_layout", "robot_station", "robot_station_color", "robot_camera", "robot_shelter", "robot_shelter_style", "mower_style", "mower_color", "robot_shelter_color", "robot_floor", "robot_floor_color", "robot_controls", "away_threshold", "robot_status_entity", "robot_bin_entity",
   "shortcut_entities", "robot_water_entity", "robot_clean_mode_entity", "robot_clean_tank_entity", "robot_dirty_tank_entity", "robot_rain_entity", "robot_error_entity", "robot_winter", "robot_winter_entity",
-  "robot_detergent_entity", "robot_lds_entity", "robot_drying_progress_entity", "robot_drying_left_entity", "robot_room_entity", "robot_task_entity"];
+  "robot_detergent_entity", "robot_lds_entity", "robot_drying_progress_entity", "robot_drying_left_entity", "robot_room_entity", "robot_task_entity", "washer_light"];
 // A robot by its name, its maker's or its integration's. A robot cook is a
 // cooker, so the word robot needs what it does.
 const ROBOT_NAME_RE = /winbot|dolphin|sileno|tapo.?rv\d+|proscenic|hombot|ambrogio|tineco|aspirateur.?balai|floor.?one|ifloor|laveur.?de.?sol|floor.?washer|nass.?trocken|lavapavimenti|stick.?vac|cordless.?vac|akkusauger|stielsauger|roomba|braava|roborock|ecovacs|deebot|dreame|neato|eufy.?clean|robovac|xiaomi.?vacuum|conga|robot.?(vacuum|aspir|mop|laveur|mower|tondeuse)|robot.?(clean|sweep)|vacuum|aspirateur|saugroboter|staubsauger|wischroboter|aspiradora|aspirapolvere|robotstofzuiger|stofzuiger|dammsugare|st(o|\u00f8)vsuger|odkurzacz|vysavac|landroid|automower|mammotion|navimow|(^|[^a-z])luba([^a-z]|$)|lawn.?mower|(^|[^a-z])mower|tondeuse|m(a|ae|\u00e4)hroboter|robotmaaier|grasmaaier|cortac(e|\u00e9)sped|tosaerba|corta.?relva|robotgr(a|\u00e4)sklipp|robotgressklipp|robotpl(a|\u00e6)neklipp|kosiarka|sekacka|\u626b\u5730|\u5438\u5c18|\u62d6\u5730|\u5272\u8349|\u043f\u044b\u043b\u0435\u0441\u043e\u0441|\u0433\u0430\u0437\u043e\u043d\u043e\u043a\u043e\u0441/;
@@ -483,11 +483,31 @@ function robotWord(v) {
 // washer's integration says more: in use, washing itself, a full dirty
 // tank, an empty clean one, a tangled brush.
 const ROBOT_STICK_RE = /dyson|balai|stick|cordless|sans.?fil|akkusauger|stielsauger|escoba|scopa|steelstofzuiger|skaftdammsugare|stavstovsuger|pionowy|tycovy/;
-const ROBOT_WASHER_RE = /tineco|floor.?one|ifloor|laveur.?de.?sol|floor.?washer|wet.?dry|nass|lavapavimenti|fregona|vloerwasser|myci|\u6d17\u5730/;
+const ROBOT_WASHER_RE = /tineco|roborock.?f\d\d|(?:^|[^a-z])dyad|floor.?one|ifloor|laveur.?de.?sol|floor.?washer|wet.?dry|nass|lavapavimenti|fregona|vloerwasser|myci|\u6d17\u5730/;
 const STICK_CHARGE_W = 5;
 const STICK_AWAY_W = 1;
 const STICK_AT_WORK = /^(in_operation|operating|working|cleaning|running|in_use)$/;
 const STICK_SELF_CLEAN = /self.?clean|washing|auto.?clean/;
+// Roborock's wet and dry vacuums (#193): "washing" is the floor being washed,
+// "mop_washing" the vacuum washing itself in its station. The other words say
+// nothing sure: shown as they are, on a machine at rest.
+const FW_ROBOROCK = { washing: "cleaning", ready: "docked", charging: "charging", mop_washing: "washing", self_clean_cleaning: "washing", self_clean_deep_cleaning: "washing",
+  self_clean_rinsing: "washing", self_clean_dehydrating: "drying", drying: "drying", ventilating: "drying", mop_washing_paused: "paused", fetch_failed: "unav" };
+const FW_ROBOROCK_OTHER = ["fetching", "updating", "reserving", "dusting_mode", "combination"];
+const isRoborock = (cfg, st) => /roborock|(^|[^a-z])dyad/.test(stripAccents(`${cfg.state_entity || ""} ${stHay(st)} ${cfg.name || ""}`).toLowerCase());
+function roborockWasherWord(cfg, st) {
+  const v = st ? String(st.state).trim().toLowerCase() : "", o = (st && st.attributes && st.attributes.options) || [];
+  if (!FW_ROBOROCK[v] && !FW_ROBOROCK_OTHER.includes(v)) return "";
+  // These words are common ones: only with the others beside, or by its name.
+  if (!(Array.isArray(o) && o.includes("mop_washing")) && !isRoborock(cfg, st)) return "";
+  return FW_ROBOROCK[v] || "idle";
+}
+// The light a floor washer throws on the floor: chosen, or the violet one of
+// the Roborock F25.
+const FW_LIGHTS = { purple: "#6f4df0", blue: "#2f8bff", green: "#35d07f", white: "#fff3c4" };
+const washerLightOf = (cfg, st) => (Object.prototype.hasOwnProperty.call(FW_LIGHTS, cfg.washer_light) ? cfg.washer_light : cfg.washer_light === "none" ? "" : isRoborock(cfg, st) && /(^|[^a-z0-9])f25/.test(stripAccents(`${cfg.state_entity || ""} ${stHay(st)} ${cfg.name || ""}`).toLowerCase()) ? "purple" : "");
+// Steam or not, from the vacuum's own mode.
+const washerSteam = (hass, cfg) => { const m = cfg.robot_clean_mode_entity ? stateObj(hass, cfg.robot_clean_mode_entity) : null; return !!m && /steam|vapeur|vapou?r|dampf|(^|[^a-z])stoom|(^|[^a-z])anga|\u84b8\u6c7d|\u043f\u0430\u0440/.test(stripAccents(String(m.state)).toLowerCase()); };
 function stickModeOf(hass, cfg, st, layout) {
   const raw = st ? stripAccents(String(st.state)).trim().toLowerCase() : "";
   const plug = ["switch", "input_boolean"].includes(domainOf(cfg.state_entity));
@@ -498,9 +518,12 @@ function stickModeOf(hass, cfg, st, layout) {
     const ps = id && ["switch", "input_boolean"].includes(domainOf(id)) ? stateObj(hass, id) : null;
     if (ps && ["off", "false"].includes(String(ps.state).toLowerCase())) return "off";
   }
-  let mode = "";
-  if (st && !plug && STICK_SELF_CLEAN.test(raw)) mode = "washing";
-  else if (st && !plug && STICK_AT_WORK.test(raw.replace(/\s+/g, "_"))) mode = "away";
+  let mode = layout === "floor_washer" ? roborockWasherWord(cfg, st) : "";
+  if (["cleaning", "paused", "idle", "unav", "drying"].includes(mode)) return cfg.robot_error_entity && mode !== "unav" && robotRaised(hass, cfg.robot_error_entity, /./) ? "error" : mode;
+  if (mode) { /* on its base: what it asks for, below */ }
+  else if (st && !plug && STICK_SELF_CLEAN.test(raw)) mode = "washing";
+  // In use, a floor washer is drawn washing the floor (#193).
+  else if (st && !plug && STICK_AT_WORK.test(raw.replace(/\s+/g, "_"))) mode = layout === "floor_washer" ? "cleaning" : "away";
   const w = cfg.power_entity ? wattsOf(hass, cfg.power_entity) : null;
   if (!mode && w !== null) {
     const th = parseFloat(cfg.power_on_threshold);
@@ -1206,6 +1229,34 @@ const LAMP_LINE_MENUS = [["lp_scene", "scene_entity", "mdi:palette", "lamp_scene
   ["lp_sound", "sound_entity", "mdi:volume-high", "lamp_sound"], ["lp_speed", "rotation_entity", "mdi:rotate-3d-variant", "lamp_rotation"]];
 const lampWants = (cfg, st, field) => (cfg[field] === undefined ? STAR_LAYOUTS.includes(lampLayoutOf(cfg, st)) : cfg[field] !== false);
 const lampLit = (st) => !!st && String(st.state).toLowerCase() === "on";
+// The colours ready to tap (#192), as [hue, saturation]; the whites come after,
+// in kelvin for a light that has its own whites, as a plain white otherwise.
+const LAMP_SWATCHES = [[0, 100], [22, 100], [40, 95], [56, 90], [135, 90], [172, 90], [198, 90], [226, 95], [265, 85], [300, 80], [335, 65]];
+const LAMP_SWATCH_KELVIN = [2700, 4000, 6500];
+const LAMP_COLOR_MODES = ["hs", "rgb", "rgbw", "rgbww", "xy"];
+function rgbHs([r, g, b]) {
+  const hi = Math.max(r, g, b), d = hi - Math.min(r, g, b);
+  if (!d) return [0, 0];
+  const h = hi === r ? ((g - b) / d) % 6 : hi === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [Math.round((h * 60 + 360) % 360), Math.round((d / hi) * 100)];
+}
+// The colour of a light (#192), picked from the card with show_color: only for
+// a light that says it can take one.
+function lampColorMenuOf(cfg, st) {
+  if (cfg.show_color !== true || !lampLit(st) || domainOf(cfg.state_entity) !== "light") return null;
+  const a = st.attributes || {}, modes = Array.isArray(a.supported_color_modes) ? a.supported_color_modes.map(String) : [];
+  if (!modes.some((m) => LAMP_COLOR_MODES.includes(m))) return null;
+  const white = ["color_temp", "white"].includes(String(a.color_mode));
+  const l = lampReadOf(null, { ...cfg, light_color: undefined }, st);
+  const hs = Array.isArray(a.hs_color) && a.hs_color.length === 2 ? a.hs_color.map((v) => Math.round(Number(v) || 0)) : rgbHs(l.rgb);
+  const lo = numberOrNull(a.min_color_temp_kelvin) ?? 2000, hi = numberOrNull(a.max_color_temp_kelvin) ?? 6500;
+  const kelvins = modes.includes("color_temp") ? [...new Set(LAMP_SWATCH_KELVIN.map((k) => Math.min(hi, Math.max(lo, k))))] : [];
+  const near = (h, s) => !white && Math.min(Math.abs(hs[0] - h), 360 - Math.abs(hs[0] - h)) <= 6 && Math.abs(hs[1] - s) <= 8;
+  const swatches = LAMP_SWATCHES.map(([h, s]) => ({ pick: `hs:${h},${s}`, rgb: hsRgb(h, s), on: near(h, s) }))
+    .concat(kelvins.length ? kelvins.map((k) => ({ pick: `k:${k}`, rgb: kelvinRgb(k), label: `${k} K`, on: a.color_mode === "color_temp" && Math.abs((numberOrNull(a.color_temp_kelvin) ?? 0) - k) <= 60 }))
+      : [{ pick: "hs:0,0", rgb: [255, 255, 255], on: !white && hs[1] <= 4 }]);
+  return { kind: "lp_color", entity: cfg.state_entity, dom: "light", options: [], hs, white, rgb: l.rgb, swatches };
+}
 function lampLineMenusOf(hass, cfg) {
   const st = stateObj(hass, cfg.state_entity), out = {};
   if (!lampLit(st)) return out;
@@ -1213,6 +1264,8 @@ function lampLineMenusOf(hass, cfg) {
   if (domainOf(cfg.state_entity) === "light" && Array.isArray(list) && list.length > 1 && lampWants(cfg, st, "show_effects")) {
     out.lp_effect = { kind: "lp_effect", entity: cfg.state_entity, dom: "light", options: list.map(String), current: st.attributes.effect === null || st.attributes.effect === undefined ? "" : String(st.attributes.effect) };
   }
+  const col = lampColorMenuOf(cfg, st);
+  if (col) out.lp_color = col;
   for (const [kind, field] of LAMP_LINE_MENUS) {
     const id = cfg[field], o = id && ["select", "input_select"].includes(domainOf(id)) ? stateObj(hass, id) : null;
     const options = ((o && o.attributes) || {}).options;

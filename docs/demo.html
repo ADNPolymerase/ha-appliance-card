@@ -366,7 +366,7 @@ const STATE_WORDS = {
   media_player: ["playing", "paused", "idle", "on", "standby", "off"],
   device_tracker: ["home", "not_home"],
   ups: ["OL", "OL CHRG", "OB DISCHRG", "OB DISCHRG LB", "OL RB", "OL BYPASS", "OFF"],
-  floor_washer: ["idle", "in_operation", "self_cleaning"],
+  floor_washer: ["idle", "in_operation", "self_cleaning", "charging", "drying"],
   cover: ["open", "opening", "closing", "closed"],
 };
 const TYPE_WORDS = { washer: CYCLE_WORDS, dryer: CYCLE_WORDS, dishwasher: CYCLE_WORDS, oven: ["Idle", "Preheating", "Running", "Finished"],
@@ -1350,6 +1350,11 @@ const rbtStick = robot(L("Stick vacuum", "Aspirateur balai"), "switch.stick_dock
   [st("sensor.stick_dock_power", 24, { unit_of_measurement: "W" })]);
 const rbtWasher = robot(L("Floor washer", "Laveur de sol"), "sensor.tineco_status", "self_cleaning", {}, { appliance_type: "robot", robot_layout: "floor_washer", battery_entity: "sensor.tineco_battery" },
   [st("sensor.tineco_battery", 100, { unit_of_measurement: "%" })]);
+// A Roborock F25: in use with its violet light and its steam, then drying (#193).
+const fwRobo = (name, state, more, extra) => robot(name, "sensor.roborock_f25_status", state, {}, { appliance_type: "robot", robot_layout: "floor_washer", battery_entity: "sensor.roborock_f25_battery", ...more },
+  [st("sensor.roborock_f25_battery", 80, { unit_of_measurement: "%" }), ...(extra || [])]);
+const rbtWasherWork = fwRobo(L("Floor washer, steam", "Laveur de sol, vapeur"), "washing", { robot_clean_mode_entity: "sensor.roborock_f25_mode" }, [st("sensor.roborock_f25_mode", "steam")]);
+const rbtWasherDry = fwRobo(L("Floor washer, drying", "Laveur de sol, s\u00e9chage"), "drying");
 
 // Pool pumps: filtering, injecting chlorine, backwashing, frost protection,
 // at rest with the light on, and in error.
@@ -1795,7 +1800,7 @@ const EXTRA = { printer_bambu: printerBambu, printer_centauri: printerCentauri, 
                 net_switch: netSwitch, net_nas: netNas, net_server: netServer, net_rack: netRack,
                 net_router: netRouter("on"), net_router_down: netRouter("off"),
                 robot_vacuum: rbtVacuum, robot_emptying: rbtEmptying, robot_box: rbtBox, robot_box_gold: rbtBoxGold, robot_mop: rbtMop, robot_drying: rbtDrying,
-                robot_mower: rbtMower, robot_navimow: rbtNavimow, robot_rain: rbtRain, robot_stick: rbtStick, robot_washer: rbtWasher,
+                robot_mower: rbtMower, robot_navimow: rbtNavimow, robot_rain: rbtRain, robot_stick: rbtStick, robot_washer: rbtWasher, robot_washer_work: rbtWasherWork, robot_washer_dry: rbtWasherDry,
                 pool_running: poolRunning, pool_chlorine: poolChlorine, pool_backwash: poolBackwash, pool_frost: poolFrost,
                 pool_light: poolLight, pool_error: poolError,
                 solar_day: solarDay, solar_roof: solarRoof, solar_night: solarNight,
@@ -1997,6 +2002,11 @@ const hueIris = hueCard("Hue Iris", "hue_iris", { brightness: 200, rgb_color: [2
 const huePlay = hueCard("Hue Play", "hue_play", { brightness: 255, rgb_color: [60, 120, 255] });
 const hueCalla = hueCard("Hue Calla", "hue_calla", warm);
 const hueBeing = hueCard("Hue Being", "hue_being", warm);
+// The IKEA donut, with its colours picked from the card (#192).
+const COLOR_LIGHT = { supported_color_modes: ["color_temp", "xy"], min_color_temp_kelvin: 2200, max_color_temp_kelvin: 6500 };
+const donut = (id, name, layout, attrs, more = {}) => lampCard(name, `light.donut_${id}`, { ...COLOR_LIGHT, ...attrs }, { lamp_layout: layout, ...more });
+const donutPink = donut("a", "Donut", "ikea_donut", { brightness: 230, color_mode: "xy", rgb_color: [255, 90, 165], hs_color: [333, 65] }, { show_color: true, show_brightness: true });
+const donutWall = donut("b", L("Donut on the wall", "Donut au mur"), "ikea_donut_wall", { brightness: 240, color_mode: "xy", rgb_color: [255, 140, 50], hs_color: [26, 80] });
 const hoodCube = () => card({ name: L("Cooker hood", "Hotte"), appliance_type: "hood", hood_layout: "cube", state_entity: "fan.hood_cube", light_entity: "light.hood_cube" },
   [st("fan.hood_cube", "on", { percentage: 66 }), st("light.hood_cube", "on")]);
 const deskPresets = () => card({ name: L("Desk", "Bureau"), appliance_type: "cover", cover_layout: "desk", state_entity: "cover.desk",
@@ -2049,7 +2059,7 @@ Object.assign(EXTRA, {
   wind_rose: windRose, wind_cups: windCups, th_toggle: thToggle, th_gauge: thGauge,
   stream_ultra: streamUltra, stream_5000: stream5000, power_ocean: powerOcean, det_offline: detOffline, det_leak_offline: detLeakOffline,
   desk_presets: deskPresets, lamp_porch: lampPorch, lamp_globe: lampGlobe, lamp_lantern: lampLantern, lamp_strip_tv: lampStripTv, hood_cube: hoodCube,
-  hue_go: hueGo, hue_bloom: hueBloom, hue_iris: hueIris, hue_play: huePlay, hue_calla: hueCalla, hue_being: hueBeing,
+  donut: donutPink, donut_wall: donutWall, hue_go: hueGo, hue_bloom: hueBloom, hue_iris: hueIris, hue_play: huePlay, hue_calla: hueCalla, hue_being: hueBeing,
   spk_notv: spkNoTv, spk_sub: spkSub, spk_sonos_sub: spkSonosSub, spk_yamaha_sub: spkYamahaSub, spk_cub: spkCub,
   spk_hifi: spkHifi, spk_dab: spkDab, spk_clock_radio: spkClockRadio, spk_cd: spkCd, spk_cassette: spkCassette, str_bluray: strBluray, str_vhs: strVhs, con_sim: conSim,
   scr_screen: scrScreen, scr_lift: scrLift, bp_cuff: healthBp, bp_users: healthBpUsers, bp_monitor: healthBpMonitor, feet: healthFeet, blanket: healthBlanket, toilet: healthToilet,
@@ -2343,6 +2353,8 @@ Object.assign(EXTRA, {
   tealights_3: candleCard(L("Tealights", "Chauffe-plats"), "tealight", "on", { spots: 3, candle_color: "silver" }),
   tealights_off: candleCard(L("Tealights", "Chauffe-plats"), "tealight", "off", { spots: 3 }),
   robot_upkeep: robot("Mova Z60", "vacuum.mova", "docked", { battery_level: 100 }, { maintenance_entities: upkeepDemo.map(([k]) => `sensor.mova_${k}_left`) }, upkeepStates(upkeepDemo)),
+  donut_white: donut("c", L("White", "Blanc"), "ikea_donut", { brightness: 255, color_mode: "color_temp", color_temp_kelvin: 2700 }), donut_blue: donut("d", L("Blue", "Bleu"), "ikea_donut", { brightness: 200, color_mode: "xy", rgb_color: [60, 110, 255], hs_color: [225, 76] }),
+  donut_wall_green: donut("e", L("Green, wall", "Vert, mur"), "ikea_donut_wall", { brightness: 230, color_mode: "xy", rgb_color: [70, 230, 160], hs_color: [154, 70] }), donut_off: () => card({ name: L("Off", "\u00c9teinte"), state_entity: "light.donut_f", lamp_layout: "ikea_donut" }, [st("light.donut_f", "off", {})]), donut_wall_off: () => card({ name: L("Off", "\u00c9teinte"), state_entity: "light.donut_g", lamp_layout: "ikea_donut_wall" }, [st("light.donut_g", "off", {})]),
   cab_frame1: lampCabinet("f1", L("Frame, 1 door", "Cadre, 1 porte"), { cabinet_light: "frame", cabinet_doors: 1 }), cab_frame: lampCabinet("f2", L("Frame, oak", "Cadre, ch\u00eane"), { cabinet_light: "frame" }), cab_white: lampCabinet("f3", L("Frame, white", "Cadre, blanc"), { cabinet_light: "frame", cabinet_color: "white" }),
   cab_top: lampCabinet("t2", L("Top light", "Lumi\u00e8re en haut")), cab_top3: lampCabinet("t3", L("3 doors, black", "3 portes, noir"), { cabinet_doors: 3, cabinet_color: "black" }), cab_off: () => card({ name: L("Off", "\u00c9teinte"), state_entity: "light.cabinet_off", lamp_layout: "mirror_cabinet", cabinet_light: "frame", cabinet_color: "brown" }, [st("light.cabinet_off", "off", {})]),
   upkeep_fold: robot("Mova", "vacuum.mova_f", "docked", { battery_level: 100 }, { compact: "side", compact_lines: "toggle", maintenance_entities: upkeepDemo.slice(2).map(([k]) => `sensor.mova_${k}_left`) }, upkeepStates(upkeepDemo)),
@@ -2451,6 +2463,7 @@ function liveGallery() {
     [L("TrackMix and door tamper", "TrackMix et contact arrach\u00e9"), [EXTRA.tmx_person, EXTRA.tmx_vehicle, EXTRA.tmx_siren, EXTRA.det_door_tamper]],
     [L("Focal speakers and Denon receiver", "Enceintes Focal et ampli Denon"), [EXTRA.focal_bird_w, EXTRA.focal_bird_b, EXTRA.focal_od6_w, EXTRA.focal_od6_b, EXTRA.denon_on, EXTRA.denon_off]],
     [L("Floodlight and tree uplight", "Projecteur \u00e0 d\u00e9tecteur et spot sur arbre"), [EXTRA.lamp_flood_pir, EXTRA.lamp_flood_pir_off, EXTRA.lamp_tree, EXTRA.lamp_tree_off]],
+    [L("IKEA donut", "Donut IKEA"), [EXTRA.donut, EXTRA.donut_blue, EXTRA.donut_white, EXTRA.donut_wall, EXTRA.donut_wall_green, EXTRA.donut_off, EXTRA.donut_wall_off]],
     [L("Star projectors", "Projecteurs d\u2019\u00e9toiles"), [EXTRA.star_fx, EXTRA.star_red, EXTRA.star_ball, EXTRA.star_drum, EXTRA.star_drum_w, EXTRA.star_astro, EXTRA.star_off, EXTRA.star_astro_off]],
     [L("Raspberry Pi", "Raspberry Pi"), [EXTRA.pi5, EXTRA.pi5_busy, EXTRA.pi_board, EXTRA.pi_case, EXTRA.pi_black, EXTRA.pi_argon, EXTRA.pi5_hot, EXTRA.pi5_off, EXTRA.pi_case_off]],
     [L("LED candles and tealights", "Bougies et chauffe-plats LED"), [EXTRA.candle, EXTRA.candles_3, EXTRA.candles_red, EXTRA.candles_dark, EXTRA.tealight, EXTRA.tealights_3, EXTRA.candles_off]],
@@ -2461,7 +2474,7 @@ function liveGallery() {
     [L("Finger bots", "Pousse-boutons"), [EXTRA.fb_plus, EXTRA.fb_charging, EXTRA.fb_held, EXTRA.fb_low, EXTRA.fb_switchbot, EXTRA.fb_switchbot_black, EXTRA.fb_classic]],
     [L("Shutters, blinds, pergolas, awnings and curtains", "Volets, stores, pergolas, stores bannes et rideaux"), [EXTRA.cov_shutter, EXTRA.cov_shutter_closing, EXTRA.cov_shutter_closed, EXTRA.cov_blind, EXTRA.cov_zebra, EXTRA.cov_venetian, EXTRA.cov_raffstore, EXTRA.cov_pergola, EXTRA.cov_awning, EXTRA.cov_curtain, EXTRA.cov_curtain_left, EXTRA.cov_curtain_open, EXTRA.cov_curtain_right]],
     [L("Air purifiers and fans", "Purificateurs et ventilateurs"), [purifier, boxPurifier, ringPurifier, fan, ceilingFan]],
-    [L("Robots and vacuums", "Robots et aspirateurs"), [rbtVacuum, rbtEmptying, rbtBox, rbtBoxGold, rbtMop, rbtCombo, rbtDrying, rbtMower, rbtNavimow, rbtRain, rbtStick, rbtWasher]],
+    [L("Robots and vacuums", "Robots et aspirateurs"), [rbtVacuum, rbtEmptying, rbtBox, rbtBoxGold, rbtMop, rbtCombo, rbtDrying, rbtMower, rbtNavimow, rbtRain, rbtStick, rbtWasher, rbtWasherWork, rbtWasherDry]],
     [L("Electric rides", "Mobilit\u00e9 \u00e9lectrique"), [demo_mobScooter, demo_mobOffroad, demo_mobEbike, demo_mobGyropode, demo_mobMotorcycle, demo_mobUnplugged, demo_chgBattery, demo_chgMoto]],
     [L("Pellet grills and smokers", "Barbecues et fumoirs \u00e0 pellets"), [EXTRA.pg_timberline_cook, EXTRA.pg_timberline_plain, EXTRA.pg_timberline_off, EXTRA.pg_timberline_low, EXTRA.pg_drum_preheat, EXTRA.pg_drum_probe, EXTRA.pg_drum_error, EXTRA.pg_cart_cool, EXTRA.pg_cart_warm, EXTRA.pg_vertical_smoke, pgWinterDemo]],
     [L("Pool", "Piscine"), [poolRunning, poolChlorine, poolBackwash, poolFrost, poolWintered, poolLight, poolError]],
@@ -2547,7 +2560,7 @@ const POSTER_NAMES = {
   boiler: ["Boiler", "Chaudi\u00e8re"], space_heater: ["Heater", "Radiateur"], towel_warmer: ["Towel rail", "S\u00e8che-serviettes"],
   air_purifier: ["Air purifier", "Purificateur"], fan: ["Fan", "Ventilateur"], pet_fountain: ["Pet fountain", "Fontaine \u00e0 eau"],
   printer_3d: ["3D printer", "Imprimante 3D"], filament_dryer: ["Filament dryer", "S\u00e9cheur de filament"], net_switch: ["Network", "R\u00e9seau"], scr_tv: ["Screen", "\u00c9cran"],
-  robot_stick: ["Stick vacuum", "Aspirateur balai"], robot_washer: ["Floor washer", "Laveur de sol"], nt_pool: ["Pool robot", "Robot de piscine"],
+  robot_stick: ["Stick vacuum", "Aspirateur balai"], robot_washer: ["Floor washer", "Laveur de sol"], robot_washer_work: ["Floor washer, steam", "Laveur de sol, vapeur"], robot_washer_dry: ["Floor washer, drying", "Laveur de sol, s\u00e9chage"], nt_pool: ["Pool robot", "Robot de piscine"],
   nt_spa: ["Hot tub", "Spa"], nt_sauna: ["Sauna", "Sauna"], nt_aquarium: ["Aquarium", "Aquarium"], nt_linky: ["Meter", "Compteur"],
   mob_poster: ["Electric ride", "Mobilit\u00e9 \u00e9lectrique"],
   nt_booster: ["Water pump", "Pompe \u00e0 eau"], nt_floor: ["Underfloor heating", "Plancher chauffant"], nt_tree: ["Christmas tree", "Sapin de No\u00ebl"],

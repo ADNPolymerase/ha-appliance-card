@@ -12021,7 +12021,7 @@ check('borne : ni un statut reconnu', evMode(evR('SuspendedEVSE', { power_entity
   const FW = { appliance_type: 'robot', robot_layout: 'floor_washer', state_entity: 'sensor.tineco_vacuum_status' };
   const fw = (state, cfg = {}, more = {}) => render({ ...FW, ...cfg }, { 'sensor.tineco_vacuum_status': s(state), ...more });
   check('laveur : au repos, charge', stateLine(fw('idle')), 'Charged');
-  check('laveur : en utilisation, hors de la base', stateLine(fw('in_operation')), 'Off the base');
+  check('laveur : en utilisation, il nettoie (#193)', stateLine(fw('in_operation')), 'Cleaning');
   check('laveur : autonettoyage', stateLine(fw('self_cleaning')), 'Self-cleaning');
   check('laveur : autonettoyage meme quand la station consomme', stateLine(fw('self_cleaning', { power_entity: 'sensor.w' }, { 'sensor.w': W(45) })), 'Self-cleaning');
   // Off its base it stays drawn, greyed like a parked ride, not gone.
@@ -19330,6 +19330,109 @@ function suggestOf(type, stateId, list) {
     check('180 : le chevron meme sans autre info', see(bare.html), '0001');
     check('180 : ailleurs, le bouton reste', [see(fold(50, { compact_lines: 'below' }).html), see(fold(4, { compact: false }).html)].join(), '1000,1000');
   }
+}
+
+// The IKEA donut, and a light's colour picked in the card (#192).
+{
+  const S = (state, attributes = {}) => ({ state, attributes });
+  const CT = { supported_color_modes: ['color_temp', 'xy'], min_color_temp_kelvin: 2200, max_color_temp_kelvin: 5000 };
+  const PINK = { brightness: 200, color_mode: 'xy', hs_color: [333.2, 64.7], rgb_color: [255, 90, 165], ...CT };
+  const B = { appliance_type: 'lamp', state_entity: 'light.d' };
+  const R = (cfg, a = PINK, state = 'on') => render({ ...B, ...cfg }, { 'light.d': S(state, a) });
+  const by = (id, a = {}) => (/class="machine[^"]*lp-l-([a-z_]+)/.exec(render({ appliance_type: 'lamp', state_entity: id }, { [id]: S('on', a) })) || [])[1];
+  check('192 : par son nom', ['light.donut', 'light.doughnut_lamp', 'light.ikea_varmblixt', 'light.donut_wand', 'light.varmblixt_mur', 'light.wall_donut'].map((x) => by(x)).join(' '), 'ikea_donut ikea_donut ikea_donut ikea_donut_wall ikea_donut_wall ikea_donut_wall');
+  check('192 : par son modele', by('light.salon', { model: 'VARMBLIXT smart table/wall lamp' }), 'ikea_donut_wall');
+  check('192 : pas la suspension VARMBLIXT', by('light.varmblixt_pendant').startsWith('ikea'), false);
+  for (const l of ['ikea_donut', 'ikea_donut_wall']) for (const st of ['on', 'off', 'unavailable']) {
+    const h = R({ lamp_layout: l }, st === 'on' ? PINK : {}, st), ids = [...new Set([...h.matchAll(/url\(#(lp-i[kw][A-Z])\)/g)].map((m) => m[1]))];
+    check(`192 : ${l} ${st}`, [h.includes(`lp-l-${l} `), ids.length > 2, ids.every((i) => h.includes(`id="${i}"`)), /undefined|NaN|\$\{/.test(h)].join(), 'true,true,true,false');
+  }
+  check('192 : le dessin prend la couleur', /--lc:rgb\(255, ?90, ?165\)/.test(R({ lamp_layout: 'ikea_donut' })), true);
+
+  const line = (h) => /data-line-menu="lp_color"/.test(h);
+  check('192 : la couleur, seulement si on la demande', [line(R({})), line(R({ show_color: true })), line(R({ show_color: false })), line(R({ lamp_layout: 'star_projector' }))].join(), 'false,true,false,false');
+  check('192 : la pastille est la couleur du moment', /class="c-now" style="background:rgb\(255,90,165\)"/.test(R({ show_color: true })), true);
+  check('192 : eteinte, hors ligne ou sans couleur, rien', [line(R({ show_color: true }, CT, 'off')), line(R({ show_color: true }, CT, 'unavailable')), line(R({ show_color: true }, { ...PINK, supported_color_modes: ['color_temp'] })), line(R({ show_color: true }, { brightness: 3 }))].join(), 'false,false,false,false');
+  check('192 : chaque mode de couleur', ['hs', 'rgb', 'rgbw', 'rgbww', 'xy'].map((m) => line(R({ show_color: true }, { ...PINK, supported_color_modes: [m] }))).join(), 'true,true,true,true,true');
+
+  const mk = (a = PINK, more = {}) => {
+    const calls = [], c = new Card();
+    c.setConfig({ type: 'custom:ha-appliance-card', ...B, show_color: true, ...more });
+    const set = (x) => { c._hass = { ...HASS({ 'light.d': S('on', x) }), callService: (d, sv, data) => calls.push(`${d}.${sv} ${JSON.stringify(data)}`) }; c._lastCardHtml = undefined; c._render(); };
+    set(a);
+    c._lineMenu = 'lp_color';
+    set(a);
+    const find = (attr, v) => c._root.querySelectorAll(`[${attr}]`).find((n) => n.getAttribute(attr) === v);
+    const ev = { stopPropagation() {}, preventDefault() {} };
+    return { c, calls, set, html: () => markup(c), pick: (v) => fire(find('data-color-pick', v), 'click', ev), range: (k, v) => { const el = find('data-color-range', k); el.value = String(v); fire(el, 'change', ev); } };
+  };
+  const picks = (h) => [...h.matchAll(/data-color-pick="([^"]+)"/g)].map((m) => m[1]);
+  const on = (h) => (/class="c-sw on"[^>]*data-color-pick="([^"]+)"/.exec(h) || [])[1] || '';
+  const a = mk();
+  check('192 : ferme au depart', /class="line-menu/.test(R({ show_color: true })), false);
+  check('192 : ses pastilles, les blancs dans la plage de la lampe', picks(a.html()).slice(-4).join(' '), 'hs:335,65 k:2700 k:4000 k:5000');
+  check('192 : sans blanc a elle, un blanc simple', picks(mk({ ...PINK, supported_color_modes: ['hs'] }).html()).slice(-2).join(' '), 'hs:335,65 hs:0,0');
+  check('192 : la pastille du moment', on(a.html()), 'hs:335,65');
+  check('192 : en blanc, le blanc du moment', on(mk({ ...PINK, color_mode: 'color_temp', color_temp_kelvin: 2702, hs_color: [28, 65] }).html()), 'k:2700');
+  check('192 : une couleur entre deux, aucune', on(mk({ ...PINK, hs_color: [150, 50] }).html()), '');
+  check('192 : le rouge, des deux cotes du zero', [on(mk({ ...PINK, hs_color: [357, 100] }).html()), on(mk({ ...PINK, hs_color: [3, 100] }).html())].join(' '), 'hs:0,100 hs:0,100');
+  check('192 : ses curseurs', [/data-color-range="hue"[^>]*max="360"[^>]*value="333"/, /data-color-range="sat"[^>]*max="100"[^>]*value="65"/].map((x) => x.test(a.html())).join(), 'true,true');
+  a.pick('hs:226,95'); a.pick('k:4000'); a.range('hue', 120); a.range('sat', 30); a.range('hue', 360);
+  check('192 : ce que la carte envoie', a.calls.join(' | '), ['{"entity_id":"light.d","hs_color":[226,95]}', '{"entity_id":"light.d","color_temp_kelvin":4000}', '{"entity_id":"light.d","hs_color":[120,65]}', '{"entity_id":"light.d","hs_color":[333,30]}', '{"entity_id":"light.d","hs_color":[0,65]}'].map((x) => `light.turn_on ${x}`).join(' | '));
+  check('192 : il reste ouvert', a.c._lineMenu, 'lp_color');
+  // From white, a hue gives that colour in full, not white again.
+  const w = mk({ ...PINK, color_mode: 'color_temp', color_temp_kelvin: 4000, hs_color: [27, 40] });
+  w.range('hue', 210);
+  check('192 : depuis un blanc, la teinte donne la couleur', w.calls.join(), 'light.turn_on {"entity_id":"light.d","hs_color":[210,100]}');
+  // White forgets its hue: the last one comes back with the saturation.
+  const m = mk();
+  m.pick('hs:226,95'); m.set({ ...PINK, hs_color: [0, 0], rgb_color: [255, 255, 255] }); m.range('sat', 80);
+  check('192 : la teinte est gardee en passant par le blanc', m.calls.at(-1), 'light.turn_on {"entity_id":"light.d","hs_color":[226,80]}');
+  check('192 : sans hs_color, lue dans le rgb', /data-color-range="hue"[^>]*value="240"/.test(mk({ ...PINK, hs_color: undefined, rgb_color: [0, 0, 255] }).html()), true);
+  check('192 : en tuile, la pastille centree et le chevron a sa place', [/class="info-line [^"]* fit"[^>]*data-line-menu="lp_color"/.test(R({ show_color: true, lines_layout: 'tiles' })), /\.info-line\.fit ha-icon\.chev \{ grid-column: 4/.test(R({ show_color: true, lines_layout: 'tiles' }))].join(), 'true,true');
+  const ed = (l) => markup(newEditor({ ...B, lamp_layout: l }));
+  check('192 : l editeur', [/data-field="show_color"/.test(ed('bulb')), /value="ikea_donut"[^>]*>IKEA VARMBLIXT Donut</.test(ed('bulb')), /value="ikea_donut_wall"[^>]*>IKEA VARMBLIXT Donut \(wall\)</.test(ed('bulb'))].join(), 'true,true,true');
+  for (const f of ['README.md', 'README.fr.md']) { const r = readFileSync(new URL(`../${f}`, import.meta.url), 'utf8'); check(`192 : ${f}`, ['`ikea_donut`', '`ikea_donut_wall`', '| `show_color` |'].every((x) => r.includes(x)), true); }
+}
+
+// Floor washers (#193): upright in the station, leaning in use, and every word
+// of Roborock's wet and dry vacuums.
+{
+  const s = (state, attributes = {}) => ({ state: String(state), attributes });
+  const eq = (n, got, want) => check(n, JSON.stringify(got), JSON.stringify(want));
+  const OPT = ['unknown', 'fetching', 'fetch_failed', 'updating', 'washing', 'ready', 'charging', 'mop_washing', 'self_clean_cleaning', 'self_clean_deep_cleaning', 'self_clean_rinsing', 'self_clean_dehydrating', 'drying', 'ventilating', 'reserving', 'mop_washing_paused', 'dusting_mode', 'combination'];
+  const ID = 'sensor.roborock_f25_ultra_status';
+  const f = (state, cfg = {}, more = {}, id = ID, opt = OPT) => render({ appliance_type: 'robot', robot_layout: 'floor_washer', state_entity: id, ...cfg }, { [id]: s(state, opt ? { options: opt } : {}), ...more });
+  const mode = (h) => (/rbt-m-(\w+)/.exec(machineCls(h)) || [])[1];
+  const lean = (h) => +/rotate\((\d+)\) scale\(\.84\)/.exec(h)[1];
+  const WANT = { unknown: ['unav', 'Offline'], fetching: ['idle', 'fetching'], fetch_failed: ['unav', 'Offline'], updating: ['idle', 'updating'], washing: ['cleaning', 'Cleaning'], ready: ['docked', 'Charged'], charging: ['charging', 'Charging'],
+    mop_washing: ['washing', 'Self-cleaning'], self_clean_cleaning: ['washing', 'Self-cleaning'], self_clean_deep_cleaning: ['washing', 'Self-cleaning'], self_clean_rinsing: ['washing', 'Self-cleaning'], self_clean_dehydrating: ['drying', 'Drying the roller'],
+    drying: ['drying', 'Drying the roller'], ventilating: ['drying', 'Drying the roller'], reserving: ['idle', 'reserving'], mop_washing_paused: ['paused', 'Paused'], dusting_mode: ['idle', 'dusting mode'], combination: ['idle', 'combination'] };
+  for (const v of OPT) eq(`193 : ${v}`, [mode(f(v)), stateLine(f(v))], WANT[v]);
+  eq('193 : droit a sa base, penche au travail', OPT.map((v) => lean(f(v)) > 10), OPT.map((v) => v === 'washing'));
+  eq('193 : au travail, plus de station', [/class="stk-cab"/.test(f('washing')), /class="stk-cab"/.test(f('charging'))], [false, true]);
+  eq('193 : sa liste d etats suffit, sans son nom', mode(f('washing', {}, {}, 'sensor.balai')), 'cleaning');
+  eq('193 : son nom suffit, sans la liste', mode(f('washing', {}, {}, ID, null)), 'cleaning');
+  eq('193 : chez un autre, washing reste l autonettoyage', mode(f('washing', {}, {}, 'sensor.balai', null)), 'washing');
+  eq('193 : une erreur passe devant', mode(f('washing', { robot_error_entity: 'sensor.e' }, { 'sensor.e': s('stuck') })), 'error');
+  eq('193 : au repos, batterie entamee', [stateLine(f('ready', { battery_entity: 'sensor.b' }, { 'sensor.b': s('60', { unit_of_measurement: '%' }) })), stateLine(f('ready', { battery_entity: 'sensor.b' }, { 'sensor.b': s('100', { unit_of_measurement: '%' }) }))], ['Stopped', 'Charged']);
+  const glow = (h) => (/id="fw-lg"[^>]*><stop offset="0" stop-color="(#\w+)"/.exec(h) || [])[1];
+  eq('193 : la lumiere violette du F25', glow(f('washing')), '#6f4df0');
+  eq('193 : pas de lumiere a la base', glow(f('charging')), undefined);
+  eq('193 : pas de lumiere sur un autre', [glow(f('washing', {}, {}, 'sensor.roborock_dyad_status')), glow(f('in_operation', {}, {}, 'sensor.tineco_status', null))], [undefined, undefined]);
+  eq('193 : la lumiere choisie, ou aucune', [glow(f('in_operation', { washer_light: 'green' }, {}, 'sensor.tineco_status', null)), glow(f('washing', { washer_light: 'none' })), glow(f('washing', { washer_light: 'toString' }))], ['#35d07f', undefined, '#6f4df0']);
+  const M = (v, state = 'washing') => f(state, { robot_clean_mode_entity: 'sensor.m' }, { 'sensor.m': s(v) });
+  const puffs = (h) => (h.match(/class="fw-puff"/g) || []).length;
+  eq('193 : la vapeur suit le mode', ['steam', 'Vapeur', 'Dampfmodus', 'auto', 'unavailable'].map((v) => puffs(M(v)) > 0), [true, true, true, false, false]);
+  eq('193 : pas de vapeur a la base', puffs(M('steam', 'charging')), 0);
+  eq('193 : le mode, en ligne', [infoLine(M('steam'), 'Cleaning mode'), infoLine(M('unavailable'), 'Cleaning mode')], ['steam', null]);
+  const css = f('drying');
+  eq('193 : la facade transparente au lavage et au sechage', [/:is\(\.rbt-m-washing,\.rbt-m-drying\) \.fw-front\{fill-opacity:\.22\}/.test(css), /\.rbt-m-drying \.fw-roll\{animation:fw-roll 2\.4s/.test(css), /\.rbt-m-charging \.stk-halo\{animation:stk-halo/.test(css)], [true, true, true]);
+  const byName = (name) => machineCls(render({ appliance_type: 'robot', state_entity: 'sensor.x', name }, { 'sensor.x': s('ready') })).includes('rbt-l-floor_washer');
+  eq('193 : reconnu par son nom', ['Roborock F25 Ultra', 'Roborock Dyad Pro', 'Roborock S8', 'Fdyad'].map(byName), [true, true, false, false]);
+  const e = markup(newEditor({ appliance_type: 'robot', robot_layout: 'floor_washer', state_entity: ID }));
+  eq('193 : l editeur', [/data-field="washer_light"/.test(e), /robot_clean_mode_entity/.test(e), /data-field="washer_light"/.test(markup(newEditor({ appliance_type: 'robot', robot_layout: 'stick', state_entity: ID })))], [true, true, false]);
+  for (const p of ['README.md', 'README.fr.md']) eq(`193 : ${p}`, readFileSync(new URL(`../${p}`, import.meta.url), 'utf8').includes('| `washer_light` |'), true);
 }
 
 report();

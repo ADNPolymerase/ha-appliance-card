@@ -2281,32 +2281,49 @@ ${ENERGY_SMOKE(44, -4, 0.55)}${ENERGY_ANGER(62, 4)}
 </g></svg>`;
 }
 
-// A Tineco-like floor washer standing in its station: the handle, the wand,
-// the head with its round screen, the dark dirty water tank, and the soft
-// roller in the station's tray. The screen's ring fills while it charges and
-// turns while the station washes the roller.
-function washerSvg(battery) {
+// A floor washer (Tineco, Roborock): upright in its station, the handle, the
+// wand, the head with its round screen, the dark dirty water tank, and the
+// soft roller behind the station's front. The screen's ring fills while it
+// charges and turns while the station washes the roller; the front turns to
+// glass then, and while the roller dries (#193). In use, it leans over the
+// floor and goes back and forth, with its light and its steam.
+function washerSvg(r) {
+  const battery = r.battery, work = r.mode === "cleaning";
   const pct = battery === null || battery === undefined ? null : Math.max(0, Math.min(100, battery));
   const off = pct === null ? "" : ` style="--fw-off: ${Math.round((1 - pct / 100) * 189) / 10}"`;
+  const light = work && FW_LIGHTS[r.light] ? r.light : "";
+  const white = r.dark ? "#33393f,#6a727a,#23282d" : "#c9ced2,#ffffff,#d5dade";
+  const [w0, w1, w2] = white.split(",");
+  const FRONT = "M12 95.4 H70 L71.6 102 Q72 104.6 69 104.6 H13 Q10 104.6 10.4 102 Z";
+  const puff = (x, d, dx) => `<g transform="translate(${x} 99)"><path class="fw-puff" style="--d0:${d}s;--dx:${dx}px" d="M-3 1.4 C-5.4 1.2 -5.4 -2 -3 -2.2 C-2.6 -4.8 1.4 -5 2 -2.8 C4.8 -3.2 5.4 .8 3 1.4 Z"/></g>`;
+  const station = work ? "" : `${STICK_SOCKET(84, 90)}
+<path class="stk-cab" d="M87.5 94.5 Q80 95 76 102 H70"/><path class="stk-ef" d="M87.5 94.5 Q80 95 76 102 H70"/>
+${softShadow(42, 104.4, 27, 2.2, 0.27)}
+<path d="M15 91.6 H67 L70 96 V103 H12 V96 Z" fill="url(#fw-tb)" stroke="rgba(0,0,0,.4)" stroke-width=".5"/>
+<path class="fw-in" d="${FRONT}" fill="#20262c"/>`;
+  const front = work ? "" : `<g clip-path="url(#fw-fc)"><path class="fw-water" d="M6 99.4 q4 -1.6 8 0 t8 0 t8 0 t8 0 t8 0 t8 0 t8 0 t8 0 t8 0 t8 0 V106 H6 Z"/></g>
+<g class="fw-bub"><circle cx="22" cy="98" r="1.3"/><circle cx="31" cy="99" r="1"/><circle cx="40" cy="98.4" r="1.4"/><circle cx="48" cy="99" r="1.1"/><circle cx="26.5" cy="99" r=".8"/></g>
+<path class="fw-front" d="${FRONT}" fill="url(#fw-tb)" stroke="rgba(0,0,0,.45)" stroke-width=".5"/>
+<path d="M14 97 H68" stroke="rgba(255,255,255,.2)" stroke-width=".6"/>
+<circle class="stk-halo" cx="64.6" cy="100.6" r="3.4"/><circle class="stk-led" cx="64.6" cy="100.6" r="1.5"/>
+<g class="fw-heat"><path d="M25 88 q-2.4 -2.6 0 -5.2 t0 -5.2"/><path style="--d0:-.7s" d="M18 90 q-2.4 -2.6 0 -5.2 t0 -5.2"/><path style="--d0:-1.3s" d="M59 88 q-2.4 -2.6 0 -5.2 t0 -5.2"/></g>`;
+  const glow = !light ? "" : `<path d="M20.6 99 H53.4 L70 110 H3 Z" fill="url(#fw-lg)"/>`;
   return `<svg class="stk-svg" viewBox="0 0 96 108"><defs>
 <linearGradient id="fw-tb" x1="0" x2="1"><stop offset="0" style="stop-color:var(--bl)"/><stop offset=".45" style="stop-color:var(--bh)"/><stop offset="1" style="stop-color:var(--b)"/></linearGradient>
-<linearGradient id="fw-tw" x1="0" x2="1"><stop offset="0" stop-color="#c9ced2"/><stop offset=".5" stop-color="#ffffff"/><stop offset="1" stop-color="#d5dade"/></linearGradient>
+<linearGradient id="fw-tw" x1="0" x2="1"><stop offset="0" stop-color="${w0}"/><stop offset=".5" stop-color="${w1}"/><stop offset="1" stop-color="${w2}"/></linearGradient>
 <linearGradient id="fw-tk" x1="0" x2="1"><stop offset="0" stop-color="rgba(60,66,72,.9)"/><stop offset=".3" stop-color="rgba(150,160,168,.55)"/><stop offset=".55" stop-color="rgba(40,45,50,.85)"/><stop offset="1" stop-color="rgba(25,28,32,.95)"/></linearGradient>
 <linearGradient id="fw-ro" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9ecee"/><stop offset=".55" stop-color="#c3c9ce"/><stop offset="1" stop-color="#9aa2a9"/></linearGradient>
+<linearGradient id="fw-hot" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffc58f"/><stop offset="1" stop-color="#ef6c2f"/></linearGradient>${light ? `
+<linearGradient id="fw-lg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${FW_LIGHTS[light]}" stop-opacity=".7"/><stop offset="1" stop-color="${FW_LIGHTS[light]}" stop-opacity="0"/></linearGradient>` : ""}
 <pattern id="fw-fz" width="3" height="3" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".45" fill="rgba(255,255,255,.55)"/><circle cx="2.4" cy="2.2" r=".4" fill="rgba(110,120,128,.35)"/></pattern>
-<clipPath id="fw-rc"><rect x="21.5" y="93" width="31" height="6" rx="3"/></clipPath></defs>
-${STICK_SOCKET(84, 90)}
-<path class="stk-cab" d="M87.5 94.5 Q80 95 76 101.5 H68"/><path class="stk-ef" d="M87.5 94.5 Q80 95 76 101.5 H68"/>
-${softShadow(42, 103.9, 24.0, 2.4, 0.27)}
-<path d="M14 100 Q14 97 18 97 H64 Q68 97 68 100 V102 Q68 104 64 104 H18 Q14 104 14 102 Z" fill="url(#fw-tb)" stroke="rgba(0,0,0,.4)" stroke-width=".5"/>
-<path d="M20 98.6 H58" stroke="rgba(255,255,255,.18)" stroke-width=".6"/>
-<circle class="stk-led" cx="62" cy="100.5" r="1"/>
-<g class="fw-bub"><circle cx="30" cy="96.5" r=".9"/><circle cx="38" cy="97" r=".7"/><circle cx="46" cy="96.6" r=".8"/></g>
-<g class="stk-mach">
-<g transform="translate(39 90) rotate(14) scale(.84)">
-<rect x="1.4" y="-104" width="3" height="40" rx="1.5" fill="url(#fw-tb)"/>
-<path d="M-.5 -106 Q-.5 -114 4.5 -114 Q9.5 -114 9.5 -108 L8.2 -97 Q7.6 -94 5.3 -94 H3 Z" fill="url(#fw-tb)" stroke="rgba(0,0,0,.4)" stroke-width=".5"/>
-<path d="M2.6 -110.5 Q4.6 -112 7.2 -110 L6.4 -99 Q6 -97 4.6 -97.5 Z" fill="url(#fw-tw)"/>
+<clipPath id="fw-rc"><rect x="21.5" y="92.6" width="31" height="7.6" rx="3.8"/></clipPath><clipPath id="fw-fc"><path d="${FRONT}"/></clipPath></defs>
+${station}
+<g class="stk-mach">${work ? `<g transform="translate(-4 4)"><g class="fw-push">${softShadow(40, 100.4, 21, 1.8, 0.3)}${glow}` : ""}
+<g transform="translate(39 90) rotate(${work ? 25 : 1}) scale(.84)">
+<rect x="1.4" y="${r.dark ? -94 : -104}" width="3" height="${r.dark ? 30 : 40}" rx="1.5" fill="url(#fw-tb)"/>
+${r.dark ? `<path d="M1.6 -92 C1.6 -98 -3.4 -99 -3.4 -105 V-109 Q-3.4 -116 3.4 -116 Q9.6 -116 9.6 -109 V-101 Q9.6 -96 5.6 -92 Z M-.4 -105 C-.4 -101 3 -100 3.6 -96.6 Q6.8 -98.6 6.8 -102 V-109 Q6.8 -113 3.4 -113 Q-.4 -113 -.4 -109 Z" fill-rule="evenodd" fill="url(#fw-tb)" stroke="rgba(0,0,0,.4)" stroke-width=".5"/>`
+    : `<path d="M-.5 -106 Q-.5 -114 4.5 -114 Q9.5 -114 9.5 -108 L8.2 -97 Q7.6 -94 5.3 -94 H3 Z" fill="url(#fw-tb)" stroke="rgba(0,0,0,.4)" stroke-width=".5"/>
+<path d="M2.6 -110.5 Q4.6 -112 7.2 -110 L6.4 -99 Q6 -97 4.6 -97.5 Z" fill="url(#fw-tw)"/>`}
 <rect x="-8.5" y="-70" width="16" height="25" rx="5.5" fill="url(#fw-tb)" stroke="rgba(0,0,0,.4)" stroke-width=".5"/>
 <path d="M5 -67 V-47" stroke="rgba(255,255,255,.18)" stroke-width="1.2"/>
 <circle cx="-1" cy="-59" r="4.4" fill="#0b0e11" stroke="#565e66" stroke-width=".5"/>
@@ -2316,18 +2333,19 @@ ${softShadow(42, 103.9, 24.0, 2.4, 0.27)}
 <rect x="-9.5" y="-42" width="13.5" height="35" rx="3" fill="url(#fw-tk)" stroke="rgba(0,0,0,.45)" stroke-width=".5"/>
 <path class="fw-dirt" d="M-9 -26 Q-3 -28 3.5 -26 V-10 Q3.5 -7.5 1 -7.5 H-6.5 Q-9 -7.5 -9 -10 Z" fill="rgba(125,95,55,.75)"/>
 <path d="M-7 -39 V-11" stroke="rgba(255,255,255,.35)" stroke-width="1"/>
-<rect x="-6" y="-31" width="5.5" height="4" rx="1.4" fill="url(#fw-tb)"/>
+<rect x="-6" y="-31" width="5.5" height="4" rx="1.4" fill="${r.dark ? "#c9ced2" : "url(#fw-tb)"}"/>
 <path d="M4 -41.5 H8.5 V-6 Q8.5 -4 6.5 -4 H4 Z" fill="url(#fw-tw)" stroke="rgba(0,0,0,.25)" stroke-width=".5"/>
 <path d="M-9 -8 H8.5 L7 -1 H-6 Z" fill="url(#fw-tw)" stroke="rgba(0,0,0,.25)" stroke-width=".5"/>
 </g>
-<path d="M22 92 L27 88.5 H51 L54 91.5 V94 H22 Z" fill="url(#fw-tb)" stroke="rgba(0,0,0,.45)" stroke-width=".5"/>
-<path d="M28 89.8 H50" stroke="rgba(255,255,255,.22)" stroke-width=".6"/>
-<rect x="21.5" y="93" width="31" height="6" rx="3" fill="url(#fw-ro)"/>
-<g clip-path="url(#fw-rc)"><rect class="fw-roll" x="18.5" y="93" width="37" height="6" fill="url(#fw-fz)"/></g>
-<circle cx="53.5" cy="96" r="3.6" fill="url(#fw-tw)" stroke="rgba(0,0,0,.3)" stroke-width=".5"/>
-<circle cx="53.5" cy="96" r="1.9" fill="url(#fw-tb)"/>
-${ENERGY_SMOKE(30, 14, 0.55)}${ENERGY_ANGER(56, 22)}
-</g></svg>`;
+<path d="M21 92.4 L26.5 87.6 H51.5 L55 91.4 V94 H21 Z" fill="url(#fw-tb)" stroke="rgba(0,0,0,.45)" stroke-width=".5"/>
+<path d="M28 89 H50" stroke="rgba(255,255,255,.22)" stroke-width=".6"/>
+<rect x="21.5" y="92.6" width="31" height="7.6" rx="3.8" fill="url(#fw-ro)"/><rect class="fw-warm" x="21.5" y="92.6" width="31" height="7.6" rx="3.8" fill="url(#fw-hot)"/>
+<g clip-path="url(#fw-rc)"><rect class="fw-roll" x="15.5" y="92.6" width="43" height="7.6" fill="url(#fw-fz)"/></g>
+<circle cx="54" cy="96.4" r="4" fill="url(#fw-tw)" stroke="rgba(0,0,0,.3)" stroke-width=".5"/>
+<circle cx="54" cy="96.4" r="2.1" fill="url(#fw-tb)"/>${light ? `
+<rect x="21.5" y="92.6" width="31" height="7.6" rx="3.8" fill="${FW_LIGHTS[light]}" opacity=".42"/><rect x="24" y="92" width="26" height="1.3" rx=".65" fill="#fff"/><rect x="22" y="91.4" width="30" height="2.5" rx="1.2" fill="${FW_LIGHTS[light]}" opacity=".6"/>` : ""}${work && r.steam ? `
+${puff(22, 0, -9)}${puff(29, -.9, -5)}${puff(36, -.4, -2)}${puff(43, -1.3, 3)}${puff(50, -.7, 7)}${puff(25.5, -1.5, -7)}${puff(46.5, -.2, 5)}` : ""}${work ? "</g></g>" : ""}
+</g>${front}<g>${ENERGY_SMOKE(30, 14, 0.55)}${ENERGY_ANGER(56, 22)}</g></svg>`;
 }
 
 // The shelter over a mower's base, seen three-quarters like the mower: a part
@@ -2608,7 +2626,7 @@ function robotAskHtml(notice) {
 function robotHtml(cls, r) {
   if (r.layout === "stick" || r.layout === "floor_washer") {
     return `
-        <div class="machine ${cls} rbt rbt-l-${r.layout} rbt-m-${r.mode || "docked"}">${r.layout === "stick" ? dysonSvg(r.battery) : washerSvg(r.battery)}</div>`;
+        <div class="machine ${cls} rbt rbt-l-${r.layout} rbt-m-${r.mode || "docked"}">${r.layout === "stick" ? dysonSvg(r.battery) : washerSvg(r)}</div>`;
   }
   const layout = ROBOT_LAYOUTS.includes(r.layout) ? r.layout : "vacuum";
   // The floor it works on: the one of its kind, or the one chosen (#49).
