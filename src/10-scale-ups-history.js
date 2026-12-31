@@ -108,25 +108,35 @@ function historyDefaults(cfg, type) {
   return !cfg.history_hours || base.includes(own) ? base : [own, ...base.filter((h) => h !== HISTORY_HOURS)].sort((a, b) => a - b);
 }
 
+// A period as it is written: a number is hours, else its unit says it, in the
+// languages the card speaks. A unit nobody knows is no period at all: "1y" was
+// once read as one hour (#190).
+const HISTORY_UNITS = [
+  [1, /^(h|hr|hrs|hours?|heures?|std|stunden?|u|uur|uren|ore?|horas?|timer?|timmar|tim|godz|hod)$/],
+  [24, /^(d|j|t|g|days?|jours?|tage?|dias?|giorn[oi]|dag(en|e|ar)?|dni|dny)$/],
+  [168, /^(w|wk|wks|weeks?|sem|semaines?|wochen?|semanas?|settiman[ae]|weken)$/],
+  [720, /^(m|mo|months?|mois|monate?|mes(es)?|mes[ei]|maand(en)?)$/],
+  [8760, /^(y|yr|yrs|years?|a|ans?|annees?|jahre?|anos?|ann[oi]|jaar|ar)$/],
+];
+function historyPeriodHours(v) {
+  if (typeof v === "number") return v;
+  const m = /^(\d+(?:[.,]\d+)?)\s*([a-z]*)\.?$/.exec(String(v).normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase());
+  if (!m) return NaN;
+  const unit = m[2] ? HISTORY_UNITS.find(([, re]) => re.test(m[2])) : [1];
+  return unit ? parseFloat(m[1].replace(",", ".")) * unit[0] : NaN;
+}
+// And the other way, as the editor writes it.
+const historyPeriodText = (h) => (h === HISTORY_MAX_HOURS ? "1y" : historyInDays(h) ? `${h / 24}d` : `${h}h`);
+
 // The periods offered above the curve, in hours: history_periods when set
 // ("24h, 7d, 30d" or a list of hours), else a day, a week and a month (HACF
 // #138), weeks for a blood pressure (#163); other hours chosen to open on take
 // the day's place.
 function historyPeriodsOf(cfg, type) {
-  const parse = (v) => {
-    if (typeof v === "number") return v;
-    const m = /^\s*(\d+(?:[.,]\d+)?)\s*([a-z]*)\.?\s*$/i.exec(String(v));
-    if (!m) return NaN;
-    const n = parseFloat(m[1].replace(",", "."));
-    if (/^(d|j|t|g|days?|jours?|tage?|dias?|giorni)$/i.test(m[2])) return n * 24;
-    if (/^(w|wk|weeks?|sem|semaines?|wochen?)$/i.test(m[2])) return n * 168;
-    if (/^(m|mo|months?|mois)$/i.test(m[2])) return n * 720;
-    return n;
-  };
   const raw = Array.isArray(cfg.history_periods) ? cfg.history_periods
     : typeof cfg.history_periods === "string" && cfg.history_periods.trim() ? cfg.history_periods.split(/[,;]+|\s+(?=\d)/)
       : historyDefaults(cfg, type);
-  const out = [...new Set(raw.map(parse).filter((n) => isFinite(n) && n > 0).map((n) => Math.min(HISTORY_MAX_HOURS, Math.max(1, Math.round(n)))))];
+  const out = [...new Set(raw.map(historyPeriodHours).filter((n) => isFinite(n) && n > 0).map((n) => Math.min(HISTORY_MAX_HOURS, Math.max(1, Math.round(n)))))];
   return out.length ? out : [historyHoursOf(cfg)];
 }
 
@@ -143,6 +153,9 @@ function historyLabel(hass, hours) {
   return historyInDays(hours) ? t(hass, "history_last_days").replace("{d}", String(hours / 24)) : t(hass, "history_last").replace("{h}", String(hours));
 }
 function historyChip(hass, hours) {
+  if (hours === HISTORY_MAX_HOURS) {
+    try { return keepTogether(new Intl.NumberFormat(lang(hass), { style: "unit", unit: "year", unitDisplay: "short" }).format(1)); } catch (e) { /* its days */ }
+  }
   return historyInDays(hours) ? t(hass, "history_chip_d").replace("{d}", String(hours / 24)) : t(hass, "history_chip_h").replace("{h}", String(hours));
 }
 
@@ -233,12 +246,26 @@ function historyDayBars(starts, now, src) {
   return kwh || cycles ? { days, kwh, cycles, covers } : null;
 }
 
+// Past four months a day would be thinner than a pixel: a bar per week, the
+// last one ending today, a first one of a day or two left out (#190).
+function historyWeeks(days) {
+  if (days.length <= 120) return days;
+  const add = (a, b) => (a === null ? b : b === null ? a : a + b);
+  const out = [];
+  for (let end = days.length; end >= 4; end -= 7) {
+    const week = days.slice(Math.max(0, end - 7), end);
+    out.unshift({ start: week[0].start, last: week[week.length - 1].start, kwh: week.reduce((s, d) => add(s, d.kwh), null), cycles: week.reduce((s, d) => add(s, d.cycles), null) });
+  }
+  return out;
+}
+
 // Up to a fortnight, a bar has the room to say its day, its reading and its starts.
 const historyBarsNamed = (bars) => bars.days.length <= 14;
 // The bars, one per day; their height is the energy, or the cycles when there
 // is no energy to read. Over a bar, what it measures; under its day, the
 // starts as "2\u00d7", a dash where the history does not go that far (#189).
-function historyBarsHtml(hass, bars) {
+function historyBarsHtml(hass, daily) {
+  const bars = { ...daily, days: historyWeeks(daily.days) };
   const val = (d) => (bars.kwh ? d.kwh : d.cycles);
   const top = Math.max(0, ...bars.days.map((d) => val(d) || 0));
   const named = historyBarsNamed(bars);
@@ -249,13 +276,14 @@ function historyBarsHtml(hass, bars) {
   const cols = bars.days.map((d) => {
     const v = val(d);
     const pct = top > 0 && v ? Math.max(2, Math.round((v / top) * 100)) : 0;
-    const when = new Date(d.start).toLocaleDateString(lang(hass), { weekday: "short", day: "numeric", month: "short" });
+    const dayText = (ms, more) => new Date(ms).toLocaleDateString(lang(hass), { ...more, day: "numeric", month: "short" });
+    const when = d.last === undefined ? dayText(d.start, { weekday: "short" }) : `${dayText(d.start)} \u2013 ${dayText(d.last)}`;
     const parts = [bars.kwh && d.kwh !== null ? kwhText(d.kwh) : "", d.cycles !== null ? startsText(d.cycles) : ""].filter(Boolean);
     const over = !named || !v ? "" : bars.kwh ? netNumber(hass, v, digits(v)) : String(v);
     return `<div class="h-col" title="${esc([when, ...parts].join(" \u00b7 "))}"><span class="h-n">${esc(over)}</span><div class="h-bar" style="height:${pct}%"></div></div>`;
   }).join("");
-  const total = bars.days.reduce((s, d) => s + (d.kwh || 0), 0);
-  const count = bars.days.reduce((s, d) => s + (d.cycles || 0), 0);
+  const total = daily.days.reduce((s, d) => s + (d.kwh || 0), 0);
+  const count = daily.days.reduce((s, d) => s + (d.cycles || 0), 0);
   // The starts come from the raw history, often shorter than the energy's.
   const since = bars.covers === 1 ? historyChip(hass, 24) : t(hass, "history_last_days").replace("{d}", String(bars.covers));
   const partly = bars.covers ? ` (${since.charAt(0).toLowerCase() + since.slice(1)})` : "";

@@ -3,7 +3,7 @@
 export default function defineEditor(deps) {
 // A page still running the card of an earlier release, the files of this one
 // on the server: its helpers are not these, so say to reload the page.
-if (!deps || deps.__v !== "5.49.2") {
+if (!deps || deps.__v !== "5.49.3") {
   if (!customElements.get("ha-appliance-card-editor")) customElements.define("ha-appliance-card-editor", class extends HTMLElement {
     setConfig() {}
     connectedCallback() {
@@ -13,7 +13,7 @@ if (!deps || deps.__v !== "5.49.2") {
   });
   return;
 }
-let { t, onLanguageLoaded, LANGUAGE_NAMES, localizedHass, activationOf, TH_LAYOUTS, thermostatLayoutOf, EV_POWER_THRESHOLD, stateObj, numberOrNull, parseValueMap, stringifyValueMap, alertsArray, entityEntries, coverButtonsOf, LIST_OTHER, LIST_ALL, ENTITY_LISTS, listCandidates, defaultCardName, stripDeviceName, domainOf, INFO_MAX, autoSuggest, APPLIANCE_TYPES, STATE_DOMAINS, SCREEN_ONLY_FIELDS, PRINT_PARTS, illustrationSizeOf, illustrationBackdropOf, fontScaleOf, compactModeOf, TYPE_GROUPS, caps, detectApplianceType, SCREEN_STANDBY_W, SCREEN_LAYOUTS, TV_LIFT_LAYOUTS, SCREEN_IMAGES, screenLayoutOf, screenIsTablet, HD_HEAT_W, PLUG_THRESHOLDS, ZONE_POWER_W, PLUG_SOURCE_TYPES, plugSourceOf, DW_DRY_MIN, WASH_HEAT_W, WASH_SPIN_W, DRYER_HEAT_W, ST_READY_C, NET_LAYOUTS, SWITCH_PORTS, NET_BAYS, NET_BUSY_MBIT, NET_TEMP_ALERT, ROUTER_STYLES, RASPBERRY_STYLES, netLayoutOf, ROBOT_LAYOUTS, ROBOT_STATIONS, ROBOT_BOX_COLORS, ROBOT_TOWER_COLORS, ROBOT_ROBOROCK_COLORS, ROBOT_STYLES, ROBOT_TANKS, ROBOT_FLOORS, ROBOT_FLOOR_COLORS, ROBOT_SERVICES, STICK_AWAY_W, robotLayoutOf, PRINTER_STYLES, printerStyleOf, POOL_PRESSURE_ALERT, WINTER_TYPES, SOLAR_LAYOUTS, BATTERY_LAYOUTS, BATTERY_MODEL_NAMES, BATTERY_IDLE_W, DIFFUSER_LAYOUTS, illustrationTapOf, UNIT_FILTERS, fieldUnits, unitFilterAccepts, HRV_LAYOUTS, hrvLayoutOf, CAMERA_LAYOUTS, cameraLayoutOf, MAILBOX_LAYOUTS, MAILBOX_SIDES, mailboxLayoutOf, MAILBOX_COLORS_3D, SOFA_COLOR_NAMES, SHADE_COLORS, CABINET_COLOR_NAMES, CABINET_LIGHTS, CABINET_DOORS, cabinetLightOf, cabinetDoorsOf, cabinetColorOf, LAMP_LAYOUTS, HUE_NAMES, HUE_FINISHES, STAR_LAYOUTS, hueFinishOf, LAMP_SPOTS, LAMP_SPOT_ROWS, CANDLE_COLORS, CURTAIN_COLORS, lampColorOf, lampLayoutOf, STAIR_MATERIAL_NAMES, FD_COUNTS, CONSOLE_LAYOUTS, IRRIGATION_LAYOUTS, TAP_MODELS, TAP_WALLS, LITTER_LAYOUTS, DETECTOR_LAYOUTS, SAFETY_DETECTORS, DETECTOR_MODELS, DOOR_STYLES, gateLeavesOf, gateSideOf, PHOTO_CONTACT_SIDES, PHOTO_CORNERS, photoContactOf, photoVibrationOf, WINDOW_STYLES, FRAME_COLORS, FINGERBOT_LAYOUTS, VALVE_LAYOUTS, RACK_LAYOUTS, STRIP_LAYOUTS, STRIP_ORIENTATIONS, STRIP_MAX, FP_LAYOUTS, FP_COOK_W, GAS_LAYOUTS, GAS_COLORS, GAS_LOW, GAS_CRITICAL, gasLayoutOf, BBQ_LAYOUTS, bbqLayoutOf, BLANKET_LAYOUTS, BLANKET_COLORS, blanketLayoutOf, blanketDual, WIND_LAYOUTS, BP_LAYOUTS, BP_USERS_MAX, BP_USER_FIELDS, bpPair, TOOL_LAYOUTS, toolLayoutOf, WD_LAYOUTS, WD_COOL_W, WD_CARB_W, VALVE_HANDLE_COLORS, VALVE_FLUIDS, FINGERBOT_COLORS, GRILL_LAYOUTS, SPEAKER_BARS, SPEAKER_LAYOUTS, STREAMER_LAYOUTS, THS_LAYOUTS, thsLayoutOf, MOBILITY_LAYOUTS, PUMP_LAYOUTS, CIRC_MODELS, FLOOR_LAYOUTS, NT_ONLY_FIELDS, OPT_LINES, METER_LAYOUTS, meterLayoutOf, irrigationLayoutOf, fpLayoutOf, stripLayoutOf, detectorLayoutOf, doorStyleOf, speakerLayoutOf, isVoicePe, consoleLayoutOf, mobilityLayoutOf, TREE_PALETTES, TREE_PRESENTS, pumpLayoutOf, CHARGER_TARGETS, chargerTargetOf, CHARGER_MODELS, chargerModelOf, VEHICLE_COLOR_NAMES, CHARGER_MODES, SPK_COLORS, CO2_WARN, CO2_ALERT, NETATMO_COLORS, COVER_LAYOUTS, CURTAIN_OPENINGS, curtainOpeningOf, COVER_COLORS, FABRIC_COLORS, coverLayoutOf, PHOTO_TYPES, PHOTO_RATIOS, photoRatioOf, photoRatioValue, photoSize, photoAreaFor, photoUrlOf, photoBoxOf, PHOTO_AREAS_MAX, photoAreasOf, photoAreasValue, photoCoverCrop, photoShrink, ARC_COLORS, ARC_BUTTONS, FT_LAYOUTS, FT_LAYOUT_NAMES, FT_FLAVORS, TANK_COLORS, TOOL_PACK_COLORS, VACUUM_COLORS, COLLECTOR_STYLES, UPS_BATTERY_LOW, historyHoursOf, historyPeriodsOf, historyOpensOn, historyInDays, historyChip, BODY_COLORS, esc, MOWER_STYLES, MOWER_COLORS, mowerStyleOf, HOOD_LAYOUTS, SHELTER_STYLES, SHELTER_COLORS, LAPTOP_COLORS, LAPTOP_STYLES, drawn, LINES_LAYOUTS, stateFreeSource } = deps;
+let { t, onLanguageLoaded, LANGUAGE_NAMES, localizedHass, activationOf, TH_LAYOUTS, thermostatLayoutOf, EV_POWER_THRESHOLD, stateObj, numberOrNull, parseValueMap, stringifyValueMap, alertsArray, entityEntries, coverButtonsOf, LIST_OTHER, LIST_ALL, ENTITY_LISTS, listCandidates, defaultCardName, stripDeviceName, domainOf, INFO_MAX, autoSuggest, APPLIANCE_TYPES, STATE_DOMAINS, SCREEN_ONLY_FIELDS, PRINT_PARTS, illustrationSizeOf, illustrationBackdropOf, fontScaleOf, compactModeOf, TYPE_GROUPS, caps, detectApplianceType, SCREEN_STANDBY_W, SCREEN_LAYOUTS, TV_LIFT_LAYOUTS, SCREEN_IMAGES, screenLayoutOf, screenIsTablet, HD_HEAT_W, PLUG_THRESHOLDS, ZONE_POWER_W, PLUG_SOURCE_TYPES, plugSourceOf, DW_DRY_MIN, WASH_HEAT_W, WASH_SPIN_W, DRYER_HEAT_W, ST_READY_C, NET_LAYOUTS, SWITCH_PORTS, NET_BAYS, NET_BUSY_MBIT, NET_TEMP_ALERT, ROUTER_STYLES, RASPBERRY_STYLES, netLayoutOf, ROBOT_LAYOUTS, ROBOT_STATIONS, ROBOT_BOX_COLORS, ROBOT_TOWER_COLORS, ROBOT_ROBOROCK_COLORS, ROBOT_STYLES, ROBOT_TANKS, ROBOT_FLOORS, ROBOT_FLOOR_COLORS, ROBOT_SERVICES, STICK_AWAY_W, robotLayoutOf, PRINTER_STYLES, printerStyleOf, POOL_PRESSURE_ALERT, WINTER_TYPES, SOLAR_LAYOUTS, BATTERY_LAYOUTS, BATTERY_MODEL_NAMES, BATTERY_IDLE_W, DIFFUSER_LAYOUTS, illustrationTapOf, UNIT_FILTERS, fieldUnits, unitFilterAccepts, HRV_LAYOUTS, hrvLayoutOf, CAMERA_LAYOUTS, cameraLayoutOf, MAILBOX_LAYOUTS, MAILBOX_SIDES, mailboxLayoutOf, MAILBOX_COLORS_3D, SOFA_COLOR_NAMES, SHADE_COLORS, CABINET_COLOR_NAMES, CABINET_LIGHTS, CABINET_DOORS, cabinetLightOf, cabinetDoorsOf, cabinetColorOf, LAMP_LAYOUTS, HUE_NAMES, HUE_FINISHES, STAR_LAYOUTS, hueFinishOf, LAMP_SPOTS, LAMP_SPOT_ROWS, CANDLE_COLORS, CURTAIN_COLORS, lampColorOf, lampLayoutOf, STAIR_MATERIAL_NAMES, FD_COUNTS, CONSOLE_LAYOUTS, IRRIGATION_LAYOUTS, TAP_MODELS, TAP_WALLS, LITTER_LAYOUTS, DETECTOR_LAYOUTS, SAFETY_DETECTORS, DETECTOR_MODELS, DOOR_STYLES, gateLeavesOf, gateSideOf, PHOTO_CONTACT_SIDES, PHOTO_CORNERS, photoContactOf, photoVibrationOf, WINDOW_STYLES, FRAME_COLORS, FINGERBOT_LAYOUTS, VALVE_LAYOUTS, RACK_LAYOUTS, STRIP_LAYOUTS, STRIP_ORIENTATIONS, STRIP_MAX, FP_LAYOUTS, FP_COOK_W, GAS_LAYOUTS, GAS_COLORS, GAS_LOW, GAS_CRITICAL, gasLayoutOf, BBQ_LAYOUTS, bbqLayoutOf, BLANKET_LAYOUTS, BLANKET_COLORS, blanketLayoutOf, blanketDual, WIND_LAYOUTS, BP_LAYOUTS, BP_USERS_MAX, BP_USER_FIELDS, bpPair, TOOL_LAYOUTS, toolLayoutOf, WD_LAYOUTS, WD_COOL_W, WD_CARB_W, VALVE_HANDLE_COLORS, VALVE_FLUIDS, FINGERBOT_COLORS, GRILL_LAYOUTS, SPEAKER_BARS, SPEAKER_LAYOUTS, STREAMER_LAYOUTS, THS_LAYOUTS, thsLayoutOf, MOBILITY_LAYOUTS, PUMP_LAYOUTS, CIRC_MODELS, FLOOR_LAYOUTS, NT_ONLY_FIELDS, OPT_LINES, METER_LAYOUTS, meterLayoutOf, irrigationLayoutOf, fpLayoutOf, stripLayoutOf, detectorLayoutOf, doorStyleOf, speakerLayoutOf, isVoicePe, consoleLayoutOf, mobilityLayoutOf, TREE_PALETTES, TREE_PRESENTS, pumpLayoutOf, CHARGER_TARGETS, chargerTargetOf, CHARGER_MODELS, chargerModelOf, VEHICLE_COLOR_NAMES, CHARGER_MODES, SPK_COLORS, CO2_WARN, CO2_ALERT, NETATMO_COLORS, COVER_LAYOUTS, CURTAIN_OPENINGS, curtainOpeningOf, COVER_COLORS, FABRIC_COLORS, coverLayoutOf, PHOTO_TYPES, PHOTO_RATIOS, photoRatioOf, photoRatioValue, photoSize, photoAreaFor, photoUrlOf, photoBoxOf, PHOTO_AREAS_MAX, photoAreasOf, photoAreasValue, photoCoverCrop, photoShrink, ARC_COLORS, ARC_BUTTONS, FT_LAYOUTS, FT_LAYOUT_NAMES, FT_FLAVORS, TANK_COLORS, TOOL_PACK_COLORS, VACUUM_COLORS, COLLECTOR_STYLES, UPS_BATTERY_LOW, HISTORY_MAX_HOURS, historyHoursOf, historyPeriodHours, historyPeriodText, historyPeriodsOf, historyOpensOn, historyChip, BODY_COLORS, esc, MOWER_STYLES, MOWER_COLORS, mowerStyleOf, HOOD_LAYOUTS, SHELTER_STYLES, SHELTER_COLORS, LAPTOP_COLORS, LAPTOP_STYLES, drawn, LINES_LAYOUTS, stateFreeSource } = deps;
 // ---------------------------------------------------------------------------
 // Editor
 // ---------------------------------------------------------------------------
@@ -899,7 +899,7 @@ class ApplianceCardEditor extends HTMLElement {
     // ends it.
     if (this._wizard === undefined) this._wizard = !config.appliance_type && !config.state_entity && Object.keys(config).every((k) => k === "type" || k === "state_entity");
     if (this._wizard && this._config.appliance_type && this._config.appliance_type !== "auto") this._wizard = false;
-    const form = [this._bpUsersList().length, this._wizard, !!this._config.state_entity, this._wizOther, this._wizSkip, compactModeOf(this._config.compact), this._plug(), !!this._config.speed_power_custom, this._config.cabinet_light, !!this._config.show_history, photoUrlOf(this._config.illustration_image), photoRatioOf(this._config.illustration_image_ratio), photoUrlOf(this._config.illustration_image_open), this._config.door_style || "", this._config.gate_leaves || "",
+    const form = [this._bpUsersList().length, this._wizard, !!this._config.state_entity, this._wizOther, this._wizSkip, compactModeOf(this._config.compact), this._plug(), !!this._config.speed_power_custom, this._config.cabinet_light, !!this._config.show_history, String(this._config.history_periods || ""), this._config.history_hours || "", photoUrlOf(this._config.illustration_image), photoRatioOf(this._config.illustration_image_ratio), photoUrlOf(this._config.illustration_image_open), this._config.door_style || "", this._config.gate_leaves || "",
       ...Object.keys(this._config).filter((k) => /_layout$/.test(k)).sort().map((k) => `${k}=${this._config[k]}`)].join("|");
     if (this._form !== form) {
       this._form = form;
@@ -1299,19 +1299,35 @@ class ApplianceCardEditor extends HTMLElement {
       </div>`;
   }
 
-  // The history's settings, right under its box (#190): the period it opens
-  // on, picked among those offered, the periods themselves, the bars.
+  // The history's settings, right under its box (#190): the periods ticked,
+  // others typed in, then the one it opens on among them, the bars.
   _historyRows() {
     const hass = this._l10n, cfg = this._config, type = this._type;
-    // The usual periods stay on offer when other hours are written by hand.
-    const offered = [...new Set(cfg.history_periods ? historyPeriodsOf(cfg, type) : [...historyPeriodsOf({}, type), ...historyPeriodsOf(cfg, type)].sort((a, b) => a - b))];
-    return this._row("history_hours", "history_hours", { type: "select", value: String(historyOpensOn(cfg, type)),
-      options: offered.map((h) => ({ value: String(h), label: historyChip(hass, h) })) })
-      + this._row("history_periods", "history_periods", { value: Array.isArray(cfg.history_periods) ? cfg.history_periods.join(", ") : cfg.history_periods || "",
-        placeholder: historyPeriodsOf({}, type).map((h) => (historyInDays(h) ? `${h / 24}d` : `${h}h`)).join(", ") })
+    const on = historyPeriodsOf(cfg, type);
+    const all = [...new Set([24, 168, 336, 720, 2160, 8760, ...on])].sort((a, b) => a - b);
+    return `
+        <div class="row">
+          <label>${t(hass, "history_periods")}</label>
+          <div class="row-inline checks">${all.map((h) => `<label><input type="checkbox" data-period="${h}" ${on.includes(h) ? "checked" : ""} /> ${esc(historyChip(hass, h))}</label>`).join("")}<input type="text" class="period-add" data-period-add="1" placeholder="+ 12h, 60d\u2026" aria-label="${esc(t(hass, "history_periods"))}" /></div>
+        </div>`
+      + this._row("history_hours", "history_hours", { type: "select", value: String(historyOpensOn(cfg, type)),
+        options: on.map((h) => ({ value: String(h), label: historyChip(hass, h) })) })
       + this._row("history_style", "history_style", { type: "select",
         options: ["auto", "bars", "curve"].map((v) => ({ value: v, label: t(hass, v === "auto" ? "unit_auto" : `history_style_${v}`) })) })
       + this._row("history_open", "history_open", { type: "checkbox" });
+  }
+
+  // The periods as ticked, or with those typed: written shortest first, and
+  // not at all when they are the usual ones.
+  _setHistoryPeriods(hours) {
+    const list = [...new Set(hours)].sort((a, b) => a - b);
+    this._config = { ...this._config, history_periods: list.map(historyPeriodText).join(", ") };
+    // An hour count the periods no longer offer would do nothing.
+    if (this._config.history_hours && historyOpensOn(this._config, this._type) !== historyHoursOf(this._config)) delete this._config.history_hours;
+    const { history_periods: _, ...rest } = this._config;
+    if (historyPeriodsOf(rest, this._type).join() === list.join()) this._config = rest;
+    this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: this._config } }));
+    this.setConfig(this._config);
   }
 
   // Your own photo in place of the drawing (HACF #167): sent to Home
@@ -1976,7 +1992,8 @@ class ApplianceCardEditor extends HTMLElement {
         .grid2 > .row.row-inline { order: 3; align-self: start; }
         .grid2 > .under { order: 3; grid-column: 1 / -1; }
         .under > .grid2 { margin: 0 0 6px 9px; padding-left: 16px; border-left: 2px solid var(--divider-color, #ddd); }
-        .under > .grid2 > .row:has(input[type="text"]) { grid-column: auto; }
+        .row input.period-add { width: 7.5em; padding: 4px 8px; }
+        .row input.period-add.bad { border-color: var(--error-color, #db4437); color: var(--error-color, #db4437); }
         .grid2 > .brk { order: 2; height: 0; }
         .adds { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
         .adds-label { font-size: 0.95em; color: var(--secondary-text-color, #767676); margin-right: 2px; }
@@ -2920,6 +2937,23 @@ class ApplianceCardEditor extends HTMLElement {
       });
     });
 
+    // The history's periods: the last one ticked stays, a list needs one.
+    this._root.querySelectorAll("[data-period]").forEach((el) => {
+      el.addEventListener("change", () => {
+        const list = Array.from(this._root.querySelectorAll("[data-period]")).filter((n) => n.checked).map((n) => Number(n.getAttribute("data-period")));
+        if (list.length) this._setHistoryPeriods(list);
+        else el.checked = true;
+      });
+    });
+    // Others typed in: one that is not understood is left there, in red.
+    this._root.querySelectorAll("[data-period-add]").forEach((el) => {
+      el.addEventListener("change", () => {
+        const typed = String(el.value).split(/[,;]+/).filter((v) => v.trim()).map(historyPeriodHours);
+        const bad = typed.some((h) => !(h > 0 && h <= HISTORY_MAX_HOURS));
+        el.classList.toggle("bad", bad);
+        if (typed.length && !bad) this._setHistoryPeriods([...historyPeriodsOf(this._config, this._type), ...typed.map((h) => Math.max(1, Math.round(h)))]);
+      });
+    });
     this._root.querySelectorAll("input[data-check]").forEach((el) => {
       el.addEventListener("change", () => {
         const field = el.getAttribute("data-check");
@@ -2984,9 +3018,6 @@ class ApplianceCardEditor extends HTMLElement {
           delete this._config.history_hours;
           if (Number(value) !== historyOpensOn(this._config, this._type)) this._config.history_hours = Number(value);
         }
-        if (field === "history_periods" && !String(value).trim()) delete this._config.history_periods;
-        // Hours the periods no longer offer would do nothing.
-        if (field === "history_periods" && this._config.history_hours && historyOpensOn(this._config, this._type) !== historyHoursOf(this._config)) delete this._config.history_hours;
         if ((field === "history_style" && value === "auto") || (field === "history_open" && !value)) delete this._config[field];
         // What a charger charges is left to its name while it says the same.
         if (field === "charger_target" && value === chargerTargetOf({ ...this._config, charger_target: undefined }, (this._hass && this._hass.states ? stateObj(this._hass, this._config.state_entity) : null))) delete this._config.charger_target;
@@ -3001,7 +3032,7 @@ class ApplianceCardEditor extends HTMLElement {
         this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: this._config } }));
         // A choice that shows or hides rows redraws the form at once, without
         // waiting for Home Assistant to hand the config back.
-        if (/^(compact|source|speed_power_custom|cabinet_light|show_history|history_periods)$|_layout$/.test(field)) this.setConfig(this._config);
+        if (/^(compact|source|speed_power_custom|cabinet_light|show_history)$|_layout$/.test(field)) this.setConfig(this._config);
       });
     });
 

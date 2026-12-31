@@ -1,5 +1,5 @@
 // Built by tools/build.mjs from the files of src/: edit those, not this file.
-const CARD_VERSION = "5.49.2";
+const CARD_VERSION = "5.49.3";
 
 console.info(
   "%c HA-APPLIANCE-CARD %c v" + CARD_VERSION + " ",
@@ -10778,25 +10778,35 @@ function historyDefaults(cfg, type) {
   return !cfg.history_hours || base.includes(own) ? base : [own, ...base.filter((h) => h !== HISTORY_HOURS)].sort((a, b) => a - b);
 }
 
+// A period as it is written: a number is hours, else its unit says it, in the
+// languages the card speaks. A unit nobody knows is no period at all: "1y" was
+// once read as one hour (#190).
+const HISTORY_UNITS = [
+  [1, /^(h|hr|hrs|hours?|heures?|std|stunden?|u|uur|uren|ore?|horas?|timer?|timmar|tim|godz|hod)$/],
+  [24, /^(d|j|t|g|days?|jours?|tage?|dias?|giorn[oi]|dag(en|e|ar)?|dni|dny)$/],
+  [168, /^(w|wk|wks|weeks?|sem|semaines?|wochen?|semanas?|settiman[ae]|weken)$/],
+  [720, /^(m|mo|months?|mois|monate?|mes(es)?|mes[ei]|maand(en)?)$/],
+  [8760, /^(y|yr|yrs|years?|a|ans?|annees?|jahre?|anos?|ann[oi]|jaar|ar)$/],
+];
+function historyPeriodHours(v) {
+  if (typeof v === "number") return v;
+  const m = /^(\d+(?:[.,]\d+)?)\s*([a-z]*)\.?$/.exec(String(v).normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase());
+  if (!m) return NaN;
+  const unit = m[2] ? HISTORY_UNITS.find(([, re]) => re.test(m[2])) : [1];
+  return unit ? parseFloat(m[1].replace(",", ".")) * unit[0] : NaN;
+}
+// And the other way, as the editor writes it.
+const historyPeriodText = (h) => (h === HISTORY_MAX_HOURS ? "1y" : historyInDays(h) ? `${h / 24}d` : `${h}h`);
+
 // The periods offered above the curve, in hours: history_periods when set
 // ("24h, 7d, 30d" or a list of hours), else a day, a week and a month (HACF
 // #138), weeks for a blood pressure (#163); other hours chosen to open on take
 // the day's place.
 function historyPeriodsOf(cfg, type) {
-  const parse = (v) => {
-    if (typeof v === "number") return v;
-    const m = /^\s*(\d+(?:[.,]\d+)?)\s*([a-z]*)\.?\s*$/i.exec(String(v));
-    if (!m) return NaN;
-    const n = parseFloat(m[1].replace(",", "."));
-    if (/^(d|j|t|g|days?|jours?|tage?|dias?|giorni)$/i.test(m[2])) return n * 24;
-    if (/^(w|wk|weeks?|sem|semaines?|wochen?)$/i.test(m[2])) return n * 168;
-    if (/^(m|mo|months?|mois)$/i.test(m[2])) return n * 720;
-    return n;
-  };
   const raw = Array.isArray(cfg.history_periods) ? cfg.history_periods
     : typeof cfg.history_periods === "string" && cfg.history_periods.trim() ? cfg.history_periods.split(/[,;]+|\s+(?=\d)/)
       : historyDefaults(cfg, type);
-  const out = [...new Set(raw.map(parse).filter((n) => isFinite(n) && n > 0).map((n) => Math.min(HISTORY_MAX_HOURS, Math.max(1, Math.round(n)))))];
+  const out = [...new Set(raw.map(historyPeriodHours).filter((n) => isFinite(n) && n > 0).map((n) => Math.min(HISTORY_MAX_HOURS, Math.max(1, Math.round(n)))))];
   return out.length ? out : [historyHoursOf(cfg)];
 }
 
@@ -10813,6 +10823,9 @@ function historyLabel(hass, hours) {
   return historyInDays(hours) ? t(hass, "history_last_days").replace("{d}", String(hours / 24)) : t(hass, "history_last").replace("{h}", String(hours));
 }
 function historyChip(hass, hours) {
+  if (hours === HISTORY_MAX_HOURS) {
+    try { return keepTogether(new Intl.NumberFormat(lang(hass), { style: "unit", unit: "year", unitDisplay: "short" }).format(1)); } catch (e) { /* its days */ }
+  }
   return historyInDays(hours) ? t(hass, "history_chip_d").replace("{d}", String(hours / 24)) : t(hass, "history_chip_h").replace("{h}", String(hours));
 }
 
@@ -10903,12 +10916,26 @@ function historyDayBars(starts, now, src) {
   return kwh || cycles ? { days, kwh, cycles, covers } : null;
 }
 
+// Past four months a day would be thinner than a pixel: a bar per week, the
+// last one ending today, a first one of a day or two left out (#190).
+function historyWeeks(days) {
+  if (days.length <= 120) return days;
+  const add = (a, b) => (a === null ? b : b === null ? a : a + b);
+  const out = [];
+  for (let end = days.length; end >= 4; end -= 7) {
+    const week = days.slice(Math.max(0, end - 7), end);
+    out.unshift({ start: week[0].start, last: week[week.length - 1].start, kwh: week.reduce((s, d) => add(s, d.kwh), null), cycles: week.reduce((s, d) => add(s, d.cycles), null) });
+  }
+  return out;
+}
+
 // Up to a fortnight, a bar has the room to say its day, its reading and its starts.
 const historyBarsNamed = (bars) => bars.days.length <= 14;
 // The bars, one per day; their height is the energy, or the cycles when there
 // is no energy to read. Over a bar, what it measures; under its day, the
 // starts as "2\u00d7", a dash where the history does not go that far (#189).
-function historyBarsHtml(hass, bars) {
+function historyBarsHtml(hass, daily) {
+  const bars = { ...daily, days: historyWeeks(daily.days) };
   const val = (d) => (bars.kwh ? d.kwh : d.cycles);
   const top = Math.max(0, ...bars.days.map((d) => val(d) || 0));
   const named = historyBarsNamed(bars);
@@ -10919,13 +10946,14 @@ function historyBarsHtml(hass, bars) {
   const cols = bars.days.map((d) => {
     const v = val(d);
     const pct = top > 0 && v ? Math.max(2, Math.round((v / top) * 100)) : 0;
-    const when = new Date(d.start).toLocaleDateString(lang(hass), { weekday: "short", day: "numeric", month: "short" });
+    const dayText = (ms, more) => new Date(ms).toLocaleDateString(lang(hass), { ...more, day: "numeric", month: "short" });
+    const when = d.last === undefined ? dayText(d.start, { weekday: "short" }) : `${dayText(d.start)} \u2013 ${dayText(d.last)}`;
     const parts = [bars.kwh && d.kwh !== null ? kwhText(d.kwh) : "", d.cycles !== null ? startsText(d.cycles) : ""].filter(Boolean);
     const over = !named || !v ? "" : bars.kwh ? netNumber(hass, v, digits(v)) : String(v);
     return `<div class="h-col" title="${esc([when, ...parts].join(" \u00b7 "))}"><span class="h-n">${esc(over)}</span><div class="h-bar" style="height:${pct}%"></div></div>`;
   }).join("");
-  const total = bars.days.reduce((s, d) => s + (d.kwh || 0), 0);
-  const count = bars.days.reduce((s, d) => s + (d.cycles || 0), 0);
+  const total = daily.days.reduce((s, d) => s + (d.kwh || 0), 0);
+  const count = daily.days.reduce((s, d) => s + (d.cycles || 0), 0);
   // The starts come from the raw history, often shorter than the energy's.
   const since = bars.covers === 1 ? historyChip(hass, 24) : t(hass, "history_last_days").replace("{d}", String(bars.covers));
   const partly = bars.covers ? ` (${since.charAt(0).toLowerCase() + since.slice(1)})` : "";
@@ -17641,7 +17669,7 @@ function loadEditor() {
   if (customElements.get("ha-appliance-card-editor")) return Promise.resolve();
   if (!editorLoading) {
     editorLoading = import(assetUrl("ha-appliance-card-editor.js"))
-      .then((m) => m.default({ __v: CARD_VERSION, t, onLanguageLoaded, LANGUAGE_NAMES, localizedHass, activationOf, TH_LAYOUTS, thermostatLayoutOf, EV_POWER_THRESHOLD, stateObj, numberOrNull, parseValueMap, stringifyValueMap, alertsArray, entityEntries, coverButtonsOf, LIST_OTHER, LIST_ALL, ENTITY_LISTS, listCandidates, defaultCardName, stripDeviceName, domainOf, INFO_MAX, autoSuggest, APPLIANCE_TYPES, STATE_DOMAINS, SCREEN_ONLY_FIELDS, PRINT_PARTS, illustrationSizeOf, illustrationBackdropOf, fontScaleOf, compactModeOf, TYPE_GROUPS, caps, detectApplianceType, SCREEN_STANDBY_W, SCREEN_LAYOUTS, TV_LIFT_LAYOUTS, SCREEN_IMAGES, screenLayoutOf, screenIsTablet, HD_HEAT_W, PLUG_THRESHOLDS, ZONE_POWER_W, PLUG_SOURCE_TYPES, plugSourceOf, DW_DRY_MIN, WASH_HEAT_W, WASH_SPIN_W, DRYER_HEAT_W, ST_READY_C, NET_LAYOUTS, SWITCH_PORTS, NET_BAYS, NET_BUSY_MBIT, NET_TEMP_ALERT, ROUTER_STYLES, RASPBERRY_STYLES, netLayoutOf, ROBOT_LAYOUTS, ROBOT_STATIONS, ROBOT_BOX_COLORS, ROBOT_TOWER_COLORS, ROBOT_ROBOROCK_COLORS, ROBOT_STYLES, ROBOT_TANKS, ROBOT_FLOORS, ROBOT_FLOOR_COLORS, ROBOT_SERVICES, STICK_AWAY_W, robotLayoutOf, PRINTER_STYLES, printerStyleOf, POOL_PRESSURE_ALERT, WINTER_TYPES, SOLAR_LAYOUTS, BATTERY_LAYOUTS, BATTERY_MODEL_NAMES, BATTERY_IDLE_W, DIFFUSER_LAYOUTS, illustrationTapOf, UNIT_FILTERS, fieldUnits, unitFilterAccepts, HRV_LAYOUTS, hrvLayoutOf, CAMERA_LAYOUTS, cameraLayoutOf, MAILBOX_LAYOUTS, MAILBOX_SIDES, mailboxLayoutOf, MAILBOX_COLORS_3D, SOFA_COLOR_NAMES, SHADE_COLORS, CABINET_COLOR_NAMES, CABINET_LIGHTS, CABINET_DOORS, cabinetLightOf, cabinetDoorsOf, cabinetColorOf, LAMP_LAYOUTS, HUE_NAMES, HUE_FINISHES, STAR_LAYOUTS, hueFinishOf, LAMP_SPOTS, LAMP_SPOT_ROWS, CANDLE_COLORS, CURTAIN_COLORS, lampColorOf, lampLayoutOf, STAIR_MATERIAL_NAMES, FD_COUNTS, CONSOLE_LAYOUTS, IRRIGATION_LAYOUTS, TAP_MODELS, TAP_WALLS, LITTER_LAYOUTS, DETECTOR_LAYOUTS, SAFETY_DETECTORS, DETECTOR_MODELS, DOOR_STYLES, gateLeavesOf, gateSideOf, PHOTO_CONTACT_SIDES, PHOTO_CORNERS, photoContactOf, photoVibrationOf, WINDOW_STYLES, FRAME_COLORS, FINGERBOT_LAYOUTS, VALVE_LAYOUTS, RACK_LAYOUTS, STRIP_LAYOUTS, STRIP_ORIENTATIONS, STRIP_MAX, FP_LAYOUTS, FP_COOK_W, GAS_LAYOUTS, GAS_COLORS, GAS_LOW, GAS_CRITICAL, gasLayoutOf, BBQ_LAYOUTS, bbqLayoutOf, BLANKET_LAYOUTS, BLANKET_COLORS, blanketLayoutOf, blanketDual, WIND_LAYOUTS, BP_LAYOUTS, BP_USERS_MAX, BP_USER_FIELDS, bpPair, TOOL_LAYOUTS, toolLayoutOf, WD_LAYOUTS, WD_COOL_W, WD_CARB_W, VALVE_HANDLE_COLORS, VALVE_FLUIDS, FINGERBOT_COLORS, GRILL_LAYOUTS, SPEAKER_BARS, SPEAKER_LAYOUTS, STREAMER_LAYOUTS, THS_LAYOUTS, thsLayoutOf, MOBILITY_LAYOUTS, PUMP_LAYOUTS, CIRC_MODELS, FLOOR_LAYOUTS, NT_ONLY_FIELDS, OPT_LINES, METER_LAYOUTS, meterLayoutOf, irrigationLayoutOf, fpLayoutOf, stripLayoutOf, detectorLayoutOf, doorStyleOf, speakerLayoutOf, isVoicePe, consoleLayoutOf, mobilityLayoutOf, TREE_PALETTES, TREE_PRESENTS, pumpLayoutOf, CHARGER_TARGETS, chargerTargetOf, CHARGER_MODELS, chargerModelOf, VEHICLE_COLOR_NAMES, CHARGER_MODES, SPK_COLORS, CO2_WARN, CO2_ALERT, NETATMO_COLORS, COVER_LAYOUTS, CURTAIN_OPENINGS, curtainOpeningOf, COVER_COLORS, FABRIC_COLORS, coverLayoutOf, PHOTO_TYPES, PHOTO_RATIOS, photoRatioOf, photoRatioValue, photoSize, photoAreaFor, photoUrlOf, photoBoxOf, PHOTO_AREAS_MAX, photoAreasOf, photoAreasValue, photoCoverCrop, photoShrink, ARC_COLORS, ARC_BUTTONS, FT_LAYOUTS, FT_LAYOUT_NAMES, FT_FLAVORS, TANK_COLORS, TOOL_PACK_COLORS, VACUUM_COLORS, COLLECTOR_STYLES, UPS_BATTERY_LOW, historyHoursOf, historyPeriodsOf, historyOpensOn, historyInDays, historyChip, BODY_COLORS, esc, MOWER_STYLES, MOWER_COLORS, mowerStyleOf, HOOD_LAYOUTS, SHELTER_STYLES, SHELTER_COLORS, LAPTOP_COLORS, LAPTOP_STYLES, drawn, LINES_LAYOUTS, stateFreeSource }))
+      .then((m) => m.default({ __v: CARD_VERSION, t, onLanguageLoaded, LANGUAGE_NAMES, localizedHass, activationOf, TH_LAYOUTS, thermostatLayoutOf, EV_POWER_THRESHOLD, stateObj, numberOrNull, parseValueMap, stringifyValueMap, alertsArray, entityEntries, coverButtonsOf, LIST_OTHER, LIST_ALL, ENTITY_LISTS, listCandidates, defaultCardName, stripDeviceName, domainOf, INFO_MAX, autoSuggest, APPLIANCE_TYPES, STATE_DOMAINS, SCREEN_ONLY_FIELDS, PRINT_PARTS, illustrationSizeOf, illustrationBackdropOf, fontScaleOf, compactModeOf, TYPE_GROUPS, caps, detectApplianceType, SCREEN_STANDBY_W, SCREEN_LAYOUTS, TV_LIFT_LAYOUTS, SCREEN_IMAGES, screenLayoutOf, screenIsTablet, HD_HEAT_W, PLUG_THRESHOLDS, ZONE_POWER_W, PLUG_SOURCE_TYPES, plugSourceOf, DW_DRY_MIN, WASH_HEAT_W, WASH_SPIN_W, DRYER_HEAT_W, ST_READY_C, NET_LAYOUTS, SWITCH_PORTS, NET_BAYS, NET_BUSY_MBIT, NET_TEMP_ALERT, ROUTER_STYLES, RASPBERRY_STYLES, netLayoutOf, ROBOT_LAYOUTS, ROBOT_STATIONS, ROBOT_BOX_COLORS, ROBOT_TOWER_COLORS, ROBOT_ROBOROCK_COLORS, ROBOT_STYLES, ROBOT_TANKS, ROBOT_FLOORS, ROBOT_FLOOR_COLORS, ROBOT_SERVICES, STICK_AWAY_W, robotLayoutOf, PRINTER_STYLES, printerStyleOf, POOL_PRESSURE_ALERT, WINTER_TYPES, SOLAR_LAYOUTS, BATTERY_LAYOUTS, BATTERY_MODEL_NAMES, BATTERY_IDLE_W, DIFFUSER_LAYOUTS, illustrationTapOf, UNIT_FILTERS, fieldUnits, unitFilterAccepts, HRV_LAYOUTS, hrvLayoutOf, CAMERA_LAYOUTS, cameraLayoutOf, MAILBOX_LAYOUTS, MAILBOX_SIDES, mailboxLayoutOf, MAILBOX_COLORS_3D, SOFA_COLOR_NAMES, SHADE_COLORS, CABINET_COLOR_NAMES, CABINET_LIGHTS, CABINET_DOORS, cabinetLightOf, cabinetDoorsOf, cabinetColorOf, LAMP_LAYOUTS, HUE_NAMES, HUE_FINISHES, STAR_LAYOUTS, hueFinishOf, LAMP_SPOTS, LAMP_SPOT_ROWS, CANDLE_COLORS, CURTAIN_COLORS, lampColorOf, lampLayoutOf, STAIR_MATERIAL_NAMES, FD_COUNTS, CONSOLE_LAYOUTS, IRRIGATION_LAYOUTS, TAP_MODELS, TAP_WALLS, LITTER_LAYOUTS, DETECTOR_LAYOUTS, SAFETY_DETECTORS, DETECTOR_MODELS, DOOR_STYLES, gateLeavesOf, gateSideOf, PHOTO_CONTACT_SIDES, PHOTO_CORNERS, photoContactOf, photoVibrationOf, WINDOW_STYLES, FRAME_COLORS, FINGERBOT_LAYOUTS, VALVE_LAYOUTS, RACK_LAYOUTS, STRIP_LAYOUTS, STRIP_ORIENTATIONS, STRIP_MAX, FP_LAYOUTS, FP_COOK_W, GAS_LAYOUTS, GAS_COLORS, GAS_LOW, GAS_CRITICAL, gasLayoutOf, BBQ_LAYOUTS, bbqLayoutOf, BLANKET_LAYOUTS, BLANKET_COLORS, blanketLayoutOf, blanketDual, WIND_LAYOUTS, BP_LAYOUTS, BP_USERS_MAX, BP_USER_FIELDS, bpPair, TOOL_LAYOUTS, toolLayoutOf, WD_LAYOUTS, WD_COOL_W, WD_CARB_W, VALVE_HANDLE_COLORS, VALVE_FLUIDS, FINGERBOT_COLORS, GRILL_LAYOUTS, SPEAKER_BARS, SPEAKER_LAYOUTS, STREAMER_LAYOUTS, THS_LAYOUTS, thsLayoutOf, MOBILITY_LAYOUTS, PUMP_LAYOUTS, CIRC_MODELS, FLOOR_LAYOUTS, NT_ONLY_FIELDS, OPT_LINES, METER_LAYOUTS, meterLayoutOf, irrigationLayoutOf, fpLayoutOf, stripLayoutOf, detectorLayoutOf, doorStyleOf, speakerLayoutOf, isVoicePe, consoleLayoutOf, mobilityLayoutOf, TREE_PALETTES, TREE_PRESENTS, pumpLayoutOf, CHARGER_TARGETS, chargerTargetOf, CHARGER_MODELS, chargerModelOf, VEHICLE_COLOR_NAMES, CHARGER_MODES, SPK_COLORS, CO2_WARN, CO2_ALERT, NETATMO_COLORS, COVER_LAYOUTS, CURTAIN_OPENINGS, curtainOpeningOf, COVER_COLORS, FABRIC_COLORS, coverLayoutOf, PHOTO_TYPES, PHOTO_RATIOS, photoRatioOf, photoRatioValue, photoSize, photoAreaFor, photoUrlOf, photoBoxOf, PHOTO_AREAS_MAX, photoAreasOf, photoAreasValue, photoCoverCrop, photoShrink, ARC_COLORS, ARC_BUTTONS, FT_LAYOUTS, FT_LAYOUT_NAMES, FT_FLAVORS, TANK_COLORS, TOOL_PACK_COLORS, VACUUM_COLORS, COLLECTOR_STYLES, UPS_BATTERY_LOW, HISTORY_MAX_HOURS, historyHoursOf, historyPeriodHours, historyPeriodText, historyPeriodsOf, historyOpensOn, historyChip, BODY_COLORS, esc, MOWER_STYLES, MOWER_COLORS, mowerStyleOf, HOOD_LAYOUTS, SHELTER_STYLES, SHELTER_COLORS, LAPTOP_COLORS, LAPTOP_STYLES, drawn, LINES_LAYOUTS, stateFreeSource }))
       .catch((err) => {
         editorLoading = null;
         throw err;

@@ -11794,23 +11794,44 @@ check('borne : ni un statut reconnu', evMode(evR('SuspendedEVSE', { power_entity
   {
     const W = { state_entity: 'sensor.w', appliance_type: 'washer', show_history: true };
     const row = (ed) => { const m = markup(ed), k = m.indexOf('<select data-field="history_hours">'), h = k < 0 ? '' : m.slice(k, m.indexOf('</select>', k)); return [...h.matchAll(/<option value="(\d+)" (selected)?/g)].map((x) => x[1] + (x[2] ? '*' : '')).join(); };
-    const has = (ed, f) => markup(ed).includes(`data-field="${f}"`);
+    const has = (ed, f) => markup(ed).includes(f === 'history_periods' ? 'data-period-add' : `data-field="${f}"`);
     const e = newEditor(W);
     check('190 : visibles sans capteur', ['history_hours', 'history_periods', 'history_style', 'history_open'].map((f) => has(e, f)).join(), 'true,true,true,true');
-    check('190 : dans le bloc de sa case', /<div class="under">\s*<div class="row row-inline">\s*<label><input type="checkbox" data-field="show_history"[^>]*>[^<]*<\/label>\s*<\/div><div class="grid2">\s*<div class="row">\s*<label>[^<]*<\/label>\s*<select data-field="history_hours"/.test(markup(e)), true);
+    check('190 : dans le bloc de sa case', /<div class="under">\s*<div class="row row-inline">\s*<label><input type="checkbox" data-field="show_history"[^>]*>[^<]*<\/label>\s*<\/div><div class="grid2">\s*<div class="row">\s*<label>[^<]*<\/label>\s*<div class="row-inline checks"><label><input type="checkbox" data-period="24"/.test(markup(e)), true);
     check('190 : absentes sans historique', has(newEditor({ ...W, show_history: false }), 'history_hours'), false);
-    check('190 : une seule fois avec un capteur', (markup(newEditor({ ...W, history_entity: 'sensor.p' })).match(/data-field="history_(hours|periods)"/g) || []).length, 2);
+    check('190 : une seule fois avec un capteur', (markup(newEditor({ ...W, history_entity: 'sensor.p' })).match(/data-field="history_hours"|data-period-add/g) || []).length, 2);
     check('190 : le menu des periodes', [row(e), row(newEditor({ ...W, history_hours: 168 })), row(newEditor({ ...W, history_hours: 6 })), row(newEditor({ ...W, history_periods: '7d, 30d' })), row(newEditor({ ...W, history_periods: '24h, 7d, 30d', history_hours: 720 }))].join(' '),
-      '24*,168,720 24,168*,720 6*,24,168,720 168*,720 24,168,720*');
+      '24*,168,720 24,168*,720 6*,168,720 168*,720 24,168,720*');
     check('190 : la tension, en semaines', row(newEditor({ ...W, appliance_type: 'blood_pressure' })), '168*,720,2160');
     const set = (cfg, field, value) => { const x = newEditor(cfg); const n = x._root.querySelectorAll('[data-field]').find((y) => y.getAttribute('data-field') === field); n.value = value; fire(n, 'change', { target: n }); const c = x.events.filter((v) => v.type === 'config-changed').at(-1).detail.config; return JSON.stringify([c.history_hours, c.history_periods]); };
     check('190 : 7 jours, un nombre', set(W, 'history_hours', '168'), '[168,null]');
     check('190 : la periode d origine n est pas ecrite', set({ ...W, history_hours: 168 }, 'history_hours', '24'), '[null,null]');
-    check('190 : les heures qui ne sont plus offertes partent', [set({ ...W, history_hours: 168 }, 'history_periods', '24h, 30d'), set({ ...W, history_hours: 168 }, 'history_periods', '24h, 7d')].join(), '[null,"24h, 30d"],[168,"24h, 7d"]');
-    check('190 : periodes effacees', set({ ...W, history_periods: '7d' }, 'history_periods', ' '), '[null,null]');
+    // Boxes to tick, and others typed in.
+    const last = (x) => { const c = x.events.filter((v) => v.type === 'config-changed').at(-1)?.detail.config; return c ? `${c.history_periods}|${c.history_hours}` : 'rien'; };
+    const boxes = (x) => x._root.querySelectorAll('[data-period]');
+    const ticks = (cfg) => [...markup(newEditor(cfg)).matchAll(/data-period="(\d+)" (checked)?/g)].map((m) => m[1] + (m[2] ? '*' : '')).join();
+    const tick = (cfg, h, on) => { const x = newEditor(cfg), n = boxes(x).find((y) => y.getAttribute('data-period') === String(h)); boxes(x).forEach((y) => { y.checked = historyPeriods(cfg).includes(Number(y.getAttribute('data-period'))); }); n.checked = on; fire(n, 'change', { target: n }); return `${last(x)}${n.checked === on ? '' : ' remise'}`; };
+    const historyPeriods = (cfg) => [...markup(newEditor(cfg)).matchAll(/data-period="(\d+)" checked/g)].map((m) => Number(m[1]));
+    const type = (cfg, v) => { const x = newEditor(cfg), n = x._root.querySelectorAll('[data-period-add]')[0]; let bad; n.classList = { toggle: (c, v2) => { bad = `${c}${v2}`; } }; n.value = v; fire(n, 'change', { target: n }); return `${last(x)} ${bad}`; };
+    check('190 : les periodes cochees', [ticks(W), ticks({ ...W, history_periods: '12h, 7d, 1y' })].join(' '), '24*,168*,336,720*,2160,8760 12*,24,168*,336,720,2160,8760*');
+    check('190 : cocher', [tick(W, 336, true), tick(W, 8760, true)].join(' '), '24h, 7d, 14d, 30d|undefined 24h, 7d, 30d, 1y|undefined');
+    check('190 : les periodes habituelles ne sont pas ecrites', tick({ ...W, history_periods: '24h, 7d' }, 720, true), 'undefined|undefined');
+    check('190 : la periode affichee d abord part avec sa case', [tick({ ...W, history_hours: 168 }, 168, false), tick({ ...W, history_hours: 168 }, 720, false)].join(' '), '24h, 30d|undefined 24h, 7d|168');
+    check('190 : la derniere case reste cochee', tick({ ...W, history_periods: '7d' }, 168, false), 'rien remise');
+    check('190 : une autre periode', [type(W, '12h'), type(W, '60d, 2 weeks')].join(' '), '12h, 24h, 7d, 30d|undefined badfalse 24h, 7d, 14d, 30d, 60d|undefined badfalse');
+    const redrawn = newEditor(W), add = redrawn._root.querySelectorAll('[data-period-add]')[0];
+    add.classList = { toggle() {} }; add.value = '60d'; fire(add, 'change', { target: add });
+    check('190 : l editeur se redessine avec la periode ajoutee', [/data-period="1440" checked/.test(markup(redrawn)), row(redrawn)].join(' '), 'true 24*,168,720,1440');
+    check('190 : une periode non comprise', [type(W, '3x'), type(W, 'abc'), type(W, '12h, 2y')].join(), 'rien badtrue,rien badtrue,rien badtrue');
     const chips = (more, st = UST) => (markup(open(withHistory({ ...UPS, ...more }, st, {})).card).match(/class="h-chip[^>]*/g) || []).map((x) => /"(\d+)"/.exec(x)[1] + (/ on"/.test(x) ? '*' : '')).join();
     check('190 : la carte s ouvre sur 30 jours', [chips({ history_hours: 720 }), chips({ history_hours: 720, history_periods: '24h, 7d, 30d' })].join(' '), '24,168,720* 24,168,720*');
     check('190 : 7 jours garde les 24 h', chips({ history_hours: 168 }), '24,168*,720');
+    check('190 : les unites', chips({ history_periods: ['1y', '1 an', '1 année', '2w', '3 Tage', '12 ore', '6', 48, '1m'] }), '8760*,336,72,12,6,48,720');
+    check('190 : une unite inconnue n est pas une heure', chips({ history_periods: '1x, 24h, 7d' }), '24*,168');
+    check('190 : un an se dit un an', />1.yr</.test(markup(open(withHistory({ ...UPS, history_periods: '24h, 1y' }, UST, {})).card)), true);
+    const yearly = withHistory({ ...WSH, history_periods: '24h, 1y' }, WST, (msg) => Promise.resolve(msg.type === 'recorder/statistics_during_period' ? { 'sensor.e': Array.from({ length: 10 }, (_, k) => ({ start: dayStart(k), change: 1 })) } : {}));
+    const my = await pick(open(yearly), 8760);
+    check('190 : un an, une barre par semaine', [(my.match(/class="h-col"/g) || []).length, (/<span class="h-max">([^<]*)</.exec(my) || [])[1], (/<div class="h-sum">([^<]*)</.exec(my) || [])[1], /title="[^"]* \u2013 [^"]*7\u00a0kWh"/.test(my)].join(), `52,7${NB}kWh,Total 10${NB}kWh,true`);
     check('190 : d autres heures', [chips({ history_hours: 6 }), chips({ history_hours: 2160 })].join(' '), '6*,168,720 168,720,2160*');
   }
 }
