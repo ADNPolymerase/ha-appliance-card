@@ -3,7 +3,7 @@
 export default function defineEditor(deps) {
 // A page still running the card of an earlier release, the files of this one
 // on the server: its helpers are not these, so say to reload the page.
-if (!deps || deps.__v !== "5.50.0") {
+if (!deps || deps.__v !== "5.51.0") {
   if (!customElements.get("ha-appliance-card-editor")) customElements.define("ha-appliance-card-editor", class extends HTMLElement {
     setConfig() {}
     connectedCallback() {
@@ -899,7 +899,7 @@ class ApplianceCardEditor extends HTMLElement {
     // ends it.
     if (this._wizard === undefined) this._wizard = !config.appliance_type && !config.state_entity && Object.keys(config).every((k) => k === "type" || k === "state_entity");
     if (this._wizard && this._config.appliance_type && this._config.appliance_type !== "auto") this._wizard = false;
-    const form = [this._bpUsersList().length, this._wizard, !!this._config.state_entity, this._wizOther, this._wizSkip, compactModeOf(this._config.compact), this._plug(), !!this._config.speed_power_custom, this._config.cabinet_light, !!this._config.show_history, String(this._config.history_periods || ""), this._config.history_hours || "", photoUrlOf(this._config.illustration_image), photoRatioOf(this._config.illustration_image_ratio), photoUrlOf(this._config.illustration_image_open), this._config.door_style || "", this._config.gate_leaves || "",
+    const form = [this._bpUsersList().length, this._wizard, !!this._config.state_entity, this._wizOther, this._wizSkip, compactModeOf(this._config.compact), this._plug(), !!this._config.speed_power_custom, this._config.cabinet_light, !!this._config.show_history, !!this._config.fill_height, String(this._config.history_periods || ""), this._config.history_hours || "", photoUrlOf(this._config.illustration_image), photoRatioOf(this._config.illustration_image_ratio), photoUrlOf(this._config.illustration_image_open), this._config.door_style || "", this._config.gate_leaves || "",
       ...Object.keys(this._config).filter((k) => /_layout$/.test(k)).sort().map((k) => `${k}=${this._config[k]}`)].join("|");
     if (this._form !== form) {
       this._form = form;
@@ -2754,6 +2754,7 @@ class ApplianceCardEditor extends HTMLElement {
           }) : ""}
           ${this._row("transparent", "transparent", { type: "checkbox" })}
           ${this._row("fill_height", "fill_height", { type: "checkbox" })}
+          ${this._config.fill_height ? this._row("fill_center", "fill_center", { type: "checkbox" }) : ""}
           ${this._row("illustration_frame", "illustration_frame", { type: "checkbox" })}
         </div>
       </details>

@@ -2404,7 +2404,7 @@ ${AIR_KEYFRAMES}        @keyframes ac-drop {
         .rbt-m-cleaning .fw-ringf{stroke:#29b6f6}
         .rbt-m-idle .fw-ringf{stroke:#8a939b}
         .rbt-m-paused .fw-ringf{stroke:#fb8c00}
-        .fw-push{animation:fw-push 3.4s ease-in-out infinite}
+        .rbt-m-cleaning .fw-push{animation:fw-push 3.4s ease-in-out infinite}
         @keyframes fw-push{0%,100%{transform:translateX(-5px)}50%{transform:translateX(6px)}}
         .fw-puff{fill:#f7f9ff;stroke:#97a5c4;stroke-width:.6;opacity:0;transform-box:fill-box;transform-origin:50% 100%;animation:fw-puff 1.8s ease-out infinite}
         @keyframes fw-puff{0%{transform:scale(.4);opacity:0}20%{opacity:1}65%{opacity:.9}100%{transform:translate(var(--dx,0),4px) scale(1.7);opacity:0}}
@@ -2424,6 +2424,31 @@ ${AIR_KEYFRAMES}        @keyframes ac-drop {
         .stk-halo{fill:#43d65a;opacity:0}
         .rbt-m-charging .stk-halo{animation:stk-halo 1.6s ease-in-out infinite}
         @keyframes stk-halo{0%,100%{opacity:0}50%{opacity:.4}}
+        /* The lights of Roborock's, on the screen: green charging, blue washing
+           its roller, red drying it (#193). */
+        .fw-sled{fill:#3a4249}
+        .fw-glow{fill:#43d65a;opacity:0}
+        .fw-dark.rbt-m-docked .fw-sled{fill:#43a047}
+        .fw-dark.rbt-m-cleaning .fw-sled{fill:#7fd0ff}
+        .fw-dark:is(.rbt-m-charging,.rbt-m-washing,.rbt-m-drying) .fw-sled{fill:var(--fwl,#43d65a);animation:fw-sled 1.4s ease-in-out infinite}
+        .fw-dark:is(.rbt-m-charging,.rbt-m-washing,.rbt-m-drying) .fw-glow{fill:var(--fwl,#43d65a);animation:stk-halo 1.4s ease-in-out infinite}
+        .fw-dark.rbt-m-washing{--fwl:#2f9bff}
+        .fw-dark.rbt-m-drying{--fwl:#ff3b30}
+        .fw-dark.rbt-m-drying .fw-ringf{stroke:#ff3b30}
+        @keyframes fw-sled{0%,100%{opacity:.25}50%{opacity:1}}
+        .fw-dark:is(.rbt-m-error,.rbt-m-full,.rbt-m-empty,.fw-e-battery) .fw-sled{fill:#ff3b30;animation:rbt-blink 1s steps(1) infinite}
+        .rbt-m-error .fw-ringf,.rbt-m-full .fw-ringf,.rbt-m-empty .fw-ringf,.fw-e-battery .fw-ringf{stroke:#ff3b30}
+        .fw-ask{animation:rbt-ask 1.6s ease-in-out infinite}
+        .fw-alarm{fill:none;stroke:#e53935;stroke-width:1.2;animation:rbt-blink 1s steps(1) infinite}
+        .fw-e-brush .fw-front{fill-opacity:.22}
+        .fw-e-brush .fw-in{display:block}
+        .fw-e-brush .fw-roll{animation:fw-jerk .9s ease-in-out infinite}
+        @keyframes fw-jerk{0%,60%,100%{transform:translateX(0)}20%,45%{transform:translateX(-1.4px)}32%{transform:translateX(1px)}}
+        .fw-e-tank .fw-tank{fill:none;stroke:#e53935;stroke-width:1.1;stroke-dasharray:3 2;animation:rbt-blink 1s steps(1) infinite}
+        .fw-hot path{fill:none;stroke:#e53935;stroke-width:1.7;stroke-linecap:round;opacity:0;animation:fw-heat 1.5s ease-out infinite}
+        .fw-e-power .stk-cab{stroke:#e53935}
+        .fw-spark{fill:#ffb300;stroke:#e65100;stroke-width:.5;stroke-linejoin:round;animation:rbt-blink .7s steps(1) infinite}
+        .rbt-m-full .fw-dirt{animation:fw-sled 1.4s ease-in-out infinite}
         .fw-dirt{display:none}
         .rbt-m-full .fw-dirt{display:block}
         .rbt-m-empty .fw-clean{fill:#5c656d}
@@ -2519,14 +2544,17 @@ ${AIR_KEYFRAMES}        @keyframes ac-drop {
         .rbt-cm-vacuum.rbt-m-cleaning .rbt-rb .rbt-pad{background:#cfd8dc}
         .rbt-cm-mop.rbt-m-cleaning .rbt-rb .rbt-brush i{animation:none}
         .rbt-l-combo.rbt-m-charging .rbt-rb .rbt-pad,.rbt-l-combo.rbt-m-emptying .rbt-rb .rbt-pad{display:none}
-        .rbt-wg{left:2px;top:14px;width:9px;height:51.75px}
+        .rbt-wg{left:2px;top:30px;width:12px;height:44px}
         .rbt-wg svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
         .rwg-drop,.rwg-lv{fill:#29b6f6}
-        .rwg-top{fill:none;stroke:#a5e1fb;stroke-width:1.1}
+        .rwg-side{fill:#1b87c2}
+        .rwg-top{fill:#8fd8fb}
         .rbt-low .rwg-drop,.rbt-low .rwg-lv{fill:#ff7043}
-        .rbt-low .rwg-top{stroke:#ffb59e}
+        .rbt-low .rwg-side{fill:#d3522c}
+        .rbt-low .rwg-top{fill:#ffb59e}
         .rbt-wgd .rwg-drop,.rbt-wgd .rwg-lv{fill:#a1805a}
-        .rbt-wgd .rwg-top{stroke:#d0b594}
+        .rbt-wgd .rwg-side{fill:#7a5f40}
+        .rbt-wgd .rwg-top{fill:#c9ac88}
         .rbt-vials .rbt-mdock .rbt-tk{display:none}
         .rbt-v2>*{margin-left:5px}
         .rbt-v3>*{margin-left:2px}

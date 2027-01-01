@@ -508,6 +508,27 @@ const FW_LIGHTS = { purple: "#6f4df0", blue: "#2f8bff", green: "#35d07f", white:
 const washerLightOf = (cfg, st) => (Object.prototype.hasOwnProperty.call(FW_LIGHTS, cfg.washer_light) ? cfg.washer_light : cfg.washer_light === "none" ? "" : isRoborock(cfg, st) && /(^|[^a-z0-9])f25/.test(stripAccents(`${cfg.state_entity || ""} ${stHay(st)} ${cfg.name || ""}`).toLowerCase()) ? "purple" : "");
 // Steam or not, from the vacuum's own mode.
 const washerSteam = (hass, cfg) => { const m = cfg.robot_clean_mode_entity ? stateObj(hass, cfg.robot_clean_mode_entity) : null; return !!m && /steam|vapeur|vapou?r|dampf|(^|[^a-z])stoom|(^|[^a-z])anga|\u84b8\u6c7d|\u043f\u0430\u0440/.test(stripAccents(String(m.state)).toLowerCase()); };
+// What goes wrong on a floor washer, in kinds that each have their drawing
+// (#193): what it asks for first, then its brush, its heat, a part left out,
+// its supply, and the rest.
+const FW_FAULTS = [["brush", /entangl|tangled|emmel|(brush|roller|head|brosse|rouleau|burste|walze)\w*_(\w+_)?(block|jam|stuck|bloqu|blockiert)/], ["tank", /not_(installed|in_place)|missing|absent|manquant/], ["heat", /too_hot|temperature|overheat|surchauff|uberhitz/], ["power", /charging_contact|adapter|adaptateur|netzteil/]];
+function washerFault(hass, cfg, st) {
+  const id = cfg.robot_error_entity, e = id ? stateObj(hass, id) : null;
+  if (!e) return "";
+  const n = robotEntityNotice(hass, id);
+  if (n === "battery") { const b = robotBattery(hass, cfg, st); return b !== null && b >= 30 ? "" : "battery"; }
+  if (n === "water" || n === "dirty") return n;
+  if (!robotRaised(hass, id, /./)) return "";
+  const v = stripAccents(String(e.state)).trim().toLowerCase().replace(/[^a-z0-9]+/g, "_"), hit = FW_FAULTS.find(([, re]) => re.test(v));
+  // "Clean tank empty" names no water (#193).
+  if (/clean\w*tank\w*_empty|^empty_clean\w*tank/.test(v)) return "water";
+  return hit ? hit[0] : "other";
+}
+// Its mode with that fault: a tank to see to, an error, or the work going on
+// with its battery low.
+const washerFaultMode = (f, mode) => (f === "dirty" ? "full" : f === "water" ? "empty" : !f || f === "battery" ? mode : "error");
+// In use, whatever it complains about.
+const washerInUse = (cfg, st) => roborockWasherWord(cfg, st) === "cleaning" || (!!st && !roborockWasherWord(cfg, st) && STICK_AT_WORK.test(stripAccents(String(st.state)).trim().toLowerCase().replace(/\s+/g, "_")));
 function stickModeOf(hass, cfg, st, layout) {
   const raw = st ? stripAccents(String(st.state)).trim().toLowerCase() : "";
   const plug = ["switch", "input_boolean"].includes(domainOf(cfg.state_entity));
@@ -519,7 +540,7 @@ function stickModeOf(hass, cfg, st, layout) {
     if (ps && ["off", "false"].includes(String(ps.state).toLowerCase())) return "off";
   }
   let mode = layout === "floor_washer" ? roborockWasherWord(cfg, st) : "";
-  if (["cleaning", "paused", "idle", "unav", "drying"].includes(mode)) return cfg.robot_error_entity && mode !== "unav" && robotRaised(hass, cfg.robot_error_entity, /./) ? "error" : mode;
+  if (["cleaning", "paused", "idle", "unav", "drying"].includes(mode)) return mode === "unav" ? mode : washerFaultMode(washerFault(hass, cfg, st), mode);
   if (mode) { /* on its base: what it asks for, below */ }
   else if (st && !plug && STICK_SELF_CLEAN.test(raw)) mode = "washing";
   // In use, a floor washer is drawn washing the floor (#193).
@@ -540,8 +561,10 @@ function stickModeOf(hass, cfg, st, layout) {
       return mode === "idle" ? "docked" : mode;
     }
   }
-  if (["docked", "charging", "washing"].includes(mode)) {
-    if (cfg.robot_error_entity && robotRaised(hass, cfg.robot_error_entity, /./)) return "error";
+  if (["docked", "charging", "washing"].includes(mode) || (mode === "cleaning" && layout === "floor_washer")) {
+    const fm = layout === "floor_washer" ? washerFaultMode(washerFault(hass, cfg, st), mode) : mode;
+    if (fm !== mode || mode === "cleaning") return fm;
+    if (layout !== "floor_washer" && cfg.robot_error_entity && robotRaised(hass, cfg.robot_error_entity, /./)) return "error";
     if (mode !== "washing" && cfg.robot_bin_entity && robotRaised(hass, cfg.robot_bin_entity, /full|plein|voll/)) return "full";
     if (mode !== "washing" && cfg.robot_water_entity) {
       const wa = numericEntity(hass, cfg.robot_water_entity);
@@ -589,7 +612,7 @@ const ROBOT_FULL_WORD_RE = /(^|_)(full|plein|pleine|voll|pieno|piena|lleno|llena
 const ROBOT_WATER_WORD_RE = /water|wasser|(^|_)(d_)?eau($|_)|(^|_)(agua|acqua|agu|vand|vann|vatten|wody|woda|vody|voda|viz|v\u00edz)|vandtank|vanntank|vattentank|viztartaly|\u0432\u043e\u0434|\u6c34/;
 const ROBOT_EMPTY_WORD_RE = /(^|_)(empty|vide|leer|vacio|vuoto|hoare|leeg|tom|tomt|pusty|pusta|prazdna|prazdny|ures|vazio|vazia)($|_)|insufficient|(^|_)lack|manque|shortage|(^|_)(low|no|kein|pas_d|sans)_(\w+_)?(water|wasser|eau|agua|acqua)($|_)|(water|wasser|eau)_(low|bas|niedrig|insuffisant)|\u043f\u0443\u0441\u0442|\u7f3a\u6c34|\u5df2\u7a7a/;
 const ROBOT_NOT_RE = /emptying|(^|_)(not|pas|nicht|kein|non|no|niet|ikke|inte|nie|ne)_(\w+_)?(full|plein|voll|pieno|llena|lleno|vol|cheio|ful|fuld|pelny|pe\u0142ny|plny|empty|vide|leer|vuoto|vacio|leeg|tom)($|_)|missing|not_installed|absent|(^|_)install/;
-const ROBOT_BATT_RE = /low_?(power|battery|batt)|battery_(is_)?(low|weak)|batt_low|batterie_(est_)?(faible|basse|presque_vide|vide)|niveau_de_batterie_(bas|faible)|akku(stand)?_(ist_)?(schwach|leer|fast_leer|niedrig)|niedriger_akku|bateria_(baja|agotada|fraca|baixa|descargada)|batteria_(scarica|bassa|quasi_scarica)|batterij_(bijna_leeg|laag|leeg)|lage_batterij|(lagt|lavt|lav)_batteri|batteri(et)?_(lavt|lagt|svagt|lav)|niski_poziom_baterii|(slaba|vybita)_bater|alacsony_(akku|toltottseg)|\u043d\u0438\u0437\u043a\w*_\u0437\u0430\u0440\u044f\u0434|\u0440\u0430\u0437\u0440\u044f\u0436|\u7535\u91cf(\u4f4e|\u4e0d\u8db3)|\u7535\u6c60\u7535\u91cf\u4f4e/;
+const ROBOT_BATT_RE = /low_?(power|battery|batt)|battery_(is_)?(low|weak|under|below)|batt_low|batterie_(est_)?(faible|basse|presque_vide|vide)|niveau_de_batterie_(bas|faible)|akku(stand)?_(ist_)?(schwach|leer|fast_leer|niedrig)|niedriger_akku|bateria_(baja|agotada|fraca|baixa|descargada)|batteria_(scarica|bassa|quasi_scarica)|batterij_(bijna_leeg|laag|leeg)|lage_batterij|(lagt|lavt|lav)_batteri|batteri(et)?_(lavt|lagt|svagt|lav)|niski_poziom_baterii|(slaba|vybita)_bater|alacsony_(akku|toltottseg)|\u043d\u0438\u0437\u043a\w*_\u0437\u0430\u0440\u044f\u0434|\u0440\u0430\u0437\u0440\u044f\u0436|\u7535\u91cf(\u4f4e|\u4e0d\u8db3)|\u7535\u6c60\u7535\u91cf\u4f4e/;
 const ROBOT_BATT_NOT_RE = /battery_(error|fault|abnormal|temperature)|batterie_(defectueuse|en_erreur)|not_low/;
 function robotNoticeWord(v) {
   const s = stripAccents(String(v === undefined || v === null ? "" : v)).trim().toLowerCase().replace(/[\s.,;:!'\u2019()/-]+/g, "_");

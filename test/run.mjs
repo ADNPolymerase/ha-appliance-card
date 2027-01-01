@@ -19128,6 +19128,7 @@ function suggestOf(type, stateId, list) {
     check(`fioles ${w} : plus rien sur la station`, /class="rbx-lv/.test(h), false);
   }
   check('fioles : cuves de la station simple cachees', /rbt-vials/.test(machineCls(tk('station', { robot_tanks: 'side' }))), true);
+  check('bacs : leur couvercle suit la station', [tk('tower', { robot_tanks: 'side', robot_station_color: 'white' }), tk('tower', { robot_tanks: 'side' })].map((h) => h.split('fill="#f4f6f8"').length - 1).join(), '2,0');
   check('fioles : pas par defaut', /class="rbt-wg/.test(tk('tower')), false);
   check('fioles : une seule cuve connue', vial(tk('tower', { robot_tanks: 'side', robot_dirty_tank_entity: undefined }), true), null);
   check('fioles : propre basse en orange', /class="rbt-wg rbt-low" style="--lvl: 8%/.test(tk('tower', { robot_tanks: 'side' }, { 'sensor.ct': s(8, { unit_of_measurement: '%' }) })), true);
@@ -19430,6 +19431,28 @@ function suggestOf(type, stateId, list) {
   eq('193 : la facade transparente au lavage et au sechage', [/:is\(\.rbt-m-washing,\.rbt-m-drying\) \.fw-front\{fill-opacity:\.22\}/.test(css), /\.rbt-m-drying \.fw-roll\{animation:fw-roll 2\.4s/.test(css), /\.rbt-m-charging \.stk-halo\{animation:stk-halo/.test(css)], [true, true, true]);
   const byName = (name) => machineCls(render({ appliance_type: 'robot', state_entity: 'sensor.x', name }, { 'sensor.x': s('ready') })).includes('rbt-l-floor_washer');
   eq('193 : reconnu par son nom', ['Roborock F25 Ultra', 'Roborock Dyad Pro', 'Roborock S8', 'Fdyad'].map(byName), [true, true, false, false]);
+  // Its errors, each with its drawing.
+  const er = (v, state = 'washing', cfg = {}, more = {}) => f(state, { robot_error_entity: 'sensor.e', ...cfg }, { 'sensor.e': s(v), ...more });
+  const kind = (h) => (/fw-e-(\w+)/.exec(machineCls(h)) || [])[1];
+  const ERR = { none: [undefined, 'cleaning'], unknown: [undefined, 'cleaning'], dirty_tank_full: ['dirty', 'full'], water_level_sensor_stuck: ['other', 'error'], clean_tank_empty: ['water', 'empty'], clean_head_entangled: ['brush', 'error'], clean_head_too_hot: ['heat', 'error'],
+    fan_protection_e5: ['other', 'error'], cleaning_head_blocked: ['brush', 'error'], temperature_protection: ['heat', 'error'], fan_protection_e4: ['other', 'error'], fan_protection_e9: ['other', 'error'], battery_temperature_protection_e0: ['heat', 'error'], battery_temperature_protection: ['heat', 'error'],
+    power_adapter_error: ['power', 'error'], dirty_tank_or_filter_not_installed: ['tank', 'error'], squeegee_out_of_position: ['other', 'error'], dirty_charging_contacts: ['power', 'error'], low_battery: ['battery', 'cleaning'], battery_under_10: ['battery', 'cleaning'] };
+  for (const v of Object.keys(ERR)) eq(`193 : erreur ${v}`, [kind(er(v)), mode(er(v))], ERR[v]);
+  eq('193 : penche si l erreur arrive au travail', [lean(er('clean_head_entangled')) > 10, lean(er('clean_head_entangled', 'ready')) > 10, lean(er('dirty_tank_full')) > 10], [true, false, true]);
+  eq('193 : en panne, ni lumiere ni vapeur', [glow(er('clean_head_entangled')), puffs(er('clean_head_entangled', 'washing', { robot_clean_mode_entity: 'sensor.m' }, { 'sensor.m': s('steam') }))], [undefined, 0]);
+  eq('193 : ses mots', [stateLine(er('dirty_tank_full')), stateLine(er('clean_tank_empty')), stateLine(er('battery_under_10')), stateLine(er('clean_head_entangled'))], ['Dirty water tank full', 'Clean water tank empty', 'Low battery', 'Error']);
+  const B = (b) => ({ 'sensor.b': s(b, { unit_of_measurement: '%' }) });
+  eq('193 : batterie remontee, mot perime', kind(er('low_battery', 'washing', { battery_entity: 'sensor.b' }, B('60'))), undefined);
+  eq('193 : en charge, sa batterie faible se remplit', [kind(er('low_battery', 'charging')), stateLine(er('low_battery', 'charging'))], [undefined, 'Charging']);
+  eq('193 : une bulle par panne, la fumee pour le reste', ['clean_head_entangled', 'clean_head_too_hot', 'power_adapter_error', 'fan_protection_e5', 'none'].map((v) => [/class="fw-ask"/.test(er(v)), /class="en-smoke"/.test(er(v))].map(Number).join('')), ['10', '10', '10', '01', '01']);
+  eq('193 : Tineco en panne au travail', mode(f('in_operation', { robot_error_entity: 'sensor.e' }, { 'sensor.e': s('tangled') }, 'sensor.tineco_status', null)), 'error');
+  // Its lights are on its screen, the others' on their station.
+  eq('193 : voyant a l ecran', [/class="fw-sled"/.test(f('charging')), /class="stk-led"/.test(f('charging')), /class="fw-sled"/.test(f('charging', {}, {}, 'sensor.tineco_status', null)), /class="stk-led"/.test(f('charging', {}, {}, 'sensor.tineco_status', null))], [true, false, false, true]);
+  eq('193 : bleu au lavage, rouge au sechage', [/\.fw-dark\.rbt-m-washing\{--fwl:#2f9bff\}/.test(css), /\.fw-dark\.rbt-m-drying\{--fwl:#ff3b30\}/.test(css)], [true, true]);
+  const fill = (cfg) => { const c = new Set(), { card } = build({ appliance_type: 'robot', robot_layout: 'floor_washer', state_entity: ID, ...cfg }, { [ID]: s('ready', { options: OPT }) }); card._card.classList = { toggle: (k, v) => (v ? c.add(k) : c.delete(k)), contains: (k) => c.has(k), add: (k) => c.add(k), remove: (k) => c.delete(k) }; card._last = null; card._render(); return [...c].filter((k) => /^fill/.test(k)).join(); };
+  eq('193 : centre en hauteur, avec fill_height', [fill({ fill_height: true, fill_center: true }), fill({ fill_height: true }), fill({ fill_center: true })], ['fill,fill-mid', 'fill', '']);
+  const ec = (cfg) => /data-field="fill_center"/.test(markup(newEditor({ appliance_type: 'robot', state_entity: ID, ...cfg })));
+  eq('193 : l editeur, centrer', [ec({ fill_height: true }), ec({})], [true, false]);
   const e = markup(newEditor({ appliance_type: 'robot', robot_layout: 'floor_washer', state_entity: ID }));
   eq('193 : l editeur', [/data-field="washer_light"/.test(e), /robot_clean_mode_entity/.test(e), /data-field="washer_light"/.test(markup(newEditor({ appliance_type: 'robot', robot_layout: 'stick', state_entity: ID })))], [true, true, false]);
   for (const p of ['README.md', 'README.fr.md']) eq(`193 : ${p}`, readFileSync(new URL(`../${p}`, import.meta.url), 'utf8').includes('| `washer_light` |'), true);

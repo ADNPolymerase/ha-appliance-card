@@ -4465,6 +4465,14 @@ class ApplianceCard extends HTMLElement {
       let notice = !stick && layout !== "pool" && !["error", "unav", "winter", "off"].includes(mode) ? robotNoticeOf(hass, cfg, st) : "";
       if (layout === "mower" && notice !== "battery") notice = "";
       if (notice === "water" && mode === "empty") notice = "";
+      // A floor washer's own trouble has its drawing (#193); on its charger, a
+      // low battery is being seen to.
+      let fault = layout === "floor_washer" && mode !== "unav" ? washerFault(hass, cfg, st) : "";
+      if (fault === "battery" && mode === "charging") fault = "";
+      if (fault === "battery") {
+        if (!cfg.state_show_raw) stateLabel = t(hass, "robot_low_battery");
+        color = ROBOT_COLORS.empty;
+      }
       const bag = notice === "bag";
       if (notice && !cfg.state_show_raw) stateLabel = t(hass, ROBOT_NOTICE_LABELS[notice]);
       if (notice) color = notice === "battery" ? ROBOT_COLORS.empty : ROBOT_COLORS.full;
@@ -4553,7 +4561,7 @@ class ApplianceCard extends HTMLElement {
         const secs = ntRemaining(hass, cfg.remaining_time_entity);
         if (secs !== null) poolTime = formatDuration(secs, hass);
       }
-      robot = { layout, mode, light: layout === "floor_washer" ? washerLightOf(cfg, st) : "", steam: layout === "floor_washer" && washerSteam(hass, cfg), dark: layout === "floor_washer" && isRoborock(cfg, st), water: notice === "water" && ["mop", "combo"].includes(layout) ? 0 : water, cleanMode, battery, poolTime, floor: cfg.robot_floor, floorColor: cfg.robot_floor_color, base: cfg.robot_station === "base", shelter: cfg.robot_shelter ? (SHELTER_STYLES.includes(cfg.robot_shelter_style) ? cfg.robot_shelter_style : "lean_to") : "",
+      robot = { layout, mode, fault, lean: layout === "floor_washer" && ["cleaning", "error", "full", "empty"].includes(mode) && washerInUse(cfg, st), light: layout === "floor_washer" ? washerLightOf(cfg, st) : "", steam: layout === "floor_washer" && washerSteam(hass, cfg), dark: layout === "floor_washer" && isRoborock(cfg, st), water: notice === "water" && ["mop", "combo"].includes(layout) ? 0 : water, cleanMode, battery, poolTime, floor: cfg.robot_floor, floorColor: cfg.robot_floor_color, base: cfg.robot_station === "base", shelter: cfg.robot_shelter ? (SHELTER_STYLES.includes(cfg.robot_shelter_style) ? cfg.robot_shelter_style : "lean_to") : "",
         shelterColor: cfg.robot_shelter_color, mowerStyle: mowerStyleOf(cfg, st), mowerColor: cfg.mower_color,
         box: cfg.robot_station === "box", tower: cfg.robot_station === "tower", roborock: cfg.robot_station === "roborock", boxColor: cfg.robot_station_color, camera: !!cfg.robot_camera, turret: cfg.robot_style === "turret", vials: cfg.robot_tanks === "side", cleanTank: drawClean, dirtyTank: drawDirty, bag, notice, boost: ROBOT_BOOST_RE.test(String((robotTask(hass, cfg) || {}).state || "").toLowerCase()),
         // The laser turret some robots lower into their body (#175): off is down.
@@ -5285,6 +5293,8 @@ class ApplianceCard extends HTMLElement {
            instead of leaving it hanging outside its own background. */
         ha-card.fill { min-height: 100%; box-sizing: border-box; display: flex; flex-direction: column; }
         ha-card.fill .fill-gap { flex: 1; }
+        /* fill_center: what the card shows, in the middle of that height. */
+        ha-card.fill-mid::before { content: ""; flex: 1; }
         /* done_alert: a green badge on the drawing, pulsing until seen. */
         .done-badge {
           position: absolute; top: -6px; right: -6px; z-index: 3; width: 26px; height: 26px; border-radius: 50%;
@@ -5747,6 +5757,7 @@ class ApplianceCard extends HTMLElement {
       this._card.classList.toggle("cmp-hide", compact === "hide");
       this._card.classList.toggle("cmp-side", compact === "side");
       this._card.classList.toggle("fill", !!cfg.fill_height);
+      this._card.classList.toggle("fill-mid", !!cfg.fill_height && cfg.fill_center === true);
       this._card.classList.toggle("safety-off", safetyOff);
       this._card.classList.toggle("clear", !!cfg.transparent);
     }

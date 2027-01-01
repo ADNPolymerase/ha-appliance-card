@@ -1355,6 +1355,7 @@ const fwRobo = (name, state, more, extra) => robot(name, "sensor.roborock_f25_st
   [st("sensor.roborock_f25_battery", 80, { unit_of_measurement: "%" }), ...(extra || [])]);
 const rbtWasherWork = fwRobo(L("Floor washer, steam", "Laveur de sol, vapeur"), "washing", { robot_clean_mode_entity: "sensor.roborock_f25_mode" }, [st("sensor.roborock_f25_mode", "steam")]);
 const rbtWasherDry = fwRobo(L("Floor washer, drying", "Laveur de sol, s\u00e9chage"), "drying");
+const rbtWasherErr = fwRobo(L("Floor washer, tangled", "Laveur de sol, rouleau emm\u00eal\u00e9"), "washing", { robot_error_entity: "sensor.roborock_f25_error" }, [st("sensor.roborock_f25_error", "clean_head_entangled")]);
 
 // Pool pumps: filtering, injecting chlorine, backwashing, frost protection,
 // at rest with the light on, and in error.
@@ -1800,7 +1801,7 @@ const EXTRA = { printer_bambu: printerBambu, printer_centauri: printerCentauri, 
                 net_switch: netSwitch, net_nas: netNas, net_server: netServer, net_rack: netRack,
                 net_router: netRouter("on"), net_router_down: netRouter("off"),
                 robot_vacuum: rbtVacuum, robot_emptying: rbtEmptying, robot_box: rbtBox, robot_box_gold: rbtBoxGold, robot_mop: rbtMop, robot_drying: rbtDrying,
-                robot_mower: rbtMower, robot_navimow: rbtNavimow, robot_rain: rbtRain, robot_stick: rbtStick, robot_washer: rbtWasher, robot_washer_work: rbtWasherWork, robot_washer_dry: rbtWasherDry,
+                robot_mower: rbtMower, robot_navimow: rbtNavimow, robot_rain: rbtRain, robot_stick: rbtStick, robot_washer: rbtWasher, robot_washer_work: rbtWasherWork, robot_washer_dry: rbtWasherDry, robot_washer_error: rbtWasherErr,
                 pool_running: poolRunning, pool_chlorine: poolChlorine, pool_backwash: poolBackwash, pool_frost: poolFrost,
                 pool_light: poolLight, pool_error: poolError,
                 solar_day: solarDay, solar_roof: solarRoof, solar_night: solarNight,
@@ -2474,7 +2475,7 @@ function liveGallery() {
     [L("Finger bots", "Pousse-boutons"), [EXTRA.fb_plus, EXTRA.fb_charging, EXTRA.fb_held, EXTRA.fb_low, EXTRA.fb_switchbot, EXTRA.fb_switchbot_black, EXTRA.fb_classic]],
     [L("Shutters, blinds, pergolas, awnings and curtains", "Volets, stores, pergolas, stores bannes et rideaux"), [EXTRA.cov_shutter, EXTRA.cov_shutter_closing, EXTRA.cov_shutter_closed, EXTRA.cov_blind, EXTRA.cov_zebra, EXTRA.cov_venetian, EXTRA.cov_raffstore, EXTRA.cov_pergola, EXTRA.cov_awning, EXTRA.cov_curtain, EXTRA.cov_curtain_left, EXTRA.cov_curtain_open, EXTRA.cov_curtain_right]],
     [L("Air purifiers and fans", "Purificateurs et ventilateurs"), [purifier, boxPurifier, ringPurifier, fan, ceilingFan]],
-    [L("Robots and vacuums", "Robots et aspirateurs"), [rbtVacuum, rbtEmptying, rbtBox, rbtBoxGold, rbtMop, rbtCombo, rbtDrying, rbtMower, rbtNavimow, rbtRain, rbtStick, rbtWasher, rbtWasherWork, rbtWasherDry]],
+    [L("Robots and vacuums", "Robots et aspirateurs"), [rbtVacuum, rbtEmptying, rbtBox, rbtBoxGold, rbtMop, rbtCombo, rbtDrying, rbtMower, rbtNavimow, rbtRain, rbtStick, rbtWasher, rbtWasherWork, rbtWasherDry, rbtWasherErr]],
     [L("Electric rides", "Mobilit\u00e9 \u00e9lectrique"), [demo_mobScooter, demo_mobOffroad, demo_mobEbike, demo_mobGyropode, demo_mobMotorcycle, demo_mobUnplugged, demo_chgBattery, demo_chgMoto]],
     [L("Pellet grills and smokers", "Barbecues et fumoirs \u00e0 pellets"), [EXTRA.pg_timberline_cook, EXTRA.pg_timberline_plain, EXTRA.pg_timberline_off, EXTRA.pg_timberline_low, EXTRA.pg_drum_preheat, EXTRA.pg_drum_probe, EXTRA.pg_drum_error, EXTRA.pg_cart_cool, EXTRA.pg_cart_warm, EXTRA.pg_vertical_smoke, pgWinterDemo]],
     [L("Pool", "Piscine"), [poolRunning, poolChlorine, poolBackwash, poolFrost, poolWintered, poolLight, poolError]],
@@ -2560,7 +2561,7 @@ const POSTER_NAMES = {
   boiler: ["Boiler", "Chaudi\u00e8re"], space_heater: ["Heater", "Radiateur"], towel_warmer: ["Towel rail", "S\u00e8che-serviettes"],
   air_purifier: ["Air purifier", "Purificateur"], fan: ["Fan", "Ventilateur"], pet_fountain: ["Pet fountain", "Fontaine \u00e0 eau"],
   printer_3d: ["3D printer", "Imprimante 3D"], filament_dryer: ["Filament dryer", "S\u00e9cheur de filament"], net_switch: ["Network", "R\u00e9seau"], scr_tv: ["Screen", "\u00c9cran"],
-  robot_stick: ["Stick vacuum", "Aspirateur balai"], robot_washer: ["Floor washer", "Laveur de sol"], robot_washer_work: ["Floor washer, steam", "Laveur de sol, vapeur"], robot_washer_dry: ["Floor washer, drying", "Laveur de sol, s\u00e9chage"], nt_pool: ["Pool robot", "Robot de piscine"],
+  robot_stick: ["Stick vacuum", "Aspirateur balai"], robot_washer: ["Floor washer", "Laveur de sol"], robot_washer_work: ["Floor washer, steam", "Laveur de sol, vapeur"], robot_washer_dry: ["Floor washer, drying", "Laveur de sol, s\u00e9chage"], robot_washer_error: ["Floor washer, tangled", "Laveur de sol, rouleau emm\u00eal\u00e9"], nt_pool: ["Pool robot", "Robot de piscine"],
   nt_spa: ["Hot tub", "Spa"], nt_sauna: ["Sauna", "Sauna"], nt_aquarium: ["Aquarium", "Aquarium"], nt_linky: ["Meter", "Compteur"],
   mob_poster: ["Electric ride", "Mobilit\u00e9 \u00e9lectrique"],
   nt_booster: ["Water pump", "Pompe \u00e0 eau"], nt_floor: ["Underfloor heating", "Plancher chauffant"], nt_tree: ["Christmas tree", "Sapin de No\u00ebl"],

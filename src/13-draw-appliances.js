@@ -2287,11 +2287,37 @@ ${ENERGY_SMOKE(44, -4, 0.55)}${ENERGY_ANGER(62, 4)}
 // charges and turns while the station washes the roller; the front turns to
 // glass then, and while the roller dries (#193). In use, it leans over the
 // floor and goes back and forth, with its light and its steam.
+// The same full bag on the round dock: its cap lifted and the dust over it.
+const ROBOT_TOWER_SPILL = `<svg class="rbt-spill" viewBox="0 0 44 44" aria-hidden="true">
+<path d="M2 18 A20 6 0 0 1 42 18 C42 10 36 2.5 22 2 C8 2.5 2 10 2 18 Z" style="fill: var(--bl, #2b2f34)"/>
+<path class="rbt-capup" d="M2 18 A20 6 0 0 1 42 18 C42 10 36 2.5 22 2 C8 2.5 2 10 2 18 Z" style="fill: var(--b, #eef1f3)" stroke="rgba(0,0,0,.18)" stroke-width=".5"/>
+<ellipse cx="22" cy="18" rx="20" ry="6" fill="#3a3027"/>
+<path d="M4 21 C4.5 13 11.5 9.5 17.5 10.5 C20 8 25 8 27.5 10.4 C32.5 9.4 39 12.5 40 21 V26.5 A1.4 1.4 0 0 1 37.2 26.5 V23.6 H25 V33 A1.5 1.5 0 0 1 22 33 V23.6 H14 V28.5 A1.4 1.4 0 0 1 11.2 28.5 V23.6 H4 Z" fill="#8f7b62" stroke="#6b5a46" stroke-width=".45" stroke-linejoin="round"/>
+<path d="M11 15 q2 -1.4 4 -.2 M20 12.6 q2.2 -1 4.2 .3 M28.5 14.6 q1.8 -.9 3.6 .4" fill="none" stroke="#b5a084" stroke-width=".6" stroke-linecap="round"/>
+<g class="rbx-fall" fill="#8f7b62"><circle cx="8" cy="24" r=".9" style="--d0: .2s; --dx: -2px"/><circle cx="36" cy="24" r=".9" style="--d0: .7s; --dx: 2px"/><circle cx="18" cy="24" r=".8" style="--d0: 1.1s; --dx: -1px"/></g>
+<g class="rbx-puff" fill="#b8b2aa"><circle cx="14" cy="9" r="3.4"/><circle cx="23" cy="6" r="4" style="--d0: .8s"/><circle cx="31" cy="9" r="3.2" style="--d0: 1.5s"/></g></svg>`;
+
+// What the robot asks for (#104), in a small sign over it: a drop crossed
+// out for its water, a brown drop for the dirty water, a battery nearly
+// flat. The full bag has its own overflowing station.
+const ROBOT_ASK_SVGS = {
+  water: `<path d="M6 1.2 C6 1.2 2.4 5.4 2.4 7.6 A3.6 3.6 0 0 0 9.6 7.6 C9.6 5.4 6 1.2 6 1.2 Z" fill="none" stroke="#29b6f6" stroke-width="1.1"/><path d="M2.2 10.4 L10 2.6" stroke="#ff5722" stroke-width="1.3" stroke-linecap="round"/>`,
+  dirty: `<path d="M6 1.2 C6 1.2 2.4 5.4 2.4 7.6 A3.6 3.6 0 0 0 9.6 7.6 C9.6 5.4 6 1.2 6 1.2 Z" fill="#8d6e4f" stroke="#5d4632" stroke-width=".7"/><path d="M4.4 7.4 Q6 6.4 7.6 7.4" fill="none" stroke="#c9a77f" stroke-width=".7" stroke-linecap="round"/>`,
+  battery: `<rect x="1" y="3.4" width="9" height="5.2" rx="1" fill="none" stroke="#f44336" stroke-width="1"/><rect x="10.2" y="5" width="1.2" height="2" rx=".4" fill="#f44336"/><rect class="rbt-ask-lv" x="2.1" y="4.5" width="1.7" height="3" rx=".4" fill="#f44336"/>`,
+};
+// Its troubles (#193), in the bubble beside it.
+const FW_ASK_SVGS = {
+  water: ROBOT_ASK_SVGS.water, dirty: ROBOT_ASK_SVGS.dirty, battery: ROBOT_ASK_SVGS.battery,
+  brush: `<rect x="1" y="3.6" width="10" height="4.8" rx="2.4" fill="#cfd6db" stroke="#56616a" stroke-width=".8"/><path d="M3.4 2.6 q2.2 3.4 0 6.8 M5.2 2.6 q-2.2 3.4 .2 6.8 M7 2.6 q2.2 3.4 0 6.8 M8.8 2.6 q-2.2 3.4 0 6.8" fill="none" stroke="#e53935" stroke-width=".9" stroke-linecap="round"/>`,
+  heat: `<path d="M4.4 7 V2.6 a1.6 1.6 0 0 1 3.2 0 V7 a2.7 2.7 0 1 1 -3.2 0 Z" fill="#fff" stroke="#56616a" stroke-width=".8"/><circle cx="6" cy="9" r="1.7" fill="#e53935"/><path class="rbt-ask-lv" d="M6 9 V3" stroke="#e53935" stroke-width="1.3" stroke-linecap="round"/>`,
+  tank: `<path d="M3 2.4 H9 V10.6 H3 Z" fill="none" stroke="#56616a" stroke-width=".9" stroke-dasharray="1.5 1.1"/><path class="rbt-ask-lv" d="M6 4.2 V7 M6 8.8 V9" stroke="#e53935" stroke-width="1.4" stroke-linecap="round"/>`,
+  power: `<path d="M4.2 1 V3.4 M7.8 1 V3.4 M2.8 3.6 H9.2 V5.6 A3.2 3.2 0 0 1 2.8 5.6 Z M6 8.8 V11.4" fill="#cfd6db" stroke="#56616a" stroke-width=".9" stroke-linecap="round" stroke-linejoin="round"/><path class="rbt-ask-lv" d="M1.6 10.6 L10.4 1.4" stroke="#e53935" stroke-width="1.3" stroke-linecap="round"/>`,
+};
 function washerSvg(r) {
-  const battery = r.battery, work = r.mode === "cleaning";
+  const battery = r.battery, busy = r.mode === "cleaning", work = busy || !!r.lean, f = r.fault || "";
   const pct = battery === null || battery === undefined ? null : Math.max(0, Math.min(100, battery));
   const off = pct === null ? "" : ` style="--fw-off: ${Math.round((1 - pct / 100) * 189) / 10}"`;
-  const light = work && FW_LIGHTS[r.light] ? r.light : "";
+  const light = busy && FW_LIGHTS[r.light] ? r.light : "";
   const white = r.dark ? "#33393f,#6a727a,#23282d" : "#c9ced2,#ffffff,#d5dade";
   const [w0, w1, w2] = white.split(",");
   const FRONT = "M12 95.4 H70 L71.6 102 Q72 104.6 69 104.6 H13 Q10 104.6 10.4 102 Z";
@@ -2305,7 +2331,7 @@ ${softShadow(42, 104.4, 27, 2.2, 0.27)}
 <g class="fw-bub"><circle cx="22" cy="98" r="1.3"/><circle cx="31" cy="99" r="1"/><circle cx="40" cy="98.4" r="1.4"/><circle cx="48" cy="99" r="1.1"/><circle cx="26.5" cy="99" r=".8"/></g>
 <path class="fw-front" d="${FRONT}" fill="url(#fw-tb)" stroke="rgba(0,0,0,.45)" stroke-width=".5"/>
 <path d="M14 97 H68" stroke="rgba(255,255,255,.2)" stroke-width=".6"/>
-<circle class="stk-halo" cx="64.6" cy="100.6" r="3.4"/><circle class="stk-led" cx="64.6" cy="100.6" r="1.5"/>
+${r.dark ? "" : `<circle class="stk-halo" cx="64.6" cy="100.6" r="3.4"/><circle class="stk-led" cx="64.6" cy="100.6" r="1.5"/>`}
 <g class="fw-heat"><path d="M25 88 q-2.4 -2.6 0 -5.2 t0 -5.2"/><path style="--d0:-.7s" d="M18 90 q-2.4 -2.6 0 -5.2 t0 -5.2"/><path style="--d0:-1.3s" d="M59 88 q-2.4 -2.6 0 -5.2 t0 -5.2"/></g>`;
   const glow = !light ? "" : `<path d="M20.6 99 H53.4 L70 110 H3 Z" fill="url(#fw-lg)"/>`;
   return `<svg class="stk-svg" viewBox="0 0 96 108"><defs>
@@ -2320,18 +2346,18 @@ ${softShadow(42, 104.4, 27, 2.2, 0.27)}
 ${station}
 <g class="stk-mach">${work ? `<g transform="translate(-4 4)"><g class="fw-push">${softShadow(40, 100.4, 21, 1.8, 0.3)}${glow}` : ""}
 <g transform="translate(39 90) rotate(${work ? 25 : 1}) scale(.84)">
-<rect x="1.4" y="${r.dark ? -94 : -104}" width="3" height="${r.dark ? 30 : 40}" rx="1.5" fill="url(#fw-tb)"/>
+<g transform="translate(0 ${r.dark ? 8 : 6})"><rect x="1.4" y="${r.dark ? -94 : -104}" width="3" height="${r.dark ? 30 : 40}" rx="1.5" fill="url(#fw-tb)"/>
 ${r.dark ? `<path d="M1.6 -92 C1.6 -98 -3.4 -99 -3.4 -105 V-109 Q-3.4 -116 3.4 -116 Q9.6 -116 9.6 -109 V-101 Q9.6 -96 5.6 -92 Z M-.4 -105 C-.4 -101 3 -100 3.6 -96.6 Q6.8 -98.6 6.8 -102 V-109 Q6.8 -113 3.4 -113 Q-.4 -113 -.4 -109 Z" fill-rule="evenodd" fill="url(#fw-tb)" stroke="rgba(0,0,0,.4)" stroke-width=".5"/>`
     : `<path d="M-.5 -106 Q-.5 -114 4.5 -114 Q9.5 -114 9.5 -108 L8.2 -97 Q7.6 -94 5.3 -94 H3 Z" fill="url(#fw-tb)" stroke="rgba(0,0,0,.4)" stroke-width=".5"/>
-<path d="M2.6 -110.5 Q4.6 -112 7.2 -110 L6.4 -99 Q6 -97 4.6 -97.5 Z" fill="url(#fw-tw)"/>`}
+<path d="M2.6 -110.5 Q4.6 -112 7.2 -110 L6.4 -99 Q6 -97 4.6 -97.5 Z" fill="url(#fw-tw)"/>`}</g>
 <rect x="-8.5" y="-70" width="16" height="25" rx="5.5" fill="url(#fw-tb)" stroke="rgba(0,0,0,.4)" stroke-width=".5"/>
 <path d="M5 -67 V-47" stroke="rgba(255,255,255,.18)" stroke-width="1.2"/>
-<circle cx="-1" cy="-59" r="4.4" fill="#0b0e11" stroke="#565e66" stroke-width=".5"/>
+${r.dark ? `<circle class="fw-glow" cx="-1" cy="-59" r="7.6"/>` : ""}<circle cx="-1" cy="-59" r="4.4" fill="#0b0e11" stroke="#565e66" stroke-width=".5"/>
 <circle class="fw-ring" cx="-1" cy="-59" r="3"/><circle class="fw-ringf" cx="-1" cy="-59" r="3" transform="rotate(-90 -1 -59)"${off}/>
 <rect x="-8.5" y="-46" width="17" height="4.5" rx="1" fill="url(#fw-tb)"/>
-<rect class="fw-clean" x="-3" y="-51" width="5" height="2.5" rx="1" fill="#7fd0ff"/>
-<rect x="-9.5" y="-42" width="13.5" height="35" rx="3" fill="url(#fw-tk)" stroke="rgba(0,0,0,.45)" stroke-width=".5"/>
-<path class="fw-dirt" d="M-9 -26 Q-3 -28 3.5 -26 V-10 Q3.5 -7.5 1 -7.5 H-6.5 Q-9 -7.5 -9 -10 Z" fill="rgba(125,95,55,.75)"/>
+${r.dark ? `<rect class="fw-sled" x="-4" y="-51.6" width="6.4" height="2.9" rx="1.4"/>` : `<rect class="fw-clean" x="-3" y="-51" width="5" height="2.5" rx="1" fill="#7fd0ff"/>`}
+<rect class="fw-tank" x="-9.5" y="-42" width="13.5" height="35" rx="3" fill="url(#fw-tk)" stroke="rgba(0,0,0,.45)" stroke-width=".5"/>
+<path class="fw-dirt" d="M-9 -37 Q-3 -39 3.5 -37 V-10 Q3.5 -7.5 1 -7.5 H-6.5 Q-9 -7.5 -9 -10 Z" fill="rgba(125,95,55,.75)"/>
 <path d="M-7 -39 V-11" stroke="rgba(255,255,255,.35)" stroke-width="1"/>
 <rect x="-6" y="-31" width="5.5" height="4" rx="1.4" fill="${r.dark ? "#c9ced2" : "url(#fw-tb)"}"/>
 <path d="M4 -41.5 H8.5 V-6 Q8.5 -4 6.5 -4 H4 Z" fill="url(#fw-tw)" stroke="rgba(0,0,0,.25)" stroke-width=".5"/>
@@ -2341,11 +2367,12 @@ ${r.dark ? `<path d="M1.6 -92 C1.6 -98 -3.4 -99 -3.4 -105 V-109 Q-3.4 -116 3.4 -
 <path d="M28 89 H50" stroke="rgba(255,255,255,.22)" stroke-width=".6"/>
 <rect x="21.5" y="92.6" width="31" height="7.6" rx="3.8" fill="url(#fw-ro)"/><rect class="fw-warm" x="21.5" y="92.6" width="31" height="7.6" rx="3.8" fill="url(#fw-hot)"/>
 <g clip-path="url(#fw-rc)"><rect class="fw-roll" x="15.5" y="92.6" width="43" height="7.6" fill="url(#fw-fz)"/></g>
+${f === "brush" ? `<path d="M27 92.8 q3 4 .6 7.2 M28.6 92.8 q-3.4 3.6 -.4 7.2 M34 92.8 q3.4 3.8 .4 7.2 M35.8 92.8 q-3 4 .2 7.2 M37 92.8 q-2 3 -.6 7.2 M44 92.8 q3 4 .4 7.2 M45.8 92.8 q-3.2 3.6 0 7.2" fill="none" stroke="#2a1d16" stroke-width=".8" stroke-linecap="round"/><rect class="fw-alarm" x="21" y="92.1" width="32" height="8.6" rx="4.3"/>` : ""}
 <circle cx="54" cy="96.4" r="4" fill="url(#fw-tw)" stroke="rgba(0,0,0,.3)" stroke-width=".5"/>
 <circle cx="54" cy="96.4" r="2.1" fill="url(#fw-tb)"/>${light ? `
-<rect x="21.5" y="92.6" width="31" height="7.6" rx="3.8" fill="${FW_LIGHTS[light]}" opacity=".42"/><rect x="24" y="92" width="26" height="1.3" rx=".65" fill="#fff"/><rect x="22" y="91.4" width="30" height="2.5" rx="1.2" fill="${FW_LIGHTS[light]}" opacity=".6"/>` : ""}${work && r.steam ? `
+<rect x="21.5" y="92.6" width="31" height="7.6" rx="3.8" fill="${FW_LIGHTS[light]}" opacity=".42"/><rect x="24" y="92" width="26" height="1.3" rx=".65" fill="#fff"/><rect x="22" y="91.4" width="30" height="2.5" rx="1.2" fill="${FW_LIGHTS[light]}" opacity=".6"/>` : ""}${busy && r.steam ? `
 ${puff(22, 0, -9)}${puff(29, -.9, -5)}${puff(36, -.4, -2)}${puff(43, -1.3, 3)}${puff(50, -.7, 7)}${puff(25.5, -1.5, -7)}${puff(46.5, -.2, 5)}` : ""}${work ? "</g></g>" : ""}
-</g>${front}<g>${ENERGY_SMOKE(30, 14, 0.55)}${ENERGY_ANGER(56, 22)}</g></svg>`;
+</g>${front}${f === "heat" ? `<g class="fw-hot"><path d="M22 86 q-2.4 -2.6 0 -5.2 t0 -5.2"/><path style="--d0:-.7s" d="M28 84 q-2.4 -2.6 0 -5.2 t0 -5.2"/><path style="--d0:-1.3s" d="M57 84 q-2.4 -2.6 0 -5.2 t0 -5.2"/></g>` : ""}${f === "power" && !work ? `<path class="fw-spark" d="M80 76 l-4 6 h3 l-1.6 5 5.4 -7 h-3.2 l2 -4 Z"/>` : ""}${FW_ASK_SVGS[f] ? `<g transform="translate(5 30)"><g class="fw-ask"><rect width="17" height="17" rx="5" fill="rgba(255,255,255,.95)" stroke="rgba(0,0,0,.16)" stroke-width=".5"/><g transform="translate(2.5 2.5)">${FW_ASK_SVGS[f]}</g></g></g>` : ""}<g>${f && f !== "other" ? "" : ENERGY_SMOKE(30, 14, 0.55)}${ENERGY_ANGER(work ? 46 : 56, 22)}</g></svg>`;
 }
 
 // The shelter over a mower's base, seen three-quarters like the mower: a part
@@ -2457,19 +2484,22 @@ function robotTankWindows(r, clean, dirty) {
   const c = r.cleanTank ? tankLevel(r.cleanTank, 75, 5) : null, d = r.dirtyTank ? tankLevel(r.dirtyTank, 20, 95) : null;
   return (d !== null ? win("rbx-d", dirty, d, false) : "") + (c !== null ? win("rbx-c", clean, c, c <= 15) : "");
 }
-// A level beside the drawing, in a little glass vial under its drop: the
-// robot's own water, or the station's tanks when they are wanted there (#175).
+// A level beside the drawing, in a clear tank under its lid, the drop on it
+// saying which water: the robot's own, or the station's two tanks when they
+// are wanted there (#175).
 let robotVialN = 0;
-function robotVial(pct, left = null, dirty = false) {
+function robotVial(pct, left = null, dirty = false, pale = false) {
   const lv = Math.max(6, Math.min(100, Math.round(pct))), g = `rwg${robotVialN++}`;
-  const y = +(35.6 - 27.6 * lv / 100).toFixed(2);
-  return `<div class="rbt-wg${dirty ? " rbt-wgd" : pct <= 15 ? " rbt-low" : ""}" style="--lvl: ${lv}%${left === null ? "" : `; left: ${left}px`}"><svg viewBox="0 0 8 46" aria-hidden="true">`
-    + `<defs><clipPath id="${g}"><path d="M2.9 11 V14.2 Q.9 15.4 .9 18.4 V41.6 Q.9 44.6 4 44.6 Q7.1 44.6 7.1 41.6 V18.4 Q7.1 15.4 5.1 14.2 V11 Z"/></clipPath></defs>`
-    + `<path class="rwg-drop" d="M4 .4 C4 .4 1.3 3.5 1.3 5 A2.7 2.7 0 0 0 6.7 5 C6.7 3.5 4 .4 4 .4 Z"/>`
-    + `<g clip-path="url(#${g})"><rect width="8" height="46" fill="rgba(160,180,192,.22)"/><rect class="rwg-lv" y="${+(y + 9).toFixed(2)}" width="8" height="${+(37 - y).toFixed(2)}"/><path class="rwg-top" d="M0 ${+(y + 9).toFixed(2)} H8"/></g>`
-    + `<path d="M2.6 11 V14 Q.5 15.2 .5 18.4 V41.6 Q.5 45 4 45 Q7.5 45 7.5 41.6 V18.4 Q7.5 15.2 5.4 14 V11" fill="none" stroke="#7d8a93" stroke-width=".7"/>`
-    + `<rect x="1.7" y="9.7" width="4.6" height="1.6" rx=".7" fill="#c3ccd2" stroke="#7d8a93" stroke-width=".5"/>`
-    + `<path d="M1.9 19 V40" stroke="rgba(255,255,255,.6)" stroke-width=".8" stroke-linecap="round"/><path d="M5.4 22 H7 M5.9 27 H7 M5.4 32 H7 M5.9 37 H7" stroke="rgba(60,72,80,.6)" stroke-width=".45"/></svg></div>`;
+  const y = +(41.2 - 29.2 * lv / 100).toFixed(2), l = pale ? ["#f4f6f8", "#dfe4e8", "#c3cbd1"] : ["#4a5157", "#33393e", "#23272b"];
+  return `<div class="rbt-wg${dirty ? " rbt-wgd" : pct <= 15 ? " rbt-low" : ""}" style="--lvl: ${lv}%${left === null ? "" : `; left: ${left}px`}"><svg viewBox="0 0 12 44" aria-hidden="true">`
+    + `<defs><clipPath id="${g}"><path d="M.7 9 L2.6 7.6 H11.4 V39.8 L9.4 41.6 H1.7 Q.7 41.6 .7 40.6 Z"/></clipPath></defs>`
+    + `<path d="M0 41.2 L2 39.6 H12 V41.4 L9.8 43.2 H1 Q0 43.2 0 42.2 Z" fill="rgba(70,80,88,.35)"/>`
+    + `<path d="M.7 9 H9.4 V41.6 H1.7 Q.7 41.6 .7 40.6 Z" fill="rgba(200,212,220,.5)"/><path d="M9.4 9 L11.4 7.4 V39.8 L9.4 41.6 Z" fill="rgba(140,156,166,.55)"/>`
+    + `<g clip-path="url(#${g})"><rect class="rwg-lv" y="${y}" width="9.4" height="${+(42 - y).toFixed(2)}"/><path class="rwg-side" d="M9.4 ${y} L11.6 ${+(y - 1.7).toFixed(2)} V42 H9.4 Z"/><path class="rwg-top" d="M0 ${y} L2.4 ${+(y - 1.7).toFixed(2)} H11.6 L9.4 ${y} Z"/></g>`
+    + `<path d="M.7 9 V40.6 Q.7 41.6 1.7 41.6 H9.4 V9 M9.4 41.6 L11.4 39.8 V7.4" fill="none" stroke="rgba(70,82,90,.75)" stroke-width=".45"/><path d="M2.1 11.5 V39" stroke="rgba(255,255,255,.75)" stroke-width=".8" stroke-linecap="round"/>`
+    + `<path d="M.2 7 H9.7 V9.8 H.2 Z" fill="${l[1]}"/><path d="M9.7 7 L11.9 4.4 V7.2 L9.7 9.8 Z" fill="${l[2]}"/><path d="M.2 7 L2.8 .7 H11.9 V4.4 L9.7 7 Z" fill="${l[0]}"/><path d="M.2 7 H9.7 L11.9 4.4" fill="none" stroke="rgba(255,255,255,.28)" stroke-width=".35"/>`
+    + `<rect x="3.4" y="9" width="3.2" height="2" rx=".5" fill="${l[2]}"/>`
+    + `<path class="rwg-drop" d="M6.4 1.2 C6.4 1.2 4.5 3.5 4.5 4.6 A1.9 1.9 0 0 0 8.3 4.6 C8.3 3.5 6.4 1.2 6.4 1.2 Z"/></svg></div>`;
 }
 // Where each station shows them: the clean water's window, then the dirty's.
 const ROBOT_TANK_WINS = {
@@ -2599,25 +2629,6 @@ function robotSpill(c) {
 <g class="rbx-fall" fill="#8f7b62">${grain(56, 0, -1)}${grain(64.5, .5, -2)}${grain(71.4, .9, -1.5)}${grain(76.8, .3, -2.5)}</g>
 <g class="rbx-puff" fill="#b8b2aa"><circle cx="60" cy="0" r="3.2"/><circle cx="68" cy="-2" r="3.8" style="--d0: .8s"/><circle cx="76" cy="0" r="3" style="--d0: 1.5s"/></g></g>`;
 }
-
-// The same full bag on the round dock: its cap lifted and the dust over it.
-const ROBOT_TOWER_SPILL = `<svg class="rbt-spill" viewBox="0 0 44 44" aria-hidden="true">
-<path d="M2 18 A20 6 0 0 1 42 18 C42 10 36 2.5 22 2 C8 2.5 2 10 2 18 Z" style="fill: var(--bl, #2b2f34)"/>
-<path class="rbt-capup" d="M2 18 A20 6 0 0 1 42 18 C42 10 36 2.5 22 2 C8 2.5 2 10 2 18 Z" style="fill: var(--b, #eef1f3)" stroke="rgba(0,0,0,.18)" stroke-width=".5"/>
-<ellipse cx="22" cy="18" rx="20" ry="6" fill="#3a3027"/>
-<path d="M4 21 C4.5 13 11.5 9.5 17.5 10.5 C20 8 25 8 27.5 10.4 C32.5 9.4 39 12.5 40 21 V26.5 A1.4 1.4 0 0 1 37.2 26.5 V23.6 H25 V33 A1.5 1.5 0 0 1 22 33 V23.6 H14 V28.5 A1.4 1.4 0 0 1 11.2 28.5 V23.6 H4 Z" fill="#8f7b62" stroke="#6b5a46" stroke-width=".45" stroke-linejoin="round"/>
-<path d="M11 15 q2 -1.4 4 -.2 M20 12.6 q2.2 -1 4.2 .3 M28.5 14.6 q1.8 -.9 3.6 .4" fill="none" stroke="#b5a084" stroke-width=".6" stroke-linecap="round"/>
-<g class="rbx-fall" fill="#8f7b62"><circle cx="8" cy="24" r=".9" style="--d0: .2s; --dx: -2px"/><circle cx="36" cy="24" r=".9" style="--d0: .7s; --dx: 2px"/><circle cx="18" cy="24" r=".8" style="--d0: 1.1s; --dx: -1px"/></g>
-<g class="rbx-puff" fill="#b8b2aa"><circle cx="14" cy="9" r="3.4"/><circle cx="23" cy="6" r="4" style="--d0: .8s"/><circle cx="31" cy="9" r="3.2" style="--d0: 1.5s"/></g></svg>`;
-
-// What the robot asks for (#104), in a small sign over it: a drop crossed
-// out for its water, a brown drop for the dirty water, a battery nearly
-// flat. The full bag has its own overflowing station.
-const ROBOT_ASK_SVGS = {
-  water: `<path d="M6 1.2 C6 1.2 2.4 5.4 2.4 7.6 A3.6 3.6 0 0 0 9.6 7.6 C9.6 5.4 6 1.2 6 1.2 Z" fill="none" stroke="#29b6f6" stroke-width="1.1"/><path d="M2.2 10.4 L10 2.6" stroke="#ff5722" stroke-width="1.3" stroke-linecap="round"/>`,
-  dirty: `<path d="M6 1.2 C6 1.2 2.4 5.4 2.4 7.6 A3.6 3.6 0 0 0 9.6 7.6 C9.6 5.4 6 1.2 6 1.2 Z" fill="#8d6e4f" stroke="#5d4632" stroke-width=".7"/><path d="M4.4 7.4 Q6 6.4 7.6 7.4" fill="none" stroke="#c9a77f" stroke-width=".7" stroke-linecap="round"/>`,
-  battery: `<rect x="1" y="3.4" width="9" height="5.2" rx="1" fill="none" stroke="#f44336" stroke-width="1"/><rect x="10.2" y="5" width="1.2" height="2" rx=".4" fill="#f44336"/><rect class="rbt-ask-lv" x="2.1" y="4.5" width="1.7" height="3" rx=".4" fill="#f44336"/>`,
-};
 function robotAskHtml(notice) {
   const svg = ROBOT_ASK_SVGS[notice];
   return svg ? `<i class="rbt-ask"><svg viewBox="0 0 12 12" aria-hidden="true">${svg}</svg></i>` : "";
@@ -2626,7 +2637,7 @@ function robotAskHtml(notice) {
 function robotHtml(cls, r) {
   if (r.layout === "stick" || r.layout === "floor_washer") {
     return `
-        <div class="machine ${cls} rbt rbt-l-${r.layout} rbt-m-${r.mode || "docked"}">${r.layout === "stick" ? dysonSvg(r.battery) : washerSvg(r)}</div>`;
+        <div class="machine ${cls} rbt rbt-l-${r.layout} rbt-m-${r.mode || "docked"}${r.dark ? " fw-dark" : ""}${r.fault ? ` fw-e-${r.fault}` : ""}">${r.layout === "stick" ? dysonSvg(r.battery) : washerSvg(r)}</div>`;
   }
   const layout = ROBOT_LAYOUTS.includes(r.layout) ? r.layout : "vacuum";
   // The floor it works on: the one of its kind, or the one chosen (#49).
@@ -2650,8 +2661,10 @@ function robotHtml(cls, r) {
   // less so when the robot's own water has one there.
   const two = vials && !!r.cleanTank && !!r.dirtyTank;
   const three = two && layout === "combo" && (mode === "empty" || (r.water !== null && r.water !== undefined));
+  // Their lids go with the station.
+  const pale = r.tower ? r.boxColor === "white" : r.roborock || r.box ? r.boxColor !== "black" : false;
   const side = vials
-    ? (r.cleanTank ? robotVial(tankLevel(r.cleanTank, 75, 5), r.dirtyTank ? (three ? -5.5 : -7.5) : 2) : "") + (r.dirtyTank ? robotVial(tankLevel(r.dirtyTank, 20, 95), r.cleanTank ? (three ? 5 : 3.8) : 2, true) : "") : "";
+    ? (r.cleanTank ? robotVial(tankLevel(r.cleanTank, 75, 5), r.dirtyTank ? (three ? -6.5 : -8.5) : 2, false, pale) : "") + (r.dirtyTank ? robotVial(tankLevel(r.dirtyTank, 20, 95), r.cleanTank ? (three ? 4.5 : 3.8) : 2, true, pale) : "") : "";
   let inner;
   if (layout === "mower") {
     const sh = r.shelter ? shelterHtml(r.shelter, r.shelterColor) : { back: "", front: "" };
