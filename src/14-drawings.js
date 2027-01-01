@@ -13,6 +13,7 @@ function illustrationHtml(type, ctx) {
     ctx.spinning ? "spinning" : "",
     ctx.heating ? "heating" : "",
     ctx.lit ? "lit" : "",
+    ctx.lightOff ? "light-off" : "",
     ctx.doorOpen ? "open" : "",
     ctx.done ? "done" : "",
     ctx.paused ? "paused" : "",
@@ -63,7 +64,7 @@ function p3rPart(p, cx, bot, h) {
   let layers = "";
   for (let y = bot - 2; y > bot - h; y -= 2) layers += `<rect x="${cx - 17}" y="${y}" width="34" height=".4" fill="#000" opacity=".18"/>`;
   const top = p.part === "cube" || !p.part ? `<path class="p3r-part" d="M${cx - 11} ${bot - h} L${cx - 8} ${bot - h - 2.4} H${cx + 8} L${cx + 11} ${bot - h} Z"/><path d="M${cx - 11} ${bot - h} L${cx - 8} ${bot - h - 2.4} H${cx + 8} L${cx + 11} ${bot - h} Z" fill="#fff" opacity=".3"/>` : "";
-  return `<clipPath id="p3r-c"><rect x="${cx - 18}" y="${bot - h}" width="36" height="${h}"/></clipPath><g clip-path="url(#p3r-c)">${shape}${layers}</g>${top}`;
+  return `<clipPath id="p3r-c"><rect x="${cx - 18}" y="${bot - h}" width="36" height="${h}"/></clipPath><clipPath id="p3r-s">${shape}</clipPath><g clip-path="url(#p3r-c)">${shape}<g clip-path="url(#p3r-s)">${layers}</g></g>${top}`;
 }
 function p3rBed(cx, y, w, under) {
   return `<path d="M${cx - w / 2} ${y + 7} L${cx - w / 2 + 6} ${y} H${cx + w / 2 - 6} L${cx + w / 2} ${y + 7} Z" fill="url(#p3r-pei)"/><rect class="p3r-glow" x="${cx - w / 2}" y="${y + 7}" width="${w}" height="1.8"/>${under}`;
@@ -88,12 +89,13 @@ function p3rEnclosed(p, h, o) {
   const cx = wx + ww / 2, gy = wy + 14, by = p.parked ? wy + wh - 16 : gy + 11.4 + h;
   return `${o.back}<rect x="${wx}" y="${wy}" width="${ww}" height="${wh}" rx="${wr}" fill="url(#p3r-ch)"/>
     <path d="M${wx} ${wy} L${wx + 9} ${wy + 7} V${wy + wh - 9} L${wx} ${wy + wh} M${wx + ww} ${wy} L${wx + ww - 9} ${wy + 7} V${wy + wh - 9} L${wx + ww} ${wy + wh}" stroke="#000" stroke-opacity=".35" stroke-width=".7" fill="none"/>
-    <rect class="p3r-light" x="${wx + 6}" y="${wy + 2}" width="${ww - 12}" height="1.6" rx=".8" fill="#fff4d6"/><rect class="p3r-light" x="${wx + 6}" y="${wy + 2}" width="${ww - 12}" height="16" fill="url(#p3r-lt)"/>
+    <rect class="p3r-strip" x="${wx + 6}" y="${wy + 2}" width="${ww - 12}" height="1.6" rx=".8"/><rect class="p3r-light" x="${wx + 6}" y="${wy + 2}" width="${ww - 12}" height="${wh - 8}" fill="url(#p3r-lt)"/>
     <rect x="${wx + 18}" y="${wy + 8}" width="1.5" height="${wh - 14}" fill="url(#p3r-z)"/><rect x="${wx + ww - 19.5}" y="${wy + 8}" width="1.5" height="${wh - 14}" fill="url(#p3r-z)"/>
     ${p3rBed(cx, by, ww - 22, `<rect x="${cx - ww / 2 + 14}" y="${by + 9}" width="${ww - 28}" height="2.4" rx="1" fill="#2f3237"/>`)}
     ${p3rPart(p, cx, by + 4.5, h)}
     <rect x="${wx + 6}" y="${gy + 1}" width="${ww - 12}" height="2.6" rx="1" fill="#50555b"/><rect x="${wx + 6}" y="${gy + 1}" width="${ww - 12}" height=".8" fill="#8b9096"/>
     ${p3rTube(p, cx + 20, o.iy, cx + 3, gy - 4)}${p3rHead(cx, gy, o.hc1, o.hc2)}
+    <rect class="p3r-dark" x="${wx}" y="${wy}" width="${ww}" height="${wh}" rx="${wr}"/>
     <rect x="${wx}" y="${wy}" width="${ww}" height="${wh}" rx="${wr}" fill="url(#p3r-gl)" stroke="#000" stroke-opacity=".5" stroke-width=".6"/><path d="M${wx + 6} ${wy + wh - 5} L${wx + 30} ${wy + 5} H${wx + 40} L${wx + 16} ${wy + wh - 5} Z" fill="#fff" opacity=".05"/>${o.front}`;
 }
 // Open: the bed goes back and forth, and the gantry climbs with the part.

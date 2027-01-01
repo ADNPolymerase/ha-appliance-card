@@ -1,5 +1,5 @@
 // Built by tools/build.mjs from the files of src/: edit those, not this file.
-const CARD_VERSION = "5.52.0";
+const CARD_VERSION = "5.52.1";
 
 console.info(
   "%c HA-APPLIANCE-CARD %c v" + CARD_VERSION + " ",
@@ -11630,6 +11630,7 @@ function illustrationHtml(type, ctx) {
     ctx.spinning ? "spinning" : "",
     ctx.heating ? "heating" : "",
     ctx.lit ? "lit" : "",
+    ctx.lightOff ? "light-off" : "",
     ctx.doorOpen ? "open" : "",
     ctx.done ? "done" : "",
     ctx.paused ? "paused" : "",
@@ -13112,10 +13113,11 @@ class ApplianceCard extends HTMLElement {
     let filterPct = null;
 
     // Oven / microwave: light, heat and what the front display shows.
-    let lit = false;
+    let lit = false, lightOff = false;
     if (cap.light && cfg.light_entity) {
       const lst = stateObj(hass, cfg.light_entity);
       lit = !!lst && ["on", "true"].includes(String(lst.state).toLowerCase());
+      lightOff = !!lst && ["off", "false"].includes(String(lst.state).toLowerCase());
     }
 
     let heating = false;
@@ -16438,6 +16440,7 @@ class ApplianceCard extends HTMLElement {
         : applianceType === "thermostat" ? !!thermo && thermo.mode === "heat" : false,
       keepWarm: norm === "keep_warm",
       lit,
+      lightOff,
       display: displayText,
       dish: this._dish || 0,
       fanLevel: fan.level,
@@ -16601,7 +16604,7 @@ class ApplianceCard extends HTMLElement {
     // every flag that drives an animation: when one of them changes, the
     // appliance is doing something else and the cycle genuinely starts over.
     const animKey = [
-      illustrationCtx.spinning, illustrationCtx.heating, illustrationCtx.lit,
+      illustrationCtx.spinning, illustrationCtx.heating, illustrationCtx.lit, illustrationCtx.lightOff,
       illustrationCtx.ice, illustrationCtx.noWater, illustrationCtx.speed,
       illustrationCtx.fanLevel, illustrationCtx.boost, illustrationCtx.keepWarm,
       illustrationCtx.anyZoneOn,

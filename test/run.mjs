@@ -19502,4 +19502,19 @@ function suggestOf(type, stateId, list) {
   for (const p of ['README.md', 'README.fr.md']) { const r = readFileSync(new URL(`../${p}`, import.meta.url), 'utf8'); eq(`chauffe-eau instantane : ${p}`, [r.includes('`instant_water_heater` \\|'), r.includes('`instant_heater_layout`')], [true, true]); }
 }
 
+// A printer's chamber light off: nothing of its drawing looks lit.
+{
+  const s = (state, attributes = {}) => ({ state: String(state), attributes });
+  const P = (style, light) => render({ appliance_type: 'printer_3d', printer_style: style, state_entity: 'sensor.p', progress_entity: 'sensor.pc', ...(light ? { light_entity: 'light.p' } : {}) }, { 'sensor.p': s('printing'), 'sensor.pc': s(60, { unit_of_measurement: '%' }), ...(light ? { 'light.p': s(light) } : {}) });
+  const c = (h) => ['lit', 'light-off'].filter((k) => machineCls(h).split(/\s+/).includes(k)).join(' ');
+  check('lumiere imprimante : classes', JSON.stringify(['on', 'off', 'unavailable', ''].map((l) => c(P('elegoo_c', l)))), JSON.stringify(['lit', 'light-off', '', '']));
+  const rule = (h, sel, prop) => (new RegExp(`^\\s*${sel.replace(/\./g, '\\.')} \\{[^}]*\\b${prop}: ([^;]+);`, 'm').exec(h) || [])[1];
+  for (const style of ['elegoo_c', 'bambu_x']) {
+    const h = P(style, 'off');
+    check(`lumiere imprimante : ${style}, eteinte sans halo`, [rule(h, '.p3r-light', 'opacity'), rule(h, '.machine.lit .p3r-light', 'opacity'), rule(h, '.p3r-strip', 'fill'), rule(h, '.machine.lit .p3r-strip', 'fill'), rule(h, '.p3r-dark', 'opacity'), rule(h, '.machine.light-off .p3r-dark', 'opacity')].join(' '), '0 1 #3f444a #fff4d6 0 0.45');
+    check(`lumiere imprimante : ${style}, son dessin`, ['p3r-strip', 'p3r-light', 'p3r-dark'].map((k) => (h.match(new RegExp(`<rect class="${k}"`, 'g')) || []).length).join(' '), '1 1 1');
+    check(`imprimante : ${style}, ses couches restent sur la piece`, /<clipPath id="p3r-s"><(rect|path) class="p3r-part"/.test(h) && h.includes('<g clip-path="url(#p3r-s)"><rect'), true);
+  }
+}
+
 report();

@@ -172,8 +172,12 @@ const ILLUSTRATION_CSS = {
         .machine.bed-hot .p3r-glow { fill: #ff7043; }
         .p3r-nz { fill: #8a9096; }
         .machine.nozzle-hot .p3r-nz { fill: #ff7043; }
-        .p3r-light { opacity: 0.3; }
+        .p3r-light { opacity: 0; }
+        .p3r-strip { fill: #3f444a; }
+        .p3r-dark { fill: #0b0d10; opacity: 0; }
+        .machine.light-off .p3r-dark { opacity: 0.45; }
         .machine.lit .p3r-light { opacity: 1; }
+        .machine.lit .p3r-strip { fill: #fff4d6; }
         .p3r-led { opacity: 0.35; }
         .machine.moving .p3r-led { opacity: 0.9; }
         .machine.moving .p3r-hd { animation: p3r-hd 2.4s ease-in-out infinite; animation-delay: var(--anim-offset, 0s); }
