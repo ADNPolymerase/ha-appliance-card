@@ -22,7 +22,7 @@
 
 ## Features
 
-- **85 appliance types, more than 180 models drawn**, animated while they work and still when they stop. The type is detected on its own, from the entity and from the maker and model of its device, or set with `appliance_type`.
+- **86 appliance types, more than 180 models drawn**, animated while they work and still when they stop. The type is detected on its own, from the entity and from the maker and model of its device, or set with `appliance_type`.
 - **Any integration**: every field is an entity you pick. A plain smart plug is enough, its power tells whether the appliance heats, washes or spins.
 - **State understood**: `Idle`, `RUNNING`, `wash`… become idle, running, paused, finished, delayed or error, with the step of the cycle (wash, rinse, spin…).
 - **What matters for each appliance**: program, time left, door, alerts, levels, temperatures, energy and cost, today's running time.
@@ -406,7 +406,7 @@ Only `state_entity` is required, except where another entity says enough on its 
 | `done_alert` | `true` makes a green badge pulse on the drawing when a cycle has finished, until the door opens or the badge is tapped. For appliances with a cycle (washer, dryer, dishwasher, oven…). |
 | `illustration_color` | `auto` (default, follows the theme) \| `white` \| `grey` \| `black` \| `red` (dark red). Only changes the casing, not the state colours. A drawing made after a real product (a console, a streaming box, a printer, a litter box…) is drawn in its real colours until a colour is chosen; its screen, app tile and tyres keep theirs. The scenes around a device (a sump's pit, a garden, a roof) and the lamps' light do not change. |
 | `language` | `auto` (default, follows Home Assistant) or one of the 17 codes: `en`, `fr`, `de`, `es`, `it`, `nl`, `pt`, `sv`, `no`, `da`, `pl`, `ru`, `zh`, `cs`, `hu`, `zh-Hant`, `tr`. `nb` and `nb-NO` give Norwegian. `zh` is Simplified Chinese; `zh-Hant`, `zh-TW` and `zh-HK` give Traditional Chinese. |
-| `appliance_type` | `auto` (default) \| `washer` \| `dryer` \| `dishwasher` \| `oven` \| `microwave` \| `hood` \| `cooktop` \| `fridge` \| `kettle` \| `cooker` \| `coffee` \| `rice_cooker` \| `air_fryer` \| `pellet_grill` \| `water_heater` \| `boiler` \| `thermostat` \| `heat_pump` \| `printer_3d` \| `filament_dryer` \| `pet_feeder` \| `pet_fountain` \| `iron` \| `toaster` \| `pellet_stove` \| `air_conditioner` \| `dehumidifier` \| `humidifier` \| `space_heater` \| `towel_warmer` \| `heated_blanket` \| `air_purifier` \| `fan` \| `ev_charger` \| `hair_dryer` \| `screen` \| `network` \| `robot` \| `pool_pump` \| `scale` \| `ups` \| `solar` \| `home_battery` \| `camera` \| `diffuser` \| `hrv` \| `lamp` \| `mailbox` \| `water_pump` \| `floor_heating` \| `spa` \| `sauna` \| `aquarium` \| `meter` \| `christmas_tree` \| `mobility` \| `irrigation` \| `litter_box` \| `detector` \| `speaker` \| `console` \| `streamer` \| `wind_sensor` \| `climate_sensor` \| `cover` \| `fingerbot` \| `valve` \| `drying_rack` \| `power_strip` \| `food_processor` \| `frozen_treat` \| `storage_tank` \| `fresh_water_station` \| `solar_thermal` \| `wood_stove` \| `gas_fireplace` \| `water_dispenser` \| `workshop_tool` \| `steamer` \| `canister_vacuum` \| `gas_cylinder` \| `bbq_thermometer` \| `smart_toilet` \| `foot_massager` \| `blood_pressure`. |
+| `appliance_type` | `auto` (default) \| `washer` \| `dryer` \| `dishwasher` \| `oven` \| `microwave` \| `hood` \| `cooktop` \| `fridge` \| `kettle` \| `cooker` \| `coffee` \| `rice_cooker` \| `air_fryer` \| `pellet_grill` \| `water_heater` \| `instant_water_heater` \| `boiler` \| `thermostat` \| `heat_pump` \| `printer_3d` \| `filament_dryer` \| `pet_feeder` \| `pet_fountain` \| `iron` \| `toaster` \| `pellet_stove` \| `air_conditioner` \| `dehumidifier` \| `humidifier` \| `space_heater` \| `towel_warmer` \| `heated_blanket` \| `air_purifier` \| `fan` \| `ev_charger` \| `hair_dryer` \| `screen` \| `network` \| `robot` \| `pool_pump` \| `scale` \| `ups` \| `solar` \| `home_battery` \| `camera` \| `diffuser` \| `hrv` \| `lamp` \| `mailbox` \| `water_pump` \| `floor_heating` \| `spa` \| `sauna` \| `aquarium` \| `meter` \| `christmas_tree` \| `mobility` \| `irrigation` \| `litter_box` \| `detector` \| `speaker` \| `console` \| `streamer` \| `wind_sensor` \| `climate_sensor` \| `cover` \| `fingerbot` \| `valve` \| `drying_rack` \| `power_strip` \| `food_processor` \| `frozen_treat` \| `storage_tank` \| `fresh_water_station` \| `solar_thermal` \| `wood_stove` \| `gas_fireplace` \| `water_dispenser` \| `workshop_tool` \| `steamer` \| `canister_vacuum` \| `gas_cylinder` \| `bbq_thermometer` \| `smart_toilet` \| `foot_massager` \| `blood_pressure`. |
 | `tap_action` | What a tap on the card does, in Home Assistant's own words: `more-info` (default: the state entity, or on a card without one what it reads in its place), `none`, `navigate`, `url`, `toggle`, `perform-action` or `fire-dom-event`, which is what the popup cards built on browser_mod listen for. In YAML only. |
 | `illustration_tap_action` | A tap on the drawing alone, the rest of the card keeping `tap_action`: `toggle` (a lamp lit by touching it), `more-info`, `none`, or any of Home Assistant's actions. Left out, the drawing does what the card does. With `toggle`, the drawing answers like the buttons, as `controls_activation` says: a tap, two taps or a long press. |
 | `show_light_button` | `false` hides the light button in the top left corner (oven, hood, 3D printer, pool pump, diffuser); the light still shows on the drawing. |
@@ -906,6 +906,23 @@ wood_blades: true
 
 <details>
 <summary><b>Options</b></summary>
+
+#### Instantaneous water heaters
+
+A tankless electric heater (Stiebel Eltron DHE, Bosch Tronic, Clage...) is an `instant_water_heater`, or found by its name (*Durchlauferhitzer*, *tankless water heater*, *chauffe-eau instantané*...). It heats while a tap is open and only then: one power sensor is enough, a three-phase meter such as a Shelly 3EM included. Above 200 W (`power_on_threshold`) it is *Heating*: its elements glow through the cover, the water runs in its pipes and its screen shows the temperature, or the power when there is none.
+
+```yaml
+type: custom:ha-appliance-card
+appliance_type: instant_water_heater
+state_entity: sensor.shelly3em_total_active_power
+temperature_entity: sensor.water_heater_outlet      # optional
+target_temperature_entity: number.water_heater_set  # optional
+flow_entity: sensor.water_heater_flow               # optional
+```
+
+`instant_heater_layout`: `display` (default, a screen and a dial), `dial` (a dial alone), `small` (the small one over a basin).
+
+#### Buffer tanks, circulators, solar thermal and wood stoves
 
 A buffer tank (`storage_tank`) fills with the colour of its layers, blue when cold and red when hot, one marker per probe at its height, its charge above it. The sources on its left (heat pump, boiler, solar, stove) and the consumers on its right (heating circuits, fresh water station) are piped in red for the flow and blue for the return, and the water moves in them while they run. A fresh water station (`fresh_water_station`) heats hot water on demand from the tank: the flow big on its screen while a tap is open, its pump turning. A heating circulator (`water_pump` with `pump_layout: circulator`, a Grundfos ALPHA, a Wilo Stratos and the like) sits on its flow pipe in the colour of its brand, its power on the display and its impeller turning at the speed it reports; a fault or a lost link (*No data*) shows on its display. Solar thermal collectors (`solar_thermal`), flat plates or evacuated tubes, send their heat down to the solar station and its pump; frost covers them below 0 °C, stagnation makes them shimmer. A log stove (`wood_stove`) burns, glows or stays cold by its temperature, with a dial on its flue and, with a water jacket, its flow and return and its pump.
 
@@ -2577,6 +2594,7 @@ Each type knows the power it works at, so there is no threshold to set. Under it
 | cooktop | 50 W | as many zones lit as it draws for, each with its level, then *Residual heat* for ten minutes (`zone_power`) |
 | iron | 10 W | *Heating*, then *Ready* when its thermostat cuts out; the more it draws, the more steam |
 | oven, microwave, kettle, air fryer, toaster, water heater | 50 W | *Running*, *Heating*, *Cooking* or *Toasting* |
+| instantaneous water heater | 200 W | *Heating* |
 | cooker, 3D printer | 20 W, 30 W | *Running* |
 | kitchen robot | 5 W | *Ready* on a few watts, *Mixing*, then *Cooking* from 600 W (`heat_threshold`) |
 | space heater, dehumidifier, water pump, floor heating | 30 W | *Heating*, *Drying* or *Pumping* |

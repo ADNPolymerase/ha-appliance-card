@@ -63,7 +63,7 @@ FAMILIES = (
     ("laundry", "washer,dryer,dishwasher,iron,steam_generator", 5),
     ("grills", "pg_timberline_off,pg_timberline_cook,pg_timberline_smoke,pg_timberline_probe,pg_drum_preheat,pg_drum_cook,pg_cart_cook,pg_vertical_smoke", 4),
     ("kitchen", "oven,microwave,hood,cooktop,fridge,kettle,cooker,coffee,coffee_black,rice_cooker,air_fryer,toaster,hood_cube", 6),
-    ("climate", "water_heater,boiler,boiler_window,heat_pump,pellet_stove,space_heater,towel_warmer,towel_panel,air_conditioner,dehumidifier,humidifier,humidifier_night,humidifier_empty,humidifier_lifted", 5),
+    ("climate", "water_heater,iwh_on,boiler,boiler_window,heat_pump,pellet_stove,space_heater,towel_warmer,towel_panel,air_conditioner,dehumidifier,humidifier,humidifier_night,humidifier_empty,humidifier_lifted", 5),
     ("thermostats", "boiler_thermo,th_square,th_round,th_glass,th_valve,th_toggle,th_gauge", 5),
     ("air", "air_purifier,box_purifier,ring_purifier,fan,ceiling_fan", 5),
     ("pets", "pet_feeder,round_feeder,double_feeder,dual_feeder,wet_feeder,pet_fountain,round_fountain", 3),

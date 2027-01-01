@@ -147,12 +147,12 @@ function mkHass(states) {
 // the range its appliance really covers. The card needs nothing else than the
 // plug: it knows each type's threshold, its steps and its phases.
 const PLUG_WATTS = { washer: 1900, dryer: 2000, dishwasher: 1800, oven: 2400, microwave: 900, kettle: 2200, coffee: 1200, cooker: 800,
-  rice_cooker: 500, air_fryer: 1500, toaster: 900, iron: 2200, fridge: 70, water_heater: 2000, space_heater: 1500, towel_warmer: 600,
+  rice_cooker: 500, air_fryer: 1500, toaster: 900, iron: 2200, fridge: 70, water_heater: 2000, instant_water_heater: 18000, space_heater: 1500, towel_warmer: 600,
   dehumidifier: 250, air_purifier: 30, fan: 35, hood: 120, screen: 120, hair_dryer: 1200, printer_3d: 200, pool_pump: 750, robot: 24,
   cooktop: 2600, food_processor: 500, pet_fountain: 2, water_pump: 800, floor_heating: 1200, spa: 2000, sauna: 6000, aquarium: 60, christmas_tree: 20, pellet_grill: 45,
   humidifier: 25, filament_dryer: 60, mobility: 150, irrigation: 6, litter_box: 10, speaker: 8, console: 120, streamer: 6, water_dispenser: 85 };
 const PLUG_MAX = { washer: 2400, dryer: 2800, dishwasher: 2200, oven: 3500, microwave: 1300, kettle: 2400, coffee: 1500, cooker: 1200,
-  rice_cooker: 800, air_fryer: 2000, toaster: 1200, iron: 2600, fridge: 200, water_heater: 3000, space_heater: 2000, towel_warmer: 1000,
+  rice_cooker: 800, air_fryer: 2000, toaster: 1200, iron: 2600, fridge: 200, water_heater: 3000, instant_water_heater: 21000, space_heater: 2000, towel_warmer: 1000,
   dehumidifier: 400, air_purifier: 80, fan: 80, hood: 300, screen: 250, hair_dryer: 2200, printer_3d: 400, pool_pump: 1500, robot: 60,
   cooktop: 7200, food_processor: 1200, pet_fountain: 5, water_pump: 1500, floor_heating: 2500, spa: 3000, sauna: 9000, aquarium: 150, christmas_tree: 50, pellet_grill: 400,
   humidifier: 50, filament_dryer: 120, mobility: 600, irrigation: 15, litter_box: 40, speaker: 40, console: 250, streamer: 15, water_dispenser: 400 };
@@ -1718,6 +1718,13 @@ const heatTankLoading = tankCard(L("Buffer tank, heat pump on", "Ballon, PAC en 
 const heatTankLow = tankCard(L("Buffer tank, empty", "Ballon vide"), [26, 24, 22]);
 const fwsCard = (name, flow, more, extra) => () => card({ name, appliance_type: "fresh_water_station", state_entity: "sensor.fws_flow", temperature_entity: "sensor.fws_out", ...(more || {}) },
   [st("sensor.fws_flow", flow, { unit_of_measurement: "L/min" }), tmpSt("sensor.fws_out", 48)].concat(extra || []));
+// Instantaneous water heaters, read from a power meter.
+const iwhCard = (name, w, more, extra) => () => card({ name, appliance_type: "instant_water_heater", state_entity: "sensor.iwh_power", ...(more || {}) },
+  [st("sensor.iwh_power", w, { unit_of_measurement: "W", device_class: "power" })].concat(extra || []));
+const iwhOn = iwhCard(L("Instant water heater", "Chauffe-eau instantan\u00e9"), 18400, { temperature_entity: "sensor.iwh_out", flow_entity: "sensor.iwh_flow" }, [tmpSt("sensor.iwh_out", 43), st("sensor.iwh_flow", 8.5, { unit_of_measurement: "L/min" })]);
+const iwhPower = iwhCard(L("Instant heater, power alone", "Chauffe-eau, puissance seule"), 21300), iwhIdle = iwhCard(L("Instant heater, standby", "Chauffe-eau, en veille"), 4);
+const iwhDial = iwhCard(L("With a dial", "\u00c0 molette"), 12000, { instant_heater_layout: "dial" }), iwhDialIdle = iwhCard(L("With a dial, standby", "\u00c0 molette, en veille"), 3, { instant_heater_layout: "dial" });
+const iwhSmall = iwhCard(L("Over a basin", "Pour lavabo"), 3500, { instant_heater_layout: "small" }), iwhSmallIdle = iwhCard(L("Over a basin, standby", "Pour lavabo, en veille"), 2, { instant_heater_layout: "small" });
 const heatFws = fwsCard(L("Fresh water station", "Station d'eau fra\u00eeche"), 0);
 const heatFwsDraw = fwsCard(L("Fresh water, tap open", "Eau chaude, robinet ouvert"), 8.5);
 const heatFwsCirc = fwsCard(L("Fresh water, circulation", "Eau chaude, bouclage"), 0, { circulation_entity: "binary_sensor.fws_circ" }, [st("binary_sensor.fws_circ", "on")]);
@@ -1787,7 +1794,7 @@ const stPlain = stCard(L("Straightener, plug only", "Lisseur, prise seule"), "on
 const stOff = stCard(L("Straightener", "Lisseur"), "off", 0, 24);
 const ALL = { washer, dryer, steam_generator: steamGenerator,
               dishwasher, oven, microwave, hood, cooktop, fridge, kettle, cooker, coffee, rice_cooker: riceCooker, air_fryer: airFryer, toaster,
-              water_heater: waterHeater, boiler, heat_pump: heatPump, pellet_stove: pelletStove,
+              water_heater: waterHeater, iwh_on: iwhOn, iwh_power: iwhPower, iwh_idle: iwhIdle, iwh_dial: iwhDial, iwh_dial_idle: iwhDialIdle, iwh_small: iwhSmall, iwh_small_idle: iwhSmallIdle, boiler, heat_pump: heatPump, pellet_stove: pelletStove,
               space_heater: spaceHeater, towel_warmer: towelWarmer, air_conditioner: airConditioner, dehumidifier, humidifier, humidifier_night: humidifierNight, humidifier_empty: humidifierEmpty, humidifier_lifted: humidifierLifted,
               air_purifier: purifier, fan, ceiling_fan: ceilingFan,
               pet_feeder: petFeeder, dual_feeder: dualFeeder, wet_feeder: wetFeeder, pet_fountain: petFountain, round_fountain: roundFountain,
@@ -2403,8 +2410,8 @@ function liveGallery() {
   const wrap = document.getElementById("wrap");
   wrap.innerHTML = `<header>
     <h1>HA Appliance Card</h1>
-    <p>${L("A Lovelace card for 85 kinds of home appliances, each drawn and animated from its own data. These cards run on made-up states: in Home Assistant every field is an entity you pick.",
-      "Une carte Lovelace pour 85 types d'appareils, chacun dessiné et animé à partir de ses propres données. Ces cartes tournent sur des états inventés : dans Home Assistant, chaque champ est une entité que vous choisissez.")}</p>
+    <p>${L("A Lovelace card for 86 kinds of home appliances, each drawn and animated from its own data. These cards run on made-up states: in Home Assistant every field is an entity you pick.",
+      "Une carte Lovelace pour 86 types d'appareils, chacun dessiné et animé à partir de ses propres données. Ces cartes tournent sur des états inventés : dans Home Assistant, chaque champ est une entité que vous choisissez.")}</p>
     <nav>${link("lang", "en", "English", !fr)}${link("lang", "fr", "Français", fr)}<span></span>${link("theme", "light", L("Light", "Clair"), !dark)}${link("theme", "dark", L("Dark", "Sombre"), dark)}<span></span>${link("plug", "0", L("Integrations", "Intégrations"), !plugOnly)}${link("plug", "1", L("Smart plug only", "Prise connectée seule"), plugOnly)}<span></span>${link("color", "", L("Own colours", "Couleurs d'origine"), !demoColor)}${[["white", "White", "Blanc"], ["grey", "Grey", "Gris"], ["black", "Black", "Noir"], ["red", "Red", "Rouge"]].map(([v, en, f]) => link("color", v, L(en, f), demoColor === v)).join("")}<span></span><a href="https://github.com/ADNPolymerase/ha-appliance-card">GitHub</a></nav>
     <p class="hint">${plugOnly
       ? L("Each card below has nothing but a smart plug: its switch and its power meter. Open “Change the values” and move the power, or press the power button.",
@@ -2442,7 +2449,7 @@ function liveGallery() {
     [L("Sofa light strip, current clamps, heat pump on the right, vehicle colour (#146, HACF #249)", "Ruban sous le canap\u00e9, pinces amp\u00e8rem\u00e9triques, PAC \u00e0 droite, couleur du v\u00e9hicule (#146, HACF #249)"), [lampSofa, lampSofaBlue, meterClamps, poolBasinHpRight, chgCarRed]],
     [L("Laundry", "Linge"), [washer, dryer, EXTRA.iron, steamGenerator]],
     [L("Kitchen", "Cuisine"), [dishwasher, oven, microwave, hood, cooktop, fridge, kettle, cooker, coffee, coffeeBlack, riceCooker, airFryer, toaster]],
-    [L("Heating and climate", "Chauffage et climat"), [waterHeater, boiler, boilerWindow, boilerThermo, thSquare, thRound, thGlass, thValve, heatPump, pelletStove, spaceHeater, towelWarmer, towelPanel, airConditioner, dehumidifier, humidifier, humidifierNight, humidifierEmpty, humidifierLifted]],
+    [L("Heating and climate", "Chauffage et climat"), [waterHeater, iwhOn, iwhPower, iwhIdle, iwhDial, iwhSmall, boiler, boilerWindow, boilerThermo, thSquare, thRound, thGlass, thValve, heatPump, pelletStove, spaceHeater, towelWarmer, towelPanel, airConditioner, dehumidifier, humidifier, humidifierNight, humidifierEmpty, humidifierLifted]],
     [L("CO\u2082 monitors", "Capteurs de CO\u2082"), [EXTRA.co2_eink, EXTRA.co2_box, EXTRA.co2_netatmo, EXTRA.co2_module]],
     [L("SwitchBot meters", "Thermom\u00e8tres SwitchBot"), [EXTRA.sb_co2, EXTRA.sb_co2_high, EXTRA.sb_pro, EXTRA.sb_meter, EXTRA.sb_plus, EXTRA.sb_outdoor]],
     [L("Your own photo (HACF #165)", "Votre photo (HACF #165)"), [EXTRA.photo_shutter, EXTRA.photo_garage, EXTRA.photo_gate, EXTRA.photo_washer, EXTRA.photo_tv]],

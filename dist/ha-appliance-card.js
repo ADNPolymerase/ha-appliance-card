@@ -1,5 +1,5 @@
 // Built by tools/build.mjs from the files of src/: edit those, not this file.
-const CARD_VERSION = "5.51.1";
+const CARD_VERSION = "5.52.0";
 
 console.info(
   "%c HA-APPLIANCE-CARD %c v" + CARD_VERSION + " ",
@@ -122,7 +122,7 @@ const T = {
     illustration_color: "Appliance colour", color_auto: "Follow the theme",
     color_white: "White", color_yellow: "Yellow", color_grey: "Grey", color_black: "Black", color_red: "Dark red",
     controls_activation: "Controls", activation_tap: "Tap to run", activation_hold: "Hold to run", activation_confirm: "Tap twice to confirm", confirm_again: "Tap again to confirm", activation_off: "Locked (hold opens the entity)",
-    type_water_heater: "Water heater", type_boiler: "Boiler", type_heat_pump: "Heat pump",
+    type_instant_water_heater: "Instant water heater", layout_iwh_display: "With a screen", layout_iwh_dial: "With a dial", layout_iwh_small: "Small, over a basin", type_water_heater: "Water heater", type_boiler: "Boiler", type_heat_pump: "Heat pump",
     boiler_space_heating: "Heating", boiler_hot_water: "Hot water", boiler_burner: "Burner on", boiler_starting: "Ignition", boiler_waiting: "Waiting", hp_cooling: "Cooling", hp_defrost: "Defrosting",
     section_space_heating: "Central heating indicator", section_hot_water: "Hot water indicator", section_flow_temperature: "Flow temperature", section_heat_output: "Heat output", section_cop: "Coefficient of performance (COP)", section_outdoor_temperature: "Outdoor temperature",
     section_cooling: "Cooling indicator", section_cooling_power: "Power while cooling", section_cooling_output: "Cooling output", section_hot_water_power: "Power while heating water", section_hot_water_output: "Heat output for hot water", section_heating_power: "Power while heating", section_heating_energy: "Energy used for heating", section_cooling_energy: "Energy used for cooling", section_hot_water_energy: "Energy used for hot water",
@@ -3047,6 +3047,7 @@ const TYPE_AUTO_PATTERNS = {
     wind_direction_average_entity: /(?=.*(avg|average|mean|moyen|mittel|media|gemiddeld|10.?min)).*(wind|vent|viento|vento|vind|wiatr|vetr).*(dir|richt|retning|riktning|bearing|azimut|angle|kierunek|smer)|(?=.*(avg|average|mean|moyen|mittel|media|gemiddeld)).*(dir|richt|retning|riktning|kierunek|smer).*(wind|vent|viento|vento|vind|wiatr|vetr)/i,
     battery_entity: /batter/i },
   blood_pressure: { systolic_entity: /systol|sistol|skurcz|szisztol|buyuk|\u6536\u7f29|\u6536\u7e2e|\u0441\u0438\u0441\u0442\u043e\u043b/i, diastolic_entity: /d[iy]astol|rozkurcz|diasztol|kucuk|\u8212\u5f20|\u8212\u5f35|\u0434\u0438\u0430\u0441\u0442\u043e\u043b/i, pulse_entity: /heart.?(rate|pulse)|pulse(?!.?press)|pouls|herzfreq|(^|[._])puls($|[._])|frequenza|frecuencia|hartslag|nabiz|bpm$/i, pulse_pressure_entity: /pulse.?press|pression.?pulse/i, mean_pressure_entity: /mean.?art|(^|[._])map($|[._])|arterielle.?moyenne/i, irregular_entity: /irregul|arr[hy]+th|afib|(^|[._])ihb($|[._])/i, status_entity: /device.?state|(^|[._])(status|state)$|etat/i, last_measurement_entity: /last.?meas|measure(ment)?.?(time|date)|derniere.?mesure|letzte.?mess|(^|[._])time$|timestamp/i, connection_entity: /ble.?conn|connect/i, user_entity: /(^|[._])user(_?id|_?name)?$|utilisateur|benutzer/i, battery_entity: /batter/i, signal_entity: /rssi|signal/i },
+  instant_water_heater: { temperature_entity: /^(?!.*(target|set|soll|consigne|cold|inlet|einlauf|kalt|entree)).*(outlet|auslauf|warm.?wasser|hot.?water|water|eau|sortie).*(temp)/i, target_temperature_entity: /(target|set.?point|setpoint|soll|consigne).*(temp)?/i, flow_entity: /flow|durchfluss|debit|caudal|portata/i },
   foot_massager: { heat_entity: /heat|warm|chauff|heiz|warme|calor|calore|warmte|varme|ciepl/i, intensity_entity: /knead|intens|shiatsu|petriss|knet|amas|impast|kneed|level|niveau|stufe/i, air_entity: /(^|[._])air|compress|pressure|luft|aria|lucht/i, remaining_time_entity: /remain|restant|left|verbleib|restante|rimanente|resterend/i, duration_entity: /duration|dur[e\u00e9]e|dauer|duracion|durata|duur|(^|[._])time(r)?($|[._])|minut/i },
   smart_toilet: { seat_heat_entity: /seat|siege|sitz|asiento|sedile|zitting/i, lid_entity: /lid|abattant|couvercle|deckel|tapa|coperchio|deksel/i, presence_entity: /presen|occup|motion|person|radar/i },
   heated_blanket: { heat_level_entity: /level|niveau|stufe|nivel|livello|setting|heat.?set/i, remaining_time_entity: /timer|remain|auto.?off|shut.?off|restant|minuterie/i, current_temperature_entity: /temp/i },
@@ -4073,6 +4074,8 @@ const TYPE_CAPS = {
   // plug: off, ready, at work (HACF #260).
   workshop_tool: { ntTool: true },
   steamer: { ntSteamer: true },
+  // An instantaneous water heater: no tank, it heats while a tap is open.
+  instant_water_heater: {},
   canister_vacuum: { ntCanister: true },
   // A water dispenser, chiller and carbonator (#140), mostly on a plug.
   water_dispenser: { ntWater: true },
@@ -4224,6 +4227,7 @@ const STATE_DOMAINS = {
   frozen_treat: ["switch", "sensor", "input_boolean", "binary_sensor"],
   workshop_tool: ["switch", "sensor", "input_boolean", "binary_sensor"],
   steamer: ["switch", "sensor", "input_boolean", "binary_sensor"],
+  instant_water_heater: ["sensor", "binary_sensor", "switch", "water_heater", "input_boolean"],
   canister_vacuum: ["switch", "sensor", "input_boolean", "binary_sensor"],
   water_dispenser: ["switch", "sensor", "input_boolean", "binary_sensor"],
   gas_fireplace: ["switch", "binary_sensor", "climate", "input_boolean"],
@@ -4360,7 +4364,7 @@ function compactModeOf(v) {
 const TYPE_GROUPS = [
   ["laundry", ["washer", "dryer", "iron", "drying_rack"]],
   ["kitchen", ["dishwasher", "oven", "microwave", "hood", "cooktop", "fridge", "kettle", "cooker", "coffee", "rice_cooker", "air_fryer", "toaster", "pellet_grill", "food_processor", "frozen_treat", "water_dispenser", "steamer", "bbq_thermometer"]],
-  ["heating", ["water_heater", "boiler", "heat_pump", "thermostat", "pellet_stove", "space_heater", "towel_warmer", "heated_blanket", "floor_heating", "storage_tank", "fresh_water_station", "wood_stove", "gas_fireplace"]],
+  ["heating", ["water_heater", "instant_water_heater", "boiler", "heat_pump", "thermostat", "pellet_stove", "space_heater", "towel_warmer", "heated_blanket", "floor_heating", "storage_tank", "fresh_water_station", "wood_stove", "gas_fireplace"]],
   ["air", ["air_conditioner", "dehumidifier", "humidifier", "air_purifier", "fan", "diffuser", "hrv", "climate_sensor", "wind_sensor"]],
   ["media", ["screen", "speaker", "console", "streamer"]],
   ["security", ["camera", "detector", "cover", "valve", "mailbox"]],
@@ -4815,7 +4819,7 @@ const HD_HIGH_W = 1200;
 // their own way and are not here.
 const PLUG_THRESHOLDS = {
   washer: 10, dryer: 10, dishwasher: 10, oven: 50, microwave: 50, cooker: 20, coffee: 200, rice_cooker: 100,
-  air_fryer: 50, kettle: 50, toaster: 50, water_heater: 50, space_heater: 30, towel_warmer: 10, heated_blanket: 5, foot_massager: 5, smart_toilet: 300, dehumidifier: 30, humidifier: 5,
+  air_fryer: 50, kettle: 50, toaster: 50, water_heater: 50, instant_water_heater: 200, space_heater: 30, towel_warmer: 10, heated_blanket: 5, foot_massager: 5, smart_toilet: 300, dehumidifier: 30, humidifier: 5,
   air_purifier: 3, fan: 3, hood: 5, pool_pump: 50, printer_3d: 30, filament_dryer: 15, cooktop: 50, pet_fountain: 1,
   pellet_grill: 15, spa: 50, sauna: 100, aquarium: 3, water_pump: 30, floor_heating: 30, christmas_tree: 2, iron: 10, mobility: 40, irrigation: 3, litter_box: 5, speaker: 3, console: 8, streamer: 4, food_processor: 5, frozen_treat: 20, water_dispenser: 3, workshop_tool: 20, steamer: 50, canister_vacuum: 50,
 };
@@ -6943,7 +6947,7 @@ const STAIR_MATERIAL_NAMES = Object.keys(STAIR_MATERIALS);
 // sauna, an aquarium, a Linky meter and a Christmas tree. Drawn in SVG on a 120 x 135 field; what
 // moves moves only on a machine carrying nt-on, staggered through --d0, and
 // the robot's cable and the sump's float follow their SMIL animations.
-const NT_TYPES = ["wind_sensor", "blood_pressure", "foot_massager", "smart_toilet", "heated_blanket", "gas_cylinder", "bbq_thermometer", "workshop_tool", "steamer", "canister_vacuum", "water_dispenser", "power_strip", "food_processor", "frozen_treat", "drying_rack", "valve", "fingerbot", "cover", "pellet_grill", "water_pump", "floor_heating", "spa", "sauna", "aquarium", "meter", "christmas_tree", "mobility", "irrigation", "litter_box", "detector", "speaker", "console", "streamer", "climate_sensor", "storage_tank", "fresh_water_station", "solar_thermal", "wood_stove", "humidifier", "filament_dryer", "gas_fireplace"];
+const NT_TYPES = ["instant_water_heater", "wind_sensor", "blood_pressure", "foot_massager", "smart_toilet", "heated_blanket", "gas_cylinder", "bbq_thermometer", "workshop_tool", "steamer", "canister_vacuum", "water_dispenser", "power_strip", "food_processor", "frozen_treat", "drying_rack", "valve", "fingerbot", "cover", "pellet_grill", "water_pump", "floor_heating", "spa", "sauna", "aquarium", "meter", "christmas_tree", "mobility", "irrigation", "litter_box", "detector", "speaker", "console", "streamer", "climate_sensor", "storage_tank", "fresh_water_station", "solar_thermal", "wood_stove", "humidifier", "filament_dryer", "gas_fireplace"];
 // How many spools a filament dryer holds (#93).
 const FD_COUNTS = [1, 2, 4];
 const FD_COLORS = ["#43a047", "#fb8c00", "#8e24aa", "#eceff1"];
@@ -7007,6 +7011,12 @@ const FP_COOK_W = 600;
 // A propane cylinder on a level sensor (#154): the European 5, 11 and 33 kg
 // steel bottles, drawn in their own size and colour, low then almost empty
 // at two levels in %.
+// Instantaneous water heaters: with a screen (Stiebel Eltron DHE), with a dial
+// alone, or the small one over a basin.
+const IWH_LAYOUTS = ["display", "dial", "small"];
+// What the largest ones draw: their bar is full there.
+const IWH_MAX_W = { display: 24000, dial: 24000, small: 6000 };
+const IWH_NAME_RE = /durchlauf.?erhitzer|(instant(aneous)?|tankless|on.?demand|flow.?through).{0,3}(electric.)?(hot.)?(water.?)?(heater|boiler)|chauffe.?eau.?(electrique.)?instantan|calentador.?(de.?paso|instantaneo)|scaldacqua.?istantaneo|scaldabagno.?istantaneo|doorstro(om|mer)|doorstroomverwarmer|esquentador|genomstromningsvarmare|gennemstromningsvandvarmer|podgrzewacz.?przeplywowy|przeplywowy.?podgrzewacz|prutokovy.?ohrivac|atfolyos.?vizmelegito|ani.?su.?isitici/;
 const GAS_LAYOUTS = ["5kg", "11kg", "33kg"];
 const GAS_COLORS = { grey: "#8f8b78", red: "#c8312b", green: "#3f8f4a", blue: "#2f6fb0", yellow: "#e0b32a", white: "#eceff1" };
 const GAS_LOW = 20;
@@ -7421,6 +7431,7 @@ const HUMIDIFIER_ONLY_FIELDS = ["mist_level_entity", "low_water_entity", "tank_l
 const NT_ONLY_FIELDS = {
   wind_sensor: ["wind_layout", "gust_entity", "max_gust_entity", "wind_direction_entity", "wind_direction_average_entity", "wind_scale", "wind_arrow_color", "wind_average_color"],
   blood_pressure: ["bp_layout", "bp_users", "systolic_entity", "diastolic_entity", "irregular_entity", "mean_pressure_entity", "pulse_pressure_entity", "last_measurement_entity"],
+  instant_water_heater: ["instant_heater_layout"],
   foot_massager: ["heat_entity", "intensity_entity", "air_entity", "duration_entity", "massage_duration"],
   smart_toilet: ["seat_heat_entity", "lid_entity", "presence_entity"],
   heated_blanket: ["blanket_layout", "blanket_color", "heat_level_entity", "zone_2_entity", "heat_level_2_entity", "remaining_time_2_entity", "blanket_controls"],
@@ -7541,6 +7552,7 @@ const NT_NAME_RES = [
   ["storage_tank", /pufferspeicher|(^|[^a-z])puffer|buffer.?tank|ballon.?tampon|thermal.?store|schichtspeicher|serbatoio.?(inerziale|di.?accumulo)|deposito.?de.?inercia|buffertank|zbiornik.?buforowy/],
   ["solar_thermal", /solar.?therm|solarthermie|solaire.?thermique|thermique.?solaire|kollektor|collector.?temp|capteur.?solaire|solar.?pump|solarpumpe|solar.?collector/],
   ["pellet_grill", /traeger|timberline|ironwood|woodridge|pit.?boss|prime.?polaris|recteq|rec.?tec.?grill|camp.?chef|woodwind|z.?grills|green.?mountain.?grill|(^|[^a-z])gmg([^a-z]|$)|grilla|pifire|smokefire|searwood|pellet.?(grill|smoker)|grill.?a.?pellet|(barbecue|fumoir).?(a.?)?granul/],
+  ["instant_water_heater", IWH_NAME_RE],
   ["wind_sensor", WIND_NAME_RE],
   ["blood_pressure", BP_NAME_RE],
   ["foot_massager", FM_NAME_RE],
@@ -8857,6 +8869,38 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
   // Their own offline state: they may read their probes or their level
   // with no state entity at all.
   const own = (m, k, col, d) => { const o = out(m, k, col, d); o.draw.unav = !!d.unav; return o; };
+  if (type === "instant_water_heater") {
+    // It heats while a tap is open, and only then (energy flow card #1): its
+    // power says so, or its flow, or the entity itself.
+    const layout = IWH_LAYOUTS.includes(cfg.instant_heater_layout) ? cfg.instant_heater_layout : "display";
+    const flow = cfg.flow_entity ? numericState(hass, cfg.flow_entity) : null;
+    // A three-phase meter (Shelly 3EM) is often the only entity there is: the
+    // power is then the state itself.
+    const meterId = cfg.power_entity || (/^[kmM]?W$/.test(String(unitOf(hass, cfg.state_entity) || "").trim()) ? cfg.state_entity : "");
+    const w = meterId ? wattsOf(hass, meterId) : null;
+    const at = parseFloat(cfg.power_on_threshold), onAt = isFinite(at) && at >= 0 ? at : PLUG_THRESHOLDS.instant_water_heater;
+    const said = meterId === cfg.state_entity ? null : running;
+    const offline = w === null && flow === null && said === null;
+    const isOff = !!st && raw === "off" && ["switch", "input_boolean", "water_heater"].includes(domainOf(cfg.state_entity));
+    const heat = !offline && !isOff && (w !== null ? w >= onAt : flow !== null ? flow > 0 : !!said);
+    const outV = cfg.temperature_entity ? numericState(hass, cfg.temperature_entity) : null;
+    const setV = cfg.target_temperature_entity ? numericState(hass, cfg.target_temperature_entity) : null;
+    for (const [key, icon, label, id] of [["iwh_out", "mdi:thermometer-water", "fws_outlet", cfg.temperature_entity], ["iwh_set", "mdi:thermometer-check", "section_target_temperature", cfg.target_temperature_entity]]) {
+      const l = heatTempLine(hass, cfg, key, icon, label, id);
+      if (l) lines.push(l);
+    }
+    const fl = ntLine(hass, cfg, "iwh_flow", "mdi:waves-arrow-right", "section_water_flow", cfg.flow_entity);
+    if (fl) lines.push(fl);
+    if (w !== null && !cfg.power_entity) lines.push({ key: "iwh_power", icon: cfg.power_icon || "mdi:flash", label: t(hass, "power"), value: keepTogether(formatInfoValue(st, hass, null, cfg, cfg.state_entity)), entity: cfg.state_entity });
+    // Its screen: the water it gives, or asks for, else its power.
+    const [tId, tV] = outV !== null && (heat || setV === null) ? [cfg.temperature_entity, outV] : setV !== null ? [cfg.target_temperature_entity, setV] : ["", null];
+    const kw = heat && w !== null ? `${new Intl.NumberFormat(lang(hass), { maximumFractionDigits: w < 9950 ? 1 : 0 }).format(w / 1000)} kW` : "";
+    const draw = { kind: `iwh_${layout}`, on: heat, level: heat ? (w !== null ? Math.max(.08, Math.min(1, w / IWH_MAX_W[layout])) : .6) : 0, unav: offline, off: isOff,
+      lcd: isOff ? "" : tV !== null ? screenTemp(hass, cfg, tId, tV) : kw, sub: tV !== null ? kw : "" };
+    if (offline) return own("unav", "ev_offline", NT_COLORS.unav, draw);
+    if (isOff) return own("off", "ac_off", NT_COLORS.off, draw);
+    return heat ? own("heat", "kettle_heating", NT_COLORS.heat, draw) : own("on", "standby", NT_COLORS.idle, draw);
+  }
   if (type === "heated_blanket") {
     // A heated blanket (#157): one side, or two heated apart, each on or
     // off with its level; its temperature, when it switches itself off, and
@@ -10943,7 +10987,7 @@ const dayIndex = (starts, t) => { let i = -1; for (let k = 0; k < starts.length 
 // The types whose long periods are drawn as a bar per day.
 const HISTORY_BAR_TYPES = ["washer", "dryer", "dishwasher"];
 // Those whose bars count the starts too: a fridge's compressor starts all day.
-const HISTORY_START_TYPES = HISTORY_BAR_TYPES.concat(["oven", "microwave", "air_fryer", "cooker", "cooktop", "kettle", "toaster", "coffee", "rice_cooker", "printer_3d", "iron", "hair_dryer"]);
+const HISTORY_START_TYPES = HISTORY_BAR_TYPES.concat(["oven", "microwave", "air_fryer", "cooker", "cooktop", "kettle", "toaster", "coffee", "rice_cooker", "printer_3d", "iron", "hair_dryer", "instant_water_heater"]);
 // A bar per day over long periods (#187): history_style: bars for any type
 // with an energy or a power meter, curve for none; left out, those above.
 const historyWantsBars = (cfg, type) => (cfg.history_style === "bars" ? !!(cfg.energy_entity || cfg.power_entity) : cfg.history_style !== "curve" && HISTORY_BAR_TYPES.includes(type) && !cfg.history_entity);
@@ -17821,7 +17865,7 @@ function loadEditor() {
   if (customElements.get("ha-appliance-card-editor")) return Promise.resolve();
   if (!editorLoading) {
     editorLoading = import(assetUrl("ha-appliance-card-editor.js"))
-      .then((m) => m.default({ __v: CARD_VERSION, t, onLanguageLoaded, LANGUAGE_NAMES, localizedHass, activationOf, TH_LAYOUTS, thermostatLayoutOf, EV_POWER_THRESHOLD, stateObj, numberOrNull, parseValueMap, stringifyValueMap, alertsArray, entityEntries, coverButtonsOf, LIST_OTHER, LIST_ALL, ENTITY_LISTS, listCandidates, defaultCardName, stripDeviceName, domainOf, INFO_MAX, autoSuggest, APPLIANCE_TYPES, STATE_DOMAINS, SCREEN_ONLY_FIELDS, PRINT_PARTS, illustrationSizeOf, illustrationBackdropOf, fontScaleOf, compactModeOf, TYPE_GROUPS, caps, detectApplianceType, SCREEN_STANDBY_W, SCREEN_LAYOUTS, TV_LIFT_LAYOUTS, SCREEN_IMAGES, screenLayoutOf, screenIsTablet, HD_HEAT_W, PLUG_THRESHOLDS, ZONE_POWER_W, PLUG_SOURCE_TYPES, plugSourceOf, DW_DRY_MIN, WASH_HEAT_W, WASH_SPIN_W, DRYER_HEAT_W, ST_READY_C, NET_LAYOUTS, SWITCH_PORTS, NET_BAYS, NET_BUSY_MBIT, NET_TEMP_ALERT, ROUTER_STYLES, RASPBERRY_STYLES, netLayoutOf, ROBOT_LAYOUTS, ROBOT_STATIONS, ROBOT_BOX_COLORS, ROBOT_TOWER_COLORS, ROBOT_ROBOROCK_COLORS, ROBOT_STYLES, ROBOT_TANKS, ROBOT_FLOORS, ROBOT_FLOOR_COLORS, ROBOT_SERVICES, STICK_AWAY_W, FW_LIGHTS, robotLayoutOf, PRINTER_STYLES, printerStyleOf, POOL_PRESSURE_ALERT, WINTER_TYPES, SOLAR_LAYOUTS, BATTERY_LAYOUTS, BATTERY_MODEL_NAMES, BATTERY_IDLE_W, DIFFUSER_LAYOUTS, illustrationTapOf, UNIT_FILTERS, fieldUnits, unitFilterAccepts, HRV_LAYOUTS, hrvLayoutOf, CAMERA_LAYOUTS, cameraLayoutOf, MAILBOX_LAYOUTS, MAILBOX_SIDES, mailboxLayoutOf, MAILBOX_COLORS_3D, SOFA_COLOR_NAMES, SHADE_COLORS, CABINET_COLOR_NAMES, CABINET_LIGHTS, CABINET_DOORS, cabinetLightOf, cabinetDoorsOf, cabinetColorOf, LAMP_LAYOUTS, HUE_NAMES, HUE_FINISHES, STAR_LAYOUTS, hueFinishOf, LAMP_SPOTS, LAMP_SPOT_ROWS, CANDLE_COLORS, CURTAIN_COLORS, lampColorOf, lampLayoutOf, STAIR_MATERIAL_NAMES, FD_COUNTS, CONSOLE_LAYOUTS, IRRIGATION_LAYOUTS, TAP_MODELS, TAP_WALLS, LITTER_LAYOUTS, DETECTOR_LAYOUTS, SAFETY_DETECTORS, DETECTOR_MODELS, DOOR_STYLES, gateLeavesOf, gateSideOf, PHOTO_CONTACT_SIDES, PHOTO_CORNERS, photoContactOf, photoVibrationOf, WINDOW_STYLES, FRAME_COLORS, FINGERBOT_LAYOUTS, VALVE_LAYOUTS, RACK_LAYOUTS, STRIP_LAYOUTS, STRIP_ORIENTATIONS, STRIP_MAX, FP_LAYOUTS, FP_COOK_W, GAS_LAYOUTS, GAS_COLORS, GAS_LOW, GAS_CRITICAL, gasLayoutOf, BBQ_LAYOUTS, bbqLayoutOf, BLANKET_LAYOUTS, BLANKET_COLORS, blanketLayoutOf, blanketDual, WIND_LAYOUTS, BP_LAYOUTS, BP_USERS_MAX, BP_USER_FIELDS, bpPair, TOOL_LAYOUTS, toolLayoutOf, WD_LAYOUTS, WD_COOL_W, WD_CARB_W, VALVE_HANDLE_COLORS, VALVE_FLUIDS, FINGERBOT_COLORS, GRILL_LAYOUTS, SPEAKER_BARS, SPEAKER_LAYOUTS, STREAMER_LAYOUTS, THS_LAYOUTS, thsLayoutOf, MOBILITY_LAYOUTS, PUMP_LAYOUTS, CIRC_MODELS, FLOOR_LAYOUTS, NT_ONLY_FIELDS, OPT_LINES, METER_LAYOUTS, meterLayoutOf, irrigationLayoutOf, fpLayoutOf, stripLayoutOf, detectorLayoutOf, doorStyleOf, speakerLayoutOf, isVoicePe, consoleLayoutOf, mobilityLayoutOf, TREE_PALETTES, TREE_PRESENTS, pumpLayoutOf, CHARGER_TARGETS, chargerTargetOf, CHARGER_MODELS, chargerModelOf, VEHICLE_COLOR_NAMES, CHARGER_MODES, SPK_COLORS, CO2_WARN, CO2_ALERT, NETATMO_COLORS, COVER_LAYOUTS, CURTAIN_OPENINGS, curtainOpeningOf, COVER_COLORS, FABRIC_COLORS, coverLayoutOf, PHOTO_TYPES, PHOTO_RATIOS, photoRatioOf, photoRatioValue, photoSize, photoAreaFor, photoUrlOf, photoBoxOf, PHOTO_AREAS_MAX, photoAreasOf, photoAreasValue, photoCoverCrop, photoShrink, ARC_COLORS, ARC_BUTTONS, FT_LAYOUTS, FT_LAYOUT_NAMES, FT_FLAVORS, TANK_COLORS, TOOL_PACK_COLORS, VACUUM_COLORS, COLLECTOR_STYLES, UPS_BATTERY_LOW, HISTORY_MAX_HOURS, historyHoursOf, historyPeriodHours, historyPeriodText, historyPeriodsOf, historyOpensOn, historyChip, BODY_COLORS, esc, MOWER_STYLES, MOWER_COLORS, mowerStyleOf, HOOD_LAYOUTS, SHELTER_STYLES, SHELTER_COLORS, LAPTOP_COLORS, LAPTOP_STYLES, drawn, LINES_LAYOUTS, stateFreeSource }))
+      .then((m) => m.default({ __v: CARD_VERSION, t, onLanguageLoaded, LANGUAGE_NAMES, localizedHass, activationOf, TH_LAYOUTS, thermostatLayoutOf, EV_POWER_THRESHOLD, stateObj, numberOrNull, parseValueMap, stringifyValueMap, alertsArray, entityEntries, coverButtonsOf, LIST_OTHER, LIST_ALL, ENTITY_LISTS, listCandidates, defaultCardName, stripDeviceName, domainOf, INFO_MAX, autoSuggest, APPLIANCE_TYPES, STATE_DOMAINS, SCREEN_ONLY_FIELDS, PRINT_PARTS, illustrationSizeOf, illustrationBackdropOf, fontScaleOf, compactModeOf, TYPE_GROUPS, caps, detectApplianceType, SCREEN_STANDBY_W, SCREEN_LAYOUTS, TV_LIFT_LAYOUTS, SCREEN_IMAGES, screenLayoutOf, screenIsTablet, HD_HEAT_W, PLUG_THRESHOLDS, ZONE_POWER_W, PLUG_SOURCE_TYPES, plugSourceOf, DW_DRY_MIN, WASH_HEAT_W, WASH_SPIN_W, DRYER_HEAT_W, ST_READY_C, NET_LAYOUTS, SWITCH_PORTS, NET_BAYS, NET_BUSY_MBIT, NET_TEMP_ALERT, ROUTER_STYLES, RASPBERRY_STYLES, netLayoutOf, ROBOT_LAYOUTS, ROBOT_STATIONS, ROBOT_BOX_COLORS, ROBOT_TOWER_COLORS, ROBOT_ROBOROCK_COLORS, ROBOT_STYLES, ROBOT_TANKS, ROBOT_FLOORS, ROBOT_FLOOR_COLORS, ROBOT_SERVICES, STICK_AWAY_W, FW_LIGHTS, robotLayoutOf, PRINTER_STYLES, printerStyleOf, POOL_PRESSURE_ALERT, WINTER_TYPES, SOLAR_LAYOUTS, BATTERY_LAYOUTS, BATTERY_MODEL_NAMES, BATTERY_IDLE_W, DIFFUSER_LAYOUTS, illustrationTapOf, UNIT_FILTERS, fieldUnits, unitFilterAccepts, HRV_LAYOUTS, hrvLayoutOf, CAMERA_LAYOUTS, cameraLayoutOf, MAILBOX_LAYOUTS, MAILBOX_SIDES, mailboxLayoutOf, MAILBOX_COLORS_3D, SOFA_COLOR_NAMES, SHADE_COLORS, CABINET_COLOR_NAMES, CABINET_LIGHTS, CABINET_DOORS, cabinetLightOf, cabinetDoorsOf, cabinetColorOf, LAMP_LAYOUTS, HUE_NAMES, HUE_FINISHES, STAR_LAYOUTS, hueFinishOf, LAMP_SPOTS, LAMP_SPOT_ROWS, CANDLE_COLORS, CURTAIN_COLORS, lampColorOf, lampLayoutOf, STAIR_MATERIAL_NAMES, FD_COUNTS, CONSOLE_LAYOUTS, IRRIGATION_LAYOUTS, TAP_MODELS, TAP_WALLS, LITTER_LAYOUTS, DETECTOR_LAYOUTS, SAFETY_DETECTORS, DETECTOR_MODELS, DOOR_STYLES, gateLeavesOf, gateSideOf, PHOTO_CONTACT_SIDES, PHOTO_CORNERS, photoContactOf, photoVibrationOf, WINDOW_STYLES, FRAME_COLORS, FINGERBOT_LAYOUTS, VALVE_LAYOUTS, RACK_LAYOUTS, STRIP_LAYOUTS, STRIP_ORIENTATIONS, STRIP_MAX, FP_LAYOUTS, FP_COOK_W, IWH_LAYOUTS, GAS_LAYOUTS, GAS_COLORS, GAS_LOW, GAS_CRITICAL, gasLayoutOf, BBQ_LAYOUTS, bbqLayoutOf, BLANKET_LAYOUTS, BLANKET_COLORS, blanketLayoutOf, blanketDual, WIND_LAYOUTS, BP_LAYOUTS, BP_USERS_MAX, BP_USER_FIELDS, bpPair, TOOL_LAYOUTS, toolLayoutOf, WD_LAYOUTS, WD_COOL_W, WD_CARB_W, VALVE_HANDLE_COLORS, VALVE_FLUIDS, FINGERBOT_COLORS, GRILL_LAYOUTS, SPEAKER_BARS, SPEAKER_LAYOUTS, STREAMER_LAYOUTS, THS_LAYOUTS, thsLayoutOf, MOBILITY_LAYOUTS, PUMP_LAYOUTS, CIRC_MODELS, FLOOR_LAYOUTS, NT_ONLY_FIELDS, OPT_LINES, METER_LAYOUTS, meterLayoutOf, irrigationLayoutOf, fpLayoutOf, stripLayoutOf, detectorLayoutOf, doorStyleOf, speakerLayoutOf, isVoicePe, consoleLayoutOf, mobilityLayoutOf, TREE_PALETTES, TREE_PRESENTS, pumpLayoutOf, CHARGER_TARGETS, chargerTargetOf, CHARGER_MODELS, chargerModelOf, VEHICLE_COLOR_NAMES, CHARGER_MODES, SPK_COLORS, CO2_WARN, CO2_ALERT, NETATMO_COLORS, COVER_LAYOUTS, CURTAIN_OPENINGS, curtainOpeningOf, COVER_COLORS, FABRIC_COLORS, coverLayoutOf, PHOTO_TYPES, PHOTO_RATIOS, photoRatioOf, photoRatioValue, photoSize, photoAreaFor, photoUrlOf, photoBoxOf, PHOTO_AREAS_MAX, photoAreasOf, photoAreasValue, photoCoverCrop, photoShrink, ARC_COLORS, ARC_BUTTONS, FT_LAYOUTS, FT_LAYOUT_NAMES, FT_FLAVORS, TANK_COLORS, TOOL_PACK_COLORS, VACUUM_COLORS, COLLECTOR_STYLES, UPS_BATTERY_LOW, HISTORY_MAX_HOURS, historyHoursOf, historyPeriodHours, historyPeriodText, historyPeriodsOf, historyOpensOn, historyChip, BODY_COLORS, esc, MOWER_STYLES, MOWER_COLORS, mowerStyleOf, HOOD_LAYOUTS, SHELTER_STYLES, SHELTER_COLORS, LAPTOP_COLORS, LAPTOP_STYLES, drawn, LINES_LAYOUTS, stateFreeSource }))
       .catch((err) => {
         editorLoading = null;
         throw err;

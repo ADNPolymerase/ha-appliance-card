@@ -19468,4 +19468,38 @@ function suggestOf(type, stateId, list) {
   for (const p of ['README.md', 'README.fr.md']) eq(`193 : ${p}`, readFileSync(new URL(`../${p}`, import.meta.url), 'utf8').includes('| `washer_light` |'), true);
 }
 
+// Instantaneous water heaters (energy flow card #1).
+{
+  const s = (state, attributes = {}) => ({ state: String(state), attributes });
+  const eq = (n, got, want) => check(n, JSON.stringify(got), JSON.stringify(want));
+  const P = 'sensor.shelly3em63g3_8cbfea9a1a6c_total_active_power';
+  const w = (v, u = 'W') => s(v, { unit_of_measurement: u, device_class: 'power' });
+  const C = (v) => s(v, { unit_of_measurement: '\u00b0C', device_class: 'temperature' }), F = (v) => s(v, { unit_of_measurement: 'L/min' });
+  const H = (cfg, states) => render({ appliance_type: 'instant_water_heater', state_entity: P, ...cfg }, states);
+  const kind = (h) => (/nt-k-iwh_(\w+)/.exec(machineCls(h)) || [])[1];
+  const hot = (h) => /\bnt-on\b/.test(machineCls(h));
+  const txt = (h) => [...h.matchAll(/<text[^>]*>([^<]+)<\/text>/g)].map((m) => m[1]);
+  const bars = (h) => (h.match(/fill="#E4511E"/g) || []).length;
+  eq('chauffe-eau instantane : le compteur triphase seul', [18400, 4, 199, 200].map((v) => { const h = H({}, { [P]: w(v) }); return [stateLine(h), hot(h)]; }), [['Heating', true], ['Standby', false], ['Standby', false], ['Heating', true]]);
+  eq('chauffe-eau instantane : en kW', stateLine(H({}, { [P]: w(18.4, 'kW') })), 'Heating');
+  eq('chauffe-eau instantane : son seuil', [stateLine(H({ power_on_threshold: 1000 }, { [P]: w(600) })), stateLine(H({ power_on_threshold: 20 }, { [P]: w(30) }))], ['Standby', 'Heating']);
+  eq('chauffe-eau instantane : hors ligne', [stateLine(H({}, { [P]: w('unavailable') })), stateLine(H({}, {}))], ['Offline', 'Offline']);
+  const il = (h, l) => String(infoLine(h, l)).replace(/\u00a0|\u202f/g, ' ');
+  eq('chauffe-eau instantane : sa puissance en ligne, une fois', [il(H({}, { [P]: w(18400) }), 'Power'), (H({ power_entity: P }, { [P]: w(18400) }).match(/>Power</g) || []).length], ['18400 W', 1]);
+  eq('chauffe-eau instantane : l ecran', [txt(H({}, { [P]: w(18400) })), txt(H({}, { [P]: w(3500) })), txt(H({}, { [P]: w(4) })), txt(H({ temperature_entity: 'sensor.t' }, { [P]: w(18400), 'sensor.t': C(43) })), txt(H({ temperature_entity: 'sensor.t', target_temperature_entity: 'number.c' }, { [P]: w(4), 'sensor.t': C(22), 'number.c': C(45) }))], [['18 kW'], ['3.5 kW'], [], ['43\u00b0', '18 kW'], ['45\u00b0']]);
+  eq('chauffe-eau instantane : la barre suit la puissance', [bars(H({}, { [P]: w(24000) })), bars(H({}, { [P]: w(6000) })), bars(H({}, { [P]: w(4) })), bars(H({ instant_heater_layout: 'small' }, { [P]: w(6000) }))], [8, 2, 0, 8]);
+  eq('chauffe-eau instantane : le debit', [stateLine(H({ state_entity: 'sensor.f', flow_entity: 'sensor.f' }, { 'sensor.f': F(8.5) })), stateLine(H({ state_entity: 'sensor.f', flow_entity: 'sensor.f' }, { 'sensor.f': F(0) })), il(H({ flow_entity: 'sensor.f' }, { [P]: w(18000), 'sensor.f': F(8.5) }), 'Water flow')], ['Heating', 'Standby', '8.5 L/min']);
+  eq('chauffe-eau instantane : la puissance a le dernier mot sur le debit', stateLine(H({ flow_entity: 'sensor.f' }, { [P]: w(4), 'sensor.f': F(3) })), 'Standby');
+  eq('chauffe-eau instantane : un interrupteur et son compteur', ['on', 'off'].map((v) => stateLine(H({ state_entity: 'switch.h', power_entity: P }, { 'switch.h': s(v), [P]: w(v === 'on' ? 9000 : 0) }))), ['Heating', 'Off']);
+  eq('chauffe-eau instantane : un contact seul', ['on', 'off'].map((v) => stateLine(H({ state_entity: 'binary_sensor.h' }, { 'binary_sensor.h': s(v) }))), ['Heating', 'Standby']);
+  eq('chauffe-eau instantane : ses modeles', ['display', 'dial', 'small', 'toString', undefined].map((l) => kind(H({ instant_heater_layout: l }, { [P]: w(4) }))), ['display', 'dial', 'small', 'display', 'display']);
+  const auto = (id) => kind(render({ state_entity: id }, { [id]: w(5000) }));
+  eq('chauffe-eau instantane : par son nom', ['sensor.durchlauferhitzer_power', 'sensor.tankless_water_heater_power', 'sensor.instant_water_heater', 'sensor.instantaneous_water_heater_power', 'sensor.chauffe_eau_instantane', 'sensor.doorstroomverwarmer', 'sensor.calentador_instantaneo'].map(auto), Array(7).fill('display'));
+  eq('chauffe-eau instantane : pas un ballon', ['sensor.water_heater_power', 'switch.chauffe_eau', 'switch.cumulus'].map((id) => auto(id) || ''), ['', '', '']);
+  eq('chauffe-eau instantane : son type par son modele', kind(render({ state_entity: 'sensor.x', instant_heater_layout: 'dial' }, { 'sensor.x': w(5000) })), 'dial');
+  const e = markup(newEditor({ appliance_type: 'instant_water_heater', state_entity: P, power_entity: P }));
+  eq('chauffe-eau instantane : l editeur', ['value="instant_water_heater"', 'data-field="instant_heater_layout"', 'temperature_entity', 'target_temperature_entity', 'flow_entity', 'placeholder="200"'].map((x) => e.includes(x)), [true, true, true, true, true, true]);
+  for (const p of ['README.md', 'README.fr.md']) { const r = readFileSync(new URL(`../${p}`, import.meta.url), 'utf8'); eq(`chauffe-eau instantane : ${p}`, [r.includes('`instant_water_heater` \\|'), r.includes('`instant_heater_layout`')], [true, true]); }
+}
+
 report();

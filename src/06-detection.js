@@ -55,6 +55,7 @@ const TYPE_AUTO_PATTERNS = {
     wind_direction_average_entity: /(?=.*(avg|average|mean|moyen|mittel|media|gemiddeld|10.?min)).*(wind|vent|viento|vento|vind|wiatr|vetr).*(dir|richt|retning|riktning|bearing|azimut|angle|kierunek|smer)|(?=.*(avg|average|mean|moyen|mittel|media|gemiddeld)).*(dir|richt|retning|riktning|kierunek|smer).*(wind|vent|viento|vento|vind|wiatr|vetr)/i,
     battery_entity: /batter/i },
   blood_pressure: { systolic_entity: /systol|sistol|skurcz|szisztol|buyuk|\u6536\u7f29|\u6536\u7e2e|\u0441\u0438\u0441\u0442\u043e\u043b/i, diastolic_entity: /d[iy]astol|rozkurcz|diasztol|kucuk|\u8212\u5f20|\u8212\u5f35|\u0434\u0438\u0430\u0441\u0442\u043e\u043b/i, pulse_entity: /heart.?(rate|pulse)|pulse(?!.?press)|pouls|herzfreq|(^|[._])puls($|[._])|frequenza|frecuencia|hartslag|nabiz|bpm$/i, pulse_pressure_entity: /pulse.?press|pression.?pulse/i, mean_pressure_entity: /mean.?art|(^|[._])map($|[._])|arterielle.?moyenne/i, irregular_entity: /irregul|arr[hy]+th|afib|(^|[._])ihb($|[._])/i, status_entity: /device.?state|(^|[._])(status|state)$|etat/i, last_measurement_entity: /last.?meas|measure(ment)?.?(time|date)|derniere.?mesure|letzte.?mess|(^|[._])time$|timestamp/i, connection_entity: /ble.?conn|connect/i, user_entity: /(^|[._])user(_?id|_?name)?$|utilisateur|benutzer/i, battery_entity: /batter/i, signal_entity: /rssi|signal/i },
+  instant_water_heater: { temperature_entity: /^(?!.*(target|set|soll|consigne|cold|inlet|einlauf|kalt|entree)).*(outlet|auslauf|warm.?wasser|hot.?water|water|eau|sortie).*(temp)/i, target_temperature_entity: /(target|set.?point|setpoint|soll|consigne).*(temp)?/i, flow_entity: /flow|durchfluss|debit|caudal|portata/i },
   foot_massager: { heat_entity: /heat|warm|chauff|heiz|warme|calor|calore|warmte|varme|ciepl/i, intensity_entity: /knead|intens|shiatsu|petriss|knet|amas|impast|kneed|level|niveau|stufe/i, air_entity: /(^|[._])air|compress|pressure|luft|aria|lucht/i, remaining_time_entity: /remain|restant|left|verbleib|restante|rimanente|resterend/i, duration_entity: /duration|dur[e\u00e9]e|dauer|duracion|durata|duur|(^|[._])time(r)?($|[._])|minut/i },
   smart_toilet: { seat_heat_entity: /seat|siege|sitz|asiento|sedile|zitting/i, lid_entity: /lid|abattant|couvercle|deckel|tapa|coperchio|deksel/i, presence_entity: /presen|occup|motion|person|radar/i },
   heated_blanket: { heat_level_entity: /level|niveau|stufe|nivel|livello|setting|heat.?set/i, remaining_time_entity: /timer|remain|auto.?off|shut.?off|restant|minuterie/i, current_temperature_entity: /temp/i },
@@ -1081,6 +1082,8 @@ const TYPE_CAPS = {
   // plug: off, ready, at work (HACF #260).
   workshop_tool: { ntTool: true },
   steamer: { ntSteamer: true },
+  // An instantaneous water heater: no tank, it heats while a tap is open.
+  instant_water_heater: {},
   canister_vacuum: { ntCanister: true },
   // A water dispenser, chiller and carbonator (#140), mostly on a plug.
   water_dispenser: { ntWater: true },
@@ -1232,6 +1235,7 @@ const STATE_DOMAINS = {
   frozen_treat: ["switch", "sensor", "input_boolean", "binary_sensor"],
   workshop_tool: ["switch", "sensor", "input_boolean", "binary_sensor"],
   steamer: ["switch", "sensor", "input_boolean", "binary_sensor"],
+  instant_water_heater: ["sensor", "binary_sensor", "switch", "water_heater", "input_boolean"],
   canister_vacuum: ["switch", "sensor", "input_boolean", "binary_sensor"],
   water_dispenser: ["switch", "sensor", "input_boolean", "binary_sensor"],
   gas_fireplace: ["switch", "binary_sensor", "climate", "input_boolean"],
@@ -1368,7 +1372,7 @@ function compactModeOf(v) {
 const TYPE_GROUPS = [
   ["laundry", ["washer", "dryer", "iron", "drying_rack"]],
   ["kitchen", ["dishwasher", "oven", "microwave", "hood", "cooktop", "fridge", "kettle", "cooker", "coffee", "rice_cooker", "air_fryer", "toaster", "pellet_grill", "food_processor", "frozen_treat", "water_dispenser", "steamer", "bbq_thermometer"]],
-  ["heating", ["water_heater", "boiler", "heat_pump", "thermostat", "pellet_stove", "space_heater", "towel_warmer", "heated_blanket", "floor_heating", "storage_tank", "fresh_water_station", "wood_stove", "gas_fireplace"]],
+  ["heating", ["water_heater", "instant_water_heater", "boiler", "heat_pump", "thermostat", "pellet_stove", "space_heater", "towel_warmer", "heated_blanket", "floor_heating", "storage_tank", "fresh_water_station", "wood_stove", "gas_fireplace"]],
   ["air", ["air_conditioner", "dehumidifier", "humidifier", "air_purifier", "fan", "diffuser", "hrv", "climate_sensor", "wind_sensor"]],
   ["media", ["screen", "speaker", "console", "streamer"]],
   ["security", ["camera", "detector", "cover", "valve", "mailbox"]],

@@ -22,7 +22,7 @@
 
 ## Fonctionnalités
 
-- **85 types d'appareils, plus de 180 modèles dessinés**, animés pendant qu'ils travaillent et figés à l'arrêt. Le type est reconnu tout seul, d'après l'entité et la marque et le modèle de son appareil, ou choisi avec `appliance_type`.
+- **86 types d'appareils, plus de 180 modèles dessinés**, animés pendant qu'ils travaillent et figés à l'arrêt. Le type est reconnu tout seul, d'après l'entité et la marque et le modèle de son appareil, ou choisi avec `appliance_type`.
 - **Toutes les intégrations** : chaque champ est une entité à choisir. Une simple prise connectée suffit, sa puissance dit si l'appareil chauffe, lave ou essore.
 - **L'état compris** : `Idle`, `RUNNING`, `En marche`… deviennent veille, en cours, pause, terminé, différé ou erreur, avec l'étape du cycle (lavage, rinçage, essorage…).
 - **Ce qui compte pour chaque appareil** : programme, temps restant, porte, alertes, niveaux, températures, énergie et coût, marche du jour.
@@ -406,7 +406,7 @@ Seule `state_entity` est obligatoire, sauf quand une autre entité en dit assez 
 | `done_alert` | `true` fait pulser un badge vert sur le dessin en fin de cycle, jusqu'à l'ouverture de la porte ou un appui sur le badge. Pour les appareils à cycle (lave-linge, sèche-linge, lave-vaisselle, four…). |
 | `illustration_color` | `auto` (défaut, suit le thème) \| `white` \| `grey` \| `black` \| `red` (rouge foncé). Ne change que la carrosserie, pas les couleurs d'état. Un dessin fait d'après un vrai produit (console, boîtier de streaming, imprimante, litière…) garde ses vraies couleurs tant qu'aucune couleur n'est choisie ; son écran, la tuile de l'appli et ses pneus gardent les leurs. Les scènes autour d'un appareil (fosse de relevage, jardin, toit) et la lumière des lampes ne changent pas. |
 | `language` | `auto` (défaut, suit Home Assistant) ou l'un des 17 codes : `en`, `fr`, `de`, `es`, `it`, `nl`, `pt`, `sv`, `no`, `da`, `pl`, `ru`, `zh`, `cs`, `hu`, `zh-Hant`, `tr`. `nb` et `nb-NO` donnent le norvégien. `zh` est le chinois simplifié ; `zh-Hant`, `zh-TW` et `zh-HK` donnent le chinois traditionnel. |
-| `appliance_type` | `auto` (défaut) \| `washer` \| `dryer` \| `dishwasher` \| `oven` \| `microwave` \| `hood` \| `cooktop` \| `fridge` \| `kettle` \| `cooker` \| `coffee` \| `rice_cooker` \| `air_fryer` \| `pellet_grill` \| `water_heater` \| `boiler` \| `thermostat` \| `heat_pump` \| `printer_3d` \| `filament_dryer` \| `pet_feeder` \| `pet_fountain` \| `iron` \| `toaster` \| `pellet_stove` \| `air_conditioner` \| `dehumidifier` \| `humidifier` \| `space_heater` \| `towel_warmer` \| `heated_blanket` \| `air_purifier` \| `fan` \| `ev_charger` \| `hair_dryer` \| `screen` \| `network` \| `robot` \| `pool_pump` \| `scale` \| `ups` \| `solar` \| `home_battery` \| `camera` \| `diffuser` \| `hrv` \| `lamp` \| `mailbox` \| `water_pump` \| `floor_heating` \| `spa` \| `sauna` \| `aquarium` \| `meter` \| `christmas_tree` \| `mobility` \| `irrigation` \| `litter_box` \| `detector` \| `speaker` \| `console` \| `streamer` \| `wind_sensor` \| `climate_sensor` \| `cover` \| `fingerbot` \| `valve` \| `drying_rack` \| `power_strip` \| `food_processor` \| `frozen_treat` \| `storage_tank` \| `fresh_water_station` \| `solar_thermal` \| `wood_stove` \| `gas_fireplace` \| `water_dispenser` \| `workshop_tool` \| `steamer` \| `canister_vacuum` \| `gas_cylinder` \| `bbq_thermometer` \| `smart_toilet` \| `foot_massager` \| `blood_pressure`. |
+| `appliance_type` | `auto` (défaut) \| `washer` \| `dryer` \| `dishwasher` \| `oven` \| `microwave` \| `hood` \| `cooktop` \| `fridge` \| `kettle` \| `cooker` \| `coffee` \| `rice_cooker` \| `air_fryer` \| `pellet_grill` \| `water_heater` \| `instant_water_heater` \| `boiler` \| `thermostat` \| `heat_pump` \| `printer_3d` \| `filament_dryer` \| `pet_feeder` \| `pet_fountain` \| `iron` \| `toaster` \| `pellet_stove` \| `air_conditioner` \| `dehumidifier` \| `humidifier` \| `space_heater` \| `towel_warmer` \| `heated_blanket` \| `air_purifier` \| `fan` \| `ev_charger` \| `hair_dryer` \| `screen` \| `network` \| `robot` \| `pool_pump` \| `scale` \| `ups` \| `solar` \| `home_battery` \| `camera` \| `diffuser` \| `hrv` \| `lamp` \| `mailbox` \| `water_pump` \| `floor_heating` \| `spa` \| `sauna` \| `aquarium` \| `meter` \| `christmas_tree` \| `mobility` \| `irrigation` \| `litter_box` \| `detector` \| `speaker` \| `console` \| `streamer` \| `wind_sensor` \| `climate_sensor` \| `cover` \| `fingerbot` \| `valve` \| `drying_rack` \| `power_strip` \| `food_processor` \| `frozen_treat` \| `storage_tank` \| `fresh_water_station` \| `solar_thermal` \| `wood_stove` \| `gas_fireplace` \| `water_dispenser` \| `workshop_tool` \| `steamer` \| `canister_vacuum` \| `gas_cylinder` \| `bbq_thermometer` \| `smart_toilet` \| `foot_massager` \| `blood_pressure`. |
 | `tap_action` | Ce que fait un appui sur la carte, dans les mots de Home Assistant : `more-info` (défaut : l'entité d'état, ou sur une carte sans elle ce qu'elle lit à sa place), `none`, `navigate`, `url`, `toggle`, `perform-action` ou `fire-dom-event`, celle qu'écoutent les cartes popup bâties sur browser_mod. En YAML seulement. |
 | `illustration_tap_action` | Un appui sur le dessin seul, le reste de la carte gardant `tap_action` : `toggle` (une lampe allumée en la touchant), `more-info`, `none`, ou n'importe quelle action de Home Assistant. Sans lui, le dessin fait comme la carte. Avec `toggle`, le dessin répond comme les boutons, selon `controls_activation` : un appui, deux appuis ou un appui long. |
 | `show_light_button` | `false` cache le bouton de la lumière en haut à gauche (four, hotte, imprimante 3D, pompe de piscine, diffuseur) ; la lumière reste visible sur le dessin. |
@@ -906,6 +906,23 @@ wood_blades: true
 
 <details>
 <summary><b>Options</b></summary>
+
+#### Chauffe-eau instantanés
+
+Un chauffe-eau électrique sans réservoir (Stiebel Eltron DHE, Bosch Tronic, Clage...) est un `instant_water_heater`, ou se reconnaît à son nom (*chauffe-eau instantané*, *Durchlauferhitzer*, *tankless water heater*...). Il chauffe tant qu'un robinet est ouvert, et seulement là : un seul capteur de puissance suffit, y compris un compteur triphasé comme un Shelly 3EM. Au-dessus de 200 W (`power_on_threshold`), il est *En chauffe* : ses résistances rougeoient à travers le capot, l'eau court dans ses tuyaux et son écran donne la température, ou la puissance s'il n'y en a pas.
+
+```yaml
+type: custom:ha-appliance-card
+appliance_type: instant_water_heater
+state_entity: sensor.shelly3em_total_active_power
+temperature_entity: sensor.chauffe_eau_sortie       # facultatif
+target_temperature_entity: number.chauffe_eau       # facultatif
+flow_entity: sensor.chauffe_eau_debit               # facultatif
+```
+
+`instant_heater_layout` : `display` (défaut, un écran et une molette), `dial` (une molette seule), `small` (le petit modèle pour lavabo).
+
+#### Ballons tampons, circulateurs, solaire thermique et poêles à bois
 
 Un ballon tampon (`storage_tank`) prend la couleur de ses couches, bleu à froid et rouge à chaud, avec une pastille par sonde à sa hauteur et sa charge au-dessus. Les sources à sa gauche (pompe à chaleur, chaudière, solaire, poêle) et les consommateurs à sa droite (circuits de chauffage, station d'eau fraîche) sont raccordés en rouge pour le départ et en bleu pour le retour, et l'eau y circule quand ils tournent. Une station d'eau fraîche (`fresh_water_station`) produit l'eau chaude à la demande à partir du ballon : le débit en grand sur son écran quand un robinet est ouvert, sa pompe qui tourne. Un circulateur de chauffage (`water_pump` avec `pump_layout: circulator`, un Grundfos ALPHA, un Wilo Stratos…) est posé sur son tuyau de départ aux couleurs de sa marque, sa puissance sur l'écran et sa roue qui tourne à la vitesse qu'il remonte ; un défaut ou une liaison perdue (*Pas de données*) s'affichent sur son écran. Des capteurs solaires thermiques (`solar_thermal`), plans ou à tubes sous vide, envoient leur chaleur à la station solaire et à sa pompe ; le givre les couvre sous 0 °C, la stagnation les fait onduler. Un poêle à bois (`wood_stove`) brûle, rougeoie ou reste froid selon sa température, avec un cadran sur son conduit et, avec un bouilleur, son départ, son retour et sa pompe.
 
@@ -2579,6 +2596,7 @@ Chaque type connaît la puissance à laquelle il travaille, il n'y a donc pas de
 | machine à café, cuiseur à riz | 200 W, 100 W | *Maintien au chaud* sur quelques watts |
 | plaque de cuisson | 50 W | autant de foyers allumés qu'elle consomme, chacun avec son niveau, puis *Chaleur résiduelle* pendant dix minutes (`zone_power`) |
 | fer à repasser | 10 W | *En chauffe*, puis *Prêt* quand le thermostat coupe ; plus il consomme, plus il y a de vapeur |
+| chauffe-eau instantané | 200 W | *En chauffe* |
 | four, micro-ondes, bouilloire, friteuse, grille-pain, chauffe-eau | 50 W | *En cours*, *En chauffe*, *Cuisson* ou *Grillage* |
 | robot cuiseur, imprimante 3D | 20 W, 30 W | *En cours* |
 | robot de cuisine | 5 W | *Prêt* sur quelques watts, *Mélange*, puis *Cuisson* à partir de 600 W (`heat_threshold`) |
