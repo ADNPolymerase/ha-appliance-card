@@ -2,7 +2,7 @@
 // The robot drawing and its CSS, loaded by the card the first time it shows one.
 export default function defineDrawing(deps) {
 // A page still running the card of an earlier release: an arrow to reload.
-if (!deps || deps.__v !== "5.51.0") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
+if (!deps || deps.__v !== "5.51.1") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
 let { ARC_BUTTONS, ARC_COLORS, BATTERY_LAYOUTS, BBQ_LAYOUTS, BLANKET_COLORS, CABINET_COLORS, CAMERA_LAYOUTS, CANDLE_COLORS, CHARGER_MODES, CO2_ALERT, CO2_COLORS, CO2_WARN, CONVECTOR_LAYOUTS, DIFFUSER_LAYOUTS, DOOR_TRANS_S, EV_FLOW_DEFAULT, FT_FLAVORS, FW_LIGHTS, GAS_COLORS, HRV_LAYOUTS, LAMP_LAYOUTS, LAMP_SPOTS, LAMP_WARM, LAPTOP_COLORS, MAILBOX_LAYOUTS, MAILBOX_MAX_LETTERS, MB3_PAL, MOWER_COLORS, MW_DISHES, NETATMO_COLORS, NET_LAYOUTS, OVEN_DISHES, RACK_TRANS_S, ROBOT_FLOORS, ROBOT_FLOOR_COLORS, ROBOT_LAYOUTS, SCREEN_LAYOUTS, SCREEN_LIT, SCREEN_TABLETS, SHADE_COLORS, SHELTER_COLORS, SOFA_COLORS, SOLAR_LAYOUTS, STAIR_MATERIALS, STAR_LAYOUTS, T, TANK_COLORS, TOASTER_LAYOUTS, TOOL_PACK_COLORS, TREE_PALETTES, TV_LIFT_LAYOUTS, VACUUM_COLORS, VEHICLE_COLORS, co2LevelOf, cvF, esc, hueFinishOf, lampColorOf, ntPhotoArea, ntTint, numberOrNull, photoH, t, thsColor, zoneColumns } = deps;
 // Moving air: each line slides along its way and fades at both ends, so the
 // loop has no seam. Only transform and opacity move: the browser's compositor
@@ -538,6 +538,22 @@ const ROBOT_TANK_WINS = {
   roborock: [[38.5, 14, 16, 20], [20, 14, 16, 20]],
   tower: [[21, 13, 17, 15.5], [51, 13, 17, 15.5]],
 };
+// The small dock of a plain robot (Xiaomi, first Roborocks): a rounded case
+// standing behind it, its front dark and glossy, two contacts at its foot (#175).
+const ROBOT_DOCK_SKINS = {
+  white: { a: "#cfd5da", b: "#ffffff", c: "#d9dee2", top: "#ffffff", edge: "rgba(70,82,90,.45)" },
+  black: { a: "#1f2327", b: "#4a5157", c: "#24282c", top: "#4d545a", edge: "rgba(0,0,0,.6)" },
+};
+let robotDockN = 0;
+function robotDockHtml(color) {
+  const k = ROBOT_DOCK_SKINS[color] || ROBOT_DOCK_SKINS.white, g = `rsd${robotDockN++}`;
+  return `<div class="rbt-sdk"><svg viewBox="0 0 38 38" aria-hidden="true"><defs><linearGradient id="${g}" x1="0" x2="1"><stop offset="0" stop-color="${k.a}"/><stop offset=".45" stop-color="${k.b}"/><stop offset="1" stop-color="${k.c}"/></linearGradient><linearGradient id="${g}f" x1="0" x2="1" y2=".5"><stop offset="0" stop-color="#14171a"/><stop offset=".42" stop-color="#3c444b"/><stop offset=".5" stop-color="#22272b"/><stop offset="1" stop-color="#101214"/></linearGradient></defs>`
+    + `<ellipse cx="19" cy="33.6" rx="18" ry="3.6" fill="rgba(0,0,0,.2)"/>`
+    + `<path d="M2 6.6 V30 Q2 34.6 19 34.6 Q36 34.6 36 30 V6.6 Z" fill="url(#${g})" stroke="${k.edge}" stroke-width=".5"/>`
+    + `<path d="M3.6 10.4 Q4.6 13.6 19 13.6 Q33.4 13.6 34.4 10.4 V26.6 Q33.4 30.4 19 30.4 Q4.6 30.4 3.6 26.6 Z" fill="url(#${g}f)"/>`
+    + `<path d="M2 6.6 Q2 2 19 2 Q36 2 36 6.6 Q36 11 19 11 Q2 11 2 6.6 Z" fill="${k.top}" stroke="${k.edge}" stroke-width=".5"/>`
+    + `<path d="M12 31.4 h4 M22 31.4 h4" stroke="#b08d4a" stroke-width="1.3" stroke-linecap="round"/><circle class="rbx-led" cx="19" cy="6.4" r="1.2"/></svg></div>`;
+}
 let robotTowerN = 0;
 function robotTowerHtml(color, wins = "") {
   const c = ROBOT_TOWER_SKINS[color] || ROBOT_TOWER_SKINS.stone;
@@ -693,7 +709,7 @@ function robotHtml(cls, r) {
   const two = vials && !!r.cleanTank && !!r.dirtyTank;
   const three = two && layout === "combo" && (mode === "empty" || (r.water !== null && r.water !== undefined));
   // Their lids go with the station.
-  const pale = r.tower ? r.boxColor === "white" : r.roborock || r.box ? r.boxColor !== "black" : false;
+  const pale = r.tower ? r.boxColor === "white" : r.roborock || r.box || r.dock ? r.boxColor !== "black" : false;
   const side = vials
     ? (r.cleanTank ? robotVial(tankLevel(r.cleanTank, 75, 5), r.dirtyTank ? (three ? -6.5 : -8.5) : 2, false, pale) : "") + (r.dirtyTank ? robotVial(tankLevel(r.dirtyTank, 20, 95), r.cleanTank ? (three ? 4.5 : 3.8) : 2, true, pale) : "") : "";
   let inner;
@@ -706,7 +722,7 @@ function robotHtml(cls, r) {
   } else if (layout === "mop") {
     const lvl = r.water !== null && r.water !== undefined ? ` style="--lvl: ${Math.round(r.water)}%"` : "";
     const tk = tankVars(r);
-    const dock = r.tower ? robotTowerHtml(r.boxColor, wins(ROBOT_TANK_WINS.tower)) : r.roborock ? robotRoborockHtml(r.boxColor, wins(ROBOT_TANK_WINS.roborock))
+    const dock = r.dock ? robotDockHtml(r.boxColor) : r.tower ? robotTowerHtml(r.boxColor, wins(ROBOT_TANK_WINS.tower)) : r.roborock ? robotRoborockHtml(r.boxColor, wins(ROBOT_TANK_WINS.roborock))
       : r.box ? robotBoxHtml(r.boxColor, vials ? null : [75, 20], wins(ROBOT_TANK_WINS.box))
       : `<div class="rbt-mcap"></div><div class="rbt-mdock"${tk}><div class="rbt-tk rbt-c"><i></i></div><div class="rbt-tk rbt-d"><i></i></div><i class="rbt-dled"></i></div>
           <div class="rbt-plate"></div><div class="rbt-pcap"></div>`;
@@ -717,7 +733,7 @@ function robotHtml(cls, r) {
           <div class="rbt-bubbles">${"<b></b>".repeat(4)}</div>`;
   } else {
     const combo = layout === "combo";
-    const dock = r.tower ? robotTowerHtml(r.boxColor, wins(ROBOT_TANK_WINS.tower)) : r.roborock ? robotRoborockHtml(r.boxColor, wins(ROBOT_TANK_WINS.roborock))
+    const dock = r.dock ? robotDockHtml(r.boxColor) : r.tower ? robotTowerHtml(r.boxColor, wins(ROBOT_TANK_WINS.tower)) : r.roborock ? robotRoborockHtml(r.boxColor, wins(ROBOT_TANK_WINS.roborock))
       : r.box ? robotBoxHtml(r.boxColor, combo && !vials ? [75, 20] : null, wins(ROBOT_TANK_WINS.box))
       : combo ? `<div class="rbt-mcap"></div><div class="rbt-mdock"${tankVars(r)}><div class="rbt-tk rbt-c"><i></i></div><div class="rbt-tk rbt-d"><i></i></div><i class="rbt-dled"></i><div class="rbt-bin"><div class="rbt-fill"></div>${"<b></b>".repeat(3)}</div></div>
           <div class="rbt-plate"></div><div class="rbt-pcap"></div>`
@@ -1183,6 +1199,8 @@ css: () => `${NT_CSS}${MINI_LCD_CSS}
         .rbt-rm .rbt-camb{left:7px;top:22.8px}
         .rbt-m-cleaning .rbt-camb{display:block;animation:rbt-breathe 1.6s ease-in-out infinite}
         .rbt-m-cleaning .rbt-cam::after{animation:rbt-blink 1s steps(1) infinite}
+        .rbt-sdk { left: 29px; top: 40px; width: 38px; height: 38px; }
+        .rbt-sdk svg { display: block; width: 100%; height: 100%; overflow: visible; }
         .rbt-base .rbt-dock, .rbt-base .rbt-dcap, .rbt-base .rbt-mdock, .rbt-base .rbt-mcap, .rbt-base .rbt-bubbles, .rbt-base .rbt-vapor { display: none; }
         .rbt-m-idle .rbt-rb, .rbt-m-idle .rbt-rm { transform: translate(-16px, 14px); }
         .rbt-m-idle .rbt-mw { transform: translate(-30px, 8px); }

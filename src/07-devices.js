@@ -368,7 +368,7 @@ function netDiskState(hass, entityId, anchorDevice) {
 // drawing can show: the station emptying the bin or washing and drying the
 // pads, rain keeping a mower home, its edge cut.
 const ROBOT_LAYOUTS = ["vacuum", "mop", "combo", "mower", "stick", "floor_washer", "pool"];
-const ROBOT_STATIONS = ["station", "box", "tower", "roborock", "base"];
+const ROBOT_STATIONS = ["station", "box", "tower", "roborock", "dock", "base"];
 // A rectangular station's front, as the brands make them (#69).
 const ROBOT_BOX_COLORS = ["white", "black", "gold"];
 // The tall station (#175): dark stone by default, or plain black or white.

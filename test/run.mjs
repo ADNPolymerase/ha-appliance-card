@@ -19129,6 +19129,16 @@ function suggestOf(type, stateId, list) {
   }
   check('fioles : cuves de la station simple cachees', /rbt-vials/.test(machineCls(tk('station', { robot_tanks: 'side' }))), true);
   check('bacs : leur couvercle suit la station', [tk('tower', { robot_tanks: 'side', robot_station_color: 'white' }), tk('tower', { robot_tanks: 'side' })].map((h) => h.split('fill="#f4f6f8"').length - 1).join(), '2,0');
+  // The small upright dock (#175).
+  for (const l of ['vacuum', 'mop', 'combo']) {
+    const h = tk('dock', { robot_layout: l, robot_clean_tank_entity: undefined, robot_dirty_tank_entity: undefined });
+    check(`petite base ${l}`, [/class="rbt-sdk"/.test(h), /rbt-base/.test(machineCls(h)), /class="rbt-(m?dock|plate)"/.test(h)].join(), 'true,true,false');
+  }
+  const sdk = (c) => (/class="rbt-sdk"[\s\S]*?stop-color="(#\w+)"/.exec(tk('dock', c ? { robot_station_color: c } : {})) || [])[1];
+  check('petite base : ses couleurs', [sdk(), sdk('white'), sdk('black'), sdk('stone')].join(), '#cfd5da,#cfd5da,#1f2327,#cfd5da');
+  check('petite base : pas sur la base seule', /class="rbt-sdk"/.test(tk('base')), false);
+  { const ee = (v) => markup(newEditor({ appliance_type: 'robot', state_entity: 'vacuum.r', robot_layout: 'vacuum', robot_station: v }));
+    check('petite base : l editeur', [/value="dock"/.test(ee('dock')), /data-field="robot_station_color"/.test(ee('dock')), /value="gold"/.test(ee('dock')), /data-field="robot_station_color"/.test(ee('base'))].join(), 'true,true,false,false'); }
   check('fioles : pas par defaut', /class="rbt-wg/.test(tk('tower')), false);
   check('fioles : une seule cuve connue', vial(tk('tower', { robot_tanks: 'side', robot_dirty_tank_entity: undefined }), true), null);
   check('fioles : propre basse en orange', /class="rbt-wg rbt-low" style="--lvl: 8%/.test(tk('tower', { robot_tanks: 'side' }, { 'sensor.ct': s(8, { unit_of_measurement: '%' }) })), true);

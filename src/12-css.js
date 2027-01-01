@@ -2809,6 +2809,8 @@ ${AIR_KEYFRAMES}        @keyframes ac-drop {
         .rbt-rm .rbt-camb{left:7px;top:22.8px}
         .rbt-m-cleaning .rbt-camb{display:block;animation:rbt-breathe 1.6s ease-in-out infinite}
         .rbt-m-cleaning .rbt-cam::after{animation:rbt-blink 1s steps(1) infinite}
+        .rbt-sdk { left: 29px; top: 40px; width: 38px; height: 38px; }
+        .rbt-sdk svg { display: block; width: 100%; height: 100%; overflow: visible; }
         .rbt-base .rbt-dock, .rbt-base .rbt-dcap, .rbt-base .rbt-mdock, .rbt-base .rbt-mcap, .rbt-base .rbt-bubbles, .rbt-base .rbt-vapor { display: none; }
         .rbt-m-idle .rbt-rb, .rbt-m-idle .rbt-rm { transform: translate(-16px, 14px); }
         .rbt-m-idle .rbt-mw { transform: translate(-30px, 8px); }
