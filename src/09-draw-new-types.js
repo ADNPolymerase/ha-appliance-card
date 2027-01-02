@@ -3360,6 +3360,12 @@ function speakerMediaOf(hass, cfg) {
   }
   return { playing, paused, track };
 }
+// What a player calls its input, without what only its integration means: a
+// SoundTouch says "LOCAL:" for what is played on the device itself (its CD,
+// its radio, its AUX), and "not capable" for a sound mode it has not.
+const SPK_LOCAL_RE = /^local:?$/i;
+const spkSourceText = (v) => SPK_LOCAL_RE.test(String(v || "").trim()) ? "Local" : String(v || "").trim().replace(/:$/, "");
+const spkSoundText = (v) => /^(not capable|none|unknown|unavailable)$/i.test(String(v || "").trim()) ? "" : String(v || "");
 function speakerColorOf(cfg, st) {
   if (SPK_COLORS.includes(cfg.speaker_color)) return cfg.speaker_color;
   const hay = stripAccents(`${cfg.state_entity || ""} ${cfg.name || ""} ${stHay(st)}`).toLowerCase();
@@ -3591,7 +3597,7 @@ ${ntRoundBox(15, 66, 84, 27, 6, 3, `url(#${b})`, `url(#${sd})`, `url(#${tp})`)}
 <rect x="18" y="68.6" width="23" height="22" rx="2" fill="url(#${h})"/><rect x="73" y="68.6" width="23" height="22" rx="2" fill="url(#${h})"/>
 <rect x="41.6" y="66.6" width="30.8" height="26" rx="1.4" fill="url(#${gl})"/>
 <path d="M42.2 67.2 L57 67.2 L50 92.4 L42.2 92.4 Z" fill="#fff" opacity=".05"/>
-${lit ? `<text x="57" y="74.8" text-anchor="middle" font-size="5" fill="#7fd3ff" ${NT_FONT}${c.on ? ` class="nta-glow"` : ""}>${c.on ? "\u25b6 \u266a" : c.st === "paused" ? "II" : "12:00"}</text>
+${lit ? `<text x="57" y="74.8" text-anchor="middle" font-size="5" fill="#7fd3ff" ${NT_FONT}${c.on ? ` class="nta-glow"` : ""}>${c.on ? "\u25b6 \u266a" : c.st === "paused" ? "II" : c.local ? "LOCAL" : "12:00"}</text>
 <text x="57" y="78.8" text-anchor="middle" font-size="2.4" letter-spacing=".5" fill="#7fd3ff" ${NT_FONT}>SOUNDTOUCH</text>` : ""}
 <rect x="45" y="82.2" width="24" height="1.2" rx=".6" fill="#000" stroke="#3a3e44" stroke-width=".3"/>
 ${spkLogo(57, 89.2, "#e3e6e9", 3.2)}
@@ -10672,9 +10678,13 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
     const playing = metered ? !plugOff && watts >= threshold : raw === "playing" || raw === "buffering" || subOn || (!!med && med.playing);
     const paused = !metered && !playing && (raw === "paused" || (!!med && med.paused));
     const offish = metered ? plugOff : !playing && !paused && (dead || ["off", "standby", "unavailable"].includes(raw));
+    // On its own local input it only says it is on, never that it plays: the
+    // card says as much, and no more.
+    const local = !metered && !playing && !paused && raw === "on" && SPK_LOCAL_RE.test(String(a.source || "").trim());
+    const soundMode = spkSoundText(a.sound_mode);
     if (!offish && !metered) {
       const same = (x, y) => String(x || "").trim().toLowerCase() === String(y || "").trim().toLowerCase();
-      const src = a.app_name || a.source;
+      const src = a.app_name || spkSourceText(a.source);
       const channel = a.media_channel ? String(a.media_channel) : "";
       // A radio without a song names the station as its title, a line input
       // names itself: neither is a track, so neither is called a title (#96).
@@ -10686,13 +10696,13 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
       if (a.media_title && !stationTitle && !inputTitle) lines.push({ key: "spk_title", icon: "mdi:music-note", label: t(hass, "spk_title"), value: String(a.media_title), entity: mediaId, wrap: true });
       if (a.media_artist) lines.push({ key: "spk_artist", icon: "mdi:account-music", label: t(hass, "spk_artist"), value: String(a.media_artist), entity: mediaId, wrap: true });
       if (stationLine) lines.push(stationLine);
-      if (src && !same(src, station) && (inputTitle || !same(src, a.media_title))) lines.push({ key: "spk_source", icon: "mdi:import", label: t(hass, "spk_source"), value: String(src), entity: cfg.state_entity });
+      if (src && !local && !same(src, station) && (inputTitle || !same(src, a.media_title))) lines.push({ key: "spk_source", icon: "mdi:import", label: t(hass, "spk_source"), value: String(src), entity: cfg.state_entity });
       const vol = numberOrNull(a.volume_level);
       if (vol !== null) lines.push({ key: "spk_volume", icon: a.is_volume_muted ? "mdi:volume-off" : vol < 0.34 ? "mdi:volume-low" : vol < 0.67 ? "mdi:volume-medium" : "mdi:volume-high", label: t(hass, "spk_volume"),
         value: keepTogether(a.is_volume_muted ? t(hass, "spk_muted") : `${Math.round(vol * 100)} %`), entity: cfg.state_entity });
     }
     // An AV receiver's sound mode (Denon, Marantz, Yamaha): a line and its display.
-    if (!offish && a.sound_mode) lines.push({ key: "spk_sound_mode", icon: "mdi:surround-sound", label: t(hass, "spk_sound_mode"), value: String(a.sound_mode), entity: cfg.state_entity });
+    if (!offish && soundMode) lines.push({ key: "spk_sound_mode", icon: "mdi:surround-sound", label: t(hass, "spk_sound_mode"), value: soundMode, entity: cfg.state_entity });
     // A light with it (HACF #263): a LED strip over a record player, lit in
     // its own colour, with a line and a button.
     const ls = cfg.light_entity ? stateObj(hass, cfg.light_entity) : null;
@@ -10716,7 +10726,7 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
     const draw = { kind, on: playing, ringing, voice, micMuted, silent: !offish && (!!a.is_volume_muted || numberOrNull(a.volume_level) === 0), st: playing ? "playing" : paused ? "paused" : offish ? "off" : "idle", muted: !!a.is_volume_muted && !offish, color: speakerColorOf(cfg, st),
       tv: cfg.soundbar_tv !== false, sub: cfg.soundbar_sub === true,
       cabinet: !!ls, light: lightOn, lightColor: ttLightColor(cfg.light_entity, lrgb), lightAgo: ttAgo(ls), armAgo: ttAgo(st),
-      src: a.source || a.app_name || "", sound: a.sound_mode || "", vol: numberOrNull(a.volume_level),
+      local, src: spkSourceText(a.source) || a.app_name || "", sound: soundMode, vol: numberOrNull(a.volume_level),
       title: a.media_title || "", artist: a.media_artist || "", clock: ["smart_clock", "clock_radio", "dab_radio"].includes(layout) ? clockTime(new Date(), hass) : "",
       station: a.media_channel || (a.media_artist ? "" : a.media_title) || "",
       day: layout === "smart_clock" ? (() => { try { return new Date().toLocaleDateString(timeLocale(hass), { weekday: "long", day: "numeric", month: "long" }); } catch (e) { return ""; } })() : "" };
@@ -10724,7 +10734,7 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
     const ga = speakerAlarmsOf(hass, cfg, t);
     lines.push(...ga.lines);
     const res = playing ? out("playing", subOn && !(med && med.playing) ? "screen_on" : "spk_playing", NT_COLORS.run, draw) : paused ? out("paused", "spk_paused", NT_COLORS.idle, draw)
-      : offish ? out("off", SUB_LAYOUTS.includes(layout) ? "str_off" : "spk_off", NT_COLORS.off, draw) : out("idle", !metered && raw === "on" ? "screen_on" : "spk_idle", NT_COLORS.idle, draw);
+      : offish ? out("off", SUB_LAYOUTS.includes(layout) ? "str_off" : "spk_off", NT_COLORS.off, draw) : out("idle", local ? "spk_local" : !metered && raw === "on" ? "screen_on" : "spk_idle", NT_COLORS.idle, draw);
     return ga.sliders.length ? { ...res, sliders: ga.sliders } : res;
   }
   if (type === "mobility") {

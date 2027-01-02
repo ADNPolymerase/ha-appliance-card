@@ -1433,6 +1433,11 @@ function detectApplianceType(cfg, st, nameHay) {
   if (cfg.boiler_layout) return "boiler";
   if (cfg.towel_warmer_layout) return "towel_warmer";
   if (cfg.hair_dryer_layout || cfg.heat_threshold) return "hair_dryer";
+  // A speaker may have a second media player too (media_entity): its drawing
+  // or its entity's class says it is not a screen.
+  if (cfg.speaker_layout) return "speaker";
+  if (cfg.media_entity && st && domainOf(cfg.state_entity) === "media_player" && st.attributes.device_class === "speaker"
+    && !SCREEN_ONLY_FIELDS.some((f) => f !== "media_entity" && cfg[f])) return "speaker";
   if (SCREEN_ONLY_FIELDS.some((f) => cfg[f])) return "screen";
   if (NETWORK_ONLY_FIELDS.some((f) => cfg[f])) return "network";
   if (ROBOT_ONLY_FIELDS.some((f) => cfg[f])) return "robot";

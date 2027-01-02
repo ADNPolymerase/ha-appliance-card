@@ -19566,4 +19566,27 @@ function suggestOf(type, stateId, list) {
   check('confirmer dessin : une action', pic({ controls_activation: 'confirm', illustration_tap_action: { action: 'perform-action', perform_action: 'button.press' } }), JSON.stringify(['', 'button.press']));
 }
 
+// A speaker on its own local input (Bose Wave SoundTouch), and its second player.
+{
+  const s = (state, attributes = {}) => ({ state, attributes });
+  const W = (state, more = {}) => s(state, { source: 'LOCAL:', sound_mode: 'not capable', volume_level: 0.34, device_class: 'speaker', friendly_name: 'Wave SoundTouch', ...more });
+  const M = (state) => s(state, { media_title: 'Song', media_artist: 'Band', source: 'Queue', volume_level: 1 });
+  const H = (w, m, cfg = {}) => render({ state_entity: 'media_player.w', speaker_layout: 'bose_wave', ...(m ? { media_entity: 'media_player.m' } : {}), ...cfg }, { 'media_player.w': w, ...(m ? { 'media_player.m': m } : {}) });
+  const L = (h) => JSON.stringify([stateLine(h), infoLine(h, 'Source'), infoLine(h, 'Sound mode')]);
+  check('enceinte locale : elle le dit', L(H(W('on'))), JSON.stringify(['Local source', null, null]));
+  check('enceinte locale : sur son ecran', /<text[^>]*>LOCAL<\/text>/.test(H(W('on'))), true);
+  check('enceinte locale : en francais', stateLine(H(W('on'), null, { language: 'fr' })), 'Source locale');
+  check('enceinte locale : elle joue, sa source sans deux-points', L(H(W('playing'))), JSON.stringify(['Playing', 'Local', null]));
+  check('enceinte locale : eteinte', stateLine(H(W('off'))), 'Off');
+  check('enceinte allumee ailleurs : comme avant', L(H(W('on', { source: 'Airplay', sound_mode: 'MUSIC' }))), JSON.stringify(['On', 'Airplay', 'MUSIC']));
+  check('une radio locale par internet n est pas l entree locale', L(H(W('on', { source: 'LOCAL_INTERNET_RADIO:' }))), JSON.stringify(['On', 'LOCAL_INTERNET_RADIO', null]));
+  check('second lecteur : elle joue', L(H(W('on'), M('playing'))), JSON.stringify(['Playing', 'Local', null]));
+  check('second lecteur : au repos, l entree locale', stateLine(H(W('on'), M('idle'))), 'Local source');
+  const k = (cfg, w) => /nt-k-spk_/.test(machineCls(H(w || W('on'), M('playing'), cfg)));
+  check('second lecteur : reste une enceinte par son dessin', k({}, W('on', { device_class: 'receiver' })), true);
+  check('second lecteur : reste une enceinte par sa classe', k({ speaker_layout: undefined }), true);
+  check('second lecteur : un ecran par ses autres champs', k({ speaker_layout: undefined, screen_layout: 'tv' }), false);
+  check('second lecteur : un ecran sans classe d enceinte', k({ speaker_layout: undefined }, W('on', { device_class: 'tv', friendly_name: 'X' })), false);
+}
+
 report();
