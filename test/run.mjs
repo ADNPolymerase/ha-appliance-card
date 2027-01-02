@@ -7921,7 +7921,7 @@ check('texte brut decoche : le libelle de la card',
   fire(cf.btn(), 'click', ev);
   check('confirmer : le bouton arme est redessine en rouge', armedShown > 0, true);
   check('confirmer : un tap ne fait rien', cf.calls.length, 0);
-  check('confirmer : le bouton est arme', cf.c._armedKey, 'button.stop||');
+  check('confirmer : le bouton est arme', cf.c._armedKey, 'button.stop|||');
   fire(cf.btn(), 'click', ev);
   check('confirmer : le second tap actionne', cf.calls.at(-1)?.service, 'press');
   check('confirmer : desarme apres', cf.c._armedKey, null);
@@ -19515,6 +19515,55 @@ function suggestOf(type, stateId, list) {
     check(`lumiere imprimante : ${style}, son dessin`, ['p3r-strip', 'p3r-light', 'p3r-dark'].map((k) => (h.match(new RegExp(`<rect class="${k}"`, 'g')) || []).length).join(' '), '1 1 1');
     check(`imprimante : ${style}, ses couches restent sur la piece`, /<clipPath id="p3r-s"><(rect|path) class="p3r-part"/.test(h) && h.includes('<g clip-path="url(#p3r-s)"><rect'), true);
   }
+}
+
+// Two taps to act (HACF #306): one button at a time, and the card's own tap.
+{
+  const ev = { stopPropagation() {}, preventDefault() {} };
+  const s = (state, attributes = {}) => ({ state, attributes });
+  const mk = (cfg, states) => {
+    const calls = [];
+    const c = new Card();
+    c.setConfig({ type: 'custom:ha-appliance-card', ...cfg });
+    c._hass = { ...HASS(states), callService: (d, v) => calls.push(`${d}.${v}`) };
+    c._render();
+    return { c, calls };
+  };
+  const V = { 'cover.v': s('open', { supported_features: 15, current_position: 50 }) };
+  const v = mk({ appliance_type: 'cover', state_entity: 'cover.v', controls_activation: 'confirm' }, V);
+  const b = (service) => v.c._root.querySelectorAll('.action-btn, .light-badge').find((n) => n.getAttribute('data-service') === service);
+  fire(b('open_cover'), 'click', ev);
+  fire(b('close_cover'), 'click', ev);
+  check('confirmer volet : ouvrir puis fermer ne lance rien', v.calls.join(), '');
+  fire(b('close_cover'), 'click', ev);
+  check('confirmer volet : fermer deux fois ferme', v.calls.join(), 'cover.close_cover');
+  const G = { 'cover.g': s('closed', { device_class: 'gate' }) };
+  const tap = (more) => {
+    const g = mk({ appliance_type: 'detector', state_entity: 'cover.g', door_style: 'sliding_gate', ...more }, G);
+    const go = () => { g.c._tap(g.c._config, 'cover.g'); return g.calls.join() + '|' + g.c.events.map((e) => e.type).join() + '|' + /tap-asks">Tap again to confirm</.test(markup(g.c)); };
+    return { one: go(), two: go(), g };
+  };
+  const J = (x) => JSON.stringify([x.one, x.two]);
+  check('confirmer carte : sans reglage, tout de suite', tap({ tap_action: { action: 'toggle' } }).one, 'homeassistant.toggle||false');
+  check('confirmer carte : avec controls_activation', J(tap({ controls_activation: 'confirm', tap_action: { action: 'toggle' } })), JSON.stringify(['||true', 'homeassistant.toggle||false']));
+  check('confirmer carte : une action', J(tap({ controls_activation: 'confirm', tap_action: { action: 'perform-action', perform_action: 'button.press', target: { entity_id: 'button.g' } } })), JSON.stringify(['||true', 'button.press||false']));
+  check('confirmer carte : confirmation de Home Assistant', J(tap({ tap_action: { action: 'toggle', confirmation: { text: 'x' } } })), JSON.stringify(['||true', 'homeassistant.toggle||false']));
+  check('confirmer carte : ouvrir la fiche n en demande pas', tap({ controls_activation: 'confirm' }).one, '|hass-more-info|false');
+  const late = tap({ controls_activation: 'confirm', tap_action: { action: 'none' } });
+  late.g.c._config = { ...late.g.c._config, tap_action: { action: 'toggle' } };
+  late.g.c._tap(late.g.c._config, 'cover.g');
+  late.g.c._armedUntil = Date.now() - 1;
+  late.g.c._tap(late.g.c._config, 'cover.g');
+  check('confirmer carte : trop tard, il faut recommencer', late.g.calls.join(), '');
+  const pic = (more) => {
+    const g = mk({ appliance_type: 'detector', state_entity: 'cover.g', door_style: 'sliding_gate', ...more }, G);
+    const out = [];
+    for (let i = 0; i < 2; i++) { fire(g.c._root.querySelectorAll('[data-pic-tap]')[0], 'click', ev); out.push(g.calls.join()); }
+    return JSON.stringify(out);
+  };
+  check('confirmer dessin : deux appuis, pas trois', pic({ controls_activation: 'confirm', illustration_tap_action: 'toggle' }), JSON.stringify(['', 'homeassistant.toggle']));
+  check('confirmer dessin : sa confirmation', pic({ illustration_tap_action: { action: 'toggle', confirmation: true } }), JSON.stringify(['', 'homeassistant.toggle']));
+  check('confirmer dessin : une action', pic({ controls_activation: 'confirm', illustration_tap_action: { action: 'perform-action', perform_action: 'button.press' } }), JSON.stringify(['', 'button.press']));
 }
 
 report();

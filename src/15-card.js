@@ -825,7 +825,7 @@ class ApplianceCard extends HTMLElement {
     // seconds runs it. The armed key outlives a redraw, so a state update
     // between the two taps does not lose it.
     if (mode === "confirm") {
-      const key = [entityId, el.getAttribute("data-option") || "", el.getAttribute("data-value") || ""].join("|");
+      const key = [entityId, el.getAttribute("data-service") || "", el.getAttribute("data-option") || "", el.getAttribute("data-value") || ""].join("|");
       if (this._armedKey === key && Date.now() < this._armedUntil) this._showArmed(el);
       el.addEventListener("click", (ev) => {
         if (ev && ev.stopPropagation) ev.stopPropagation();
@@ -993,11 +993,30 @@ class ApplianceCard extends HTMLElement {
   // opens the entity unless the YAML says otherwise (HACF). fire-dom-event is
   // the one the popup cards are built on: browser_mod listens for ll-custom
   // and reads the action itself, so the card hands it over whole.
-  _tap(cfg, fallback) {
+  _tap(cfg, fallback, confirmed) {
     const action = cfg.tap_action || {};
     const kind = action.action || "more-info";
     const entityId = action.entity || cfg.state_entity || fallback;
     if (kind === "none") return;
+    // A tap that acts asks for a second one within three seconds when the
+    // card's controls do, or with Home Assistant's own `confirmation`
+    // (HACF #306): a phone in a pocket must not open a gate.
+    const acts = ["toggle", "perform-action", "call-service"].includes(kind);
+    if (!confirmed && kind !== "more-info" && (action.confirmation || (acts && activationOf(cfg.controls_activation) === "confirm"))) {
+      const key = `tap|${JSON.stringify(action)}`;
+      const again = this._armedKey === key && Date.now() < this._armedUntil;
+      this._disarm();
+      if (!again) {
+        haptic("selection");
+        this._armedKey = key;
+        this._armedUntil = Date.now() + CONFIRM_MS;
+        this._armTimer = setTimeout(() => { this._disarm(); this._lastCardHtml = undefined; this._render(); }, CONFIRM_MS);
+      }
+      this._lastCardHtml = undefined;
+      this._render();
+      if (!again) return;
+      haptic("light");
+    }
     if (kind === "fire-dom-event") {
       this.dispatchEvent(new CustomEvent("ll-custom", { detail: action, bubbles: true, composed: true }));
       return;
@@ -5234,8 +5253,9 @@ class ApplianceCard extends HTMLElement {
         /* An alarm or a timer armed for deletion (#136): its line in red, blinking. */
         .info-line.armed { color: var(--error-color, #f44336); background: none; border-radius: 0; }
         .info-line.armed .label { color: var(--error-color, #f44336); }
+        .state-line.tap-asks { color: var(--error-color, #f44336); font-weight: 500; animation: ac-armed 0.8s ease-in-out infinite alternate; animation-delay: var(--anim-offset, 0s); }
         @keyframes ac-armed { to { opacity: 0.65; } }
-        @media (prefers-reduced-motion: reduce) { .armed { animation-name: none; } }
+        @media (prefers-reduced-motion: reduce) { .armed, .state-line.tap-asks { animation-name: none; } }
         .action-btn ha-icon { --mdc-icon-size: 20px; }
         /* An icon is an inline box: on a theme with a tall line height it sits
            on the text's baseline, below the middle of its round button (#106). */
@@ -5737,8 +5757,10 @@ class ApplianceCard extends HTMLElement {
       const sel = bpUserId(u) === cfg.__bp_user;
       return `<button type="button" class="bp-user${sel ? " on" : ""}" role="tab" aria-selected="${sel}" data-bp-user="${esc(bpUserId(u))}">${esc(String(u.name || "").trim() || `${t(hass, "bp_user")} ${i + 1}`)}</button>`;
     }).join("")}</div>` : "";
+    // The card itself waits for its second tap: said in red, where its state is.
+    const tapAsks = String(this._armedKey || "").startsWith("tap|") && Date.now() < this._armedUntil;
     const titleHtml = `${cfg.show_name === false ? "" : `<div class="name">${esc(name)}</div>`}
-          ${stateLabel && cfg.show_state !== false ? `<div class="state-line">${esc(stateLine)}</div>` : ""}`;
+          ${tapAsks ? `<div class="state-line tap-asks">${esc(t(hass, "confirm_again"))}</div>` : stateLabel && cfg.show_state !== false ? `<div class="state-line">${esc(stateLine)}</div>` : ""}`;
     // A compact card has no row of its own for its buttons: they join the
     // corner switches, the light and the connection on the name's line.
     const inlineOf = (row) => row.replace(/^<div class="actions-row[^"]*">/, "").replace(/<\/div>$/, "");
@@ -5843,9 +5865,9 @@ class ApplianceCard extends HTMLElement {
     // controls are set to.
     this._root.querySelectorAll("[data-pic-tap]").forEach((el) => {
       const pic = illustrationTapOf(cfg);
-      const run = () => this._tap({ ...cfg, tap_action: pic }, tapFallback);
-      if (pic && pic.action === "toggle" && cfg.state_entity) this._wireControl(el, cfg.controls_activation, cfg.state_entity, run);
-      else el.addEventListener("click", (ev) => { ev.stopPropagation(); run(); });
+      const run = (confirmed) => this._tap({ ...cfg, tap_action: pic }, tapFallback, confirmed);
+      if (pic && pic.action === "toggle" && cfg.state_entity) this._wireControl(el, pic.confirmation ? "confirm" : cfg.controls_activation, cfg.state_entity, () => run(true));
+      else el.addEventListener("click", (ev) => { ev.stopPropagation(); run(false); });
     });
     this._wireCoverDrag(cfg);
     this._root.querySelectorAll("[data-lines-toggle]").forEach((el) => {
