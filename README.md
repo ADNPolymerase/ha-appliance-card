@@ -6,7 +6,7 @@
 
 **Your appliances, drawn and animated from their real state.** The drum turns while the washer runs, the robot leaves its dock, the panels light up in the sun, the fire burns in the fireplace.
 
-<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/hero.gif" alt="Sixteen appliances animated by HA Appliance Card" width="100%">
+<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/hero.webp" alt="Sixteen appliances animated by HA Appliance Card" width="100%">
 
 <p align="center">
 <a href="https://adnpolymerase.github.io/ha-appliance-card/docs/demo.html?view=live"><b>▶ Try the live demo</b></a> (every appliance, light or dark, no Home Assistant needed)
@@ -50,293 +50,293 @@ Click a family to see its appliances at work. The drawings are shown with `illus
 <details>
 <summary><b>Laundry and dishes</b></summary>
 
-<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-laundry.gif" alt="Laundry and dishes">
+<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-laundry.webp" alt="Laundry and dishes">
 
 </details>
 
 <details>
 <summary><b>Kitchen</b></summary>
 
-<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-kitchen.gif" alt="Kitchen">
+<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-kitchen.webp" alt="Kitchen">
 
 </details>
 
 <details>
 <summary><b>Pellet grills and smokers</b></summary>
 
-<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-grills.gif" alt="Pellet grills and smokers">
+<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-grills.webp" alt="Pellet grills and smokers">
 
 </details>
 
 <details>
 <summary><b>Heating and climate</b></summary>
 
-<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-climate.gif" alt="Heating and climate">
+<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-climate.webp" alt="Heating and climate">
 
 </details>
 
 <details>
 <summary><b>Thermostats and radiator valves</b></summary>
 
-<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-thermostats.gif" alt="Thermostats and radiator valves">
+<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-thermostats.webp" alt="Thermostats and radiator valves">
 
 </details>
 
 <details>
 <summary><b>Air purifiers and fans</b></summary>
 
-<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-air.gif" alt="Air purifiers and fans">
+<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-air.webp" alt="Air purifiers and fans">
 
 </details>
 
 <details>
 <summary><b>Pets</b></summary>
 
-<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-pets.gif" alt="Pets">
+<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-pets.webp" alt="Pets">
 
 </details>
 
 <details>
 <summary><b>Litter boxes</b></summary>
 
-<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-litter.gif" alt="Litter boxes">
+<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-litter.webp" alt="Litter boxes">
 
 </details>
 
 <details>
 <summary><b>Garage and workshop</b></summary>
 
-<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-garage.gif" alt="Garage and workshop">
+<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-garage.webp" alt="Garage and workshop">
 
 </details>
 
 <details>
 <summary><b>Electric rides</b></summary>
 
-<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-mobility.gif" alt="Electric rides: scooters, e-bike, gyropode and motorcycle">
+<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-mobility.webp" alt="Electric rides: scooters, e-bike, gyropode and motorcycle">
 
 </details>
 
 <details>
 <summary><b>Network and servers</b></summary>
 
-<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-network.gif" alt="Network and servers">
+<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-network.webp" alt="Network and servers">
 
 </details>
 
 <details>
 <summary><b>Robots and vacuums: robots, mowers, stick vacuums and floor washers</b></summary>
 
-<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-robots.gif" alt="Robots and vacuums: robots, mowers, stick vacuums and floor washers">
+<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-robots.webp" alt="Robots and vacuums: robots, mowers, stick vacuums and floor washers">
 
 </details>
 
 <details>
 <summary><b>Pool pumps</b></summary>
 
-<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-pool.gif" alt="Pool pumps">
+<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-pool.webp" alt="Pool pumps">
 
 </details>
 
 <details>
 <summary><b>Garden watering</b></summary>
 
-<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-watering.gif" alt="Garden watering">
+<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-watering.webp" alt="Garden watering">
 
 </details>
 
 <details>
 <summary><b>Energy: solar panels and home batteries</b></summary>
 
-<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-energy.gif" alt="Energy: solar panels and home batteries">
+<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-energy.webp" alt="Energy: solar panels and home batteries">
 
 </details>
 
 <details>
 <summary><b>Bathroom scales</b></summary>
 
-<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-scales.gif" alt="Bathroom scales">
+<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-scales.webp" alt="Bathroom scales">
 
 </details>
 
 <details>
 <summary><b>UPSes</b></summary>
 
-<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-ups.gif" alt="UPSes">
+<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-ups.webp" alt="UPSes">
 
 </details>
 
 <details>
 <summary><b>Diffusers and ventilation</b></summary>
 
-<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-diffusers.gif" alt="Diffusers and ventilation">
+<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-diffusers.webp" alt="Diffusers and ventilation">
 
-<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-ventilation.gif" alt="VMC">
+<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-ventilation.webp" alt="VMC">
 
 </details>
 
 <details>
 <summary><b>Cameras</b></summary>
 
-<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-cameras.gif" alt="Cameras">
+<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-cameras.webp" alt="Cameras">
 
 </details>
 
 <details>
 <summary><b>Lamps</b></summary>
 
-<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-lamps.gif" alt="Lamps">
+<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-lamps.webp" alt="Lamps">
 
 </details>
 
 <details>
 <summary><b>Mailboxes and doorbells</b></summary>
 
-<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-mailboxes.gif" alt="Mailboxes and doorbells">
+<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-mailboxes.webp" alt="Mailboxes and doorbells">
 
 </details>
 
 <details>
 <summary><b>Smoke, CO, leak, door, vibration and glass break detectors</b></summary>
 
-<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-detectors.gif" alt="Smoke, CO, leak, door, vibration and glass break detectors">
+<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-detectors.webp" alt="Smoke, CO, leak, door, vibration and glass break detectors">
 
 </details>
 
 <details>
 <summary><b>Speakers</b></summary>
 
-<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-speakers.gif" alt="Speakers">
+<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-speakers.webp" alt="Speakers">
 
 </details>
 
 <details>
 <summary><b>Game consoles</b></summary>
 
-<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-consoles.gif" alt="Game consoles">
+<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-consoles.webp" alt="Game consoles">
 
 </details>
 
 <details>
 <summary><b>Streaming boxes</b></summary>
 
-<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-streamers.gif" alt="Streaming boxes">
+<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-streamers.webp" alt="Streaming boxes">
 
 </details>
 
 <details>
 <summary><b>Temperature, humidity and CO₂ sensors</b></summary>
 
-<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-climate_sensors.gif" alt="Temperature and humidity sensors">
+<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-climate_sensors.webp" alt="Temperature and humidity sensors">
 
-<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-co2.gif" alt="CO₂ monitors">
+<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-co2.webp" alt="CO₂ monitors">
 
-<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-switchbot.gif" alt="SwitchBot meters">
+<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-switchbot.webp" alt="SwitchBot meters">
 
 </details>
 
 <details>
 <summary><b>Shutters, blinds, pergolas, awnings and curtains</b></summary>
 
-<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-covers.gif" alt="Shutters, blinds, pergolas and awnings">
+<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-covers.webp" alt="Shutters, blinds, pergolas and awnings">
 
 </details>
 
 <details>
 <summary><b>Buffer tanks, circulators, solar thermal and wood stoves</b></summary>
 
-<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-heat_storage.gif" alt="Buffer tanks, circulators, solar thermal and wood stoves">
+<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-heat_storage.webp" alt="Buffer tanks, circulators, solar thermal and wood stoves">
 
 </details>
 
 <details>
 <summary><b>Gas fireplaces</b></summary>
 
-<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-fireplaces.gif" alt="Gas fireplaces">
+<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-fireplaces.webp" alt="Gas fireplaces">
 
 </details>
 
 <details>
 <summary><b>Finger bots</b></summary>
 
-<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-fingerbots.gif" alt="Finger bots">
+<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-fingerbots.webp" alt="Finger bots">
 
 </details>
 
 <details>
 <summary><b>Shut-off valves</b></summary>
 
-<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-valves.gif" alt="Shut-off valves">
+<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-valves.webp" alt="Shut-off valves">
 
 </details>
 
 <details>
 <summary><b>Wall drying racks</b></summary>
 
-<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-racks.gif" alt="Wall drying racks">
+<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-racks.webp" alt="Wall drying racks">
 
 </details>
 
 <details>
 <summary><b>Kitchen robots</b></summary>
 
-<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-foodproc.gif" alt="Kitchen robots">
+<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-foodproc.webp" alt="Kitchen robots">
 
 </details>
 
 <details>
 <summary><b>Floodlight and tree uplight</b></summary>
 
-<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-floodlights.gif" alt="Floodlight and tree uplight">
+<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-floodlights.webp" alt="Floodlight and tree uplight">
 
 </details>
 
 <details>
 <summary><b>Focal speakers, AV receivers, WiiM Amp and Lenovo Smart Clock</b></summary>
 
-<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-hifi.gif" alt="Focal speakers, AV receivers, WiiM Amp and Lenovo Smart Clock">
+<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-hifi.webp" alt="Focal speakers, AV receivers, WiiM Amp and Lenovo Smart Clock">
 
 </details>
 
 <details>
 <summary><b>Screens and tablets</b></summary>
 
-<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-screens.gif" alt="Screens and tablets">
+<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-screens.webp" alt="Screens and tablets">
 
 </details>
 
 <details>
 <summary><b>Health and comfort: blood pressure monitors, foot massager, heated blanket, shower toilet</b></summary>
 
-<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-health.gif" alt="Health and comfort: blood pressure monitors, foot massager, heated blanket, shower toilet">
+<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-health.webp" alt="Health and comfort: blood pressure monitors, foot massager, heated blanket, shower toilet">
 
 </details>
 
 <details>
 <summary><b>Workshop: tools at work from their plug, a smart plug, a tool battery</b></summary>
 
-<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-workshop.gif" alt="Workshop: tools at work from their plug, a smart plug, a tool battery">
+<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-workshop.webp" alt="Workshop: tools at work from their plug, a smart plug, a tool battery">
 
 </details>
 
 <details>
 <summary><b>Outdoors: wind sensors, propane cylinders, BBQ thermometers</b></summary>
 
-<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-outdoor.gif" alt="Outdoors: wind sensors, propane cylinders, BBQ thermometers">
+<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-outdoor.webp" alt="Outdoors: wind sensors, propane cylinders, BBQ thermometers">
 
 </details>
 
 <details>
 <summary><b>Around the house: freezers, pumps, underfloor heating, spa, sauna, aquarium, meter, hair dryers</b></summary>
 
-<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-house.gif" alt="Around the house: freezers, pumps, underfloor heating, spa, sauna, aquarium, meter, hair dryers">
+<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-house.webp" alt="Around the house: freezers, pumps, underfloor heating, spa, sauna, aquarium, meter, hair dryers">
 
 </details>
 
 <details>
 <summary><b>Winter is coming</b></summary>
 
-<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-winter.gif" alt="Winter is coming: appliances put away for the winter">
+<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-winter.webp" alt="Winter is coming: appliances put away for the winter">
 
 </details>
 
@@ -404,10 +404,12 @@ Only `state_entity` is required, except where another entity says enough on its 
 | `illustration_frame` | `true` sets every drawing at the bottom of a frame of the full drawing height: two cards side by side whose drawings differ in height, such as a robot with its station next to one on a plain base, then have their floors level. Off by default. |
 | `illustration_backdrop` | `neutral` sets a soft rounded tile behind the drawing, `state` the same tile tinted by the state's colour (blue running, orange heating, green done), so a wall of cards reads as one set. Mixed into the card's background, it stays soft on a dark theme. None by default; the gallery is shown with `state`. |
 | `done_alert` | `true` makes a green badge pulse on the drawing when a cycle has finished, until the door opens or the badge is tapped. For appliances with a cycle (washer, dryer, dishwasher, oven…). |
+| `door_reminder` | washer, dryer, dishwasher with a `door_entity`: *Finished 25 min ago, door still closed*, until the door opens. `true` says it as soon as the cycle ends, a number waits that many minutes. An opening while the dashboard was closed is found in the history. |
 | `illustration_color` | `auto` (default, follows the theme) \| `white` \| `grey` \| `black` \| `red` (dark red). Only changes the casing, not the state colours. A drawing made after a real product (a console, a streaming box, a printer, a litter box…) is drawn in its real colours until a colour is chosen; its screen, app tile and tyres keep theirs. The scenes around a device (a sump's pit, a garden, a roof) and the lamps' light do not change. |
 | `language` | `auto` (default, follows Home Assistant) or one of the 17 codes: `en`, `fr`, `de`, `es`, `it`, `nl`, `pt`, `sv`, `no`, `da`, `pl`, `ru`, `zh`, `cs`, `hu`, `zh-Hant`, `tr`. `nb` and `nb-NO` give Norwegian. `zh` is Simplified Chinese; `zh-Hant`, `zh-TW` and `zh-HK` give Traditional Chinese. |
 | `appliance_type` | `auto` (default) \| `washer` \| `dryer` \| `dishwasher` \| `oven` \| `microwave` \| `hood` \| `cooktop` \| `fridge` \| `kettle` \| `cooker` \| `coffee` \| `rice_cooker` \| `air_fryer` \| `pellet_grill` \| `water_heater` \| `instant_water_heater` \| `boiler` \| `thermostat` \| `heat_pump` \| `printer_3d` \| `filament_dryer` \| `pet_feeder` \| `pet_fountain` \| `iron` \| `toaster` \| `pellet_stove` \| `air_conditioner` \| `dehumidifier` \| `humidifier` \| `space_heater` \| `towel_warmer` \| `heated_blanket` \| `air_purifier` \| `fan` \| `ev_charger` \| `hair_dryer` \| `screen` \| `network` \| `robot` \| `pool_pump` \| `scale` \| `ups` \| `solar` \| `home_battery` \| `camera` \| `diffuser` \| `hrv` \| `lamp` \| `mailbox` \| `water_pump` \| `floor_heating` \| `spa` \| `sauna` \| `aquarium` \| `meter` \| `christmas_tree` \| `mobility` \| `irrigation` \| `litter_box` \| `detector` \| `speaker` \| `console` \| `streamer` \| `wind_sensor` \| `climate_sensor` \| `cover` \| `fingerbot` \| `valve` \| `drying_rack` \| `power_strip` \| `food_processor` \| `frozen_treat` \| `storage_tank` \| `fresh_water_station` \| `solar_thermal` \| `wood_stove` \| `gas_fireplace` \| `water_dispenser` \| `workshop_tool` \| `steamer` \| `canister_vacuum` \| `gas_cylinder` \| `bbq_thermometer` \| `smart_toilet` \| `foot_massager` \| `blood_pressure`. |
 | `tap_action` | What a tap on the card does, in Home Assistant's own words: `more-info` (default: the state entity, or on a card without one what it reads in its place), `none`, `navigate`, `url`, `toggle`, `perform-action` or `fire-dom-event`, which is what the popup cards built on browser_mod listen for. Add `confirmation: true` to ask for a second tap within 3 seconds; `controls_activation: confirm` does it too for `toggle` and `perform-action`. In YAML only. |
+| `hold_action` | What a long press anywhere on the card does, its buttons, lines and sliders aside: the same actions as `tap_action`, or a word on its own (`hold_action: toggle`). Nothing unless set. |
 | `illustration_tap_action` | A tap on the drawing alone, the rest of the card keeping `tap_action`: `toggle` (a lamp lit by touching it), `more-info`, `none`, or any of Home Assistant's actions. Left out, the drawing does what the card does. With `toggle`, the drawing answers like the buttons, as `controls_activation` says: a tap, two taps or a long press. |
 | `show_light_button` | `false` hides the light button in the top left corner (oven, hood, 3D printer, pool pump, diffuser); the light still shows on the drawing. |
 | `light_icon` / `light_icon_on` | The light button's icon, and another while it is on (`mdi:lightbulb-outline` and `mdi:lightbulb-on` by default). `light_icon` alone sets both. |
@@ -418,9 +420,12 @@ Only `state_entity` is required, except where another entity says enough on its 
 | `power_off_delay` | Minutes the power must stay under `power_on_threshold` before the cycle reads *Finished*, so a pause (a dishwasher drying, a washer soaking) is not taken for the end. Only when the state comes from the plug: an integration reports its pauses itself. 0 by default, 20 on a dishwasher, which dries on next to nothing. |
 | `speed_power_max` | A hood, an air purifier or a fan on a plug: its power at top speed, in watts. The speed is then read from what it draws: under a third of it the first speed, under two thirds the second, above that the third. A fan entity's percentage or preset always wins. |
 | `speed_power_custom` | Sets the two steps by hand, `speed_power_2` and `speed_power_3`: the watts from which the fan is on its second and third speed, when the thirds do not fit. |
-| `show_last_cycle` | Adds a *Last cycle* line between cycles: how long it ran and when it ended, read from Home Assistant's history (seven days of the state, two days of a plug's power, pauses shorter than `power_off_delay` included). Appliances that run a cycle, the kettle, the iron, the toaster and the hair dryer. |
+| `show_last_cycle` | Adds a *Last cycle* line between cycles: how long it ran and when it ended, read from Home Assistant's history (seven days of the state, two days of a plug's power, pauses shorter than `power_off_delay` included). Appliances that run a cycle, the kettle, the iron, the toaster and the hair dryer. With an `energy_entity` or a `power_entity`, a *Used* line adds its energy, its cost when `energy_price` is set (each part at the price in force at the time, for a tariff entity) and its water with `cycle_water_entity`. |
+| `cycle_water_entity` | washer, dishwasher: a water meter that only goes up (L or m³), or one the machine resets at each cycle, for the water of the last cycle. |
+| `estimate_remaining` / `typical_duration` | washer, dryer, dishwasher that give no time left, such as one on a smart plug: `true` works it out from the cycles of the last ten days, *≈ 58 min*, and fills the progress bar. It takes two cycles to start, drops those shorter than the time already run, keeps to the same programme when `program_entity` is known, and reads *Almost done* past the longest. `typical_duration` gives a cycle's usual length in minutes instead. On a plug that pauses, set `power_off_delay`. |
 | `energy_entity` | An energy counter (kWh or Wh) shown as an *Energy* line, such as a plug's consumption or a utility meter reset at each cycle. Every type except solar and the home battery. |
-| `energy_price` | Price of one kWh, as a number (`0.2516`) or an entity whose state is the price: adds a *Cost* line, in Home Assistant's currency. |
+| `energy_price` | Price of one kWh, as a number (`0.2516`) or an entity whose state is the price: adds a *Cost* line, in Home Assistant's currency, and the cost of the last cycle and of each period. |
+| `energy_periods` | `[day, week, month]`, any of them: the energy used today, this week and this month, with its cost, in place of the counter's own reading. Read from Home Assistant's statistics, of the `energy_entity` or, without one, of the `power_entity`: no utility meter to create. The week starts on the day set in your profile. |
 | `show_elapsed` | Adds an *Elapsed* line during a cycle: how long it has run, pauses left out. From a plug, the start is read in the power history when the card opens mid-cycle. |
 | `show_today` | Adds a *Today* line: how long the appliance has run since midnight and how many times it started, from the history of its plug (or of its state without a plug). Useful on a pump, a heater, a water heater. |
 | `show_history` / `history_entity` / `history_hours` / `history_periods` / `history_style` / `history_open` | `true` adds a discreet *Last 24 h* button under the lines, which unfolds a curve of one reading, in the state's colour, with its minimum and maximum and a gap where the sensor was unavailable. The history is read only once unfolded, then kept five minutes. Left out, `history_entity` is what says the most about the type (a fridge's temperature, a network device's download rate, a pool's water, a UPS's load, a scale's weight), else the power meter, else the state when it is a number. `history_hours`: the period shown first, in hours, 24 by default (`168` for a week, `720` for a month); in the editor, a menu under *Show the history* lists the periods offered. Unfolded, chips switch between periods: `history_periods` lists them (`24h, 7d, 30d` by default), up to a year: `h`, `d`, `w`, `m` and `y` for hours, days, weeks, months and a year, a number alone being hours; one it does not understand is left out. The editor offers the usual ones as boxes to tick. Past two days the curve reads Home Assistant's statistics, kept for good (the raw history again for a sensor that keeps none). Over longer periods, a washer, a dryer or a dishwasher draws a bar per day instead (per week past four months): the energy it used, with, up to a fortnight, its kilowatt-hours over it, its day and its starts (`2×`) under it, and the total below. The starts come from the raw history, which the recorder keeps ten days by default: a day it does not cover shows a dash, and the total says how many days they cover. `history_style: bars` gives those bars to any type with an `energy_entity` or a `power_entity` (a fridge, an oven, a 3D printer…), with the starts for the ones that run in cycles; `curve` keeps a curve everywhere. `history_open: true` unfolds the history from the start. Off by default. |
@@ -605,6 +610,7 @@ phase_entity: sensor.washer_dryer_program_phase
 | `child_lock_entity` | cooktop | Padlock on the illustration. |
 | `fridge_layout` | fridge | Drawn in three-quarter view: `freezer_bottom` (default) \| `freezer_top` \| `side_by_side` \| `single` \| `wine` (glass door, bottles lying on wooden racks behind it, for a wine cooler) \| `chest` (a chest freezer, its lid lifting on its back hinge) \| `drawers` (an upright freezer, see-through drawers behind its door). On these two the freezer probe, or the fridge one, is on the display, and the warning threshold is -12 by default. |
 | `fridge_temperature_entity` / `freezer_temperature_entity` / `fridge_max_temperature` / `temperature_hide_in_list` | fridge | Temperatures shown on the doors and in the list, from a sensor or a `climate` entity's current temperature, `--°` when the probe goes quiet (`temperature_hide_in_list` leaves them on the doors only). Above the maximum (default 8 °C, 18 °C for `wine`), the state reads *Temperature high*. |
+| `freezer_max_temperature` | fridge | The freezer's own limit, in the unit of its sensor: above it, its screen and its line turn red and the state reads *Temperature high*. None by default, as the air of a freezer warms up each time it defrosts. A `chest` or `drawers` freezer uses `fridge_max_temperature`. |
 | `door_entity` / `freezer_door_entity` | fridge | Each door turns on its hinge for its own sensor: its outside first, then its inside with its balconies, and the lit inside of the compartment. |
 | `ice_maker_entity` | fridge | On `freezer_bottom`, adds an ice dispenser to the fridge door; the side-by-side always has one. Ice cubes fall into the glass while it produces. The other layouts have no dispenser. |
 | `power_entity` / `power_on_threshold` / `no_power_threshold` / `no_power_after` | fridge | With nothing wrong, the state reads *Cooling* at or above the threshold and *Standby* below it: set the threshold between your fridge's draw at rest and while cooling (10 W for one that rests at 6 W). Staying below `no_power_threshold` (default 1 W, whatever the cooling threshold) for more than `no_power_after` minutes (default 30) reads *No power draw*, in orange: a long compressor pause looks the same. Counted from the reading's last change, so a page reload does not restart it. |
@@ -1730,7 +1736,7 @@ reload_entity: button.hall_tablet_load_start_url
 
 Read from whatever it reports. Its `state_entity`, a ping, a router's tracker or a status, says *Online* or *Off*. Traffic above 10 Mbit/s, a busy processor or a disk at work make it *Busy*; a problem, a failed disk or a temperature of 70 °C make it *Alert*, and every LED turns red while the fan starts and stops. A disk to watch says so in orange. Its lines give the traffic, the load, the volume and the ports. In the editor, the card finds the readings on the device and on the devices that hang from it, disks included (Synology, UGREEN, Unraid, Glances). Five models: a switch of 8 to 32 ports, a server tower, a NAS of 1 to 8 bays, a rack, a router.
 
-<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-network-models.gif" alt="Switches of 8 to 32 ports and NAS of 1 to 8 bays">
+<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-network-models.webp" alt="Switches of 8 to 32 ports and NAS of 1 to 8 bays">
 
 ```yaml
 type: custom:ha-appliance-card
@@ -2192,7 +2198,7 @@ illustration_image: /local/living_room_shutter.jpg
 illustration_area: [[10, 6, 38.5, 73], [55.4, 6, 35.3, 73]]
 ```
 
-<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/photo-cover.gif" alt="Your own photos: a shutter, a garage door, a gate, a washer and a TV">
+<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/photo-cover.webp" alt="Your own photos: a shutter, a garage door, a gate, a washer and a TV">
 
 Your own gate sliding, with two photos taken from the same place, in their own shape:
 
@@ -2528,7 +2534,7 @@ tracking_entity: switch.trackmix_auto_tracking
 
 When the garden goes to sleep, the card puts it to bed too. Tick `winter`, or give it any on and off entity with `winter_entity` (an `input_boolean` turned on in October, an automation on the water temperature), and the appliance is drawn put away for the winter, under falling snow. It reads *Winter storage*.
 
-<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-winter.gif" alt="Winter is coming: appliances put away for the winter">
+<img src="https://raw.githubusercontent.com/ADNPolymerase/ha-appliance-card/main/docs/family-winter.webp" alt="Winter is coming: appliances put away for the winter">
 
 | Appliance | Option | Drawn |
 |---|---|---|

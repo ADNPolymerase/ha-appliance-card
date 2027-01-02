@@ -1,9 +1,6 @@
 // Built by tools/build.mjs from the files of src/: edit those, not this file.
-// The card's editor, loaded by the card the first time it is edited.
 export default function defineEditor(deps) {
-// A page still running the card of an earlier release, the files of this one
-// on the server: its helpers are not these, so say to reload the page.
-if (!deps || deps.__v !== "5.52.3") {
+if (!deps || deps.__v !== "5.53.0") {
   if (!customElements.get("ha-appliance-card-editor")) customElements.define("ha-appliance-card-editor", class extends HTMLElement {
     setConfig() {}
     connectedCallback() {
@@ -13,40 +10,19 @@ if (!deps || deps.__v !== "5.52.3") {
   });
   return;
 }
-let { t, onLanguageLoaded, LANGUAGE_NAMES, localizedHass, activationOf, TH_LAYOUTS, thermostatLayoutOf, EV_POWER_THRESHOLD, stateObj, numberOrNull, parseValueMap, stringifyValueMap, alertsArray, entityEntries, coverButtonsOf, LIST_OTHER, LIST_ALL, ENTITY_LISTS, listCandidates, defaultCardName, stripDeviceName, domainOf, INFO_MAX, autoSuggest, APPLIANCE_TYPES, STATE_DOMAINS, SCREEN_ONLY_FIELDS, PRINT_PARTS, illustrationSizeOf, illustrationBackdropOf, fontScaleOf, compactModeOf, TYPE_GROUPS, caps, detectApplianceType, SCREEN_STANDBY_W, SCREEN_LAYOUTS, TV_LIFT_LAYOUTS, SCREEN_IMAGES, screenLayoutOf, screenIsTablet, HD_HEAT_W, PLUG_THRESHOLDS, ZONE_POWER_W, PLUG_SOURCE_TYPES, plugSourceOf, DW_DRY_MIN, WASH_HEAT_W, WASH_SPIN_W, DRYER_HEAT_W, ST_READY_C, NET_LAYOUTS, SWITCH_PORTS, NET_BAYS, NET_BUSY_MBIT, NET_TEMP_ALERT, ROUTER_STYLES, RASPBERRY_STYLES, netLayoutOf, ROBOT_LAYOUTS, ROBOT_STATIONS, ROBOT_BOX_COLORS, ROBOT_TOWER_COLORS, ROBOT_ROBOROCK_COLORS, ROBOT_STYLES, ROBOT_TANKS, ROBOT_FLOORS, ROBOT_FLOOR_COLORS, ROBOT_SERVICES, STICK_AWAY_W, FW_LIGHTS, robotLayoutOf, PRINTER_STYLES, printerStyleOf, POOL_PRESSURE_ALERT, WINTER_TYPES, SOLAR_LAYOUTS, BATTERY_LAYOUTS, BATTERY_MODEL_NAMES, BATTERY_IDLE_W, DIFFUSER_LAYOUTS, illustrationTapOf, UNIT_FILTERS, fieldUnits, unitFilterAccepts, HRV_LAYOUTS, hrvLayoutOf, CAMERA_LAYOUTS, cameraLayoutOf, MAILBOX_LAYOUTS, MAILBOX_SIDES, mailboxLayoutOf, MAILBOX_COLORS_3D, SOFA_COLOR_NAMES, SHADE_COLORS, CABINET_COLOR_NAMES, CABINET_LIGHTS, CABINET_DOORS, cabinetLightOf, cabinetDoorsOf, cabinetColorOf, LAMP_LAYOUTS, HUE_NAMES, HUE_FINISHES, STAR_LAYOUTS, hueFinishOf, LAMP_SPOTS, LAMP_SPOT_ROWS, CANDLE_COLORS, CURTAIN_COLORS, lampColorOf, lampLayoutOf, STAIR_MATERIAL_NAMES, FD_COUNTS, CONSOLE_LAYOUTS, IRRIGATION_LAYOUTS, TAP_MODELS, TAP_WALLS, LITTER_LAYOUTS, DETECTOR_LAYOUTS, SAFETY_DETECTORS, DETECTOR_MODELS, DOOR_STYLES, gateLeavesOf, gateSideOf, PHOTO_CONTACT_SIDES, PHOTO_CORNERS, photoContactOf, photoVibrationOf, WINDOW_STYLES, FRAME_COLORS, FINGERBOT_LAYOUTS, VALVE_LAYOUTS, RACK_LAYOUTS, STRIP_LAYOUTS, STRIP_ORIENTATIONS, STRIP_MAX, FP_LAYOUTS, FP_COOK_W, IWH_LAYOUTS, GAS_LAYOUTS, GAS_COLORS, GAS_LOW, GAS_CRITICAL, gasLayoutOf, BBQ_LAYOUTS, bbqLayoutOf, BLANKET_LAYOUTS, BLANKET_COLORS, blanketLayoutOf, blanketDual, WIND_LAYOUTS, BP_LAYOUTS, BP_USERS_MAX, BP_USER_FIELDS, bpPair, TOOL_LAYOUTS, toolLayoutOf, WD_LAYOUTS, WD_COOL_W, WD_CARB_W, VALVE_HANDLE_COLORS, VALVE_FLUIDS, FINGERBOT_COLORS, GRILL_LAYOUTS, SPEAKER_BARS, SPEAKER_LAYOUTS, STREAMER_LAYOUTS, THS_LAYOUTS, thsLayoutOf, MOBILITY_LAYOUTS, PUMP_LAYOUTS, CIRC_MODELS, FLOOR_LAYOUTS, NT_ONLY_FIELDS, OPT_LINES, METER_LAYOUTS, meterLayoutOf, irrigationLayoutOf, fpLayoutOf, stripLayoutOf, detectorLayoutOf, doorStyleOf, speakerLayoutOf, isVoicePe, consoleLayoutOf, mobilityLayoutOf, TREE_PALETTES, TREE_PRESENTS, pumpLayoutOf, CHARGER_TARGETS, chargerTargetOf, CHARGER_MODELS, chargerModelOf, VEHICLE_COLOR_NAMES, CHARGER_MODES, SPK_COLORS, CO2_WARN, CO2_ALERT, NETATMO_COLORS, COVER_LAYOUTS, CURTAIN_OPENINGS, curtainOpeningOf, COVER_COLORS, FABRIC_COLORS, coverLayoutOf, PHOTO_TYPES, PHOTO_RATIOS, photoRatioOf, photoRatioValue, photoSize, photoAreaFor, photoUrlOf, photoBoxOf, PHOTO_AREAS_MAX, photoAreasOf, photoAreasValue, photoCoverCrop, photoShrink, ARC_COLORS, ARC_BUTTONS, FT_LAYOUTS, FT_LAYOUT_NAMES, FT_FLAVORS, TANK_COLORS, TOOL_PACK_COLORS, VACUUM_COLORS, COLLECTOR_STYLES, UPS_BATTERY_LOW, HISTORY_MAX_HOURS, historyHoursOf, historyPeriodHours, historyPeriodText, historyPeriodsOf, historyOpensOn, historyChip, BODY_COLORS, esc, MOWER_STYLES, MOWER_COLORS, mowerStyleOf, HOOD_LAYOUTS, SHELTER_STYLES, SHELTER_COLORS, LAPTOP_COLORS, LAPTOP_STYLES, drawn, LINES_LAYOUTS, stateFreeSource } = deps;
-// ---------------------------------------------------------------------------
-// Editor
-// ---------------------------------------------------------------------------
+let { t, onLanguageLoaded, LANGUAGE_NAMES, localizedHass, activationOf, TH_LAYOUTS, thermostatLayoutOf, EV_POWER_THRESHOLD, stateObj, numberOrNull, parseValueMap, stringifyValueMap, alertsArray, entityEntries, coverButtonsOf, LIST_OTHER, LIST_ALL, ENTITY_LISTS, listCandidates, defaultCardName, stripDeviceName, domainOf, INFO_MAX, autoSuggest, APPLIANCE_TYPES, STATE_DOMAINS, SCREEN_ONLY_FIELDS, PRINT_PARTS, illustrationSizeOf, illustrationBackdropOf, fontScaleOf, compactModeOf, TYPE_GROUPS, caps, detectApplianceType, SCREEN_STANDBY_W, SCREEN_LAYOUTS, TV_LIFT_LAYOUTS, SCREEN_IMAGES, screenLayoutOf, screenIsTablet, HD_HEAT_W, PLUG_THRESHOLDS, ZONE_POWER_W, PLUG_SOURCE_TYPES, plugSourceOf, DW_DRY_MIN, WASH_HEAT_W, WASH_SPIN_W, DRYER_HEAT_W, ST_READY_C, NET_LAYOUTS, SWITCH_PORTS, NET_BAYS, NET_BUSY_MBIT, NET_TEMP_ALERT, ROUTER_STYLES, RASPBERRY_STYLES, netLayoutOf, ROBOT_LAYOUTS, ROBOT_STATIONS, ROBOT_BOX_COLORS, ROBOT_TOWER_COLORS, ROBOT_ROBOROCK_COLORS, ROBOT_STYLES, ROBOT_TANKS, ROBOT_FLOORS, ROBOT_FLOOR_COLORS, ROBOT_SERVICES, STICK_AWAY_W, FW_LIGHTS, robotLayoutOf, PRINTER_STYLES, printerStyleOf, POOL_PRESSURE_ALERT, WINTER_TYPES, SOLAR_LAYOUTS, BATTERY_LAYOUTS, BATTERY_MODEL_NAMES, BATTERY_IDLE_W, DIFFUSER_LAYOUTS, illustrationTapOf, holdActionOf, UNIT_FILTERS, fieldUnits, unitFilterAccepts, HRV_LAYOUTS, hrvLayoutOf, CAMERA_LAYOUTS, cameraLayoutOf, MAILBOX_LAYOUTS, MAILBOX_SIDES, mailboxLayoutOf, MAILBOX_COLORS_3D, SOFA_COLOR_NAMES, SHADE_COLORS, CABINET_COLOR_NAMES, CABINET_LIGHTS, CABINET_DOORS, cabinetLightOf, cabinetDoorsOf, cabinetColorOf, LAMP_LAYOUTS, HUE_NAMES, HUE_FINISHES, STAR_LAYOUTS, hueFinishOf, LAMP_SPOTS, LAMP_SPOT_ROWS, CANDLE_COLORS, CURTAIN_COLORS, lampColorOf, lampLayoutOf, STAIR_MATERIAL_NAMES, FD_COUNTS, CONSOLE_LAYOUTS, IRRIGATION_LAYOUTS, TAP_MODELS, TAP_WALLS, LITTER_LAYOUTS, DETECTOR_LAYOUTS, SAFETY_DETECTORS, DETECTOR_MODELS, DOOR_STYLES, gateLeavesOf, gateSideOf, PHOTO_CONTACT_SIDES, PHOTO_CORNERS, photoContactOf, photoVibrationOf, WINDOW_STYLES, FRAME_COLORS, FINGERBOT_LAYOUTS, VALVE_LAYOUTS, RACK_LAYOUTS, STRIP_LAYOUTS, STRIP_ORIENTATIONS, STRIP_MAX, FP_LAYOUTS, FP_COOK_W, IWH_LAYOUTS, GAS_LAYOUTS, GAS_COLORS, GAS_LOW, GAS_CRITICAL, gasLayoutOf, BBQ_LAYOUTS, bbqLayoutOf, BLANKET_LAYOUTS, BLANKET_COLORS, blanketLayoutOf, blanketDual, WIND_LAYOUTS, BP_LAYOUTS, BP_USERS_MAX, BP_USER_FIELDS, bpPair, TOOL_LAYOUTS, toolLayoutOf, WD_LAYOUTS, WD_COOL_W, WD_CARB_W, VALVE_HANDLE_COLORS, VALVE_FLUIDS, FINGERBOT_COLORS, GRILL_LAYOUTS, SPEAKER_BARS, SPEAKER_LAYOUTS, STREAMER_LAYOUTS, THS_LAYOUTS, thsLayoutOf, MOBILITY_LAYOUTS, PUMP_LAYOUTS, CIRC_MODELS, FLOOR_LAYOUTS, NT_ONLY_FIELDS, OPT_LINES, METER_LAYOUTS, meterLayoutOf, irrigationLayoutOf, fpLayoutOf, stripLayoutOf, detectorLayoutOf, doorStyleOf, speakerLayoutOf, isVoicePe, consoleLayoutOf, mobilityLayoutOf, TREE_PALETTES, TREE_PRESENTS, pumpLayoutOf, CHARGER_TARGETS, chargerTargetOf, CHARGER_MODELS, chargerModelOf, VEHICLE_COLOR_NAMES, CHARGER_MODES, SPK_COLORS, CO2_WARN, CO2_ALERT, NETATMO_COLORS, COVER_LAYOUTS, CURTAIN_OPENINGS, curtainOpeningOf, COVER_COLORS, FABRIC_COLORS, coverLayoutOf, PHOTO_TYPES, PHOTO_RATIOS, photoRatioOf, photoRatioValue, photoSize, photoAreaFor, photoUrlOf, photoBoxOf, PHOTO_AREAS_MAX, photoAreasOf, photoAreasValue, photoCoverCrop, photoShrink, ARC_COLORS, ARC_BUTTONS, FT_LAYOUTS, FT_LAYOUT_NAMES, FT_FLAVORS, TANK_COLORS, TOOL_PACK_COLORS, VACUUM_COLORS, COLLECTOR_STYLES, UPS_BATTERY_LOW, HISTORY_MAX_HOURS, historyHoursOf, historyPeriodHours, historyPeriodText, historyPeriodsOf, historyOpensOn, historyChip, ESTIMATE_TYPES, USE_PERIODS, usePeriodsOf, BODY_COLORS, esc, MOWER_STYLES, MOWER_COLORS, mowerStyleOf, HOOD_LAYOUTS, SHELTER_STYLES, SHELTER_COLORS, LAPTOP_COLORS, LAPTOP_STYLES, drawn, LINES_LAYOUTS, stateFreeSource } = deps;
 
 const ACTION_DOMAINS = ["button", "input_button", "switch", "script", "input_boolean"];
-// A body colour's name in the editor: the plain ones as the covers say them
-// (color_grey reads "aluminium grey", color_red "dark red").
 const colorKey = (v) => ({ white: "cov_c_white", grey: "cov_c_grey", black: "cov_c_black", red: "vlv_h_red" })[v] || `color_${v}`;
-// A control can also be a list to pick from or a number to write, which is how
-// pet feeders dispense. A power switch cannot, so this list is its own.
 const START_DOMAINS = ACTION_DOMAINS.concat(["automation", "select", "input_select", "number", "input_number"]);
 
-// Which types a section applies to. Anything cycle-shaped keeps the original
-// program/time/door/controls set; a hood or a cooktop would only be cluttered
-// by fields it can never fill.
 const CYCLE_TYPES = ["washer", "dryer", "dishwasher", "oven", "microwave", "cooker", "coffee", "rice_cooker", "air_fryer", "printer_3d"];
-// A coffee machine has no door and a cooker's lid has no sensor, so neither
-// belongs in the door section even though both run programs.
 const DOOR_TYPES = ["washer", "dryer", "dishwasher", "oven", "microwave", "fridge"];
-// A charger has no cycle either, but it starts, pauses and stops a charge.
 const CONTROL_TYPES = CYCLE_TYPES.concat(["ev_charger"]);
-// A pet feeder has no cycle, but it does have one thing to press.
 const START_TYPES = CONTROL_TYPES.concat(["pet_feeder"]);
-// The types a last cycle means something for: the ones that run a cycle, and
-// the kettle, the iron and the toaster, which a plug reads the same way.
 const LAST_CYCLE_TYPES = CYCLE_TYPES.concat(["kettle", "iron", "toaster", "hair_dryer"]);
 
-// The tank and deep clean of a purifier only make sense on one that humidifies.
 const purifierHasTank = (c) => c.appliance_type !== "air_purifier" || !!c.humidifier_entity || c.purifier_layout === "ring_humidify";
-// The temperature precision. The types whose main temperature has a field of
-// its own show it under that field; every other type that shows a temperature
-// shows it with the appearance, since its room temperature may come from its
-// climate entity with no field to hang it on (HACF #205).
 const PRECISION_UNDER_FIELD = ["fridge", "kettle", "water_heater", "boiler", "heat_pump", "printer_3d"];
 const TEMP_FIELD_RE = /^(?!wash_)\w*temp\w*_entit(y|ies)$/;
 function tempPrecisionInAppearance(type) {
@@ -54,7 +30,6 @@ function tempPrecisionInAppearance(type) {
   return SECTIONS.some((s) => s.types.includes(type) && TEMP_FIELD_RE.test(s.field))
     || (NT_ONLY_FIELDS[type] || []).some((f) => TEMP_FIELD_RE.test(f));
 }
-// With users of their own, a monitor's readings are set user by user (#183).
 const bpAlone = (cfg) => !(Array.isArray(cfg.bp_users) && cfg.bp_users.length);
 const SECTIONS = [
   { field: "program_entity", types: CYCLE_TYPES.filter((ty) => ty !== "printer_3d"), labelKey: "section_program", includeDomains: ["select", "sensor", "input_select"], extra: (c, hass) => c._row("program_format", "program_format", {
@@ -64,10 +39,8 @@ const SECTIONS = [
         { value: "raw", label: t(hass, "program_format_raw") },
       ],
     }) },
-  // What is running now, when the program entity only says what is selected (#92).
   { field: "active_program_entity", types: CYCLE_TYPES.filter((ty) => ty !== "printer_3d"), labelKey: "section_active_program", includeDomains: ["sensor", "select", "input_select"] },
   { field: "delay_entity", types: CYCLE_TYPES, labelKey: "section_delay", includeDomains: ["sensor", "number", "input_number"] },
-  // The delayed start set from the card between cycles (#79).
   { field: "delay_set_entity", types: CYCLE_TYPES, labelKey: "section_delay_set", includeDomains: ["number", "input_number", "select", "input_select", "time"] },
   { field: "remaining_time_entity", types: CYCLE_TYPES, labelKey: "section_remaining", includeDomains: ["sensor", "input_number"], extra: (c, hass) => c._row("remaining_time_unit", "remaining_time_unit", {
       type: "select",
@@ -80,8 +53,6 @@ const SECTIONS = [
     }) + c._row("remaining_time_hide_when_idle", "remaining_time_hide_when_idle", { type: "checkbox" })
       + c._row("remaining_time_split", "remaining_time_split", { type: "checkbox" }) },
   { field: "progress_entity", types: [...CYCLE_TYPES, "robot"], labelKey: "section_progress", includeDomains: ["sensor", "input_number"] },
-  // The step of the cycle, for the machines that keep their state at
-  // "Running" throughout and name the step in an entity of their own.
   { field: "phase_entity", types: ["washer", "dryer", "dishwasher"], labelKey: "section_cycle_phase", includeDomains: ["sensor", "input_select"] },
   { field: "door_entity", types: DOOR_TYPES, labelKey: "section_door", includeDomains: ["binary_sensor", "sensor"], extra: (c, hass) =>
       c._row("door_open_state", "door_open_state", { placeholder: "on" }) +
@@ -89,20 +60,16 @@ const SECTIONS = [
       c._row("door_hide_in_list", "door_hide_in_list", { type: "checkbox" }) +
       (caps(c._currentType()).fridgeTemp ? "" : c._row("door_corner", "door_corner", { type: "checkbox" })) },
 
-  // Oven
   { field: "target_temperature_entity", types: ["oven", "cooker", "rice_cooker", "air_fryer"], labelKey: "section_target_temperature", includeDomains: ["number", "sensor", "input_number"] },
   { field: "current_temperature_entity", types: ["oven", "cooker", "rice_cooker", "air_fryer"], labelKey: "section_current_temperature", includeDomains: ["sensor", "number"] },
   { field: "heating_entity", types: ["oven", "cooker", "rice_cooker"], labelKey: "section_heating", includeDomains: ["binary_sensor", "sensor", "switch"] },
 
-  // Air fryer
   { field: "basket_entity", types: ["air_fryer"], labelKey: "section_basket", includeDomains: ["binary_sensor", "sensor"] },
   { field: "shake_entity", types: ["air_fryer"], labelKey: "section_shake", includeDomains: ["binary_sensor", "sensor"] },
   { field: "basket2_state_entity", types: ["air_fryer"], labelKey: "section_basket2", includeDomains: ["sensor", "binary_sensor", "select"] },
 
-  // Microwave
   { field: "power_level_entity", types: ["microwave", "cooktop"], labelKey: "section_power_level", includeDomains: ["number", "select", "sensor", "input_number", "input_select"] },
 
-  // Hood
   { field: "fan_entity", types: ["hood"], labelKey: "section_fan", includeDomains: ["fan", "select", "input_select", "sensor", "number", "input_number"] },
   { field: "boost_entity", types: ["hood"], labelKey: "section_boost", includeDomains: ["switch", "binary_sensor", "input_boolean"] },
   { field: "filter_life_entity", types: ["hood", "pet_fountain", "hrv", "air_purifier", "water_dispenser"], labelKey: "section_filter_life", includeDomains: ["sensor", "number", "binary_sensor"], extra: (c) =>
@@ -111,39 +78,28 @@ const SECTIONS = [
   { field: "filter2_life_entity", types: ["air_purifier"], labelKey: "section_filter2_life", includeDomains: ["sensor", "number"] },
   { field: "filter_reset_entity", types: ["hood", "pet_fountain", "air_purifier"], labelKey: "section_filter_reset", includeDomains: ACTION_DOMAINS },
 
-  // Pet fountain
   { field: "pump_clean_entity", types: ["pet_fountain"], labelKey: "section_pump_clean", includeDomains: ["sensor", "number"] },
   { field: "pump_reset_entity", types: ["pet_fountain"], labelKey: "section_pump_reset", includeDomains: ACTION_DOMAINS },
   { field: "pump_running_entity", types: ["pet_fountain"], labelKey: "section_pump_running", includeDomains: ["binary_sensor", "sensor", "switch"] },
   { field: "water_level_entity", types: ["pet_fountain"], labelKey: "section_water_level", includeDomains: ["sensor", "binary_sensor", "number"], extra: (c) =>
       c._row("level_empty_below", "level_empty_below", { placeholder: "10" }) },
 
-  // Air purifier and fan
   { field: "air_quality_entity", types: ["air_purifier"], labelKey: "section_air_quality", includeDomains: ["sensor"] },
   { field: "display_entity", types: ["air_purifier"], labelKey: "section_screen", includeDomains: ["sensor", "number"] },
   { field: "humidifier_entity", types: ["air_purifier"], labelKey: "section_humidifier", includeDomains: ["humidifier"] },
   { field: "deep_clean_entity", types: ["air_purifier"], labelKey: "pf_deep_clean", includeDomains: ["sensor"], when: purifierHasTank },
-  // A Google Home speaker's alarms, timers and alarm volume (#136): sensors
-  // of ha-google-home, on a device of their own, so picked by hand.
   { field: "alarms_entity", types: ["speaker"], labelKey: "section_alarms", includeDomains: ["sensor"] },
   { field: "timers_entity", types: ["speaker"], labelKey: "section_timers", includeDomains: ["sensor", "timer_list"] },
-  // A battery charger's stage (#188), when its state is a plug.
   { field: "charge_stage_entity", types: ["mobility"], labelKey: "section_charge_stage", includeDomains: ["sensor"], when: (c) => mobilityLayoutOf(c, null) === "charger" && c.charger_target !== "tool" },
   { field: "alarm_volume_entity", types: ["speaker"], labelKey: "section_alarm_volume", includeDomains: ["number", "input_number"] },
-  // A voice satellite's assistant, its microphone switch and the timer that
-  // rings on it.
   { field: "satellite_entity", types: ["speaker"], labelKey: "section_satellite", includeDomains: ["assist_satellite"], when: isVoicePe },
   { field: "mic_mute_entity", types: ["speaker"], labelKey: "section_mic_mute", includeDomains: ["switch", "input_boolean"], when: isVoicePe },
   { field: "timer_ringing_entity", types: ["speaker"], labelKey: "section_timer_ringing", includeDomains: ["switch", "input_boolean"], when: isVoicePe },
-  // A screen: the players that show something on it, and on a computer the
-  // lock of its session.
   { field: "media_entity", types: ["screen", "speaker", "streamer"], labelKey: "section_media", includeDomains: ["media_player"] },
   { field: "media2_entity", types: ["screen"], labelKey: "section_media2", includeDomains: ["media_player"] },
   { field: "media3_entity", types: ["screen"], labelKey: "section_media3", includeDomains: ["media_player"] },
   { field: "lock_entity", types: ["screen"], labelKey: "section_lock", includeDomains: ["binary_sensor", "sensor", "lock", "input_boolean"] },
   { field: "source_entity", types: ["screen"], labelKey: "section_screen_source", includeDomains: ["select", "input_select", "media_player"] },
-  // A wall tablet (#62): its screensaver, its charger, what it sees, the page
-  // it shows, its brightness, when it was last touched, and a reload.
   { field: "screensaver_entity", types: ["screen"], labelKey: "section_screensaver", includeDomains: ["switch", "binary_sensor", "input_boolean"], when: (c) => screenIsTablet(c) },
   { field: "charging_entity", types: ["screen"], labelKey: "section_tab_charging", includeDomains: ["binary_sensor", "sensor", "switch", "input_boolean"], when: (c) => screenIsTablet(c) || screenLayoutOf(c) === "laptop" },
   { field: "motion_entity", types: ["screen"], labelKey: "section_motion", includeDomains: ["binary_sensor", "sensor"], when: (c) => screenIsTablet(c) },
@@ -153,7 +109,6 @@ const SECTIONS = [
   { field: "reload_entity", types: ["screen"], labelKey: "tab_reload", includeDomains: ["button", "script", "input_button"], when: (c) => screenIsTablet(c) },
   { field: "restart_entity", types: ["screen"], labelKey: "tab_restart", includeDomains: ["button", "script", "input_button"], when: (c) => screenIsTablet(c) },
   { field: "screenshot_entity", types: ["screen"], labelKey: "section_tab_screenshot", includeDomains: ["camera", "image"], when: (c) => screenIsTablet(c) },
-  // A network device: what it reports, each disk in its bay.
   { field: "download_entity", types: ["network"], labelKey: "section_net_download", includeDomains: ["sensor"], extra: (c) =>
       c._row("net_busy_threshold", "busy_threshold", { placeholder: String(NET_BUSY_MBIT) }) },
   { field: "upload_entity", types: ["network"], labelKey: "section_net_upload", includeDomains: ["sensor"] },
@@ -167,7 +122,6 @@ const SECTIONS = [
       c._row("net_temp_alert", "temperature_alert", { placeholder: String(NET_TEMP_ALERT) }) },
   { field: "fan_speed_entity", types: ["network"], labelKey: "section_fan_speed", includeDomains: ["sensor"] },
   { field: "problem_entity", types: ["network"], labelKey: "section_net_problem", includeDomains: ["binary_sensor", "sensor"] },
-  // A router: its clients, its internet link and its Wi-Fi.
   { field: "clients_entity", types: ["network"], labelKey: "section_net_clients", includeDomains: ["sensor"],
     when: (c) => netLayoutOf(c, null) === "router" },
   { field: "wan_entity", types: ["network"], labelKey: "section_net_wan", includeDomains: ["binary_sensor", "sensor"],
@@ -185,9 +139,6 @@ const SECTIONS = [
   { field: "disk6_entity", types: ["network"], labelKey: "section_net_disk6", includeDomains: ["sensor", "binary_sensor"] },
   { field: "disk7_entity", types: ["network"], labelKey: "section_net_disk7", includeDomains: ["sensor", "binary_sensor"] },
   { field: "disk8_entity", types: ["network"], labelKey: "section_net_disk8", includeDomains: ["sensor", "binary_sensor"] },
-  // A robot: its detailed status, its battery, and what raises something:
-  // a full bin or an empty tank on a vacuum or a mop, rain on a mower.
-  // A pool pump: the readings of its water, its filter and its chlorine pump.
   { field: "water_temperature_entity", types: ["pool_pump"], labelKey: "section_water_temperature", includeDomains: ["sensor", "climate"] },
   { field: "air_temperature_entity", types: ["pool_pump"], labelKey: "section_air_temperature", includeDomains: ["sensor"] },
   { field: "ph_entity", types: ["pool_pump"], labelKey: "section_ph", includeDomains: ["sensor"] },
@@ -213,8 +164,6 @@ const SECTIONS = [
   { field: "winter_entity", types: WINTER_TYPES, labelKey: "section_robot_winter", includeDomains: ["input_boolean", "switch", "binary_sensor"],
     extra: (c) => (c._config.winter_entity ? c._row("winter_invert", "winter_invert", { type: "checkbox" }) : "") + c._row("robot_winter", "winter", { type: "checkbox" }) + (c._config.pool_layout === "basin" ? c._row("winter_active", "winter_active", { type: "checkbox" }) : "") + c._row("winter_snowfall", "winter_snowfall", { type: "checkbox", defaultOn: true }) },
   { field: "pool_alert_entity", types: ["pool_pump"], labelKey: "section_pool_alert", includeDomains: ["binary_sensor", "sensor"] },
-  // Solar panels: the energy of the day and an alert. A battery: what goes
-  // in and out, its reserve, its charge limit and an alert.
   { field: "energy_today_entity", types: ["solar"], labelKey: "section_energy_today", includeDomains: ["sensor"] },
   { field: "solar_alert_entity", types: ["solar"], labelKey: "section_pool_alert", includeDomains: ["binary_sensor", "sensor"] },
   { field: "charge_power_entity", types: ["home_battery"], labelKey: "section_charge_power", includeDomains: ["sensor"] },
@@ -222,7 +171,6 @@ const SECTIONS = [
   { field: "reserve_entity", types: ["home_battery"], labelKey: "section_reserve", includeDomains: ["sensor", "number", "input_number"] },
   { field: "charge_limit_entity", types: ["home_battery"], labelKey: "section_charge_limit", includeDomains: ["sensor", "number", "input_number"] },
   { field: "battery_alert_entity", types: ["home_battery"], labelKey: "section_pool_alert", includeDomains: ["binary_sensor", "sensor"] },
-  // A bathroom scale: the goal and what the body is made of.
   { field: "weight_goal_entity", types: ["scale"], labelKey: "section_weight_goal", includeDomains: ["sensor", "number", "input_number"], extra: (c) =>
       c._row("scale_goal_value", "weight_goal", { placeholder: "" }) },
   { field: "fat_ratio_entity", types: ["scale"], labelKey: "section_fat_ratio", includeDomains: ["sensor"] },
@@ -230,15 +178,11 @@ const SECTIONS = [
   { field: "muscle_mass_entity", types: ["scale"], labelKey: "section_muscle_mass", includeDomains: ["sensor"] },
   { field: "bone_mass_entity", types: ["scale"], labelKey: "section_bone_mass", includeDomains: ["sensor"] },
   { field: "robot_status_entity", types: ["robot"], labelKey: "section_robot_status", includeDomains: ["sensor", "select", "input_select"] },
-  // A diffuser's empty tank.
   { field: "tank_empty_entity", types: ["diffuser"], labelKey: "section_tank_empty", includeDomains: ["binary_sensor", "sensor"] },
-  // A ventilation unit: the other three temperatures, its bypass, its
-  // airflow and its filter.
   { field: "supply_temperature_entity", types: ["hrv"], labelKey: "section_supply_temperature", includeDomains: ["sensor"] },
   { field: "extract_temperature_entity", types: ["hrv"], labelKey: "section_extract_temperature", includeDomains: ["sensor"] },
   { field: "exhaust_temperature_entity", types: ["hrv"], labelKey: "section_exhaust_temperature", includeDomains: ["sensor"] },
   { field: "bypass_entity", types: ["hrv"], labelKey: "section_bypass", includeDomains: ["binary_sensor", "switch", "sensor", "select"] },
-  // Each fan with the air it moves, side by side.
   { field: "fan_speed_entity", types: ["hrv"], labelKey: "section_fan_speed", includeDomains: ["number", "sensor", "input_number"] },
   { field: "high_speed_entity", types: ["hrv"], labelKey: "section_high_speed", includeDomains: ["switch", "input_boolean", "binary_sensor"], when: (c) => ["single", "single_box", "single_basement"].includes(hrvLayoutOf(c, null)) },
   { field: "supply_fan_entity", types: ["hrv"], labelKey: "section_supply_fan", includeDomains: ["sensor"],
@@ -251,9 +195,7 @@ const SECTIONS = [
   { field: "target_humidity_entity", types: ["hrv"], labelKey: "section_target_humidity", includeDomains: ["number", "sensor", "input_number"] },
   { field: "humidity_control_entity", types: ["hrv"], labelKey: "section_humidity_control", includeDomains: ["switch", "input_boolean"] },
   { field: "active_mode_entity", types: ["hrv"], labelKey: "section_active_mode", includeDomains: ["sensor", "select", "input_select"] },
-  // A lamp's timer: a list of durations.
   { field: "timer_entity", types: ["lamp"], labelKey: "lamp_timer", includeDomains: ["select", "input_select"] },
-  // What a scene lamp or a star projector adds to its light (#181).
   { field: "scene_entity", types: ["lamp"], labelKey: "lamp_scene", includeDomains: ["select", "input_select"] },
   { field: "diy_scene_entity", types: ["lamp"], labelKey: "lamp_diy_scene", includeDomains: ["select", "input_select"], when: (c) => STAR_LAYOUTS.includes(lampLayoutOf(c, null)) || !!c.diy_scene_entity },
   { field: "music_entity", types: ["lamp"], labelKey: "lamp_music", includeDomains: ["switch", "input_boolean"], when: (c) => STAR_LAYOUTS.includes(lampLayoutOf(c, null)) || !!c.music_entity },
@@ -261,10 +203,7 @@ const SECTIONS = [
   { field: "rotation_entity", types: ["lamp"], labelKey: "lamp_rotation", includeDomains: ["number", "input_number", "select", "input_select"], when: (c) => STAR_LAYOUTS.includes(lampLayoutOf(c, null)) || !!c.rotation_entity },
   { field: "sound_entity", types: ["lamp"], labelKey: "lamp_sound", includeDomains: ["select", "input_select", "switch", "input_boolean"], when: (c) => STAR_LAYOUTS.includes(lampLayoutOf(c, null)) || !!c.sound_entity },
   { field: "sound_volume_entity", types: ["lamp"], labelKey: "lamp_volume", includeDomains: ["number", "input_number"], when: (c) => STAR_LAYOUTS.includes(lampLayoutOf(c, null)) || !!c.sound_volume_entity },
-  // A floodlight's motion sensor (HACF #171).
   { field: "motion_entity", types: ["lamp"], labelKey: "section_motion", includeDomains: ["binary_sensor"] },
-  // A camera: what it sees, whether it records, its night vision, its
-  // privacy switch and its signal.
   { field: "motion_entity", types: ["camera"], labelKey: "section_motion", includeDomains: ["binary_sensor", "sensor", "event"] },
   { field: "recording_entity", types: ["camera"], labelKey: "section_recording", includeDomains: ["binary_sensor", "switch", "sensor"] },
   { field: "night_entity", types: ["camera"], labelKey: "section_night_vision", includeDomains: ["binary_sensor", "switch", "select", "sensor", "input_boolean"] },
@@ -281,15 +220,12 @@ const SECTIONS = [
   { field: "pan_entity", types: ["camera"], labelKey: "cam_sec_pan", includeDomains: ["number", "sensor"], when: (c) => cameraLayoutOf(c, null) === "trackmix" },
   { field: "tilt_entity", types: ["camera"], labelKey: "cam_sec_tilt", includeDomains: ["number", "sensor"], when: (c) => cameraLayoutOf(c, null) === "trackmix" },
   { field: "ring_entity", types: ["camera"], labelKey: "section_ring", includeDomains: ["binary_sensor", "event", "input_boolean", "sensor"] },
-  // A mailbox: the mail counter and its two doors.
-  // The HACF drawings.
   { field: "pressure_entity", types: ["water_pump"], labelKey: "section_pressure", includeDomains: ["sensor", "number", "input_number"],
     when: (c) => pumpLayoutOf(c, null) === "booster" },
   { field: "level_entity", types: ["water_pump"], labelKey: "section_water_level", includeDomains: ["sensor", "number", "input_number"],
     when: (c) => pumpLayoutOf(c, null) === "sump", extra: (c) => c._row("level_max", "level_max", { placeholder: "100" }) },
   { field: "high_level_entity", types: ["water_pump"], labelKey: "section_high_level", includeDomains: ["binary_sensor", "input_boolean", "sensor"],
     when: (c) => pumpLayoutOf(c, null) === "sump" },
-  // A heating circulator (#88).
   { field: "speed_entity", types: ["water_pump"], labelKey: "circ_speed", includeDomains: ["sensor", "number", "input_number"],
     when: (c) => pumpLayoutOf(c, null) === "circulator", extra: (c) => c._row("circ_max_speed", "max_speed", { placeholder: "4500" }) },
   { field: "head_entity", types: ["water_pump"], labelKey: "circ_head", includeDomains: ["sensor", "number", "input_number"],
@@ -312,24 +248,16 @@ const SECTIONS = [
   { field: "error_entity", types: ["gas_fireplace"], labelKey: "section_error", includeDomains: ["binary_sensor", "sensor"] },
   { field: "temperature_entity", types: ["floor_heating", "spa", "sauna", "aquarium", "filament_dryer", "pellet_grill", "gas_fireplace"], labelKey: "temperature", includeDomains: ["sensor", "number", "input_number", "climate"] },
   { field: "humidity_entity", types: ["filament_dryer", "climate_sensor"], labelKey: "ac_line_humidity", includeDomains: ["sensor", "number", "input_number"] },
-  // A CO2 monitor (#108): its CO2, the two thresholds that turn it orange
-  // then red, and its temperature when its state is the CO2.
   { field: "co2_entity", types: ["climate_sensor"], labelKey: "ths_co2", includeDomains: ["sensor", "number", "input_number"],
     extra: (c) => c._row("co2_warning", "co2_warning", { placeholder: String(CO2_WARN) }) + c._row("co2_alert", "co2_alert", { placeholder: String(CO2_ALERT) }) },
   { field: "temperature_entity", types: ["climate_sensor"], labelKey: "temperature", includeDomains: ["sensor", "number", "input_number"] },
-  // A propane cylinder (#154): the gas left in kg, its level in %, either one
-  // being its state, and the height of its liquid.
   { field: "remaining_entity", types: ["gas_cylinder"], labelKey: "gas_remaining", includeDomains: ["sensor", "number", "input_number"] },
   { field: "level_entity", types: ["gas_cylinder"], labelKey: "gas_level", includeDomains: ["sensor", "number", "input_number"] },
   { field: "liquid_height_entity", types: ["gas_cylinder"], labelKey: "gas_height", includeDomains: ["sensor", "number", "input_number"] },
-  // A BBQ thermometer (#156): four probes, each with its target, an entity's
-  // or a number; the grill's temperature and the time left.
   ...[["probe", "pg_probe", "section_probe_target"], ["probe_2", "section_probe_2", "section_probe_2_target"], ["probe_3", "section_probe_3", "section_probe_3_target"], ["probe_4", "section_probe_4", "section_probe_4_target"]].flatMap(([k, lab, tlab]) => [
     { field: `${k}_entity`, types: ["bbq_thermometer"], labelKey: lab, includeDomains: ["sensor", "climate", "number", "input_number"], extra: (c) => c._row("bbq_target_value", `${k}_target`, { placeholder: "63" }) },
     { field: `${k}_target_entity`, types: ["bbq_thermometer"], labelKey: tlab, includeDomains: ["number", "sensor", "input_number"] },
   ]),
-  // A heated blanket (#157): its level, a second side heated apart and its
-  // level, its temperature and when it switches itself off.
   { field: "heat_level_entity", types: ["heated_blanket"], labelKey: "hb_level", includeDomains: ["number", "input_number", "select", "input_select", "sensor"] },
   { field: "zone_2_entity", types: ["heated_blanket"], labelKey: "hb_zone_2", includeDomains: ["switch", "climate", "number", "input_number", "select", "input_select", "input_boolean", "light", "sensor", "binary_sensor"], when: (c) => blanketLayoutOf(c, null) === "bed" },
   { field: "heat_level_2_entity", types: ["heated_blanket"], labelKey: "hb_level_2", includeDomains: ["number", "input_number", "select", "input_select", "sensor"], when: (c) => blanketLayoutOf(c, null) === "bed" },
@@ -347,14 +275,11 @@ const SECTIONS = [
   { field: "elapsed_time_entity", types: ["bbq_thermometer"], labelKey: "bbq_elapsed", includeDomains: ["sensor", "number", "input_number"], when: (c) => bbqLayoutOf(c, null) === "typhur" || Boolean(c.elapsed_time_entity) },
   { field: "base_battery_entity", types: ["bbq_thermometer"], labelKey: "bbq_base_battery", includeDomains: ["sensor", "binary_sensor"], when: (c) => bbqLayoutOf(c, null) === "typhur" || Boolean(c.base_battery_entity) },
   { field: "temperature_entity", types: ["hair_dryer"], labelKey: "temperature", includeDomains: ["sensor", "number", "input_number"], when: (c) => c.hair_dryer_layout === "straightener" },
-  // The light under a pergola (#109), its LED strip drawn under the beams.
   { field: "light_entity", types: ["speaker"], labelKey: "section_light", includeDomains: ["light", "switch", "input_boolean"], when: (c) => ["turntable", "voice_pe"].includes(speakerLayoutOf(c, null)) },
   { field: "light_entity", types: ["cover"], labelKey: "cov_light", includeDomains: ["light", "switch", "input_boolean"], when: (c) => ["pergola", "bed"].includes(coverLayoutOf(c, null)) },
-  // An adjustable bed's knee and its massage, a desk's height (HACF #264).
   { field: "foot_entity", types: ["cover"], labelKey: "cov_foot", includeDomains: ["cover", "number", "input_number", "sensor"], when: (c) => coverLayoutOf(c, null) === "bed" },
   { field: "massage_entity", types: ["cover"], labelKey: "cov_massage", includeDomains: ["switch", "select", "input_select", "number", "input_number", "input_boolean", "fan", "sensor", "binary_sensor"], when: (c) => coverLayoutOf(c, null) === "bed" },
   { field: "desk_height_entity", types: ["cover"], labelKey: "cov_height", includeDomains: ["sensor", "number", "input_number"], when: (c) => coverLayoutOf(c, null) === "desk" },
-  // A blood pressure monitor (#163): its readings, and whatever else it says.
   { field: "gust_entity", types: ["wind_sensor"], labelKey: "wind_gust", includeDomains: ["sensor", "number", "input_number"] },
   { field: "max_gust_entity", types: ["wind_sensor"], labelKey: "wind_max_gust", includeDomains: ["sensor", "number", "input_number"] },
   { field: "wind_direction_entity", types: ["wind_sensor"], labelKey: "wind_direction", includeDomains: ["sensor", "number", "input_number"] },
@@ -369,20 +294,15 @@ const SECTIONS = [
   { field: "pulse_pressure_entity", types: ["blood_pressure"], when: bpAlone, labelKey: "bp_pp", includeDomains: ["sensor", "number", "input_number"] },
   { field: "user_entity", types: ["blood_pressure"], labelKey: "bp_user", includeDomains: ["sensor", "select", "input_select", "input_text"] },
   { field: "connection_entity", types: ["blood_pressure"], labelKey: "bp_bluetooth", includeDomains: ["binary_sensor", "switch", "sensor", "device_tracker"] },
-  // A shiatsu foot massager (#158): each setting optional, from a helper, a
-  // select, a number, or a script or a button sending its IR command.
   { field: "heat_entity", types: ["foot_massager"], labelKey: "fm_heat", includeDomains: ["switch", "input_boolean", "binary_sensor", "select", "input_select", "number", "input_number", "sensor", "script", "button", "input_button"] },
   { field: "intensity_entity", types: ["foot_massager"], labelKey: "fm_kneading", includeDomains: ["select", "input_select", "number", "input_number", "sensor", "script", "button", "input_button"] },
   { field: "air_entity", types: ["foot_massager"], labelKey: "fm_air", includeDomains: ["select", "input_select", "number", "input_number", "switch", "input_boolean", "sensor", "script", "button", "input_button"] },
   { field: "duration_entity", types: ["foot_massager"], labelKey: "fm_duration", includeDomains: ["select", "input_select", "number", "input_number", "sensor", "script", "button", "input_button"] },
   { field: "remaining_time_entity", types: ["foot_massager"], labelKey: "fm_time_left", includeDomains: ["timer", "sensor", "number", "input_number"] },
-  // A shower toilet (HACF #264): its heated seat, its lid, someone in front
-  // of it, its night light.
   { field: "seat_heat_entity", types: ["smart_toilet"], labelKey: "wc_seat_heat", includeDomains: ["switch", "climate", "number", "input_number", "select", "input_select", "sensor", "binary_sensor", "input_boolean"] },
   { field: "lid_entity", types: ["smart_toilet"], labelKey: "wc_lid", includeDomains: ["cover", "binary_sensor", "switch", "input_boolean", "sensor"] },
   { field: "presence_entity", types: ["smart_toilet"], labelKey: "wc_presence", includeDomains: ["binary_sensor", "input_boolean", "sensor"] },
   { field: "light_entity", types: ["smart_toilet"], labelKey: "wc_night_light", includeDomains: ["light", "switch", "input_boolean"] },
-  // A smart mirror's weather (HACF #264).
   { field: "weather_entity", types: ["screen"], labelKey: "mirror_weather", includeDomains: ["weather"], when: (c) => screenLayoutOf(c, null) === "mirror" },
   { field: "screen_entity", types: ["screen"], labelKey: "proj_screen", includeDomains: ["cover"], when: (c) => screenLayoutOf(c, null) === "projector" },
   { field: "lift_entity", types: ["screen"], labelKey: "tv_lift", includeDomains: ["cover"], when: (c) => TV_LIFT_LAYOUTS.includes(screenLayoutOf(c, null)) },
@@ -405,8 +325,6 @@ const SECTIONS = [
   { field: "tariff_entity", types: ["meter"], labelKey: "section_tariff", includeDomains: ["sensor", "select", "input_select"] },
   { field: "today_entity", types: ["meter"], labelKey: "section_today_use", includeDomains: ["sensor", "input_number"] },
   { field: "total_entity", types: ["meter"], labelKey: "section_meter_index", includeDomains: ["sensor", "input_number"] },
-  // A second and a third current clamp in the panel, and the name of each
-  // (HACF #249). More than three take a second card.
   { field: "clamp_2_entity", types: ["meter"], labelKey: "clamp_2", includeDomains: ["sensor"], when: (c) => meterLayoutOf(c, null) === "clamp",
     extra: (c) => c._row("clamp_1_name", "clamp_1_name", { placeholder: "" }) + c._row("clamp_2_name", "clamp_2_name", { placeholder: "" }) },
   { field: "clamp_3_entity", types: ["meter"], labelKey: "clamp_3", includeDomains: ["sensor"], when: (c) => meterLayoutOf(c, null) === "clamp",
@@ -415,32 +333,23 @@ const SECTIONS = [
     when: (c) => ["linky", "box", "dome"].includes(meterLayoutOf(c, null)) },
   { field: "remaining_time_entity", types: ["robot"], labelKey: "section_remaining", includeDomains: ["sensor", "input_number"],
     when: (c) => robotLayoutOf(c, null) === "pool" },
-  // Watering, the litter box, the detector.
   { field: "zone_entity", types: ["irrigation"], labelKey: "irr_zone", includeDomains: ["sensor", "select", "input_select", "input_text"] },
   { field: "remaining_time_entity", types: ["irrigation"], labelKey: "section_remaining", includeDomains: ["sensor", "input_number"] },
   { field: "rain_delay_entity", types: ["irrigation"], labelKey: "section_rain_delay", includeDomains: ["binary_sensor", "switch", "input_boolean", "sensor", "number"] },
   { field: "soil_moisture_entity", types: ["irrigation"], labelKey: "section_soil_moisture", includeDomains: ["sensor"] },
   { field: "next_run_entity", types: ["irrigation"], labelKey: "section_next_run", includeDomains: ["sensor", "input_datetime"] },
-  // The watering's duration, for its progress bar (#85).
   { field: "watering_duration_entity", types: ["irrigation"], labelKey: "irr_duration", includeDomains: ["number", "input_number", "sensor", "select"] },
   { field: "waste_drawer_entity", types: ["litter_box"], labelKey: "sec_waste_drawer", includeDomains: ["sensor", "number", "binary_sensor"] },
   { field: "litter_level_entity", types: ["litter_box"], labelKey: "sec_litter_level", includeDomains: ["sensor", "number", "binary_sensor"] },
   { field: "pet_weight_entity", types: ["litter_box"], labelKey: "sec_pet_weight", includeDomains: ["sensor"] },
   { field: "visits_entity", types: ["litter_box"], labelKey: "sec_visits", includeDomains: ["sensor", "counter"] },
   { field: "last_use_entity", types: ["litter_box"], labelKey: "sec_last_use", includeDomains: ["sensor", "input_datetime"] },
-  // A console: the game it plays when its state does not say it, and the
-  // play time a parental control counts.
   { field: "game_entity", types: ["console"], labelKey: "con_game", includeDomains: ["sensor", "media_player", "input_text"] },
   { field: "playtime_entity", types: ["console"], labelKey: "con_playtime", includeDomains: ["sensor", "number"] },
   { field: "playtime_left_entity", types: ["console"], labelKey: "con_playtime_left", includeDomains: ["sensor", "number"] },
-  // A streaming box: the app it is in when its player does not say it.
   { field: "app_entity", types: ["streamer"], labelKey: "str_app", includeDomains: ["sensor", "media_player", "input_text", "select"] },
-  // A buffer tank (#81): its own charge, when its controller counts it.
   { field: "charge_entity", types: ["storage_tank"], labelKey: "tank_charge", includeDomains: ["sensor", "number", "input_number"] },
-  // What the tank is heated to: full is at that temperature (#178).
   { field: "charge_target_entity", types: ["storage_tank", "water_heater"], labelKey: "section_target_temperature", includeDomains: ["sensor", "number", "input_number", "climate", "water_heater"] },
-  // A fresh water station (#82): the outlet, its setpoint, the tank's supply
-  // and the cold water, the primary pump, the circulation and a fault.
   { field: "temperature_entity", types: ["fresh_water_station", "instant_water_heater"], labelKey: "fws_outlet", includeDomains: ["sensor", "number", "input_number"] },
   { field: "target_temperature_entity", types: ["fresh_water_station", "instant_water_heater"], labelKey: "section_target_temperature", includeDomains: ["number", "sensor", "input_number"] },
   { field: "primary_temperature_entity", types: ["fresh_water_station"], labelKey: "fws_supply", includeDomains: ["sensor", "number", "input_number"],
@@ -449,8 +358,6 @@ const SECTIONS = [
   { field: "pump_entity", types: ["fresh_water_station"], labelKey: "fws_pump", includeDomains: ["binary_sensor", "switch", "sensor", "input_boolean"] },
   { field: "circulation_entity", types: ["fresh_water_station"], labelKey: "fws_circulation", includeDomains: ["binary_sensor", "switch", "sensor", "input_boolean"] },
   { field: "circulation_mode_entity", types: ["fresh_water_station"], labelKey: "fws_circ_mode", includeDomains: ["select", "input_select", "sensor"] },
-  // Solar thermal (#83): the collector and the tank, the heat it brings, the
-  // day's yield, a shutdown and a full tank.
   { field: "collector_temperature_entity", types: ["solar_thermal"], labelKey: "sth_collector", includeDomains: ["sensor", "number", "input_number"],
     extra: (c) => c._row("sth_stagnation_temp", "stagnation_temp", { placeholder: "120" }) },
   { field: "tank_temperature_entity", types: ["solar_thermal"], labelKey: "sth_tank", includeDomains: ["sensor", "number", "input_number"] },
@@ -460,8 +367,6 @@ const SECTIONS = [
   { field: "tank_full_entity", types: ["solar_thermal"], labelKey: "sth_full", includeDomains: ["binary_sensor", "sensor", "input_boolean"] },
   { field: "pump_modulation_entity", types: ["fresh_water_station", "solar_thermal"], labelKey: "heat_pump_mod", includeDomains: ["sensor", "number"] },
   { field: "fault_entity", types: ["fresh_water_station", "solar_thermal"], labelKey: "heat_fault", includeDomains: ["binary_sensor", "sensor"] },
-  // A log stove (#84): its water jacket's flow and return, pump and valve,
-  // the room, the last fire.
   { field: "flow_temperature_entity", types: ["wood_stove"], labelKey: "wood_flow", includeDomains: ["sensor", "number", "input_number"] },
   { field: "return_temperature_entity", types: ["wood_stove"], labelKey: "wood_return", includeDomains: ["sensor", "number", "input_number"] },
   { field: "pump_entity", types: ["wood_stove"], labelKey: "wood_pump", includeDomains: ["binary_sensor", "switch", "sensor", "input_boolean"] },
@@ -472,11 +377,7 @@ const SECTIONS = [
   { field: "leak_entity", types: ["valve"], labelKey: "layout_det_leak", includeDomains: ["binary_sensor", "sensor"] },
   { field: "co_level_entity", types: ["detector"], labelKey: "sec_co_level", includeDomains: ["sensor"], when: (c) => detectorLayoutOf(c, null) === "co" },
   { field: "co_entity", types: ["detector"], labelKey: "sec_co_alarm", includeDomains: ["binary_sensor"],
-    // Offered unless the card is a CO alarm or a leak sensor by choice: a
-    // name alone ("smoke_co", "water_heater_smoke") cannot tell.
     when: (c) => !["co", "leak"].includes(c.detector_layout) },
-  // A finger bot (HACF #163): its mode, its strokes and hold, its reverse
-  // and touch switches, the plug that charges it and what says it charges.
   { field: "bot_mode_entity", types: ["fingerbot"], labelKey: "fb_mode", includeDomains: ["select", "input_select", "sensor"] },
   { field: "lower_entity", types: ["fingerbot"], labelKey: "fb_lower", includeDomains: ["number", "input_number", "sensor"] },
   { field: "upper_entity", types: ["fingerbot"], labelKey: "fb_upper", includeDomains: ["number", "input_number", "sensor"] },
@@ -489,7 +390,6 @@ const SECTIONS = [
   { field: "vibration_entity", types: ["detector"], labelKey: "layout_det_vibration", includeDomains: ["binary_sensor"] },
   { field: "glass_break_entity", types: ["detector"], labelKey: "layout_det_glass", includeDomains: ["binary_sensor"] },
   { field: "test_entity", types: ["detector"], labelKey: "sec_test", includeDomains: ["button", "input_button", "script", "switch"] },
-  // Optional readings on the older types.
   ...Object.entries(OPT_LINES).flatMap(([ty, list]) => list.flatMap((o) => [{ field: o.field, types: [ty], labelKey: o.label, includeDomains: o.domains }]
     .concat(o.target ? [{ field: o.target, types: [ty], labelKey: o.targetLabel, includeDomains: ["sensor", "number", "input_number"] }] : []))),
   { field: "mail_count_entity", types: ["mailbox"], labelKey: "section_mail_count", includeDomains: ["sensor", "counter", "input_number", "number"] },
@@ -500,7 +400,6 @@ const SECTIONS = [
   { field: "battery_entity", types: ["wind_sensor", "blood_pressure", "robot", "home_battery", "ups", "camera", "screen", "mobility", "detector", "climate_sensor", "gas_cylinder", "bbq_thermometer", "fingerbot", "valve", "drying_rack"], labelKey: "section_battery", includeDomains: ["sensor", "binary_sensor"],
     when: (c) => !(c.appliance_type === "screen" || SCREEN_ONLY_FIELDS.some((f) => c[f])) || screenIsTablet(c) || screenLayoutOf(c) === "laptop", extra: (c) =>
       (caps(c._currentType()).ups ? c._row("ups_battery_low", "battery_low", { placeholder: String(UPS_BATTERY_LOW) }) : "") },
-  // A UPS: the time left on its battery, its load and the mains voltage.
   { field: "runtime_entity", types: ["ups"], labelKey: "section_ups_runtime", includeDomains: ["sensor"] },
   { field: "load_entity", types: ["ups"], labelKey: "section_ups_load", includeDomains: ["sensor"], extra: (c) =>
       c._row("ups_nominal_power", "nominal_power", { placeholder: "" }) },
@@ -521,8 +420,6 @@ const SECTIONS = [
     when: (c) => ["mower", "pool"].includes(robotLayoutOf(c, null)),
     extra: (c) => c._row("winter_snowfall", "winter_snowfall", { type: "checkbox", defaultOn: true }) },
   { field: "robot_error_entity", types: ["robot"], labelKey: "section_robot_error", includeDomains: ["sensor", "binary_sensor"] },
-  // Dreame and Mova (#175): the station's detergent, the laser turret, the
-  // pads' drying.
   { field: "robot_detergent_entity", types: ["robot"], labelKey: "section_robot_detergent", includeDomains: ["sensor", "binary_sensor"],
     when: (c) => ["vacuum", "mop", "combo"].includes(robotLayoutOf(c, null)) },
   { field: "robot_lds_entity", types: ["robot"], labelKey: "section_robot_lds", includeDomains: ["binary_sensor", "switch", "input_boolean"],
@@ -538,7 +435,6 @@ const SECTIONS = [
   { field: "night_mode_entity", types: ["air_purifier", "fan"], labelKey: "pf_night", includeDomains: ["switch", "binary_sensor", "input_boolean"] },
   { field: "heater_entity", types: ["air_purifier", "fan"], labelKey: "section_heater", includeDomains: ["climate", "switch", "select", "binary_sensor"] },
 
-  // Oven + hood
   { field: "light_entity", types: ["oven", "hood", "printer_3d", "fan", "pool_pump", "diffuser", "spa"], labelKey: "section_light", includeDomains: ["light", "switch", "input_boolean", "binary_sensor"] },
   { field: "camera_entity", types: ["printer_3d", "robot", "pet_feeder"], labelKey: "type_camera", includeDomains: ["camera", "image"] },
   { field: "usb_entity", types: ["power_strip"], labelKey: "strip_usb", includeDomains: ["switch", "input_boolean"] },
@@ -547,7 +443,6 @@ const SECTIONS = [
   { field: "dispense_mode_entity", types: ["water_dispenser"], labelKey: "wd_mode_entity", includeDomains: ["select", "input_select", "sensor"] },
   { field: "refill_entity", types: ["water_dispenser"], labelKey: "wd_refill_entity", includeDomains: ["binary_sensor", "sensor", "switch"] },
   { field: "water_total_entity", types: ["water_dispenser"], labelKey: "wd_dispensed", includeDomains: ["sensor", "counter", "number"] },
-  // A compressor's tank pressure and a CNC's progress (HACF #260).
   { field: "tool_pressure_entity", types: ["workshop_tool"], labelKey: "section_pressure", includeDomains: ["sensor", "number", "input_number"], when: (c) => toolLayoutOf(c, null) === "compressor" },
   { field: "tool_progress_entity", types: ["workshop_tool"], labelKey: "tool_progress", includeDomains: ["sensor", "number", "input_number"], when: (c) => toolLayoutOf(c, null) === "cnc" },
   { field: "co2_cylinder_entity", types: ["water_dispenser"], labelKey: "wd_co2", includeDomains: ["sensor", "binary_sensor", "number"] },
@@ -555,11 +450,8 @@ const SECTIONS = [
   { field: "system_entity", types: ["console"], labelKey: "con_system", includeDomains: ["sensor", "input_text", "select"] },
   { field: "image_entity", types: ["console"], labelKey: "con_game_image", includeDomains: ["image", "camera", "sensor"] },
 
-  // Cooktop
   { field: "child_lock_entity", types: ["cooktop"], labelKey: "section_child_lock", includeDomains: ["binary_sensor", "switch", "lock"] },
 
-  // Fridge. One option describes both the number of doors and where the
-  // freezer sits, because on a real fridge those are the same fact.
   { field: "fridge_temperature_entity", types: ["fridge"], labelKey: "section_fridge_temperature", includeDomains: ["sensor", "number", "input_number", "climate"], extra: (c, hass) =>
       c._row("fridge_max_temperature", "fridge_max_temperature", { placeholder: c._config.fridge_layout === "wine" ? "18" : ["chest", "drawers"].includes(c._config.fridge_layout) ? "-12" : "8" })
       + c._row("door_hide_in_list", "temperature_hide_in_list", { type: "checkbox" })
@@ -571,13 +463,12 @@ const SECTIONS = [
           { value: "auto", label: t(hass, "precision_auto") },
         ],
       }) },
-  { field: "freezer_temperature_entity", types: ["fridge"], labelKey: "section_freezer_temperature", includeDomains: ["sensor", "number", "input_number", "climate"] },
+  { field: "freezer_temperature_entity", types: ["fridge"], labelKey: "section_freezer_temperature", includeDomains: ["sensor", "number", "input_number", "climate"],
+    extra: (c) => (["chest", "drawers"].includes(c._config.fridge_layout) ? "" : c._row("freezer_max_temperature", "freezer_max_temperature", { placeholder: "-12" })) },
   { field: "freezer_door_entity", types: ["fridge"], labelKey: "section_freezer_door", includeDomains: ["binary_sensor", "sensor"] },
   { field: "ice_maker_entity", types: ["fridge"], labelKey: "section_ice_maker", includeDomains: ["switch", "binary_sensor", "sensor", "input_boolean"] },
-  // The smart plug's switch: off means unplugged, with no half hour to wait.
   { field: "plug_entity", types: ["fridge"], labelKey: "section_plug", includeDomains: ["switch", "binary_sensor", "input_boolean"] },
 
-  // Kettle
   { field: "temperature_entity", types: ["kettle", "water_heater"], labelKey: "section_kettle_temperature", includeDomains: ["sensor", "number", "input_number"], extra: (c, hass) =>
       c._row("temperature_decimals", "temperature_decimals", {
         type: "select",
@@ -588,11 +479,8 @@ const SECTIONS = [
         ],
       }) },
 
-  // Water heater: whether it heats, when the state entity cannot say.
   { field: "heating_entity", types: ["water_heater"], labelKey: "section_heating", includeDomains: ["binary_sensor", "sensor", "switch", "input_boolean"] },
 
-  // Boiler
-  // The boiler's room thermostat, drawn on the wall beside it.
   { field: "thermostat_entity", types: ["boiler"], labelKey: "section_thermostat", includeDomains: ["climate"],
     extra: (c, hass) => c._row("section_thermostat_layout", "thermostat_layout", {
       type: "select",
@@ -611,7 +499,6 @@ const SECTIONS = [
         ],
       }) },
 
-  // Heat pump
   { field: "return_temperature_entity", types: ["heat_pump"], labelKey: "section_return_temperature", includeDomains: ["sensor", "number", "input_number"] },
   { field: "outdoor_temperature_entity", types: ["heat_pump", "hrv"], labelKey: "section_outdoor_temperature", includeDomains: ["sensor"] },
   { field: "water_flow_entity", types: ["heat_pump"], labelKey: "section_water_flow", includeDomains: ["sensor"] },
@@ -619,8 +506,6 @@ const SECTIONS = [
   { field: "fan_speed_entity", types: ["heat_pump"], labelKey: "section_fan_speed", includeDomains: ["sensor", "number"] },
   { field: "heat_output_entity", types: ["heat_pump"], labelKey: "section_heat_output", includeDomains: ["sensor"], units: "power" },
   { field: "cop_entity", types: ["heat_pump"], labelKey: "section_cop", includeDomains: ["sensor", "input_number"] },
-  // What the pump draws and makes while it cools and for the tank, for the
-  // integrations that measure each circuit apart.
   { field: "cooling_power_entity", types: ["heat_pump"], labelKey: "section_cooling_power", includeDomains: ["sensor"], units: "power" },
   { field: "cooling_output_entity", types: ["heat_pump"], labelKey: "section_cooling_output", includeDomains: ["sensor"], units: "power" },
   { field: "hot_water_power_entity", types: ["heat_pump"], labelKey: "section_hot_water_power", includeDomains: ["sensor"], units: "power" },
@@ -629,9 +514,6 @@ const SECTIONS = [
   { field: "hot_water_energy_entity", types: ["heat_pump"], labelKey: "section_hot_water_energy", includeDomains: ["sensor"], units: "energy" },
   { field: "hot_water_output_entity", types: ["heat_pump"], labelKey: "section_hot_water_output", includeDomains: ["sensor"], units: "power" },
 
-  // Pellet stove. The status names the phase; a climate entity in the state
-  // already carries the room and the setpoint, so both fields are for the
-  // stoves that keep them in entities of their own.
   { field: "phase_entity", types: ["pellet_stove"], labelKey: "section_stove_status", includeDomains: ["sensor", "input_select"] },
   { field: "current_temperature_entity", types: ["pellet_stove"], labelKey: "section_room_temperature", includeDomains: ["sensor"] },
   { field: "target_temperature_entity", types: ["pellet_stove"], labelKey: "section_target_temperature", includeDomains: ["number", "sensor", "input_number"] },
@@ -643,10 +525,6 @@ const SECTIONS = [
       + c._row("level_max", "level_max", { placeholder: "100" }) },
   { field: "error_entity", types: ["pellet_stove"], labelKey: "section_error", includeDomains: ["binary_sensor", "sensor"] },
 
-  // Dehumidifier. A humidifier entity carries the humidity and its target;
-  // the tank lives apart on most of them.
-  // A tank humidifier: its humidifier entity carries the humidity and its
-  // target, the other parts are entities of their own (#89).
   { field: "current_humidity_entity", types: ["humidifier"], labelKey: "section_current_humidity", includeDomains: ["sensor"] },
   { field: "target_humidity_entity", types: ["humidifier", "air_purifier"], labelKey: "section_target_humidity", includeDomains: ["number", "sensor", "input_number"], when: purifierHasTank },
   { field: "mist_level_entity", types: ["humidifier"], labelKey: "hum_mist", includeDomains: ["number", "sensor", "select", "input_number", "input_select"] },
@@ -658,14 +536,9 @@ const SECTIONS = [
   { field: "tank_entity", types: ["dehumidifier"], labelKey: "section_tank", includeDomains: ["binary_sensor", "sensor", "number"] },
   { field: "current_humidity_entity", types: ["dehumidifier"], labelKey: "section_current_humidity", includeDomains: ["sensor"] },
   { field: "fan_speed_entity", types: ["dehumidifier"], labelKey: "section_fan_speed", includeDomains: ["select", "fan", "sensor", "input_select"] },
-  // Space heater and towel warmer: a climate entity carries the room and the
-  // setpoint, these fields are for a plug with a thermometer beside it.
   { field: "current_temperature_entity", types: ["space_heater", "towel_warmer"], labelKey: "section_room_temperature", includeDomains: ["sensor"] },
   { field: "target_temperature_entity", types: ["space_heater", "towel_warmer"], labelKey: "section_target_temperature", includeDomains: ["number", "sensor", "input_number"] },
 
-  // Air conditioner. A climate entity already carries the room, the setpoint,
-  // the fan and, on most integrations, the vanes; these fields are for the
-  // units that keep them in entities of their own.
   { field: "current_temperature_entity", types: ["air_conditioner"], labelKey: "section_room_temperature", includeDomains: ["sensor"] },
   { field: "target_temperature_entity", types: ["air_conditioner"], labelKey: "section_target_temperature", includeDomains: ["number", "sensor", "input_number"] },
   { field: "fan_speed_entity", types: ["air_conditioner"], labelKey: "section_fan_speed", includeDomains: ["select", "fan", "sensor", "input_select"] },
@@ -675,8 +548,6 @@ const SECTIONS = [
   { field: "outdoor_temperature_entity", types: ["air_conditioner"], labelKey: "section_outdoor_temperature", includeDomains: ["sensor"] },
   { field: "defrost_entity", types: ["air_conditioner", "heat_pump"], labelKey: "section_defrost", includeDomains: ["binary_sensor", "sensor"] },
 
-  // 3D printer. A target may be a sensor or a number, as the integrations
-  // put it; Creality keeps it as an attribute of the reading instead.
   { field: "program_entity", types: ["printer_3d"], labelKey: "section_print_file", includeDomains: ["sensor", "select", "input_select", "input_text"] },
   { field: "phase_entity", types: ["printer_3d"], labelKey: "section_print_stage", includeDomains: ["sensor", "input_select"] },
   { field: "ams_humidity_entity", types: ["printer_3d"], labelKey: "ac_line_humidity", includeDomains: ["sensor"], when: (c) => entityEntries(c.ams_entities, 4).length > 0 },
@@ -699,8 +570,6 @@ const SECTIONS = [
   { field: "current_layer_entity", types: ["printer_3d"], labelKey: "section_current_layer", includeDomains: ["sensor", "number"] },
   { field: "total_layers_entity", types: ["printer_3d"], labelKey: "section_total_layers", includeDomains: ["sensor", "number"] },
 
-  // Pet feeder. Everything is optional: one feeder counts portions, grams and
-  // its own schedule, the next one counts nothing at all.
   { field: "portions_today_entity", types: ["pet_feeder"], labelKey: "section_portions_today", includeDomains: ["sensor", "counter", "number", "input_number"] },
   { field: "weight_today_entity", types: ["pet_feeder"], labelKey: "section_weight_today", includeDomains: ["sensor"] },
   { field: "serving_size_entity", types: ["pet_feeder"], labelKey: "section_serving_size", includeDomains: ["number", "sensor", "select", "input_number"] },
@@ -714,20 +583,14 @@ const SECTIONS = [
     when: (c) => c.feeder_layout === "dual_split" },
   { field: "error_entity", types: ["pet_feeder"], labelKey: "section_error", includeDomains: ["binary_sensor", "sensor"] },
 
-  // EV charger. The plug says whether a car is there; the session's energy,
-  // the current limit and an error entity are read as they come, and the
-  // current limit opens its entity, which is where it is changed.
   { field: "vehicle_entity", types: ["ev_charger"], labelKey: "section_vehicle", includeDomains: ["binary_sensor", "sensor", "input_boolean"] },
   { field: "session_energy_entity", types: ["ev_charger"], labelKey: "section_session_energy", includeDomains: ["sensor", "input_number"] },
   { field: "discharge_power_entity", types: ["ev_charger"], labelKey: "section_discharge_power", includeDomains: ["sensor", "input_number"] },
   { field: "current_limit_entity", types: ["ev_charger"], labelKey: "section_current_limit", includeDomains: ["number", "sensor", "select", "input_number"] },
   { field: "error_entity", types: ["ev_charger"], labelKey: "section_error", includeDomains: ["binary_sensor", "sensor"] },
 
-  // Cooker
   { field: "speed_entity", types: ["cooker"], labelKey: "section_speed", includeDomains: ["sensor", "number", "select", "input_number", "input_select"] },
 
-  // Coffee machine. Each of these is one Home Connect event, exposed as its
-  // own binary sensor.
   { field: "water_entity", types: ["coffee"], labelKey: "section_water", includeDomains: ["binary_sensor", "sensor"] },
   { field: "beans_entity", types: ["coffee"], labelKey: "section_beans", includeDomains: ["binary_sensor", "sensor"] },
   { field: "tray_entity", types: ["coffee"], labelKey: "section_tray", includeDomains: ["binary_sensor", "sensor"] },
@@ -735,30 +598,19 @@ const SECTIONS = [
   { field: "cups_entity", types: ["coffee"], labelKey: "section_cups", includeDomains: ["sensor", "number", "select", "binary_sensor", "switch", "input_number", "input_select"] },
   { field: "strength_entity", types: ["coffee"], labelKey: "section_strength", includeDomains: ["select", "sensor", "number", "input_select", "input_number"] },
 
-  // Any type: the on/off control. Named toggle_entity rather than
-  // power_switch_entity so it cannot be confused with power_entity below,
-  // which is the wattage meter.
   { field: "toggle_entity", types: APPLIANCE_TYPES, labelKey: "section_toggle", includeDomains: ACTION_DOMAINS.concat(["fan", "valve"]), extra: (c) => c._row("hide_when_off", "hide_when_off", { type: "checkbox" }) },
 
-  // Any type: a plug's power meter, optionally driving the state itself.
-  // A charger's threshold says when power flows: it stands in for a missing
-  // status and tells a finished charge from a pause. There is no cycle whose
-  // end it would have to wait for.
-  // The history's sensor, once the history is on; its periods are with the
-  // display's own settings (#190).
   { field: "history_entity", types: APPLIANCE_TYPES, labelKey: "section_history", includeDomains: ["sensor", "number", "input_number"],
     when: (c) => !!c.show_history },
   { field: "power_entity", types: APPLIANCE_TYPES, includeDomains: ["sensor"], units: "power",
     labelKey: (type) => (type === "solar" ? "section_solar_power" : type === "home_battery" ? "section_battery_power" : type === "heat_pump" ? "section_heating_power" : "section_power"), extra: (c) => {
       const cap = caps(c._currentType());
-      // Panels need no threshold; a battery's tells a rest from a charge.
       if (cap.solar) return "";
       if (cap.homeBattery) {
         return c._row("power_on_threshold", "power_on_threshold", { placeholder: String(BATTERY_IDLE_W) })
           + c._row("power_inverted", "power_inverted", { type: "checkbox" });
       }
       if (cap.ups) return "";
-      // A fan's speed, read from what it draws.
       const speedRows = cap.fan || cap.airPurifier || cap.fanAppliance
         ? c._row("speed_power_max", "speed_power_max", { placeholder: "" })
           + c._row("speed_power_custom", "speed_power_custom", { type: "checkbox" })
@@ -767,7 +619,6 @@ const SECTIONS = [
               + c._row("speed_power_3", "speed_power_3", { placeholder: c._config.speed_power_max > 0 ? String(Math.round((c._config.speed_power_max * 2) / 3)) : "" })
             : "")
         : "";
-      // What a plug alone tells of a washer's steps and a hob's zones.
       const plugRows = c._type === "food_processor" ? c._row("step_heat_threshold", "heat_threshold", { placeholder: String(FP_COOK_W) })
         : c._type === "water_dispenser" ? c._row("cooling_threshold", "cooling_threshold", { placeholder: String(WD_COOL_W) }) + c._row("carbonation_threshold", "carbonation_threshold", { placeholder: String(WD_CARB_W) })
         : ["washer", "dishwasher", "dryer"].includes(c._type)
@@ -780,26 +631,19 @@ const SECTIONS = [
           : cap.evCharger || cap.screen || cap.hairDryer || cap.network || cap.poolPump ? "" : c._row("power_off_delay", "power_off_delay", { placeholder: c._type === "dishwasher" ? String(DW_DRY_MIN) : "0" }));
     } },
 
-  // What it used, and the price of a kWh to tell what that cost (HACF).
   { field: "energy_entity", types: APPLIANCE_TYPES.filter((ty) => ty !== "solar" && ty !== "home_battery"), labelKey: "section_energy", includeDomains: ["sensor"],
     extra: (c) => c._row("energy_price", "energy_price", { placeholder: "0.2516" }) },
-  // A computer's tower on a second plug (HACF).
+  { field: "cycle_water_entity", types: ["washer", "dishwasher"], labelKey: "section_cycle_water", includeDomains: ["sensor"] },
   { field: "tower_entity", types: ["screen"], labelKey: "section_tower", includeDomains: ["switch", "input_boolean", "binary_sensor", "sensor"],
     when: (c) => screenLayoutOf(c) === "computer" },
 
-  // Two sections read as alerts, and only their pickers tell them apart: one
-  // entity carrying them in its attributes here, a list of entities of
-  // their own next door. The picker says which one this is.
   { field: "alerts_entity", types: APPLIANCE_TYPES, labelKey: "section_alerts", pickerLabelKey: "alerts_entity", includeDomains: ["sensor", "binary_sensor"] },
   { field: "connectivity_entity", types: APPLIANCE_TYPES, labelKey: "section_connectivity", includeDomains: ["binary_sensor", "sensor"], extra: (c, hass) => c._row("connectivity_connected_state", "connectivity_connected_state", { placeholder: "on" }) },
-  // The start control is the one an appliance always has in some form, and it
-  // is not always a button: a feeder dispenses from a select or from a number.
   { field: "start_entity", types: START_TYPES, labelKey: "section_start", includeDomains: START_DOMAINS, extra: (c, hass) => {
       const d = domainOf(c._config.start_entity);
       if (d === "select" || d === "input_select") {
         const st = c._hass ? stateObj(c._hass, c._config.start_entity) : null;
         const options = (((st && st.attributes) || {}).options || []).filter((o) => String(o).trim() !== "");
-        // One option and one only: the card picks it, so there is nothing to ask.
         return options.length > 1
           ? c._row("start_option", "start_option", { type: "select", options: options.map((o) => ({ value: o, label: o })) })
           : "";
@@ -811,10 +655,6 @@ const SECTIONS = [
   { field: "stop_entity", types: CONTROL_TYPES, labelKey: "section_stop", includeDomains: ACTION_DOMAINS },
 ];
 
-// What a card read from a smart plug leaves out of its editor: what only an
-// integration of the appliance reports or drives (its programme, its time
-// left, its phase, its buttons, its consumables). A sensor beside the plug,
-// a thermometer, a pool's pH, a door contact, stays on offer.
 const PLUG_HIDDEN_SECTIONS = new Set(["program_entity", "active_program_entity", "delay_entity", "remaining_time_entity", "progress_entity", "phase_entity",
   "heating_entity", "basket_entity", "shake_entity", "basket2_state_entity", "power_level_entity", "fan_entity", "boost_entity",
   "filter_life_entity", "filter_reset_entity", "pump_clean_entity", "pump_reset_entity", "pump_running_entity", "air_quality_entity",
@@ -824,8 +664,6 @@ const PLUG_HIDDEN_SECTIONS = new Set(["program_entity", "active_program_entity",
   "grill_state_entity", "pellet_level_entity", "probe_state_entity", "probe_alarm_entity", "timer_end_entity", "timer_complete_entity", "error_entity", "super_smoke_entity", "keep_warm_entity",
   "current_layer_entity", "total_layers_entity", "connectivity_entity", "alerts_entity", "toggle_entity", "start_entity", "pause_entity", "resume_entity", "stop_entity"]);
 
-// A section can also hang on the rest of the config: the second hopper only
-// exists on the model that has one.
 function sectionsForType(type, cfg = {}) {
   return SECTIONS.filter((s) => (!s.types || s.types.includes(type)) && (!s.when || s.when(cfg)));
 }
@@ -851,19 +689,15 @@ class ApplianceCardEditor extends HTMLElement {
     return detectApplianceType(this._config || {}, st);
   }
 
-  // A speaker's fields go by its model, which its device may be alone to name.
   _sectionsOf(type, cfg) {
     return sectionsForType(type, type === "speaker" ? { ...cfg, speaker_layout: speakerLayoutOf(cfg, this._hass ? stateObj(this._hass, cfg.state_entity) : null) } : cfg);
   }
 
   _sections() {
     const all = this._sectionsOf(this._currentType(), this._config || {});
-    // A circulator on a plug still reports its own speed (#88).
     return this._plug() ? all.filter((sec) => !PLUG_HIDDEN_SECTIONS.has(sec.field) || (this._type === "water_pump" && sec.field === "speed_entity")) : all;
   }
 
-  // Read from a smart plug: the editor offers the plug, its meter and what
-  // a meter tells, and none of an integration's entities.
   _plug() {
     return !!this._config && plugSourceOf(this._config, this._currentType());
   }
@@ -876,31 +710,19 @@ class ApplianceCardEditor extends HTMLElement {
     this._config = { ...config };
     const newOpen = this._computeOpen(this._config);
     if (!this._open || !setsEqual(this._open, newOpen)) this._needsBuild = true;
-    // Switching appliance type swaps the whole set of visible sections, and
-    // that alone does not change which fields are filled in, so the open-set
-    // comparison above would miss it.
     const type = this._currentType();
     if (this._type !== type) {
       this._type = type;
       this._needsBuild = true;
     }
-    // Nor would it see a section appear or go with the rest of the config,
-    // such as the second hopper when the model changes.
     const shown = this._sections().map((s) => s.field).join(",");
     if (this._shown !== shown) {
       this._shown = shown;
       this._needsBuild = true;
     }
-    // Nor a row that a choice shows or hides in place: the lines of a compact
-    // card beside its drawing, a plug's thresholds, custom fan speeds, a
-    // model's own options. Without this the row only appears once the editor
-    // is closed and opened again.
-    // A new card, with no entity and no type yet, opens on its entity, then
-    // the type the card guesses from it, to keep or change. Choosing a type
-    // ends it.
     if (this._wizard === undefined) this._wizard = !config.appliance_type && !config.state_entity && Object.keys(config).every((k) => k === "type" || k === "state_entity");
     if (this._wizard && this._config.appliance_type && this._config.appliance_type !== "auto") this._wizard = false;
-    const form = [this._bpUsersList().length, this._wizard, !!this._config.state_entity, this._wizOther, this._wizSkip, compactModeOf(this._config.compact), this._plug(), !!this._config.speed_power_custom, this._config.cabinet_light, !!this._config.show_history, !!this._config.fill_height, String(this._config.history_periods || ""), this._config.history_hours || "", photoUrlOf(this._config.illustration_image), photoRatioOf(this._config.illustration_image_ratio), photoUrlOf(this._config.illustration_image_open), this._config.door_style || "", this._config.gate_leaves || "",
+    const form = [this._bpUsersList().length, this._wizard, !!this._config.state_entity, this._wizOther, this._wizSkip, compactModeOf(this._config.compact), this._plug(), !!this._config.speed_power_custom, this._config.cabinet_light, !!this._config.show_history, !!this._config.estimate_remaining, !!this._config.show_last_cycle, usePeriodsOf(this._config).length > 0, !!this._config.fill_height, String(this._config.history_periods || ""), this._config.history_hours || "", photoUrlOf(this._config.illustration_image), photoRatioOf(this._config.illustration_image_ratio), photoUrlOf(this._config.illustration_image_open), this._config.door_style || "", this._config.gate_leaves || "",
       ...Object.keys(this._config).filter((k) => /_layout$/.test(k)).sort().map((k) => `${k}=${this._config[k]}`)].join("|");
     if (this._form !== form) {
       this._form = form;
@@ -934,13 +756,6 @@ class ApplianceCardEditor extends HTMLElement {
     this._maybeBuild();
   }
 
-  // A freshly created ha-entity-picker announces an empty value before it knows
-  // its own, and Home Assistant calls setConfig again after every
-  // config-changed we emit. A rebuild can therefore be followed immediately by
-  // an empty pick that deletes a configured entity, with nobody having touched
-  // anything. The card then reports an entity it can no longer find.
-  // So: ignore an echo of the value already held, and never clear a field
-  // until the user has actually been in the form.
   _acceptsPick(current, value) {
     const next = value || "";
     const held = current || "";
@@ -949,7 +764,6 @@ class ApplianceCardEditor extends HTMLElement {
     return true;
   }
 
-  // Any real interaction with the form counts, whichever control it lands on.
   _wireTouchTracking() {
     if (this._touchWired) return;
     this._touchWired = true;
@@ -962,8 +776,6 @@ class ApplianceCardEditor extends HTMLElement {
     return alertsArray(this._config[field]).map((e) => (typeof e === "string" ? { entity: e } : { ...e }));
   }
 
-  // An entry is its entity, so it is written back as a plain id unless a
-  // label or an icon was set on it by hand. Nothing left, no key left.
   _writeList(field, list) {
     const entries = list.map((e) =>
       (Object.keys(e).some((k) => k !== "entity" && e[k] !== undefined) ? e : e.entity));
@@ -983,7 +795,6 @@ class ApplianceCardEditor extends HTMLElement {
     this._writeList(list.field, chosen.concat({ entity: entityId }));
   }
 
-  // The name the card will show, so the list reads like the card.
   _entryName(e) {
     if (e.label) return e.label;
     const hass = this._hass;
@@ -993,7 +804,6 @@ class ApplianceCardEditor extends HTMLElement {
     return stripDeviceName(hass, st && st.attributes.friendly_name, e.entity, cardName);
   }
 
-  // Any other entity, from any appliance, through a picker of its own.
   _mountListOther(slotEl, list) {
     if (!slotEl) return;
     const picker = document.createElement("ha-entity-picker");
@@ -1010,8 +820,6 @@ class ApplianceCardEditor extends HTMLElement {
     slotEl.appendChild(picker);
   }
 
-  // A list's panel: the menu to add from, then what is chosen, each with a
-  // cross to take it out again.
   _listPanel(list) {
     const hass = this._l10n;
     const chosen = this._entityList(list.field).filter((e) => e.entity);
@@ -1043,7 +851,6 @@ class ApplianceCardEditor extends HTMLElement {
     return (this._config.zones || []).map((z) => ({ ...z }));
   }
 
-  // A power strip's sockets: a switch, its power and its name each.
   _outletsList() {
     return (Array.isArray(this._config.outlets) ? this._config.outlets : []).map((o) => (typeof o === "string" ? { entity: o } : { ...o }));
   }
@@ -1099,8 +906,6 @@ class ApplianceCardEditor extends HTMLElement {
     this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: this._config } }));
   }
 
-  // The first user takes the readings the card already had, and gives them
-  // back when the users go.
   _countBpUsers(count) {
     const list = this._bpUsersList(), next = { ...this._config };
     if (count && !list.length) {
@@ -1202,10 +1007,6 @@ class ApplianceCardEditor extends HTMLElement {
     this._maybeBuild();
   }
 
-  // Only rebuilds the DOM when the set of visible sections actually changes.
-  // hass updates on their own (which fire constantly as entity states change)
-  // must NOT tear down and recreate <ha-entity-picker> elements, because that closes
-  // any open dropdown and can leave its floating listbox orphaned on screen.
   _maybeBuild() {
     if (!this._hass || !this._config) return;
     if (this._needsBuild || !this._built) {
@@ -1256,7 +1057,6 @@ class ApplianceCardEditor extends HTMLElement {
           <label><input type="checkbox" data-field="${field}" data-type="checkbox" ${(opts.defaultOn ? this._config[field] !== false : this._config[field]) ? "checked" : ""} /> ${t(hass, labelKey)}</label>
         </div>`;
     }
-    // A colour picked from a swatch (a lamp's light).
     if (opts.type === "color") {
       const c = lampColorOf(this._config[field]);
       const hex = c ? `#${c.map((n) => n.toString(16).padStart(2, "0")).join("")}` : opts.default;
@@ -1266,9 +1066,8 @@ class ApplianceCardEditor extends HTMLElement {
           <input type="color" data-field="${field}" value="${esc(hex)}" style="width: 64px; height: 32px; padding: 0" />
         </div>`;
     }
-    // Several boxes ticked into one list (a charger's mode lights).
     if (opts.type === "checks") {
-      const on = Array.isArray(this._config[field]) ? this._config[field] : [];
+      const on = opts.on || (Array.isArray(this._config[field]) ? this._config[field] : []);
       return `
         <div class="row">
           <label>${t(hass, labelKey)}</label>
@@ -1300,8 +1099,6 @@ class ApplianceCardEditor extends HTMLElement {
       </div>`;
   }
 
-  // The history's settings, right under its box (#190): the periods ticked,
-  // others typed in, then the one it opens on among them, the bars.
   _historyRows() {
     const hass = this._l10n, cfg = this._config, type = this._type;
     const on = historyPeriodsOf(cfg, type);
@@ -1318,12 +1115,9 @@ class ApplianceCardEditor extends HTMLElement {
       + this._row("history_open", "history_open", { type: "checkbox" });
   }
 
-  // The periods as ticked, or with those typed: written shortest first, and
-  // not at all when they are the usual ones.
   _setHistoryPeriods(hours) {
     const list = [...new Set(hours)].sort((a, b) => a - b);
     this._config = { ...this._config, history_periods: list.map(historyPeriodText).join(", ") };
-    // An hour count the periods no longer offer would do nothing.
     if (this._config.history_hours && historyOpensOn(this._config, this._type) !== historyHoursOf(this._config)) delete this._config.history_hours;
     const { history_periods: _, ...rest } = this._config;
     if (historyPeriodsOf(rest, this._type).join() === list.join()) this._config = rest;
@@ -1331,12 +1125,6 @@ class ApplianceCardEditor extends HTMLElement {
     this.setConfig(this._config);
   }
 
-  // Your own photo in place of the drawing (HACF #167): sent to Home
-  // Assistant's picture store, or a path, then framed by hand. The photo moves
-  // and zooms under the box of the drawing (illustration_image_crop), and the
-  // dashed frame goes over the window, where the cover comes down
-  // (illustration_area). Nothing is cut from the file, so it can be framed
-  // again later.
   _mountPhoto(slot) {
     if (!slot) return;
     const hass = this._l10n, cfg = this._config, href = photoUrlOf(cfg.illustration_image);
@@ -1393,7 +1181,6 @@ class ApplianceCardEditor extends HTMLElement {
         msg.textContent = `${t(hass, "photo_error")} (${e && e.message ? e.message : e})`;
       }
     };
-    // A photo taken across keeps its own shape (HACF #268).
     $(".ph-file").addEventListener("change", (ev) => send(ev, (url, size) => commit({ illustration_image: url, illustration_image_crop: undefined, illustration_image_ratio: size ? photoRatioValue(size[0] / size[1]) : undefined })));
     if (!href) return;
     $(".ph-del").addEventListener("click", () => commit({ illustration_image: undefined, illustration_image_crop: undefined, illustration_image_ratio: undefined, illustration_image_open: undefined, illustration_area: undefined }));
@@ -1407,7 +1194,6 @@ class ApplianceCardEditor extends HTMLElement {
     const areas0 = photoAreasOf(cfg.illustration_area);
     const st = { crop: photoBoxOf(cfg.illustration_image_crop), areas: areas0.length ? areas0 : [photoAreaFor(this._type)], base: null };
     const r1 = (n) => Math.round(n * 10) / 10;
-    // The shape of the box: the drawing's, a few others, the photo's own.
     const aspect = photoRatioOf(cfg.illustration_image_ratio), shape = $(".ph-shape");
     frame.style.aspectRatio = String(aspect);
     const fillShape = (own) => {
@@ -1418,8 +1204,6 @@ class ApplianceCardEditor extends HTMLElement {
     };
     fillShape();
     shape.addEventListener("change", () => commit({ illustration_image_ratio: shape.value === PHOTO_RATIOS[0] ? undefined : shape.value, illustration_image_crop: undefined }));
-    // One dashed frame per area, its corners to resize it and, when there is
-    // more than one, a cross to take it away.
     const drawAreas = () => {
       frame.querySelectorAll(".ph-area").forEach((el) => el.remove());
       st.areas.forEach((_, i) => {
@@ -1444,7 +1228,6 @@ class ApplianceCardEditor extends HTMLElement {
       });
     };
     const save = () => commit({ illustration_image_crop: st.crop ? st.crop.map(r1) : undefined, illustration_area: photoAreasValue(st.areas.map((a) => a.map(r1))) });
-    // The crop at a zoom, kept around its middle and inside the photo.
     const setZoom = (z) => {
       const [, , bw, bh] = st.base, [cx, cy, cw, ch] = st.crop || st.base;
       z = Math.max(1, Math.min(4, z));
@@ -1454,7 +1237,6 @@ class ApplianceCardEditor extends HTMLElement {
     img.addEventListener("load", () => {
       st.base = photoCoverCrop(img.naturalWidth, img.naturalHeight, aspect);
       fillShape(photoRatioValue(img.naturalWidth / img.naturalHeight));
-      // A crop saved for another photo, or another shape, is put back in.
       if (st.crop) setZoom(st.base[2] / st.crop[2]);
       paint();
     });
@@ -1464,7 +1246,6 @@ class ApplianceCardEditor extends HTMLElement {
     zoom.addEventListener("input", () => { if (st.base) { setZoom(Number(zoom.value)); paint(); } });
     zoom.addEventListener("change", save);
     $(".ph-reset").addEventListener("click", () => { st.crop = null; st.areas = [photoAreaFor(this._type)]; drawAreas(); paint(); save(); });
-    // A new area beside the last one: the second pane of a window.
     if ($(".ph-add")) $(".ph-add").addEventListener("click", () => {
       if (st.areas.length >= PHOTO_AREAS_MAX) return;
       const [x, y, w, h] = st.areas[st.areas.length - 1];
@@ -1486,8 +1267,6 @@ class ApplianceCardEditor extends HTMLElement {
       clearTimeout(this._phWheel);
       this._phWheel = setTimeout(save, 400);
     }, { passive: false });
-    // A drag in a frame moves that area, a corner resizes it, the rest moves
-    // the photo under the box.
     let drag = null;
     frame.addEventListener("pointerdown", (ev) => {
       if (!st.base) return;
@@ -1547,17 +1326,10 @@ class ApplianceCardEditor extends HTMLElement {
     picker.hass = hass;
     picker.value = this._config[field] || "";
     picker.label = opts.label || t(this._l10n, "entity");
-    // The entity already chosen stays in the list whatever its domain: one
-    // written in YAML, or a plug's switch on a fridge, is not an unknown
-    // entity to flag in red.
     if (opts.includeDomains) {
       const kept = domainOf(this._config[field] || "");
       picker.includeDomains = kept && !opts.includeDomains.includes(kept) ? opts.includeDomains.concat(kept) : opts.includeDomains;
     }
-    // A power field lists sensors in W, an energy field sensors in kWh (#76),
-    // so one cannot end up in the other; the entity already chosen stays.
-    // The other fields keep to the unit their name says (a temperature, a
-    // humidity, a battery in %).
     const units = opts.units || (opts.units === undefined ? fieldUnits(field) : "");
     if (units && UNIT_FILTERS[units]) {
       const keep = this._config[field];
@@ -1614,10 +1386,6 @@ class ApplianceCardEditor extends HTMLElement {
     slotEl.appendChild(input);
   }
 
-  // state_map is the one value map the card has always accepted in YAML and
-  // never offered here. That gap is what sends a Home Connect user looking for
-  // a feature request: the option they need already exists, in the one place
-  // they never open.
   _mountStateMap(slotEl) {
     if (!slotEl) return;
     const hass = this._l10n;
@@ -1628,12 +1396,8 @@ class ApplianceCardEditor extends HTMLElement {
     area.rows = 3;
     area.placeholder = t(hass, "state_map_placeholder");
     area.value = stringifyValueMap(this._config.state_map);
-    // "change" (blur) rather than "input", for the same reason as the info
-    // maps: committing per keystroke rewrites the config mid-line.
     area.addEventListener("change", (ev) => {
       const map = parseValueMap(ev.target.value);
-      // A fresh object every time: mutating the one already handed out lets an
-      // echoed config-changed put the old value back.
       const next = { ...this._config };
       if (map) next.state_map = map;
       else delete next.state_map;
@@ -1655,8 +1419,6 @@ class ApplianceCardEditor extends HTMLElement {
     area.rows = 3;
     area.placeholder = t(hass, "info_value_map_placeholder");
     area.value = stringifyValueMap(current.value_map);
-    // "change" (blur) rather than "input": committing per keystroke would
-    // rewrite the config mid-line and fight the user while typing.
     area.addEventListener("change", (ev) => {
       this._updateInfoEntity(index, { value_map: parseValueMap(ev.target.value) });
     });
@@ -1683,8 +1445,6 @@ class ApplianceCardEditor extends HTMLElement {
     slotEl.appendChild(label);
   }
 
-  // A line's colours by state (#174): one box, and two swatches once ticked,
-  // green when on and red when off to start with.
   _mountInfoColors(slotEl, index) {
     if (!slotEl) return;
     const hass = this._l10n;
@@ -1699,8 +1459,6 @@ class ApplianceCardEditor extends HTMLElement {
     label.appendChild(box);
     label.appendChild(text);
     slotEl.appendChild(label);
-    // The swatches are always there, hidden until the box is ticked: no
-    // rebuild of the form under the user's pointer.
     const row = document.createElement("div");
     row.className = "row-inline";
     row.style.display = set ? "" : "none";
@@ -1753,10 +1511,6 @@ class ApplianceCardEditor extends HTMLElement {
     this._build();
   }
 
-  // The lines the card is drawing right now, in the order it draws them. The
-  // editor asks the card rather than keeping a second list that would drift
-  // from it: a probe never joins the document, and an inert render neither
-  // reads the history nor arms a clock.
   _drawnLines() {
     if (!this._hass || !this._config) return [];
     try {
@@ -1780,8 +1534,6 @@ class ApplianceCardEditor extends HTMLElement {
     this._build();
   }
 
-  // The eye on a line of the order panel hides it from the card or shows it
-  // again (hidden_lines).
   _toggleHiddenLine(key) {
     const hidden = (Array.isArray(this._config.hidden_lines) ? this._config.hidden_lines : []).slice();
     const at = hidden.indexOf(key);
@@ -1804,8 +1556,6 @@ class ApplianceCardEditor extends HTMLElement {
     this._wireDragAndDrop(".info-row[data-line-index]", "data-line-index", (from, to) => this._reorderLines(from, to));
   }
 
-  // One list of rows that can be dragged onto each other, used by the extra
-  // info entities and by the order of the lines alike.
   _wireDragAndDrop(selector, attr, onDrop) {
     const rows = this._root.querySelectorAll(selector);
     let dragIndex = null;
@@ -1837,7 +1587,6 @@ class ApplianceCardEditor extends HTMLElement {
     });
   }
 
-  // A new card's first screen: its entity, then the type it suggests.
   _buildWizard(hass) {
     const id = this._config.state_entity;
     const st = id ? stateObj(this._hass, id) : null;
@@ -1892,8 +1641,6 @@ class ApplianceCardEditor extends HTMLElement {
       this._config = { ...this._config, appliance_type: type };
       this._wizard = false;
       this._needsBuild = true;
-      // The device's other entities, found as for a card opened with its
-      // entity already set: they show ticked in the Entities tab.
       this._autoSuggested = true;
       if (!this._config.state_entity || !this._applySuggestions()) {
         this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: this._config } }));
@@ -1911,14 +1658,10 @@ class ApplianceCardEditor extends HTMLElement {
     if (sel) sel.addEventListener("change", (ev) => choose(ev.target.value));
   }
 
-  // The entity sections in use, each with its picker, then the others as
-  // one line of chips to add: a long list of unticked boxes made the panel
-  // long for little (HACF #214).
   _sectionsHtml() {
     const hass = this._l10n;
     const all = this._sections();
     const off = all.filter((sec) => !this._open.has(sec.field));
-    // An extra info line is added the same way, one per tap.
     const info = this._infoCount < INFO_MAX ? `<span class="chip" role="button" tabindex="0" data-add-info="1">${t(hass, "chip_info")}</span>` : "";
     return all.filter((sec) => this._open.has(sec.field)).map((sec) => this._sectionHtml(sec)).join("")
       + (off.length || info ? `
@@ -1940,9 +1683,6 @@ class ApplianceCardEditor extends HTMLElement {
       </div>`;
   }
 
-  // Every label the editor draws goes through here. The helpers below used to
-  // read this._hass directly, so the card's language choice reached the option
-  // lists built in _build but not the labels sitting beside them.
   get _l10n() {
     return localizedHass(this._hass, this._config);
   }
@@ -1950,11 +1690,7 @@ class ApplianceCardEditor extends HTMLElement {
   _build() {
     if (!this._hass || !this._config) return;
     this._built = true;
-    // The editor follows the same choice: picking a language and then reading
-    // English labels underneath would be its own kind of confusing.
     const hass = this._l10n;
-    // setConfig may have run before hass was available, in which case the
-    // detected type could not see the entity's icon yet.
     this._type = this._currentType();
     const drawn = this._drawnLines();
 
@@ -2734,6 +2470,11 @@ class ApplianceCardEditor extends HTMLElement {
           ${["solar", "home_battery"].includes(this._type) ? "" : this._row("show_today", "show_today", { type: "checkbox" })}
           <div class="under">${this._row("show_history", "show_history", { type: "checkbox" })}${this._config.show_history ? `<div class="grid2">${this._historyRows()}</div>` : ""}</div>
           ${LAST_CYCLE_TYPES.includes(this._type) ? this._row("show_last_cycle", "show_last_cycle", { type: "checkbox" }) : ""}
+          ${ESTIMATE_TYPES.includes(this._type) && !this._config.remaining_time_entity ? `<div class="under">${this._row("estimate_remaining", "estimate_remaining", { type: "checkbox" })}${this._config.estimate_remaining ? this._row("typical_duration", "typical_duration", {}) : ""}</div>` : ""}
+          ${ESTIMATE_TYPES.includes(this._type) && this._config.door_entity ? this._row("door_reminder", "door_reminder", { type: "checkbox" }) : ""}
+          ${["solar", "home_battery"].includes(this._type) || !(this._config.energy_entity || this._config.power_entity) ? "" : this._row("energy_periods", "energy_periods", {
+            type: "checks", on: usePeriodsOf(this._config), options: USE_PERIODS.map((p) => ({ value: p, label: t(hass, `use_${p}`) })) })}
+          ${!this._config.energy_entity && this._config.power_entity && (this._config.show_last_cycle || usePeriodsOf(this._config).length) ? this._row("energy_price", "energy_price", { placeholder: "0.2516" }) : ""}
           ${LAST_CYCLE_TYPES.includes(this._type) ? this._row("show_elapsed", "show_elapsed", { type: "checkbox" }) : ""}
           ${CYCLE_TYPES.includes(this._type) ? this._row("done_alert", "done_alert", { type: "checkbox" }) : ""}
         </div>
@@ -2777,6 +2518,11 @@ class ApplianceCardEditor extends HTMLElement {
             value: (illustrationTapOf(this._config) || {}).action || "default",
             options: [["default", "pic_tap_default"], ["toggle", "pic_tap_toggle"], ["more-info", "pic_tap_more"], ["none", "pic_tap_none"]].map(([v, k]) => ({ value: v, label: t(hass, k) })),
           })}
+          ${this._row("hold_action", "hold_action", {
+            type: "select",
+            value: (holdActionOf(this._config) || {}).action || "none",
+            options: [["none", "pic_tap_none"], ["more-info", "pic_tap_more"], ["toggle", "pic_tap_toggle"]].map(([v, k]) => ({ value: v, label: t(hass, k) })),
+          })}
           ${caps(this._type).cycle ? this._row("controls_always", "controls_always", { type: "checkbox" }) : ""}
           ${caps(this._type).light && this._config.light_entity ? this._row("show_light_button", "show_light_button", { type: "checkbox", defaultOn: true }) : ""}
           ${caps(this._type).readOnly && !this._config.toggle_entity ? "" : this._row("show_unavailable_controls", "show_unavailable_controls", { type: "checkbox" })}
@@ -2805,9 +2551,6 @@ class ApplianceCardEditor extends HTMLElement {
     });
     else this._mountPicker(this._root.querySelector('[data-slot="state_entity"]'), "state_entity", {
       label: t(hass, !this._config.state_entity && stateFreeSource(this._config) ? "state_entity_optional" : "state_entity"),
-      // Until a type is chosen the card guesses it from the entity, so the
-      // list offers every domain a type can live on: limited to sensors, a
-      // purifier's fan entity could never be picked to begin with.
       includeDomains: ["sensor", "binary_sensor"].concat(this._config.appliance_type
         ? STATE_DOMAINS[this._type] || []
         : [...new Set(Object.values(STATE_DOMAINS).flat())]),
@@ -2921,7 +2664,6 @@ class ApplianceCardEditor extends HTMLElement {
       });
     }
 
-    // The tabs only show one pane: the others stay built, their pickers too.
     this._root.querySelectorAll("[data-tab]").forEach((el) => {
       el.addEventListener("click", () => {
         this._tab = el.getAttribute("data-tab");
@@ -2942,7 +2684,6 @@ class ApplianceCardEditor extends HTMLElement {
       });
     });
 
-    // The history's periods: the last one ticked stays, a list needs one.
     this._root.querySelectorAll("[data-period]").forEach((el) => {
       el.addEventListener("change", () => {
         const list = Array.from(this._root.querySelectorAll("[data-period]")).filter((n) => n.checked).map((n) => Number(n.getAttribute("data-period")));
@@ -2950,7 +2691,6 @@ class ApplianceCardEditor extends HTMLElement {
         else el.checked = true;
       });
     });
-    // Others typed in: one that is not understood is left there, in red.
     this._root.querySelectorAll("[data-period-add]").forEach((el) => {
       el.addEventListener("change", () => {
         const typed = String(el.value).split(/[,;]+/).filter((v) => v.trim()).map(historyPeriodHours);
@@ -2973,7 +2713,6 @@ class ApplianceCardEditor extends HTMLElement {
         const field = ev.target.getAttribute("data-field");
         const value = ev.target.getAttribute("data-type") === "checkbox" ? ev.target.checked : ev.target.value;
         this._config = { ...this._config, [field]: value };
-        // A size of 1 is the default and is not written.
         if (field === "illustration_size") {
           const n = illustrationSizeOf(value);
           if (n === 1) delete this._config.illustration_size;
@@ -2984,49 +2723,38 @@ class ApplianceCardEditor extends HTMLElement {
           if (n === 1) delete this._config.font_scale;
           else this._config.font_scale = n;
         }
-        // Custom speed steps that are switched off go with their values.
         if (field === "speed_power_custom" && !value) {
           delete this._config.speed_power_custom;
           delete this._config.speed_power_2;
           delete this._config.speed_power_3;
         }
-        // A thermostat's on/off button is the other way round: off by default.
         if (field === "show_toggle" && this._type === "thermostat") { if (!value) delete this._config.show_toggle; }
-        // The round thermostat's colour gauge is off by default (HACF #297).
         else if (field === "thermostat_gauge") { if (!value) delete this._config.thermostat_gauge; }
-        // Shown is the default and is not written: only false is.
         else if (["animations", "show_name", "show_state", "show_lines", "show_controls", "show_toggle", "show_light_button", "large_temperature", "winter_snowfall", "stair_wall", "cover_wall", "cover_drag", "soundbar_tv", "bbq_controls", "blanket_controls", "wind_scale", "show_charge"].includes(field) && value) delete this._config[field];
-        // Compact is written the way it always was: true for the card without
-        // its drawing, nothing at all when it is off.
         if (field === "detector_model" && value === "auto") delete this._config.detector_model;
-        // The wooden door is the default and is not written.
         if (field === "door_style" && value === "wood") delete this._config.door_style;
         if (field === "gate_leaves") { if (value === "1") delete this._config.gate_leaves; else this._config.gate_leaves = 2; }
         if (field === "gate_side" && value === "left") delete this._config.gate_side;
         if (["photo_contact", "photo_vibration"].includes(field) && value === "none") delete this._config[field];
         if (["window_style", "frame_color", "arcade_color", "arcade_p1_color", "arcade_p2_color", "mower_color"].includes(field) && value === "auto") delete this._config[field];
-        // No background is the default and is not written.
+        if (field === "hold_action" && value === "none") delete this._config.hold_action;
+        if (field === "typical_duration" && !(parseFloat(value) > 0)) delete this._config.typical_duration;
         if (field === "illustration_backdrop" && !illustrationBackdropOf(value)) delete this._config.illustration_backdrop;
         if (field === "lines_layout" && (value === "list" || !LINES_LAYOUTS.includes(value))) delete this._config.lines_layout;
-        // The whole degree is the default and is not written.
         if (field === "temperature_decimals" && value === "0") delete this._config.temperature_decimals;
         if (field === "strip_orientation" && value === "vertical") delete this._config.strip_orientation;
         if (field === "sofa_color" && value === "grey") delete this._config.sofa_color;
-        // Two doors and the light on top are the defaults and are not written.
         if (field === "cabinet_doors") { if (value === "2") delete this._config.cabinet_doors; else this._config.cabinet_doors = Number(value); }
         if (field === "cabinet_light" && value === "top") delete this._config.cabinet_light;
         if ((field === "tank_color" && value === "red") || (field === "vacuum_color" && value === "red") || (field === "thermomix_color" && value === "white") || (field === "shade_color" && value === "green")) delete this._config[field];
         if (field === "pool_heat_pump_side" && value === "left") delete this._config.pool_heat_pump_side;
         if (field === "vehicle_color" && value === "auto") delete this._config.vehicle_color;
-        // The hours are a number, and not written when the history opens there anyway.
         if (field === "history_hours") {
           delete this._config.history_hours;
           if (Number(value) !== historyOpensOn(this._config, this._type)) this._config.history_hours = Number(value);
         }
         if ((field === "history_style" && value === "auto") || (field === "history_open" && !value)) delete this._config[field];
-        // What a charger charges is left to its name while it says the same.
         if (field === "charger_target" && value === chargerTargetOf({ ...this._config, charger_target: undefined }, (this._hass && this._hass.states ? stateObj(this._hass, this._config.state_entity) : null))) delete this._config.charger_target;
-        // A tool's pack only: another target forgets its colour.
         if (field === "charger_model" && value === chargerModelOf({ ...this._config, charger_model: undefined }, (this._hass && this._hass.states ? stateObj(this._hass, this._config.state_entity) : null))) delete this._config.charger_model;
         if (field === "charger_target" && value !== "tool") delete this._config.battery_color;
         if (field === "compact") {
@@ -3035,9 +2763,7 @@ class ApplianceCardEditor extends HTMLElement {
           else delete this._config.compact;
         }
         this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: this._config } }));
-        // A choice that shows or hides rows redraws the form at once, without
-        // waiting for Home Assistant to hand the config back.
-        if (/^(compact|source|speed_power_custom|cabinet_light|show_history)$|_layout$/.test(field)) this.setConfig(this._config);
+        if (/^(compact|source|speed_power_custom|cabinet_light|show_history|estimate_remaining|show_last_cycle)$|_layout$/.test(field)) this.setConfig(this._config);
       });
     });
 
@@ -3054,7 +2780,9 @@ class ApplianceCardEditor extends HTMLElement {
             delete this._config.door_open_state;
             delete this._config.door_invert;
             delete this._config.door_hide_in_list;
+            delete this._config.door_reminder;
           }
+          if (field === "freezer_temperature_entity") delete this._config.freezer_max_temperature;
           if (field === "fridge_temperature_entity") {
             delete this._config.fridge_max_temperature;
             delete this._config.temperature_hide_in_list;

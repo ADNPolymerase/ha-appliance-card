@@ -1,18 +1,11 @@
 // Built by tools/build.mjs from the files of src/: edit those, not this file.
-// The fridge drawing and its CSS, loaded by the card the first time it shows one.
 export default function defineDrawing(deps) {
-// A page still running the card of an earlier release: an arrow to reload.
-if (!deps || deps.__v !== "5.52.3") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
+if (!deps || deps.__v !== "5.53.0") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
 let { ARC_BUTTONS, ARC_COLORS, BATTERY_LAYOUTS, BBQ_LAYOUTS, BLANKET_COLORS, CABINET_COLORS, CAMERA_LAYOUTS, CANDLE_COLORS, CHARGER_MODES, CO2_ALERT, CO2_COLORS, CO2_WARN, CONVECTOR_LAYOUTS, DIFFUSER_LAYOUTS, DOOR_TRANS_S, EV_FLOW_DEFAULT, FT_FLAVORS, FW_LIGHTS, GAS_COLORS, HRV_LAYOUTS, LAMP_LAYOUTS, LAMP_SPOTS, LAMP_WARM, LAPTOP_COLORS, MAILBOX_LAYOUTS, MAILBOX_MAX_LETTERS, MB3_PAL, MOWER_COLORS, MW_DISHES, NETATMO_COLORS, NET_LAYOUTS, OVEN_DISHES, RACK_TRANS_S, ROBOT_FLOORS, ROBOT_FLOOR_COLORS, ROBOT_LAYOUTS, SCREEN_LAYOUTS, SCREEN_LIT, SCREEN_TABLETS, SHADE_COLORS, SHELTER_COLORS, SOFA_COLORS, SOLAR_LAYOUTS, STAIR_MATERIALS, STAR_LAYOUTS, T, TANK_COLORS, TOASTER_LAYOUTS, TOOL_PACK_COLORS, TREE_PALETTES, TV_LIFT_LAYOUTS, VACUUM_COLORS, VEHICLE_COLORS, co2LevelOf, cvF, esc, hueFinishOf, lampColorOf, ntPhotoArea, ntTint, numberOrNull, photoH, t, thsColor, zoneColumns } = deps;
-// A soft shadow on the floor, blurred so it reads as the object standing on
-// the floor rather than a grey plate laid under it. footPath takes the outline
-// of the footprint itself, for an appliance drawn in three-quarter view.
 const shdBlur = (id, b) => `<filter id="${id}" x="-40%" y="-200%" width="180%" height="500%"><feGaussianBlur stdDeviation="${b}"/></filter>`;
 const footShadow = (d, op = .24, b = 1.6) => { const id = `shdf-${d.length}-${d.slice(1, 12)}`.replace(/[^\w-]/g, "_"); return `${shdBlur(id, b)}<path d="${d}" fill="#000" opacity="${op}" filter="url(#${id})"/>`; };
 const ntFlake = (x, y, r, color, w = .8) =>
   `<path d="M${x} ${y - r}v${2 * r}M${x - r} ${y}h${2 * r}M${x - r * .7} ${y - r * .7}l${r * 1.4} ${r * 1.4}M${x + r * .7} ${y - r * .7}l${-r * 1.4} ${r * 1.4}" stroke="${color}" stroke-width="${w}" stroke-linecap="round"/>`;
-// The new drawings' motion: nothing moves until the machine runs (nt-on),
-// except a meter's LED and an alarm's beacon. Each part's stagger is its --d0.
 const NT_CSS = `
         .wn-turn{transform:rotate(var(--wn-b));animation:wn-turn 1.1s cubic-bezier(.3,1.25,.5,1) both}@keyframes wn-turn{from{transform:rotate(var(--wn-a))}}
         .wn-flow{animation:wn-flow 3s linear infinite}@keyframes wn-flow{0%{transform:translateY(-14px)}100%{transform:translateY(98px)}}
@@ -153,21 +146,9 @@ const NT_CSS = `
         @media (prefers-reduced-motion: reduce) { .machine.nt * { animation-name: none !important; } }
 `;
 
-// The fridge drawing. Two sets of coordinates: `body` is laid out against the
-// whole cabinet (doors shut), `door[]` against each panel (a door open). The
-// display, the handle and the ice dispenser belong to their door and swing
-// with it, which is also why an open door shows nothing but its edge.
-// Fridges and freezers in three-quarter view: the cabinet with its side and
-// top, doors that turn on their hinge (the outside until seen edge on, then
-// the inside with its balconies), a lit inside with things standing on glass
-// shelves, a cellar's bottles lying on wooden racks, an ice dispenser, a chest
-// freezer whose lid lifts and an upright one with see-through drawers. Drawn
-// in SVG on a 120 x 135 field. anim (from the card's door animation) sets
-// open, freezerOpen and kF / kZ, how far each door has turned.
 const FR3 = (() => {
   let n = 0;
   const id = () => `fr${n++}`;
-  // The cabinet: front x0..x1, y0..y1; side and top drawn with a depth (dx, dy).
   const DX = 11, DY = -6;
   function cabinet(x0, y0, x1, y1, g) {
     return `${footShadow(`M${x0 - 3} ${y1 + 3.5} H${x1 + 3} L${x1 + DX + 4} ${y1 + DY + 2.5} H${x0 + DX - 1} Z`, .3, 1.8)}
@@ -190,17 +171,11 @@ const FR3 = (() => {
     <radialGradient id="${g.glow}" cx=".5" cy=".3" r=".7"><stop offset="0" stop-color="#fffbe6" stop-opacity=".9"/><stop offset="1" stop-color="#fffbe6" stop-opacity="0"/></radialGradient>
     </defs>`;
   }
-  // A handle standing out from the door: its bar and the shadow it casts.
   const handle = (x, y, h, g) => `<rect x="${x + 1.4}" y="${y + 1}" width="2.4" height="${h}" rx="1.2" fill="rgba(0,0,0,.15)"/><rect x="${x}" y="${y}" width="2.6" height="${h}" rx="1.3" fill="url(#${g.handle})"/><rect x="${x + 2.6}" y="${y + 1.5}" width="1" height="${h - 3}" fill="#6d7680"/>`;
-  // The display shows the reading as the card writes it; with no current it is
-  // a dark pane.
   const lcd = (x, y, w, v, warn, dark) => v === undefined || v === "" ? "" : `<g class="fr-lcd${warn ? " warn" : ""}"><rect x="${x}" y="${y}" width="${w}" height="8" rx="1.6" fill="#15191d"/>${dark ? "" : `<text x="${x + w / 2}" y="${y + 6}" text-anchor="middle" font-size="${Math.min(5.6, (w * 1.75) / Math.max(3, String(v).length)).toFixed(2)}" font-weight="600" fill="${warn ? "#ff5252" : "#4fc3f7"}">${esc(v)}</text>`}</g>`;
   const seam = (x0, y, x1) => `<path d="M${x0} ${y} H${x1}" stroke="rgba(0,0,0,.28)" stroke-width=".9"/><path d="M${x0} ${y + 1} H${x1}" stroke="rgba(255,255,255,.7)" stroke-width=".5"/>`;
   const vseam = (x, y0, y1) => `<path d="M${x} ${y0} V${y1}" stroke="rgba(0,0,0,.28)" stroke-width=".9"/><path d="M${x + 1} ${y0} V${y1}" stroke="rgba(255,255,255,.6)" stroke-width=".5"/>`;
-  // A cube of ice: rounded, pale blue, with a gleam on its corner.
   const cube = (x, y, s, r, cls = "", fall = 14) => `<g class="fr-cube ${cls}" style="--fall:${fall}px"><g transform="translate(${x} ${y}) rotate(${r})"><rect x="${-s / 2}" y="${-s / 2}" width="${s}" height="${s}" rx="${s * .25}" fill="#e6f6ff" stroke="#81c7f5" stroke-width=".45"/><path d="M${-s * .3} ${-s * .25} L${-s * .05} ${-s * .32}" stroke="#fff" stroke-width=".7" stroke-linecap="round"/></g></g>`;
-  // The ice and water dispenser: a dark recess, the ice bin behind its window,
-  // the chute, the lever, a glass on the drip tray, cubes dropping into it.
   function dispenser(x, y, w, h, s, g) {
     const cx = x + w / 2;
     const bin = s.ice !== undefined ? `<rect x="${x + 2.5}" y="${y + 2.5}" width="${w - 5}" height="9" rx="1.5" fill="#0f1317"/>${s.ice ? [0, 1, 2, 3, 4].map((i) => cube(x + 5 + i * (w - 10) / 4, y + 8 - (i % 2) * 2.2, 3.4, i * 23)).join("") + `<path class="fr-glint" d="M${x + 4} ${y + 4} H${x + w - 4}" stroke="#bfe6ff" stroke-width=".6"/>` : `<text x="${cx}" y="${y + 9}" text-anchor="middle" font-size="3.6" fill="#59616b">\u2014</text>`}` : "";
@@ -215,14 +190,7 @@ const FR3 = (() => {
     ${s.ice ? cube(cx - 1.2, y + h - 5.4, 2.4, 20) + cube(cx + 1.4, y + h - 5.8, 2.2, 55) : ""}
     <rect x="${x + 2}" y="${y + h - 3.4}" width="${w - 4}" height="2.2" rx="1" fill="#59616b"/>`;
   }
-  // The inside, seen through the open front as a real box: the back wall set
-  // back along the cabinet's own depth, the left wall and the floor showing,
-  // glass shelves seen a little from above, and things standing on them with
-  // a top of their own. What lies right of or above the opening stays hidden
-  // behind the frame.
   function box3(x, y, w, h, d, front, top, side) {
-    // A box standing at (x, y) bottom-left of its front face, depth d along the
-    // cabinet's depth vector.
     const kx = d * 0.73, ky = -d * 0.4;
     return `<path d="M${x} ${y - h} L${x + kx} ${y - h + ky} H${x + w + kx} L${x + w} ${y - h} Z" fill="${top}"/>
     <path d="M${x + w} ${y} L${x + w + kx} ${y + ky} V${y - h + ky} L${x + w} ${y - h} Z" fill="${side}"/>
@@ -274,8 +242,6 @@ const FR3 = (() => {
     <rect x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}" fill="none" stroke="rgba(0,0,0,.25)" stroke-width="1.2"/>
     <path d="M${x0 + .6} ${y0 + .6} V${y1 - .6}" stroke="#e9eef2" stroke-width="1.6"/>`;
   }
-  // A bottle standing upright, seen slightly from above: round foot, straight
-  // sides, a curved shoulder, the neck and its cap.
   function standingBottle(cx, by, r, h, color, cap, shade) {
     const ry = r * 0.32, hb = h * 0.58, sh = h * 0.2, hn = h * 0.22, rn = r * 0.38;
     const t = by - hb, ts = t - sh, tn = ts - hn;
@@ -285,15 +251,12 @@ const FR3 = (() => {
       <rect x="${cx - rn - .2}" y="${tn - 1.6}" width="${rn * 2 + .4}" height="1.8" rx=".4" fill="${cap}"/><ellipse cx="${cx}" cy="${tn - 1.6}" rx="${rn + .2}" ry="${(rn + .2) * .35}" fill="${cap}" opacity=".7"/>
       <path d="M${cx - r * .45} ${t - sh * .2} V${by - 1}" stroke="rgba(255,255,255,.45)" stroke-width=".6"/>`;
   }
-  // A jar seen slightly from above: its lid is an ellipse.
   function jar(cx, by, r, h, color, lid, shade) {
     const ry = r * 0.32;
     const d = `M${cx - r} ${by - h} L${cx - r} ${by} A${r} ${ry} 0 0 0 ${cx + r} ${by} L${cx + r} ${by - h} Z`;
     return `<path d="${d}" fill="${color}"/><path d="${d}" fill="url(#${shade})"/>
       <rect x="${cx - r - .2}" y="${by - h - 1.8}" width="${r * 2 + .4}" height="1.8" fill="${lid}"/><ellipse cx="${cx}" cy="${by - h - 1.8}" rx="${r + .2}" ry="${ry}" fill="${lid}"/><ellipse cx="${cx}" cy="${by - h - 1.8}" rx="${r * .8}" ry="${ry * .7}" fill="rgba(255,255,255,.25)"/>`;
   }
-  // A wine bottle lying on a rack, neck towards us: tip (tx, ty), its axis going
-  // back along (ux, uy).
   function lyingBottle(tx, ty, ux, uy, len, glass, capsule) {
     const nx = -uy, ny = ux; // perpendicular, towards the bottom right
     const prof = [[0, 1.2], [2.6, 1.25], [4.6, 1.25], [6, 2.2], [7.4, 3], [8.8, 3.3], [len, 3.3]];
@@ -306,12 +269,6 @@ const FR3 = (() => {
       <path d="${outline(0, 2.6)}" fill="${capsule}"/>
       <ellipse cx="${tx}" cy="${ty}" rx="1.25" ry="1.25" fill="${capsule}" stroke="rgba(0,0,0,.35)" stroke-width=".4"/>`;
   }
-  // A door turning on its hinge. Closed it spans W from the hinge (sgn +1: hinge
-  // on the left, -1: on the right); wide open its free edge sits wOpen beyond the
-  // hinge, inside face towards us (the drawing of door()). k (0..1) is how far
-  // it has turned. Until it is seen edge on, its outside turns with it: the panel
-  // and what is on it (front). A point gone out by z towards us moves by
-  // (-DX, -DY) * z / DEPTH, the cabinet's own depth vector.
   const DEPTH = 40, KD = DX / DEPTH;
   function swing(xh, y0, y1, g, sgn, W, wOpen, kind, front, k = 1) {
     const proj = (th) => sgn * W * Math.cos(th) - KD * W * Math.sin(th);
@@ -331,11 +288,6 @@ const FR3 = (() => {
     return d;
   }
   const panel = (x0, y0, x1, y1, g) => `<rect x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}" rx="2.2" fill="url(#${g.front})" stroke="rgba(0,0,0,.2)" stroke-width=".6"/>`;
-  // A door swung wide open on its hinge (dir -1: hinge on the left, +1: on the
-  // right), seen from inside: a liner with a gasket, the thickness of the door
-  // on its free edge, and balconies that stand out of the liner with what they
-  // hold. kind: "bins" (fridge), "glass" (wine cellar: a framed pane, nothing in
-  // it), "plain".
   let PF = 1;
   function door(xh, y0, y1, g, dir, w, kind) {
     const P = (u, f) => [xh + dir * w * u, y0 + (y1 - y0) * f + u * PF * (2.5 - 6.5 * (1 - f) + 4 * f)];
@@ -343,7 +295,6 @@ const FR3 = (() => {
     const lin = id(), cyl = id();
     const defs = `<defs><linearGradient id="${lin}" x1="${dir < 0 ? 1 : 0}" y1="0" x2="${dir < 0 ? 0 : 1}" y2="0"><stop offset="0" stop-color="#cfd8de"/><stop offset=".35" stop-color="#eef2f5"/><stop offset="1" stop-color="#fbfcfd"/></linearGradient>
       <linearGradient id="${cyl}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000" stop-opacity=".35"/><stop offset=".35" stop-color="#fff" stop-opacity=".35"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".3"/></linearGradient></defs>`;
-    // The thickness of the door, seen on its free edge.
     const e0 = P(1, 0), e1 = P(1, 1), t = dir * 3;
     const edge = `<path d="M${e0} L${e0[0] + t} ${e0[1] + 1} L${e1[0] + t} ${e1[1] + 1} L${e1} Z" fill="url(#${g.side})"/>`;
     let body = `<path d="${quad(0, 0, 1, 1)}" fill="url(#${lin})" stroke="rgba(0,0,0,.25)" stroke-width=".6"/>
@@ -358,16 +309,13 @@ const FR3 = (() => {
       body += [0.24, 0.52, 0.8].map((f, i) => {
         const lip = 4.2, back = [dir * 2.4, -2.6];
         const [ax, ay] = P(.1, f), [bx, by] = P(.9, f);
-        // Floor of the balcony, seen from above.
         let out = `<path d="M${ax} ${ay} L${bx} ${by} L${bx + back[0]} ${by + back[1]} L${ax + back[0]} ${ay + back[1]} Z" fill="#dfe7ec"/>`;
-        // What stands in it: bottles in the lower one, jars and a carton above.
         const items = i === 2 ? [[.25, "#43a047", 11, 3.2], [.5, "#8d6e63", 10, 3.2], [.75, "#fafafa", 9, 3.6]]
           : i === 1 ? [[.3, "#fff59d", 6, 4.4], [.7, "#ef9a9a", 7, 4]] : [[.3, "#ffcc80", 5, 3.6], [.62, "#b3e5fc", 5.5, 3.6]];
         out += items.map(([u, c, h, wd]) => {
           const [x, y] = P(u, f), cx = x + back[0] * .5, by2 = y + back[1] * .5 - .5;
           return i === 2 ? standingBottle(cx, by2, wd / 2, h + 3, c, "#37474f", cyl) : jar(cx, by2, wd / 2, h * .8, c, i === 1 ? "#e53935" : "#ffffff", cyl);
         }).join("");
-        // The front lip, translucent, hiding the feet of what stands behind it.
         out += `<path d="M${ax} ${ay} L${bx} ${by} L${bx} ${by + lip} L${ax} ${ay + lip} Z" fill="rgba(205,228,242,.88)" stroke="#90a4ae" stroke-width=".5"/>
           <path d="M${ax} ${ay + .4} L${bx} ${by + .4}" stroke="#fff" stroke-width=".6"/>`;
         return out;
@@ -375,14 +323,8 @@ const FR3 = (() => {
     }
     return defs + body + edge;
   }
-  // Inside of a wine cellar: dark wood walls in depth, a warm light, wooden racks
-  // seen from above with bottles lying on them, their bases towards us.
-  // While it cools, snowflakes come and go on its shut doors, one after the
-  // other (first picks the first of the four staggers).
   const frost = (s, pts, first, color = "#4fc3f7") => s.cooling === true && !s.dark
     ? pts.map(([x, y], i) => `<g class="fr-flake fr-f${((first + i) % 4) + 1}">${ntFlake(x, y, 3.2, color, .9)}</g>`).join("") : "";
-  // Door shut, the cellar's LEDs light it blue;
-  // door open, its lamp lights it warm.
   function wineInside(x0, y0, x1, y1, g, s, blue) {
     const cid = id(), gl = id(), gb = id(), DXI = 12, DYI = -7;
     const bx0 = x0 + DXI, by0 = y0 + DYI, by1 = y1 + DYI, lit = !s.dark;
@@ -413,8 +355,6 @@ const FR3 = (() => {
     <rect x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}" fill="none" stroke="rgba(0,0,0,.3)" stroke-width="1.2"/>`;
   }
 
-  // Four see-through drawers stacked in an upright freezer, the top one pulled
-  // out towards us.
   function drawerStack(x0, y0, x1, y1, dark, k) {
     const goods = [["#66bb6a", "#ef5350", "#fff176"], ["#f48fb1", "#64b5f6", "#ffb74d"], ["#aed581", "#ba68c8", "#e57373"], ["#4db6ac", "#ff8a65", "#90a4ae"]];
     const n = 4, gap = 2.4, h = (y1 - y0 - 6 - gap * n) / n, w = x1 - x0 - 5, d = 12;
@@ -423,7 +363,6 @@ const FR3 = (() => {
       const pull = i === 0 ? k : 0;
       const bx = x0 + 2 - pull * 7, by = y0 + 4 + (i + 1) * (h + gap) + pull * 7;
       const kx = d * 0.73, ky = -d * 0.4;
-      // Goods first, then the clear plastic tub over them.
       const pk = goods[i].map((col, j) => box3(bx + 3 + j * (w - 6) / 3, by - 1.2, (w - 10) / 3, [6, 4.5, 7][j] * h / 14, 6, col, "rgba(255,255,255,.55)", "rgba(0,0,0,.18)")).join("");
       out += `<path d="M${bx} ${by - h} L${bx + kx} ${by - h + ky} H${bx + w + kx} L${bx + w} ${by - h} Z" fill="rgba(225,240,250,${pull ? .55 : .35})" stroke="rgba(120,170,200,.6)" stroke-width=".4"/>
         ${pk}
@@ -434,9 +373,6 @@ const FR3 = (() => {
     }
     return out;
   }
-  // Chest freezer, seen from the front right and above: the lid lifts on its
-  // back hinge and shows the tub, a wire basket and frozen food, cold mist
-  // rising out of it.
   function chest(s) {
     const g = { front: id(), side: id(), top: id(), door: id(), cav: id(), handle: id(), rec: id(), glass: id(), glow: id() };
     const tub = id(), lin = id(), cid = id();
@@ -444,8 +380,6 @@ const FR3 = (() => {
     const lit = !s.dark;
     let out = defs(g, lit) + `<defs><linearGradient id="${tub}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${lit ? "#dfeaf2" : "#3a434a"}"/><stop offset="1" stop-color="${lit ? "#b6c8d6" : "#2a3137"}"/></linearGradient>
       <linearGradient id="${lin}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#cfd8de"/><stop offset="1" stop-color="#f4f7f9"/></linearGradient></defs>`;
-    // Its shadow lies under its whole footprint, deep as it is: a flat
-    // ellipse under the front left the right side standing on bare floor.
     const foot = (m, d) => `M${x0 - m} ${y1 + d} L${x1 + m} ${y1 + d} L${x1 + KX + m} ${y1 + KY + d * .5} L${x0 + KX - m} ${y1 + KY + d * .5} Z`;
     out += `<path d="${foot(4, 3.6)}" fill="rgba(0,0,0,.06)" stroke="rgba(0,0,0,.06)" stroke-width="3" stroke-linejoin="round"/>
       <path d="${foot(1.5, 2.2)}" fill="rgba(0,0,0,.1)" stroke-linejoin="round"/>
@@ -466,12 +400,8 @@ const FR3 = (() => {
         <g class="nt-run">${[[x0 + 20, y0 - 6], [x0 + 48, y0 - 14], [x0 + 74, y0 - 9], [x1 + 8, y0 - 20]].map(([x, y], i) => `<g class="nta-frost ntd${i + 1}">${ntFlake(x, y, 2.4, "#29b6f6", .7)}</g>`).join("")}</g>`;
       return out;
     }
-    // Open: the lid turns on its back hinge. A point of the chest is (x, z, h):
-    // z depth from the front (0..D), h height above the rim.
     const D = 40, P3 = (x, z, h) => [x + KX * z / D, y0 + KY * z / D - h];
     const th = (s.kF === undefined ? 1 : s.kF) * 98 * Math.PI / 180, cs = Math.cos(th), sn = Math.sin(th);
-    // Inner face from the hinge (z = D, h = -lip) to the front edge; outer face
-    // the thickness of the lid further along its normal.
     const inner = (x, f) => P3(x, D - f * D * cs + 0, -lip + f * D * sn);
     const outer = (x, f) => P3(x + 0, D - f * D * cs + lip * sn, -lip + f * D * sn + lip * cs);
     const quad = (A, B, C, E) => `M${A} L${B} L${C} L${E} Z`;
@@ -484,16 +414,13 @@ const FR3 = (() => {
         <path d="${quad(inner(x1, 0), outer(x1, 0), outer(x1, 1), inner(x1, 1))}" fill="url(#${g.side})"/>
         <path d="${quad(inner(x0, 1), inner(x1, 1), outer(x1, 1), outer(x0, 1))}" fill="#c3cad1"/>
         ${lit && th > 1.4 ? (() => { const L0 = inner((x0 + x1) / 2 - 10, .12), L1 = inner((x0 + x1) / 2 + 10, .12); return `<path d="M${L0} L${L1}" stroke="#fffde7" stroke-width="2" stroke-linecap="round"/>`; })() : ""}`;
-    // The tub: opening, back and left inner walls, floor, then what it holds.
     const DEP = 15, inset = 3;
     const o = [[x0 + inset, y0 + 1], [x0 + KX + inset * .4, y0 + KY + 2], [x1 + KX - inset, y0 + KY + 2], [x1 - inset, y0 + 1]];
-    // Frozen food lying on the floor of the tub, sinking behind the front rim.
     const fl = y0 + 7;
     const foods = box3(x0 + 9, fl, 18, 9, 10, "#90caf9", "#bbdefb", "#64b5f6") + box3(x0 + 29, fl + 1, 14, 8, 9, "#ef9a9a", "#ffcdd2", "#e57373")
       + box3(x0 + 45, fl, 16, 10, 10, "#e0e0e0", "#f5f5f5", "#bdbdbd") + box3(x0 + 17, fl - 9, 13, 7, 8, "#a5d6a7", "#c8e6c9", "#81c784")
       + box3(x0 + 36, fl - 10, 11, 6, 7, "#fff59d", "#fffde7", "#fbc02d")
       + `<ellipse cx="${x0 + 58}" cy="${fl - 12}" rx="7" ry="3.4" fill="#ffcc80"/><ellipse cx="${x0 + 58}" cy="${fl - 13}" rx="7" ry="2.4" fill="#fff3e0"/>`;
-    // Wire basket hooked on the rim, on the right.
     const bx = x1 - 24, by = y0 - 6, bw = 26, bh = 10, bd = 20;
     const kx = bd * 0.73, ky = -bd * 0.4;
     const basket = box3(bx + 2, by - 1, 9, 5, 7, "#ffcc80", "#ffe0b2", "#ffb74d") + box3(bx + 12, by - 1, 8, 6, 7, "#b39ddb", "#d1c4e9", "#9575cd")
@@ -515,7 +442,6 @@ const FR3 = (() => {
       ${lit && th > 1.2 ? [0, 1, 2, 3].map((i) => `<path class="fr-steam m${i + 1}" d="M${x0 + 18 + i * 18} ${y0 - 4} q-2.5 -3 0 -6 q2.5 -3 0 -6" stroke="rgba(215,238,255,.9)" stroke-width="1.4" fill="none" stroke-linecap="round"/>`).join("") : ""}`;
     return out;
   }
-  // Upright freezer: one door, see-through drawers behind it.
   function uprightFreezer(s) {
     const g = { front: id(), side: id(), top: id(), door: id(), cav: id(), handle: id(), rec: id(), glass: id(), glow: id() };
     const x0 = 28, x1 = 84, y0 = 2, y1 = 116;
@@ -534,11 +460,9 @@ const FR3 = (() => {
       const x0 = 18, x1 = 90, y0 = 6, y1 = 116, mid = 48;
       out += cabinet(x0, y0, x1, y1, g);
       const rFront = handle(mid + 3.5, y0 + 26, 50, g) + lcd(mid + 10, y0 + 8, 18, s.fridgeTemp, s.warn, s.dark);
-      const lFront = lcd(x0 + 5, y0 + 8, 20, s.freezerTemp, false, s.dark) + dispenser(x0 + 3, y0 + 22, 19, 34, s, g) + handle(mid - 5.5, y0 + 26, 50, g);
+      const lFront = lcd(x0 + 5, y0 + 8, 20, s.freezerTemp, s.freezerWarn, s.dark) + dispenser(x0 + 3, y0 + 22, 19, 34, s, g) + handle(mid - 5.5, y0 + 26, 50, g);
       if (s.open) out += inside(mid + 1, y0 + 1, x1 - 1, y1 - 1, g, s, false) + swing(x1, y0, y1, g, -1, x1 - mid, 15, "bins", panel(mid, y0, x1, y1, g) + rFront, s.kF);
       else out += vseam(mid, y0, y1) + rFront + frost(s, [[mid + 22, y0 + 62], [mid + 12, y0 + 92]], 0);
-      // Dispenser on the left of the freezer door, handle beside the seam in
-      // front of it, never hidden behind it.
       if (s.freezerOpen) out += inside(x0 + 1, y0 + 1, mid - 1, y1 - 1, g, s, true) + swing(x0, y0, y1, g, 1, mid - x0, 15, "plain", panel(x0, y0, mid, y1, g) + lFront, s.kZ);
       else out += lFront + frost(s, [[x0 + 9, y0 + 68], [x0 + 21, y0 + 94]], 2);
       out += vseam(mid, y0, y1);
@@ -547,8 +471,6 @@ const FR3 = (() => {
     const x0 = 28, x1 = 84, y0 = 2, y1 = 116;
     out += cabinet(x0, y0, x1, y1, g);
     if (layout === "wine") {
-      // Closed: the same racks and lying bottles as the open cellar, seen
-      // through the tinted glass of the door.
       const wx0 = x0 + 4, wy0 = y0 + 13, wx1 = x1 - 8, wy1 = y1 - 5;
       const glassFront = `<path d="M${x0} ${y0} H${x1} V${y1} H${x0} Z M${wx0} ${wy0} V${wy1} H${wx1} V${wy0} Z" fill="url(#${g.front})" fill-rule="evenodd" stroke="rgba(0,0,0,.2)" stroke-width=".6"/>
         <rect x="${wx0}" y="${wy0}" width="${wx1 - wx0}" height="${wy1 - wy0}" rx="2" fill="url(#${g.glass})" opacity=".45"/>
@@ -576,7 +498,7 @@ const FR3 = (() => {
     else out += fFront + frost(s, [[x0 + 31, fy0 + (fy1 - fy0) * 0.42], [x0 + 15, fy0 + (fy1 - fy0) * 0.84]], 0);
     if (layout !== "single") {
       out += seam(x0, yc, x1);
-      const zFront = handle(x1 - 7, zy0 + 6, Math.min(18, (zy1 - zy0) * 0.4), g) + lcd(x0 + 5, zy0 + 6, 16, s.freezerTemp, false, s.dark);
+      const zFront = handle(x1 - 7, zy0 + 6, Math.min(18, (zy1 - zy0) * 0.4), g) + lcd(x0 + 5, zy0 + 6, 16, s.freezerTemp, s.freezerWarn, s.dark);
       if (s.freezerOpen) out += inside(x0 + 1, zy0 + 1, x1 - 1, zy1 - 1, g, s, true) + swing(x0, zy0, zy1, g, 1, x1 - x0, 17, "plain", panel(x0, zy0, x1, zy1, g) + zFront, s.kZ);
       else out += zFront + frost(s, [[x0 + 30, zy0 + (zy1 - zy0) * 0.62]], 2);
     }
@@ -591,6 +513,7 @@ const FR3 = (() => {
       fridgeTemp: cold ? ctx.coldText || undefined : ctx.fridgeTemp,
       freezerTemp: L === "single" || cold ? undefined : ctx.freezerTemp,
       warn: !!ctx.fridgeWarn,
+      freezerWarn: !!ctx.freezerWarn,
       dark: !!ctx.dark,
       open: cold ? !!(ctx.doorOpen || ctx.freezerDoorOpen) : !!ctx.doorOpen,
       freezerOpen: !cold && !!ctx.freezerDoorOpen,
@@ -614,11 +537,7 @@ function fridgeHtml(ctx, anim) {
 
 return {
 draw: (cls, ctx) => {
-    // The doors' swing (_fridgeSwing) redraws the cabinet alone, frame by
-    // frame: through here, so the drawing stays in the fridge's own file.
     if (ctx.frSwing) return FR3(ctx, ctx.frSwing === true ? undefined : ctx.frSwing);
-    // A chest or a drawer freezer frosts over while it cools, like the other
-    // new drawings (nt-on).
     const nt = ctx.coldBox ? ` nt nt-k-${ctx.layout}${ctx.cooling !== false && !ctx.dark ? " nt-on" : ""}` : "";
     return `<div class="machine ${cls} ${ctx.ice ? "ice" : ""}${nt}">${fridgeHtml(ctx)}</div>`;
   },

@@ -119,6 +119,10 @@ const plainWarn = console.warn;
 console.warn = (msg) => warned.push(msg);
 const plainFetch = globalThis.fetch;
 globalThis.fetch = async (url) => (url.includes('-cs.json') ? (fetched.push(url), { ok: false, status: 404 }) : plainFetch(url));
+// The tries to come are kept aside, to be run by hand.
+const later = [];
+const plainTimeout = globalThis.setTimeout;
+globalThis.setTimeout = (fn, ms, ...a) => (ms >= 5000 ? (later.push([fn, ms]), 0) : plainTimeout(fn, ms, ...a));
 const csCard = draw('cs');
 await tick(); await tick();
 draw('cs');
@@ -127,6 +131,13 @@ globalThis.fetch = plainFetch;
 check('fichier absent : demande une seule fois', fetched.filter((u) => u.includes('-cs.json')).length, 1);
 check('fichier absent : la carte reste en anglais', /Idle/.test(markup(csCard)), true);
 check('fichier absent : un avertissement', warned.length, 1);
+// Asked for again a few seconds later, and there it is.
+check('fichier absent : un nouvel essai est prevu', later.map((x) => x[1]).join(), '5000');
+later.shift()[0]();
+await tick(); await tick(); await tick();
+check('nouvel essai : la langue arrive', markup(csCard).includes(JSON.parse(readFileSync(join(OUT, 'ha-appliance-card-cs.json'), 'utf8')).idle), true);
+check('nouvel essai : plus rien de prevu', later.length, 0);
+globalThis.setTimeout = plainTimeout;
 
 // ── Drawings ─────────────────────────────────────────────────────────────────
 // Each drawing ships in a file of its own, fetched the first time a card shows it.
@@ -229,5 +240,8 @@ check('l editeur : une seconde edition ne le redefinit pas', again && String(aga
   }
   check('chaque fichier publie se lit comme un module', bad.join(', '), '');
 }
+
+// The comments of src/ are not shipped, the code is.
+check('release : sans les commentaires du code', (readFileSync(MAIN, 'utf8').match(/^\s*\/\//gm) || []).length, 1);
 
 report();

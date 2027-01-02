@@ -1,20 +1,9 @@
 // Built by tools/build.mjs from the files of src/: edit those, not this file.
-// The ups drawing and its CSS, loaded by the card the first time it shows one.
 export default function defineDrawing(deps) {
-// A page still running the card of an earlier release: an arrow to reload.
-if (!deps || deps.__v !== "5.52.3") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
+if (!deps || deps.__v !== "5.53.0") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
 let { ARC_BUTTONS, ARC_COLORS, BATTERY_LAYOUTS, BBQ_LAYOUTS, BLANKET_COLORS, CABINET_COLORS, CAMERA_LAYOUTS, CANDLE_COLORS, CHARGER_MODES, CO2_ALERT, CO2_COLORS, CO2_WARN, CONVECTOR_LAYOUTS, DIFFUSER_LAYOUTS, DOOR_TRANS_S, EV_FLOW_DEFAULT, FT_FLAVORS, FW_LIGHTS, GAS_COLORS, HRV_LAYOUTS, LAMP_LAYOUTS, LAMP_SPOTS, LAMP_WARM, LAPTOP_COLORS, MAILBOX_LAYOUTS, MAILBOX_MAX_LETTERS, MB3_PAL, MOWER_COLORS, MW_DISHES, NETATMO_COLORS, NET_LAYOUTS, OVEN_DISHES, RACK_TRANS_S, ROBOT_FLOORS, ROBOT_FLOOR_COLORS, ROBOT_LAYOUTS, SCREEN_LAYOUTS, SCREEN_LIT, SCREEN_TABLETS, SHADE_COLORS, SHELTER_COLORS, SOFA_COLORS, SOLAR_LAYOUTS, STAIR_MATERIALS, STAR_LAYOUTS, T, TANK_COLORS, TOASTER_LAYOUTS, TOOL_PACK_COLORS, TREE_PALETTES, TV_LIFT_LAYOUTS, VACUUM_COLORS, VEHICLE_COLORS, co2LevelOf, cvF, esc, hueFinishOf, lampColorOf, ntPhotoArea, ntTint, numberOrNull, photoH, t, thsColor, zoneColumns } = deps;
-// A soft shadow on the floor, blurred so it reads as the object standing on
-// the floor rather than a grey plate laid under it. footPath takes the outline
-// of the footprint itself, for an appliance drawn in three-quarter view.
 const shdBlur = (id, b) => `<filter id="${id}" x="-40%" y="-200%" width="180%" height="500%"><feGaussianBlur stdDeviation="${b}"/></filter>`;
 const softShadow = (cx, cy, rx, ry, op = .26, b = 1.6) => { const id = `shd-${cx}-${cy}-${rx}`.replace(/\./g, "_"); return `${shdBlur(id, b)}<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#000" opacity="${op}" filter="url(#${id})"/>`; };
-// A UPS's drawing: the wall socket and its plug on the left, the UPS with its
-// screen, its three lights and its battery gauge, and the box it keeps alive
-// on the right. On mains the energy flows from the wall through the UPS; on
-// battery the wall goes dark, crossed out, the UPS beeps and its screen
-// counts the time left. The gauge fills by fifths, the next one breathing
-// while it charges.
 function upsSvg(u) {
   const segs = [0, 1, 2, 3, 4].map((i) => `<rect class="up-seg${i < u.segs ? " up-lit" : ""}${i === Math.min(u.segs, 4) ? " up-next" : ""}" x="${Math.round((38.2 + i * 4.1) * 10) / 10}" y="62.2" width="3.4" height="6.6" rx=".6"/>`).join("");
   const vents = [0, 1, 2, 3, 4].map((i) => `<rect x="36" y="${Math.round((77 + i * 2.6) * 10) / 10}" width="26" height=".9" rx=".45"/>`).join("");

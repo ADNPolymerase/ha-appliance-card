@@ -1,12 +1,7 @@
 // Built by tools/build.mjs from the files of src/: edit those, not this file.
-// The home_battery drawing and its CSS, loaded by the card the first time it shows one.
 export default function defineDrawing(deps) {
-// A page still running the card of an earlier release: an arrow to reload.
-if (!deps || deps.__v !== "5.52.3") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
+if (!deps || deps.__v !== "5.53.0") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
 let { ARC_BUTTONS, ARC_COLORS, BATTERY_LAYOUTS, BBQ_LAYOUTS, BLANKET_COLORS, CABINET_COLORS, CAMERA_LAYOUTS, CANDLE_COLORS, CHARGER_MODES, CO2_ALERT, CO2_COLORS, CO2_WARN, CONVECTOR_LAYOUTS, DIFFUSER_LAYOUTS, DOOR_TRANS_S, EV_FLOW_DEFAULT, FT_FLAVORS, FW_LIGHTS, GAS_COLORS, HRV_LAYOUTS, LAMP_LAYOUTS, LAMP_SPOTS, LAMP_WARM, LAPTOP_COLORS, MAILBOX_LAYOUTS, MAILBOX_MAX_LETTERS, MB3_PAL, MOWER_COLORS, MW_DISHES, NETATMO_COLORS, NET_LAYOUTS, OVEN_DISHES, RACK_TRANS_S, ROBOT_FLOORS, ROBOT_FLOOR_COLORS, ROBOT_LAYOUTS, SCREEN_LAYOUTS, SCREEN_LIT, SCREEN_TABLETS, SHADE_COLORS, SHELTER_COLORS, SOFA_COLORS, SOLAR_LAYOUTS, STAIR_MATERIALS, STAR_LAYOUTS, T, TANK_COLORS, TOASTER_LAYOUTS, TOOL_PACK_COLORS, TREE_PALETTES, TV_LIFT_LAYOUTS, VACUUM_COLORS, VEHICLE_COLORS, co2LevelOf, cvF, esc, hueFinishOf, lampColorOf, ntPhotoArea, ntTint, numberOrNull, photoH, t, thsColor, zoneColumns } = deps;
-// A soft shadow on the floor, blurred so it reads as the object standing on
-// the floor rather than a grey plate laid under it. footPath takes the outline
-// of the footprint itself, for an appliance drawn in three-quarter view.
 const shdBlur = (id, b) => `<filter id="${id}" x="-40%" y="-200%" width="180%" height="500%"><feGaussianBlur stdDeviation="${b}"/></filter>`;
 const softShadow = (cx, cy, rx, ry, op = .26, b = 1.6) => { const id = `shd-${cx}-${cy}-${rx}`.replace(/\./g, "_"); return `${shdBlur(id, b)}<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#000" opacity="${op}" filter="url(#${id})"/>`; };
 const ENERGY_CSS = `
@@ -78,27 +73,18 @@ const ENERGY_CSS = `
         @media (prefers-reduced-motion: reduce) { .machine.en * { animation-name: none !important; } }
 `;
 
-// The drawings of the panels and the battery, built once: only their classes
-// change with what they do, and the battery's level and reserve.
 const ENERGY_SMOKE = (x, y, k) => {
   const C = [[13, 23, 5.5], [20, 18, 6.5], [27, 22, 5], [17, 12, 4.5], [24, 11, 4]];
   const puff = (c, dx, dy, kk) => `<g class="en-pf ${c}">${C.map(([cx, cy, r]) => `<circle class="en-o" cx="${(cx * kk + dx).toFixed(1)}" cy="${(cy * kk + dy).toFixed(1)}" r="${(r * kk + 1.4).toFixed(1)}"/>`).join("")}${C.map(([cx, cy, r]) => `<circle class="en-f" cx="${(cx * kk + dx).toFixed(1)}" cy="${(cy * kk + dy).toFixed(1)}" r="${(r * kk).toFixed(1)}"/>`).join("")}</g>`;
   return `<g transform="translate(${x} ${y}) scale(${k})"><g class="en-smoke">${puff("en-pf1", 0, 0, 1)}${puff("en-pf2", -2, 2, 0.85)}</g></g>`;
 };
 const ENERGY_ANGER = (x, y) => `<g transform="translate(${x} ${y})"><g class="en-ang"><path d="M3.5 1.5 Q3.5 4 1 4"/><path d="M6 1.5 Q6 4 8.5 4"/><path d="M3.5 9.5 Q3.5 7 1 7"/><path d="M6 9.5 Q6 7 8.5 7"/></g></g>`;
-// EcoFlow's home batteries, drawn from the maker's photos. The STREAM (Ultra,
-// Pro, Max, AC, AC Pro) is a steel door on a dark shell with a light strip
-// down its edge, the Ultra X the same at twice the width, the STREAM 5000 a
-// plain box whose slanted top carries a display, and the PowerOcean a column
-// of packs under its inverter. The light strip shows the level; only the
-// STREAM 5000 has digits, like the real one.
 const ECOFLOW_LAYOUTS = ["stream", "stream_x", "stream_5000", "powerocean"];
 function ecoflowSvg(layout, pct, res, shown) {
   const r1 = (v) => Math.round(v * 10) / 10;
   const steel = (id, x2, y2) => `<linearGradient id="${id}" x1="0" y1="${y2 ? 0 : .06}" x2="${x2}" y2="${y2}"><stop offset="0" style="stop-color:var(--ac-body-lo,#77797b)"/><stop offset=".3" style="stop-color:var(--ac-body,#8b8d8f)"/><stop offset=".78" style="stop-color:var(--ac-body-hi,#cfd1d2)"/><stop offset="1" style="stop-color:var(--ac-body,#a3a5a7)"/></linearGradient>`;
   const dark = `<linearGradient id="en-ek" x1="0" x2="1"><stop offset="0" stop-color="#4a4c4f"/><stop offset=".55" stop-color="#36383a"/><stop offset="1" stop-color="#2a2b2d"/></linearGradient>`;
   const sweep = `<linearGradient id="en-ew" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".8"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>`;
-  // The cables run behind the unit, on the floor.
   const cables = (xi, xo, y) => `<path class="en-wire" d="M-4 ${y} H${xi}"/><path class="en-wire" d="M${xo} ${y} H100"/>
 <path class="bat-bf bat-in" d="M-4 ${y} H${xi}"/><path class="bat-bf bat-out" d="M${xo} ${y} H100"/>`;
   if (layout === "stream_5000") {
@@ -136,7 +122,6 @@ ${pack(22, 22)}${pack(44.3, 16.3)}${pack(60.9, 16.3)}${pack(77.5, 16.3)}
 <circle class="bat-led" cx="${x + w - 4}" cy="40" r="1.1"/><rect x="${x + 4}" y="39.2" width="7" height="1.3" rx=".6" fill="#fff" opacity=".4"/>
 ${ENERGY_SMOKE(46, -5, 0.55)}${ENERGY_ANGER(70, 8)}</svg>`;
   }
-  // The STREAM and the Ultra X: the same unit, its door narrow or wide.
   const X = layout === "stream_x";
   const o = X ? 9.4 : 0;
   const l = X ? 9 : 18.4;
@@ -166,15 +151,12 @@ ${ry === null ? "" : `<path class="bat-reserve" d="M${at(43.2)} ${ry} H${at(49.4
 ${ENERGY_SMOKE(X ? 50 : 42, -4, 0.55)}${ENERGY_ANGER(at(68), 6)}</svg>`;
 }
 
-// The battery's drawing, with its level and its reserve drawn in.
 function batterySvg(layout, level, reserve) {
   const pct = level === null || level === undefined ? null : Math.max(0, Math.min(100, level));
   const res = reserve === null || reserve === undefined ? null : Math.max(0, Math.min(100, reserve));
   const shown = pct === null ? "--" : `${Math.round(pct)}%`;
   if (ECOFLOW_LAYOUTS.includes(layout)) return ecoflowSvg(layout, pct, res, shown);
   if (layout === "station") {
-    // A portable station: its metal top with its handles, its screen with the
-    // percentage and a bar, its sockets and its wheels.
     const bw = 24;
     const fw = pct === null ? 0 : Math.round(pct / 100 * bw * 10) / 10;
     const rx = res === null ? null : Math.round((36 + res / 100 * bw) * 10) / 10;
@@ -200,8 +182,6 @@ ${sock(26)}${sock(36)}${sock(60)}${sock(70)}
 <path class="bat-bf bat-in" d="M-4 88 H12"/><path class="bat-bf bat-out" d="M84 88 H100"/>
 ${ENERGY_SMOKE(52, 12, 0.55)}${ENERGY_ANGER(80, 33)}</svg>`;
   }
-  // A block on the wall, seen three quarters on, with its screen and a tall
-  // gauge that fills from the bottom inside its window.
   const gx = 38, gy = 37, gw = 14, gh = 50, inner = gh - 2;
   const fh = pct === null ? 0 : Math.round(pct / 100 * inner * 10) / 10;
   const fy = Math.round((gy + 1 + inner - fh) * 10) / 10;

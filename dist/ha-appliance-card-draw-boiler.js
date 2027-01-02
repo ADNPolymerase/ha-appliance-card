@@ -1,10 +1,7 @@
 // Built by tools/build.mjs from the files of src/: edit those, not this file.
-// The boiler drawing and its CSS, loaded by the card the first time it shows one.
 export default function defineDrawing(deps) {
-// A page still running the card of an earlier release: an arrow to reload.
-if (!deps || deps.__v !== "5.52.3") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
+if (!deps || deps.__v !== "5.53.0") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
 let { ARC_BUTTONS, ARC_COLORS, BATTERY_LAYOUTS, BBQ_LAYOUTS, BLANKET_COLORS, CABINET_COLORS, CAMERA_LAYOUTS, CANDLE_COLORS, CHARGER_MODES, CO2_ALERT, CO2_COLORS, CO2_WARN, CONVECTOR_LAYOUTS, DIFFUSER_LAYOUTS, DOOR_TRANS_S, EV_FLOW_DEFAULT, FT_FLAVORS, FW_LIGHTS, GAS_COLORS, HRV_LAYOUTS, LAMP_LAYOUTS, LAMP_SPOTS, LAMP_WARM, LAPTOP_COLORS, MAILBOX_LAYOUTS, MAILBOX_MAX_LETTERS, MB3_PAL, MOWER_COLORS, MW_DISHES, NETATMO_COLORS, NET_LAYOUTS, OVEN_DISHES, RACK_TRANS_S, ROBOT_FLOORS, ROBOT_FLOOR_COLORS, ROBOT_LAYOUTS, SCREEN_LAYOUTS, SCREEN_LIT, SCREEN_TABLETS, SHADE_COLORS, SHELTER_COLORS, SOFA_COLORS, SOLAR_LAYOUTS, STAIR_MATERIALS, STAR_LAYOUTS, T, TANK_COLORS, TOASTER_LAYOUTS, TOOL_PACK_COLORS, TREE_PALETTES, TV_LIFT_LAYOUTS, VACUUM_COLORS, VEHICLE_COLORS, co2LevelOf, cvF, esc, hueFinishOf, lampColorOf, ntPhotoArea, ntTint, numberOrNull, photoH, t, thsColor, zoneColumns } = deps;
-// A thermostat's light and flame, and a valve's radiator giving off its heat.
 const TH_CSS = `
         @keyframes th-pulse { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
         .th-heat .th-pulse { animation: th-pulse 2s ease-in-out infinite; animation-delay: var(--anim-offset, 0s); }
@@ -19,19 +16,10 @@ const TH_CSS = `
         .th-svg text, .bl-svg text { font-family: inherit; }
 `;
 
-// Five appliances drawn in volume: a cooker with a clear jug, a Japanese rice
-// cooker, a wall boiler (or one with a burner window), a bean-to-cup coffee
-// machine (silver, or black and chrome) and a towel warmer (a white ladder, or
-// flat anthracite panels). The ids carry a number of their own, as each card
-// draws its gradients again; the words on their screens stay in HTML.
 let drawN = 0;
 const svgGrad = (id, stops, x2 = 1, y2 = 0) => `<linearGradient id="${id}" x1="0" y1="0" x2="${x2}" y2="${y2}">${stops.map(([o, c]) => `<stop offset="${o}" style="stop-color:${c}"/>`).join("")}</linearGradient>`;
-// The body in the appliance's colour, white unless one is chosen.
 const BODY_STOPS = [[0, "var(--ac-body-lo,#dfe4e9)"], [0.45, "var(--ac-body-hi,#ffffff)"], [0.75, "var(--ac-body,#f1f4f6)"], [1, "var(--ac-body-lo,#cdd3d8)"]];
 
-// The boiler's installation, the same under both boilers: the flow and
-// return to a radiator, and the hot water to a tap.
-// A tube with its sheen: the coloured pipe, then a thin light line along it.
 const blTube = (cls, d, w = 2.4) => `<path class="${cls}" d="${d}" fill="none" stroke-width="${w}" stroke-linecap="round"/><path d="${d}" fill="none" stroke="rgba(255,255,255,.5)" stroke-width="${(w * 0.3).toFixed(2)}" stroke-linecap="round" transform="translate(-.4 -.4)"/>`;
 function boilerPipes(g) {
   const tube = (d, color) => `<path d="${d}" fill="none" stroke="${color}" stroke-width="2.4" stroke-linecap="round"/><path d="${d}" fill="none" stroke="rgba(255,255,255,.5)" stroke-width=".7" stroke-linecap="round" transform="translate(-.4 0)"/>`;
@@ -51,8 +39,6 @@ ${[34, 56, 62].map((x) => `<rect x="${x - 2.4}" y="64.4" width="4.8" height="2.6
 ${[72.6, 77.8, 83, 88.2].map((x) => `<rect x="${x}" y="77" width="4.4" height="22" rx="2.2" fill="rgba(255,255,255,.28)"/><path d="M${x + 1.2} 78.4 V97.6" stroke="rgba(255,255,255,.7)" stroke-width=".7" stroke-linecap="round"/><path d="M${x + 4.4} 78 V98" stroke="rgba(0,0,0,.14)" stroke-width=".7"/>`).join("")}
 ${[74, 81, 88].map((x, i) => `<path class="bl-wave w${i + 1}" d="M${x} 72 c-2.5 -3 2.5 -5 0 -8 c-2.5 -3 2.5 -5 0 -8"/>`).join("")}`;
 }
-// A gas flame: blue at the root, paling towards a tip that fades out, with a
-// lighter core. Each flicks on its own.
 const blFlame = (g, x, base, w, h, n) => {
   const tear = (ww, hh) => `M${x - ww / 2} ${base} C${x - ww * 0.62} ${base - hh * 0.45} ${x - ww * 0.18} ${base - hh * 0.78} ${x} ${base - hh} C${x + ww * 0.18} ${base - hh * 0.78} ${x + ww * 0.62} ${base - hh * 0.45} ${x + ww / 2} ${base} Q${x} ${base + ww * 0.22} ${x - ww / 2} ${base} Z`;
   return `<path class="bl-flame f${n}" d="${tear(w, h)}" fill="url(#${g}f)"/><path class="bl-flame f${n}" d="${tear(w * 0.55, h * 0.55)}" fill="url(#${g}q)"/>`;
@@ -61,8 +47,6 @@ const blBurner = (g, l, r, y, n, w, h) => {
   const step = (r - l) / n;
   return `<ellipse class="bl-glow" cx="${(l + r) / 2}" cy="${y - h * 0.3}" rx="${(r - l) / 2 + 1}" ry="${h * 0.62}" fill="url(#${g}a)"/>${Array.from({ length: n }, (_, i) => blFlame(g, l + step * (i + 0.5), y, w, h * [1, 0.86, 0.94][i % 3], (i % 3) + 1)).join("")}<ellipse class="bl-glow" cx="${(l + r) / 2}" cy="${y}" rx="${(r - l) / 2}" ry="1.2" fill="rgba(170,225,255,.8)"/><rect x="${l - 1}" y="${y + 0.4}" width="${r - l + 2}" height="2.2" rx="1.1" fill="#5d6570"/>${Array.from({ length: n }, (_, i) => `<circle cx="${l + step * (i + 0.5)}" cy="${y + 1.5}" r=".5" fill="#2a2f35"/>`).join("")}`;
 };
-// The case hung on the wall: its shadow on the wall, its depth showing on the
-// top and the right, then the front.
 function blCase(g, l, t, r, b, rad) {
   const dx = 3.6, dy = -2.4;
   return `<rect x="${l + 2.6}" y="${t + 3.2}" width="${r - l + dx}" height="${b - t}" rx="${rad}" fill="rgba(0,0,0,.07)"/><rect x="${l + 1.4}" y="${t + 1.8}" width="${r - l + dx}" height="${b - t}" rx="${rad}" fill="rgba(0,0,0,.07)"/>
@@ -101,23 +85,12 @@ ${blBurner(g, 33, 63, 30.2, 5, 6.4, 15)}
 ${blBurner(g, 52, 60, 29.8, 2, 4.2, 10.5)}</svg>`;
 }
 
-// Washer, dryer, oven and microwave, drawn after real ones. They take the
-// appliance colour through --ac-body, white by default for the laundry and a
-// light frame for the cooking ones.
 let apN = 0;
 const apId = () => `ap${++apN}`;
 const apSoft = (cx, cy, rx, ry, op = .22) => { const id = apId(); return `<filter id="${id}" x="-30%" y="-80%" width="160%" height="260%"><feGaussianBlur stdDeviation="2.2"/></filter><ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#000" opacity="${op}" filter="url(#${id})"/>`; };
-// Four thermostats, drawn in a 120 by 135 box and centred on (60, 55): a
-// white square with a dark screen (Netatmo, tado, Bosch CT100, Homematic), a
-// steel ring around black glass that turns orange while it heats (Nest,
-// Honeywell), black glass with a light bar (ecobee, Bosch CT200), and a
-// radiator valve seen close up, its head standing out from the radiator at a
-// right angle with its screen on its side. A thermostat makes no heat: only
-// the valve's radiator shows it.
 const thFlame = (x, y, k) => `<g transform="translate(${x} ${y}) scale(${k})"><path class="th-flame" d="M0 0 C-4 -3 -3 -7 0 -11 C.6 -8 2.4 -7 3.4 -8 C5 -5 4.4 -1.6 0 0 Z" fill="#ff7043"/></g>`;
 const thLeaf = (x, y, k) => `<g transform="translate(${x} ${y}) scale(${k})"><path d="M-4 3 C-4 -3 1 -6 5 -6 C5 -1 2 3 -4 3 Z M-4 3 L2 -3" fill="#26a69a" stroke="#26a69a" stroke-width=".6"/></g>`;
 const thWall = (cx, cy, w, h, r) => `<rect x="${cx - w / 2 + 2}" y="${cy - h / 2 + 3}" width="${w}" height="${h}" rx="${r}" fill="rgba(0,0,0,.08)"/><rect x="${cx - w / 2 + 1}" y="${cy - h / 2 + 1.5}" width="${w}" height="${h}" rx="${r}" fill="rgba(0,0,0,.06)"/>`;
-// The gauge's colour along its range, from cold blue to hot red.
 const TH_GAUGE = [[0, [66, 165, 245]], [0.3, [38, 198, 218]], [0.5, [102, 187, 106]], [0.68, [255, 202, 40]], [0.84, [255, 112, 67]], [1, [229, 57, 53]]];
 function thGaugeColor(f) {
   const i = Math.max(1, TH_GAUGE.findIndex(([o]) => o >= f));
@@ -141,9 +114,6 @@ function thermoDevice(d) {
       return `<path d="M${(60 + 29 * Math.cos(a)).toFixed(2)} ${(55 + 29 * Math.sin(a)).toFixed(2)} L${(60 + 31 * Math.cos(a)).toFixed(2)} ${(55 + 31 * Math.sin(a)).toFixed(2)}" stroke="rgba(255,255,255,${lit ? 0.95 : 0.28})" stroke-width=".6"/>`;
     }).join("") : "";
     const tick = (tv, c, w) => { if (!isFinite(tv)) return ""; const a = ang(tv); return `<path d="M${(60 + 27 * Math.cos(a)).toFixed(2)} ${(55 + 27 * Math.sin(a)).toFixed(2)} L${(60 + 31 * Math.cos(a)).toFixed(2)} ${(55 + 31 * Math.sin(a)).toFixed(2)}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`; };
-    // A thin gauge in colour around the screen (HACF #297): cold blue at the
-    // bottom of its range to red at the top, lit up to the setpoint, the room
-    // a white dot on it. The screen stays dark: the gauge says it heats.
     if (d.gauge) {
       const lo = Number.isFinite(d.lo) ? d.lo : 5, hi = Number.isFinite(d.hi) && d.hi > lo ? d.hi : lo + 25;
       const frac = (tv) => Math.max(0, Math.min(1, (tv - lo) / (hi - lo)));
@@ -218,8 +188,6 @@ ${thWall(60, 55, 74, 74, 12)}<rect x="23" y="18" width="74" height="74" rx="12" 
 ${on ? `${thText(60, 56, 21, "#fff", d.room)}${thText(heat || d.eco ? 64 : 60, 70, 8, heat ? "#ffab91" : "#b0bec5", d.target ? `${d.target}\u00b0` : "", 400)}${mark(51, 70, 0.8)}` : thText(60, 56, 11, "#6d7680", "OFF")}
 <circle class="${heat ? "th-pulse" : ""}" cx="60" cy="84" r="1.8" fill="${on ? accent : "#cfd8dc"}"/>`;
 }
-// The boiler steps back to the left and down, a little smaller, and its room
-// thermostat goes on the wall beside it, its top level with the boiler's.
 function boilerWithThermo(svg, d) {
   apN = 0;
   const open = svg.indexOf(">") + 1, close = svg.lastIndexOf("</svg>");
@@ -233,7 +201,6 @@ return {
 draw: (cls, ctx) => {
     const mode = ctx.boilerMode || "idle";
     const layout = ctx.boilerLayout === "window" ? "window" : "wall";
-    // A burner waiting its turn is out, like one on standby.
     const flame = mode !== "idle" && mode !== "waiting";
     const lcd = ctx.display ? `<div class="bl-lcd">${esc(ctx.display)}</div>` : "";
     const svg = ctx.boilerThermo ? boilerWithThermo(boilerSvg(layout), ctx.boilerThermo) : boilerSvg(layout);

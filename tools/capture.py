@@ -235,6 +235,17 @@ def screenshots():
         print(f"  {name}  {im.size[0]}x{im.size[1]}  {len(POSTER)} drawings")
 
 
+def webp_of(gif):
+    """The README shows the WebP, half the weight; the GIF stays for the posts that link to it."""
+    im = Image.open(gif)
+    frames, times = [], []
+    for i in range(im.n_frames):
+        im.seek(i)
+        times.append(im.info.get("duration", 100))
+        frames.append(im.convert("RGB"))
+    frames[0].save(gif.with_suffix(".webp"), save_all=True, append_images=frames[1:], duration=times, loop=0, quality=40, method=4)
+
+
 def gifs(only=None):
     for slug, types, _ in FAMILIES:
         if only and slug != only:
@@ -270,6 +281,7 @@ def gifs(only=None):
             out = DOCS / name
             frames[0].save(out, save_all=True, append_images=frames[1:],
                            duration=step, loop=0, optimize=True)
+            webp_of(out)
             print(f"  {name}  {frames[0].size[0]}x{frames[0].size[1]}  {os.path.getsize(out) // 1024} KB")
 
 
@@ -292,6 +304,7 @@ def hero():
         tmp.unlink()
     out = DOCS / "hero.gif"
     frames[0].save(out, save_all=True, append_images=frames[1:], duration=200, loop=0, optimize=True)
+    webp_of(out)
     print(f"  hero.gif  {frames[0].size[0]}x{frames[0].size[1]}  {os.path.getsize(out) // 1024} KB")
 
 

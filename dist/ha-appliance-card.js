@@ -1,5 +1,5 @@
 // Built by tools/build.mjs from the files of src/: edit those, not this file.
-const CARD_VERSION = "5.52.3";
+const CARD_VERSION = "5.53.0";
 
 console.info(
   "%c HA-APPLIANCE-CARD %c v" + CARD_VERSION + " ",
@@ -7,9 +7,6 @@ console.info(
   "color:#00838f;background:white;font-weight:700;"
 );
 
-// ---------------------------------------------------------------------------
-// i18n
-// ---------------------------------------------------------------------------
 
 const T = {
   en: {
@@ -184,7 +181,7 @@ const T = {
     type_air_conditioner: "Air conditioner", ac_off: "Off", ac_cooling: "Cooling", ac_heating: "Heating", ac_drying: "Drying", ac_fan_only: "Fan only", ac_auto: "Auto", ac_idle: "Standby", ac_defrost: "Defrosting", ac_preheating: "Warming up", ac_line_humidity: "Humidity", section_vane_vertical: "Vane up/down", section_vane_horizontal: "Vane left/right", section_purifier: "Air purifier (nanoe, plasma)", section_defrost: "Defrost indicator",
     type_dehumidifier: "Dehumidifier", type_space_heater: "Space heater", type_towel_warmer: "Towel warmer", dh_laundry: "Drying laundry", dh_full: "Tank full", dh_line_tank: "Tank", line_mode: "Mode", tw_comfort: "Comfort", tw_eco: "Eco", tw_frost: "Frost protection", tw_boost: "Boost", tw_drying: "Drying", section_tank: "Water tank", section_current_humidity: "Humidity sensor", section_heater_layout: "Model", layout_fan_heater: "Fan heater", layout_oil_radiator: "Oil-filled radiator", layout_convector: "Wall convector", layout_cam_intercom: "Door station, audio", th_down: "Lower the setpoint", th_up: "Raise the setpoint", th_preset_none: "None", floor_cooling_entity: "Cooling mode", layout_cam_intercom_video: "Door station, video", layout_cam_intercom_handset: "Intercom handset", layout_cam_intercom_monitor: "Video intercom monitor", layout_radiant: "Panel radiator", layout_inertia: "Inertia radiator", layout_vertical_heater: "Upright radiator", cam_door_release: "Open the door",
     type_air_fryer: "Air fryer", af_cooking: "Cooking", af_shake: "Shake the basket", af_basket_out: "Basket out", af_preheated: "Preheated", af_basket2: "Basket 2", section_fryer_layout: "Model", layout_basket: "Basket", layout_window: "Basket with window", layout_dual: "Dual basket", section_basket: "Basket sensor", section_shake: "Shake reminder", section_basket2: "Basket 2 state (dual)",
-    last_cycle: "Last cycle", show_last_cycle: "Show the last cycle", power_off_delay: "Delay before Finished (min, plug only)", section_energy: "Energy used", energy_price: "Price per kWh (number or entity)", energy_line: "Energy", cost_line: "Cost", show_elapsed: "Show the time elapsed in the cycle", elapsed_line: "Elapsed", show_today: "Show today's running time and starts", today_line: "Today", starts_one: "{n} start", starts_other: "{n} starts", section_tower: "Tower (second plug)", tower_line: "Tower", tower_on: "Tower on", tower_toggle: "Tower",
+    last_cycle: "Last cycle", last_cycle_use: "Used", almost_done: "Almost done", door_reminder_line: "Finished {t} ago, door still closed", use_day: "Today", use_week: "This week", use_month: "This month", estimate_remaining: "Estimate the time left from past cycles", typical_duration: "Usual length of a cycle (minutes)", door_reminder: "Remind me while the door stays closed after a cycle", energy_periods: "Energy used, by period", hold_action: "Long press on the card", section_cycle_water: "Water meter (water per cycle)", freezer_max_temperature: "Freezer: warn above this temperature", show_last_cycle: "Show the last cycle", power_off_delay: "Delay before Finished (min, plug only)", section_energy: "Energy used", energy_price: "Price per kWh (number or entity)", energy_line: "Energy", cost_line: "Cost", show_elapsed: "Show the time elapsed in the cycle", elapsed_line: "Elapsed", show_today: "Show today's running time and starts", today_line: "Today", starts_one: "{n} start", starts_other: "{n} starts", section_tower: "Tower (second plug)", tower_line: "Tower", tower_on: "Tower on", tower_toggle: "Tower",
     washer_dryer: "Washer-dryer (washes and dries)", step_drying: "Drying", section_cycle_phase: "Cycle phase",
     step_heating: "Heating", step_prewash: "Pre-wash", step_soaking: "Soaking", step_weighing: "Weighing", step_filling: "Filling", step_washing: "Washing", step_rinsing: "Rinsing", step_draining: "Draining", step_spinning: "Spinning", step_cooling: "Cooling", step_anti_crease: "Anti-crease", step_steam: "Steam",
     type_ev_charger: "EV charger", ev_no_vehicle: "No vehicle", ev_connected: "Plugged in", ev_awaiting_auth: "Awaiting authorisation", ev_charging: "Charging", ev_paused: "Charging paused", ev_scheduled: "Scheduled", ev_done: "Charging complete", ev_error: "Error", ev_offline: "Offline", section_vehicle: "Vehicle plugged in (plug sensor)", section_session_energy: "Session energy", section_current_limit: "Charging current limit", ev_power_threshold: "Charging above this power (W)", ev_line_session: "Charged", ev_line_limit: "Current limit",
@@ -210,13 +207,7 @@ const T = {
 function canonicalLanguage(code) {
   const full = String(code || "en").toLowerCase();
   const base = full.split("-")[0];
-  // Home Assistant uses nb/nb-NO for Norwegian Bokmal. The card's existing
-  // translation is kept under no for backwards compatibility, so treat both
-  // identifiers as the same language instead of falling back to English.
   if (base === "nb") return "no";
-  // Home Assistant writes Chinese as zh-Hans and zh-Hant. Traditional Chinese
-  // (zh-Hant, and the zh-TW, zh-HK and zh-MO locales) has a block of its own;
-  // every other zh stays on the Simplified block.
   if (base === "zh" && /^zh-(hant|tw|hk|mo)(-|$)/.test(full)) return "zh-Hant";
   return base;
 }
@@ -229,22 +220,29 @@ function t(hass, key) {
   return (d && d[key]) || T.en[key] || key;
 }
 
-// A release carries English inside the card and every other language in a
-// file of its own beside it, ha-appliance-card-<lang>.json, so a dashboard
-// reads one language and not fourteen. The source keeps them all, which is
-// what the tests run on; tools/build.mjs splits them out.
-//
-// A language is fetched the first time it is asked for, and kept in local
-// storage under the card's version, so every later visit finds it before the
-// first render and never shows English for a moment. A new version starts a
-// new key and drops the old ones. Until the file arrives the card speaks
-// English, then every card on the page draws itself again.
 const LANG_CACHE = "ha-appliance-card-i18n:";
-// Cards and editors on the page, to draw again once a language has arrived.
 const langListeners = new Set();
 function onLanguageLoaded(fn, on) {
   if (on) langListeners.add(fn);
   else langListeners.delete(fn);
+}
+function redrawAll() {
+  for (const fn of Array.from(langListeners)) {
+    try { fn(); } catch (e) { /* one card failing must not stop the others */ }
+  }
+}
+const RETRY_MS = [5000, 30000, 120000, 600000];
+const retries = {};
+function retryLater(state, key, file) {
+  const n = retries[file] || 0;
+  if (n >= RETRY_MS.length || typeof setTimeout !== "function") return;
+  retries[file] = n + 1;
+  const timer = setTimeout(() => {
+    if (state[key] !== "failed") return;
+    delete state[key];
+    redrawAll();
+  }, RETRY_MS[n]);
+  if (timer && timer.unref) timer.unref();
 }
 const langState = {};
 function langDict(l) {
@@ -268,7 +266,6 @@ function requestLanguage(l) {
       return;
     }
   } catch (e) {
-    /* no storage: fetch it */
   }
   if (typeof fetch !== "function") return;
   fetch(assetUrl(`ha-appliance-card-${l}.json`))
@@ -277,25 +274,15 @@ function requestLanguage(l) {
       T[l] = dict;
       langState[l] = "ready";
       try { window.localStorage.setItem(key, JSON.stringify(dict)); } catch (e) { /* full or blocked */ }
-      for (const fn of Array.from(langListeners)) {
-        try { fn(); } catch (e) { /* one card failing must not stop the others */ }
-      }
+      redrawAll();
     })
     .catch((err) => {
-      // Once per page: a missing file stays missing, and English is shown.
       langState[l] = "failed";
-      console.warn(`HA-APPLIANCE-CARD: no ${l} translation, English it is (${err && err.message})`);
+      if (!retries[l]) console.warn(`HA-APPLIANCE-CARD: no ${l} translation, English it is (${err && err.message})`);
+      retryLater(langState, l, l);
     });
 }
 
-// Where the card's own files are served. A classic script knows its own
-// address while it runs; Home Assistant adds a resource as a module, which
-// does not, so the page is asked for the card's <script> next, and HACS's
-// folder is the last resort. The version in the query keeps the browser from
-// serving a previous release's file from its cache.
-// Loaded as a module (how Home Assistant loads its resources), there is no
-// current script: the address is then read from where this code runs, which
-// a stack trace names.
 const SCRIPT_URL = (() => {
   try {
     if (document.currentScript && document.currentScript.src) return document.currentScript.src;
@@ -321,7 +308,6 @@ function assetUrl(name) {
   return `${base}${name}?v=${CARD_VERSION}`;
 }
 
-// Each language names itself, so the list needs no translating.
 const LANGUAGE_NAMES = {
   en: "English", fr: "Fran\u00e7ais", de: "Deutsch", es: "Espa\u00f1ol",
   it: "Italiano", nl: "Nederlands", pt: "Portugu\u00eas", sv: "Svenska",
@@ -330,11 +316,6 @@ const LANGUAGE_NAMES = {
   hu: "Magyar", "zh-Hant": "\u7e41\u9ad4\u4e2d\u6587", tr: "T\u00fcrk\u00e7e",
 };
 
-// A card can be pinned to one language whatever Home Assistant is set to.
-// Someone running HA in English so error messages match what they find online
-// may still want the card in their own language. Overriding the locale on a
-// copy of hass leaves every t() call downstream working unchanged, and carries
-// the choice to the dates as well, which share the same resolution.
 function localizedHass(hass, cfg) {
   const want = cfg && cfg.language;
   const resolved = canonicalLanguage(want);
@@ -342,35 +323,17 @@ function localizedHass(hass, cfg) {
   return { ...hass, language: resolved, locale: { ...(hass.locale || {}), language: resolved } };
 }
 
-// ---------------------------------------------------------------------------
-// State normalization, working across brands and integrations
-// ---------------------------------------------------------------------------
 
 const STATE_KEYWORDS = {
-  // "ready" covers the "Ready To Start" spelling as well as Home Connect's
-  // OperationState.Ready. "inactive" has to be listed here rather than left
-  // to "active" under running: that keyword cannot match inside a word, and
-  // would mean the opposite of the state if it could.
   idle: ["idle", "off", "stand.?by", "veille", "eteint", "arret", "inactif", "inactive", "ready", "wait", "asleep",
-    // Ready and off, as German, French, Italian, Spanish and Dutch machines say it.
     "bereit", "pret\\b", "pronto", "listo", "aus\\b", "spento", "apagad", "uit\\b"],
-  // Before "running": ovens report "Preheating", and the "heating" keyword
-  // below cannot match it anyway (no word boundary inside "preheating").
   preheating: ["preheat", "pre-heat", "pre_heat", "prechauff", "vorheiz", "precalent", "voorverwarm"],
-  // A rice cooker sits in this state for hours after it has finished, and so
-  // does an oven on its warming setting. MIoT reports it as status 4,
-  // "Keep-warm", and it is neither running nor done.
   keep_warm: ["keep.?warm", "keepwarm", "keeping.?warm", "keep.?temp", "warming", "maintien", "au chaud",
     "warmhalten", "mantener caliente", "mantenimento", "warmhouden"],
-  // "on" stops at the word: Online is not a machine at work.
   running: ["run", "wash", "spin", "dry", "rinsing", "heating", "cours", "on(?:going)?\\b", "active", "marche", "actif",
     "cooking\\b(?!\\s*(?:complete|finished|done|end))", "cuisson\\b(?!\\s*termin)", "brew", "bak(?:e|ing)\\b",
-    // What an oven, a coffee machine or a kettle says it is doing.
     "broil", "roast", "proof", "boil(?!er)", "busy", "making", "deliver", "prepar", "process", "clean(?!ed)", "descal",
-    // Aborting is a cancelled cycle still draining, not an error and not
-    // finished: the appliance is doing something until it stops.
     "abort",
-    // At work, in German, Italian, Spanish and Dutch.
     "lauft", "laeuft", "in corso", "en marcha", "funcionando", "bezig"],
   paused: ["pause", "hold", "suspended", "action.?required", "attention", "pausiert", "pausa", "gepauzeerd"],
   done: ["end", "done", "finish", "complete", "termin", "made\\b", "fertig", "beendet", "finito", "finalizado", "klaar", "fin\\b"],
@@ -378,16 +341,11 @@ const STATE_KEYWORDS = {
   error: ["error", "fault", "alarm", "erreur", "fail", "out.?of.?order", "overheat", "unusual"],
 };
 
-// States where the appliance is actually doing something: they drive the
-// animations, the progress latch and the heat glow alike.
 const ACTIVE_STATES = ["running", "preheating"];
 function isActiveState(norm) {
   return ACTIVE_STATES.includes(norm);
 }
 
-// Where a state stands in a cycle, for timing the progress bar. A pause and a
-// gap in the data (Home Assistant restarting, the integration reconnecting)
-// belong to the cycle they interrupt. Anything else ends it.
 function cycleRole(norm) {
   if (isActiveState(norm)) return "active";
   if (norm === "paused") return "paused";
@@ -395,16 +353,8 @@ function cycleRole(norm) {
   return "out";
 }
 
-// How far back the card looks for the start of a cycle it opened in the
-// middle of. The longest programs, eco dishwashers and washer-dryers, stay
-// well under it.
 const CYCLE_HISTORY_MS = 12 * 60 * 60 * 1000;
 
-// Rebuilds the cycle in progress from the state history Home Assistant keeps,
-// in its compressed format: { s: state, lu: last updated, lc: last changed },
-// times in seconds. Walks back from the latest state to the first one of the
-// streak the machine is still in, and adds up the pauses already over. A
-// pause still going on is the current state, which the card times itself.
 function cycleFromHistory(entries, normOf) {
   if (!Array.isArray(entries)) return null;
   const rows = entries
@@ -414,8 +364,6 @@ function cycleFromHistory(entries, normOf) {
   if (last < 0 || rows[last].role === "out") return null;
   let i = last;
   while (i > 0 && rows[i - 1].role !== "out") i--;
-  // A gap cannot open a cycle: the machine was idle, then dropped out of
-  // sight, and the cycle began when it came back running.
   while (i < last && rows[i].role === "gap") i++;
   let pausedMs = 0;
   for (let j = i; j < last; j++) {
@@ -424,29 +372,18 @@ function cycleFromHistory(entries, normOf) {
   return { start: rows[i].t, pausedMs };
 }
 
-// Home Assistant's own long press lasts half a second.
 const HOLD_MS = 500;
-// How long a control asking to be confirmed waits for the second tap.
 const CONFIRM_MS = 3000;
-// YAML reads a bare off as false (issue #28): the card takes it for the lock
-// it was meant to be, never for the default.
 function activationOf(v) {
   if (v === false) return "off";
   const s = String(v == null ? "" : v).trim().toLowerCase();
   return s === "hold" || s === "off" || s === "confirm" ? s : "tap";
 }
 
-// The last cycle is looked for further back than a cycle in progress: a
-// washing machine may sit for days between two. A power meter reports every
-// few seconds, so its history is kept to two days.
 const LAST_CYCLE_STATE_MS = 7 * 24 * 60 * 60 * 1000;
 const LAST_CYCLE_POWER_MS = 48 * 60 * 60 * 1000;
-// A plug that draws for less than a minute has not run a cycle.
 const LAST_CYCLE_MIN_MS = 60 * 1000;
 
-// The cycles a state history went through, as { start, end }: from the first
-// state inside a cycle to the one that took the machine out of it. A gap does
-// not open one, and a cycle still under way at the end is left out.
 function stateRuns(entries, normOf, windowStartMs) {
   if (!Array.isArray(entries)) return [];
   const runs = [];
@@ -459,8 +396,6 @@ function stateRuns(entries, normOf, windowStartMs) {
       if (cur && cur.active) runs.push({ start: cur.start, end: t });
       cur = null;
     } else if (!cur && role !== "gap") {
-      // A cycle already going when the window opens has no known start:
-      // Home Assistant dates that first state to the window itself.
       cur = { start: t, active: false, cut: t <= windowStartMs + 1000 };
     }
     if (cur && role === "active" && !cur.cut) cur.active = true;
@@ -468,10 +403,6 @@ function stateRuns(entries, normOf, windowStartMs) {
   return runs;
 }
 
-// The runs of a power meter, as { start, end }: above the threshold, with the
-// dips shorter than gapMs counted as pauses of the same run. The last one has
-// no end while the plug still draws, or while its dip is shorter than gapMs;
-// in that second case closesAt says when the dip becomes the end.
 function powerRuns(entries, threshold, gapMs, nowMs, windowStartMs) {
   if (!Array.isArray(entries)) return [];
   const runs = [];
@@ -499,7 +430,6 @@ function powerRuns(entries, threshold, gapMs, nowMs, windowStartMs) {
   return runs;
 }
 
-// The last cycle that ran to its end, long enough to be one.
 function lastFinishedRun(runs) {
   for (let i = runs.length - 1; i >= 0; i--) {
     const r = runs[i];
@@ -508,8 +438,6 @@ function lastFinishedRun(runs) {
   return null;
 }
 
-// The runs of a state history, the one still under way included, its end
-// then null: what an appliance did today, it is still doing.
 function stateRunsOpen(entries, normOf, windowStartMs) {
   if (!Array.isArray(entries)) return [];
   const runs = [];
@@ -529,7 +457,6 @@ function stateRunsOpen(entries, normOf, windowStartMs) {
   return runs;
 }
 
-// How long the runs lasted since fromMs, and how many began after it.
 function runsSince(runs, fromMs, nowMs) {
   let ms = 0;
   let starts = 0;
@@ -546,10 +473,6 @@ function stripAccents(str) {
   return str.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 }
 
-// Matching requires a word boundary before the keyword (but not necessarily
-// after), so "on" matches "On"/"Ongoing" but not the "on" inside "Done" or
-// "Pending". And "wash"/"dry"/"spin" still match gerund forms like
-// "Washing"/"Drying"/"Spinning".
 const STATE_KEYWORD_PATTERNS = Object.fromEntries(
   Object.entries(STATE_KEYWORDS).map(([norm, keywords]) => [
     norm,
@@ -557,33 +480,14 @@ const STATE_KEYWORD_PATTERNS = Object.fromEntries(
   ])
 );
 
-// A state_map names its target category by hand, so a typo lands a value no
-// other part of the card knows: no colour, no label, no animation. Rejecting it
-// here covers all three at once, rather than adding a fallback at every read.
 const MAPPABLE_STATES = Object.keys(STATE_KEYWORDS).concat("unknown");
 
-// The steps a washer, a dryer or a dishwasher names while it runs, which the
-// state line shows in place of "Running".
 const CYCLE_STEPS = ["prewash", "soaking", "weighing", "filling", "washing", "rinsing",
   "draining", "spinning", "drying", "cooling", "anti_crease", "steam"];
 
-// A state_map may name a step as well as a category, for a machine whose state
-// is the step: "Drying" is a machine that is running, and which step it is at
-// is read from the same entry.
 const PHASE_STATE_TARGETS = Object.fromEntries(CYCLE_STEPS.map((step) => [step, "running"]));
 
-// What a combi boiler is doing. Nefit and Bosch display -H, =H and 0H on the
-// front panel and report CH, HW and No in their status. InComfort (Intergas)
-// reports central_heating, starting_ch and tapwater, ebusd hwc_on and its
-// siblings, MELCloud heat_zones and heat_water, myVAILLANT HEATING. The words
-// cover the rest. A state_map entry pointing at one of the modes wins, as it
-// does everywhere.
 const BOILER_MODES = ["space_heating", "hot_water", "starting", "waiting", "idle"];
-// The same panel letters as numbers, the cause code Nefit and Bosch keep in
-// /system/appliance/causecode: 200 is -H, 201 is =H, 203 is 0H. Start-up is 0U,
-// then 0C (fan and pump) and 0L (gas valve). The waits are a burner resting
-// with a demand still there (0A anti-cycling, 305 right after hot water, 0Y
-// flow above its setpoint, 0E low-load cycling): waiting, not standby.
 const NEFIT_CAUSE_CODES = {
   200: "space_heating", 201: "hot_water", 203: "idle",
   270: "starting", 283: "starting", 284: "starting",
@@ -599,35 +503,19 @@ function boilerModeOf(raw, stateMap) {
   if (stateMap && Object.prototype.hasOwnProperty.call(stateMap, s)) {
     return BOILER_MODES.includes(stateMap[s]) ? stateMap[s] : "";
   }
-  // A numeric sensor can hand the code over as "201.0".
   const code = /^(\d+)(?:\.0+)?$/.exec(s);
   if (code && Object.prototype.hasOwnProperty.call(NEFIT_CAUSE_CODES, code[1])) return NEFIT_CAUSE_CODES[code[1]];
   const f = stripAccents(s).toLowerCase();
-  // InComfort's central_heating_wait: a demand, and no flame yet.
   if (/\bwait|_wait/.test(f)) return "waiting";
-  // Hot water first: "chauffage eau chaude" is about the taps, not the radiators.
-  // EMS-ESP (Bosch, Buderus, Junkers, Nefit) words its states in the language
-  // it is set to: varmvatten, varmtvann, c.w.u., sicak su, horuca/horka voda.
   if (f === "=h" || /\b(hw|dhw|ecs|acs)\b|\bhwc|tap.?water|heat.?water|hot.?water|eau.?chaude|sanitaire|warmwasser|agua.?caliente|acqua.?calda|warm.?water|varmvatten|varmtvann|\bc\.?w\.?u\b|s(i|\u0131)cak.?su|hor(uca|ka).?voda/.test(f)) return "hot_water";
-  // Plain "heating" only after hot water has had its turn: on a boiler, a
-  // heating that is not about the taps is about the radiators.
-  // EMS-ESP again: Heizen, verwarmen, uppvarmning, ogrzewanie, oppvarming,
-  // isitma, kurenie, topeni.
   if (f === "-h" || /\bch\b|starting.?ch|central.?heating|space.?heating|heat.?zones|\bheating\b|chauffage|heizung|heizbetrieb|calefaccion|riscaldamento|verwarming|\bcv\b|heizen|verwarmen|uppvarmning|ogrzewanie|oppvarming|(i|\u0131)s(i|\u0131)tma|kurenie|topeni/.test(f)) return "space_heating";
   if (Object.prototype.hasOwnProperty.call(NEFIT_PANEL_CODES, f)) return NEFIT_PANEL_CODES[f];
   if (f === "no") return "idle";
   return "";
 }
 
-// MELCloud puts what an air-to-water heat pump is doing in a status attribute
-// on its water_heater entity. heat_water is the tank; the rest is not.
 const MELCLOUD_STATUSES = ["idle", "heat_water", "heat_zones", "cool", "defrost", "standby", "legionella"];
 
-// What an air-to-water heat pump is doing. A climate entity says it in
-// hvac_action (Octopus Energy sets heating or idle from the zone's relay),
-// MELCloud in its water heater's status attribute, a sensor in words. The state
-// of a climate or water_heater entity is a mode the user picked, never what the
-// pump does, so its words are left alone.
 const HEAT_PUMP_MODES = ["space_heating", "hot_water", "cooling", "defrost", "idle"];
 const HVAC_ACTION_MODES = {
   heating: "space_heating", preheating: "space_heating", cooling: "cooling",
@@ -636,7 +524,6 @@ const HVAC_ACTION_MODES = {
 const MELCLOUD_MODES = {
   heat_water: "hot_water", legionella: "hot_water", heat_zones: "space_heating",
   cool: "cooling", defrost: "defrost", idle: "idle", standby: "idle",
-  // MELCloud Home's operation_status.
   hotwater: "hot_water", stop: "idle", heatroomtemperature: "space_heating", heatflowtemperature: "space_heating", heatcurve: "space_heating",
   coolroomtemperature: "cooling", coolflowtemperature: "cooling",
 };
@@ -647,7 +534,6 @@ function heatPumpModeOf(raw, attrs, stateMap, modeEntity) {
     return HEAT_PUMP_MODES.includes(stateMap[s]) ? stateMap[s] : "";
   }
   const a = attrs || {};
-  // On MELCloud Home, hvac_action says idle while the valve is on the tank.
   const opStatus = String(a.operation_status || "").toLowerCase();
   if (Object.prototype.hasOwnProperty.call(MELCLOUD_MODES, opStatus)) return MELCLOUD_MODES[opStatus];
   const action = String(a.hvac_action || "").toLowerCase();
@@ -656,32 +542,19 @@ function heatPumpModeOf(raw, attrs, stateMap, modeEntity) {
   if (Object.prototype.hasOwnProperty.call(MELCLOUD_MODES, status)) return MELCLOUD_MODES[status];
   if (modeEntity) return "";
   const f = stripAccents(s).toLowerCase();
-  // EMS-ESP's pool, in its languages: not the house, the raw word says it.
   if (/pool|basen|basseng|piscin|havuz|bazen|medence|zwembad/.test(f)) return "";
-  // Hungarian EMS-ESP, MELCloud Home's sensor and Lambda's own short words.
   if (f === "leolvasztas") return "defrost";
   if (f === "hutes" || f === "cc" || /^cool(room|flow)/.test(f)) return "cooling";
   if (f === "melegviz" || f === "hotwater") return "hot_water";
   if (f === "futes" || /^heat(room|flow|curve)/.test(f)) return "space_heating";
   if (f === "ki" || f === "stop" || /^stby/.test(f)) return "idle";
-  // With EMS-ESP's own words: odladzanie, tine, buz cozucu, scongelamento;
-  // Kyler, kjoling, soguma, raffreddamento, chladenie. The letters NFD does
-  // not take apart (\u00f8, \u0142, \u0131) are written out.
   if (/defrost|degivr|abtau|descongel|desescarch|sbrin|ontdooi|avfrost|avrim|afrim|odszran|odmraz|odladzanie|^tine$|buz.?cozucu|scongel/.test(f)) return "defrost";
   if (/\bcool(ing)?\b|refroidissement|rafraichissement|kuhlen|kuehlen|refrigeracion|raffrescamento|koelen|kylning|kjoling|koling|chlodzenie|chlazeni|kyler|kj\u00f8ling|ch\u0142odzenie|soguma|raffreddamento|chladenie/.test(f)) return "cooling";
-  // EMS-ESP's compressor at rest, off or none in its eleven languages: the
-  // whole word only, since some are short enough to sit inside another.
   if (/^(off|aus|uit|av|wy(l|\u0142)aczono|kapal(i|\u0131)|vyp|none|keine|geen|ingen|brak|aucun|hi(c|\u00e7)biri|nessuno|ziadny|zadne)$/.test(f)) return "idle";
   const m = boilerModeOf(s, null);
   return HEAT_PUMP_MODES.includes(m) ? m : "";
 }
 
-// What a pellet stove is doing. Palazzetti names its phases in keys (burning,
-// burning_mod, fire_stop), Micronova's Agua IOT in the stove's own words and
-// in its owner's language (WORK, LAVORO, TRAVAIL), Edilkamin, Duepi and Rika
-// in plain English. The alarms come first, since a stove in alarm often still
-// names the phase it stopped in, and a cleaning warning is an alarm, not a
-// cleaning. Eco comes before the stop words, which "ECO STOP" also holds.
 const STOVE_MODES = ["off", "ignition", "burning", "modulating", "eco", "cooling", "cleaning", "alarm"];
 const STOVE_ALARM_RE = /alarm|allarm|alarme|alarma|alert|storung|fehler|error|fault|failure|defaut|guasto|warning|pellet.?finished|firewood.?finished|out.?of.?pellet|no.?pellet|door.?open|hatch|probe|pressure|temp.?too.?high|exhaust.?temp|chimney|grate|\bt05\b|\bmem\.?.?al|\bm\.?\s?al/;
 const STOVE_CLEANING_RE = /clean|pulizia|pul\.|nettoy|netoy|netoage|reinig|reining|limpi|limpeza|limpar|reng|czyszcz|brazier|brasier|brasero|creuset|bracier|bracere|brandkorf|brennt?opf|ashpan|sauber/;
@@ -710,9 +583,6 @@ function stoveModeOf(raw, stateMap) {
   return "";
 }
 
-// A stove's climate entity knows one thing more than on or off: whether the
-// fire is lit, in its hvac_action. Palazzetti and Agua IOT both say heating
-// or idle, and idle on a stove that is switched on is its eco standby.
 function stoveClimateMode(st) {
   if (!st) return "";
   const state = String(st.state).toLowerCase();
@@ -720,13 +590,9 @@ function stoveClimateMode(st) {
   const action = String((st.attributes || {}).hvac_action || "").toLowerCase();
   const byAction = { heating: "burning", preheating: "ignition", idle: "eco", off: "off" };
   if (Object.prototype.hasOwnProperty.call(byAction, action)) return byAction[action];
-  // Switched on and silent about the fire: a stove on is a stove burning.
   return ["heat", "auto", "heat_cool"].includes(state) ? "burning" : "";
 }
 
-// What a stove's alarm entity says. Agua IOT names the alarm in the stove's
-// language and "no alarm" in half a dozen ways, Duepi says All OK, Edilkamin
-// counts its alarms, and a binary sensor is on when there is a problem.
 const STOVE_NO_ALARM_RE = /^(-+|_+|ok|all.?ok|none|off|false|no.?al|no.?allarm[ei]?|no.?alarm|nessun.?allarme|pas.?d.?alarme|kein.?(wecker|alarm)|geen.?alarm|ninguna.?alarma|sin.?alarma|sem.?alarme|brak.?alarmu|zadny.?alarm|ingen.?alarm)$/;
 function stoveAlarmOf(st) {
   if (!st) return { active: false, text: "" };
@@ -739,11 +605,8 @@ function stoveAlarmOf(st) {
   return { active: true, text: s };
 }
 
-// The two alarms a stove has an answer for: out of pellets, which is a bag to
-// go and fetch, and an open door, which is a door to go and close.
 const STOVE_NO_PELLETS_RE = /pellet.?finished|firewood.?finished|out.?of.?pellets?|no.?pellets?|pellets?.?(depleted|esaurit|finit|epuis|leer|op\b)|sin.?pellets?|sem.?pellets?|mancanza.?pellet|brak.?pellet/;
 const STOVE_DOOR_RE = /door.?open|hatch|porta.?aperta|porte.?ouverte|tur.?offen/;
-// The code a stove's own display would show for an alarm: A05, AL 05, E12.
 function stoveAlarmCode(text) {
   const m = /\b(al|a|e|er)\s?(\d{1,3})\b/i.exec(String(text || ""));
   return m ? `${m[1].toUpperCase()}${m[2].padStart(2, "0")}` : "";
@@ -752,13 +615,8 @@ const STOVE_COLORS = {
   off: "var(--disabled-text-color, #9e9e9e)", ignition: "#ff9800", burning: "#ff5722", modulating: "#ff7043",
   eco: "var(--success-color, #4caf50)", cooling: "#29b6f6", cleaning: "#ffb300", alarm: "var(--error-color, #f44336)",
 };
-// What the stove's own little screen shows. The power stage while it burns,
-// as the stoves themselves print it, and a short word otherwise.
 const STOVE_SCREEN = { off: "OFF", ignition: "IGN", eco: "ECO", cooling: "---", cleaning: "CLN", alarm: "AL" };
 
-// What a split air conditioner is set to, from its climate entity or from a
-// sensor or select that names the mode. Home Assistant's own modes first, then
-// the words a template sensor might use.
 const AC_SET_MODES = { off: "off", cool: "cool", heat: "heat", dry: "dry", fan_only: "fan", fan: "fan", auto: "auto", heat_cool: "auto" };
 function acSetModeOf(raw) {
   if (raw === undefined || raw === null) return "";
@@ -773,10 +631,6 @@ function acSetModeOf(raw) {
   return "";
 }
 
-// What the unit is doing, which is not always what it is set to: set to cool,
-// it may have reached the setpoint and wait, or melt the ice off its outdoor
-// unit in winter. hvac_action says so when the integration knows; a defrost
-// entity says it for the ones that report it apart.
 const AC_MODES = ["off", "cool", "heat", "dry", "fan", "auto", "idle", "defrost", "preheat", "run"];
 function acModeOf(set, action) {
   if (set === "off") return "off";
@@ -786,28 +640,19 @@ function acModeOf(set, action) {
   return set;
 }
 
-// The vanes. Every integration names a position its own way: Panasonic
-// UpMid, Gree fixed_upper_middle, MELCloud 1_up to 5_down, Midea up_mid,
-// Sensibo fixedmiddletop, Toshiba Fixed 1. The card keeps five positions from
-// top to bottom, or from left to right, and a swing.
 const AC_SWING_RE = /swing|range|sweep|full|both|3d|^on$|oscil|schwenk|balay|oscill/;
 function acVanePos(raw, axis) {
   if (raw === undefined || raw === null) return null;
   const s = stripAccents(String(raw)).toLowerCase().replace(/[^a-z0-9]/g, "");
   if (!s || ["unknown", "unavailable", "none", "auto", "default", "off", "stop", "stopped"].includes(s)) return null;
   if (AC_SWING_RE.test(s)) return "swing";
-  // Daikin's swing mode names the axis that swings.
   if (s === "vertical") return axis === "v" ? "swing" : null;
   if (s === "horizontal") return axis === "h" ? "swing" : null;
-  // Mitsubishi's WF-RAC swings or leaves it to the unit.
   if (/auto$/.test(s)) return null;
   if (s === "leftright" || s === "rightleft") return axis === "h" ? 0 : null;
-  // LG: Top, MiddleTop1, MiddleTop2, MiddleBottom2, MiddleBottom1, Bottom.
   const lg = /^middle(top|bottom)([12])$/.exec(s);
   if (lg && axis === "v") return lg[1] === "top" ? Number(lg[2]) + 1 : 5 - Number(lg[2]);
-  // Kumo's steps between its two ends.
   if (axis === "v" && ["midhorizontal", "midpoint", "midvertical"].includes(s)) return { midhorizontal: 2, midpoint: 3, midvertical: 4 }[s];
-  // MELCloud Home counts in words.
   const word = ["one", "two", "three", "four", "five"].indexOf(s);
   if (word >= 0) return axis === "v" ? word + 1 : word - 2;
   const n = /(\d)/.exec(s);
@@ -831,8 +676,6 @@ function acVanePos(raw, axis) {
   return mid || /split|wide/.test(t) ? 0 : null;
 }
 
-// How fast the fan blows, in five steps: Panasonic's LowMid, Gree's
-// medium high, Daikin's 1 to 5, a fan entity's percentage.
 function acFanSpeedOf(raw, pct, modes) {
   if (pct !== null && pct !== undefined) {
     if (pct <= 0) return "";
@@ -844,12 +687,9 @@ function acFanSpeedOf(raw, pct, modes) {
   if (/turbo|power|boost|max|strong|highest|super|jet|^full$/.test(s)) return "turbo";
   const n = /^(\d)$/.exec(s);
   if (n) return ["quiet", "low", "low", "medium", "high", "high"][Math.min(5, Number(n[1]))];
-  // Midea's l1 to l7, Xiaomi's level1, Mysa's speed_1, MELCloud's one to five,
-  // spread over the five steps the drawing has.
   const words = ["one", "two", "three", "four", "five"].indexOf(s);
   const rank = words >= 0 ? words + 1 : (/^(?:l|level|speed|fan|stage|step)(\d)$/.exec(s) || [])[1];
   if (rank) {
-    // How many steps the unit has, when it lists them.
     const listed = Array.isArray(modes) ? modes.filter((m) => /^(?:l|level|speed|fan|stage|step)_?\d$/i.test(String(m).replace(/\s/g, ""))).length : 0;
     const scale = words >= 0 ? 5 : listed || 7;
     return ["quiet", "low", "medium", "high", "turbo"][Math.min(4, Math.floor((Number(rank) - 1) / scale * 5))];
@@ -858,7 +698,6 @@ function acFanSpeedOf(raw, pct, modes) {
   if (/low/.test(s)) return "low";
   return "medium";
 }
-// A preset says quiet, eco or boost on the units that keep them there.
 function acPresetOf(raw) {
   const s = stripAccents(String(raw || "")).toLowerCase();
   if (/eco|econom|energy.?sav/.test(s)) return "eco";
@@ -875,15 +714,11 @@ const AC_LABELS = {
   off: "ac_off", cool: "ac_cooling", heat: "ac_heating", dry: "ac_drying", fan: "ac_fan_only", auto: "ac_auto",
   idle: "ac_idle", defrost: "ac_defrost", preheat: "ac_preheating", run: "running",
 };
-// The setpoint as the unit's screen prints it: 24, or 24.5 on the units that
-// take halves. No unit and no locale, a seven-segment display has neither.
 function acScreenTemp(v) {
   if (v === null || v === undefined || !Number.isFinite(v)) return "";
   const r = Math.round(v * 2) / 2;
   return Number.isInteger(r) ? String(r) : r.toFixed(1);
 }
-// An attribute value in the words Home Assistant gives it (fan modes and
-// presets are translated by the integrations), or cleaned up.
 function attrLabel(hass, st, attr, value, cfg) {
   const pinned = cfg && cfg.language && cfg.language !== "auto";
   if (!pinned && st && hass && typeof hass.formatEntityAttributeValue === "function") {
@@ -896,22 +731,13 @@ function attrLabel(hass, st, attr, value, cfg) {
   return clean.charAt(0).toUpperCase() + clean.slice(1);
 }
 
-// A dehumidifier's mode says whether it dries a room or the laundry: Midea's
-// clothes_dry, Tuya's laundry, De'Longhi's dry clothes. Shoes are not laundry.
 const DH_LAUNDRY_RE = /cloth|laundry|linge|wasch|wasche|ropa|bucato|kleding|tvatt|pranie|pradl|\u8863/;
 const DH_COLORS = {
   off: "var(--disabled-text-color, #9e9e9e)", drying: "#29b6f6", laundry: "#1565c0",
   idle: "var(--success-color, #4caf50)", full: "var(--error-color, #f44336)",
 };
 const DH_LABELS = { off: "ac_off", drying: "ac_drying", laundry: "dh_laundry", idle: "ac_idle", full: "dh_full" };
-// A pet fountain: the water runs or it does not, and what an owner needs to
-// hear about is the filter, the pump and the water left. Those take the state
-// line over the plain running one, the water first since a dry pump burns out.
 const FT_MODES = ["off", "flowing", "filter", "pump", "low"];
-// What a fountain's pump or mode says, in the words of Petkit, Xiaomi,
-// Petlibro, Catlink and Tuya: "Flowing Water (Constant)", "Intermittent",
-// "Motion activated", a valve "open". The words that stop it come first, so
-// "Do not flow" never reads as flowing.
 const FT_STOP_RE = /(^|[^a-z])(off|false|stop|stopped|close|closed|waterless|pause|paused|do.?not.?flow|no.?flow|not.?flowing|idle|standby)([^a-z]|$)/;
 const FT_FLOW_RE = /(^|[^a-z])(on|true|yes|running|run|working|flow|flows|flowing|watering|dispensing|normal|smart|eco|constant|continuous|intermittent|interval|scheduled|auto|common|motion|pir|induction|night|open|opened)([^a-z]|$)/;
 function ftFlowOf(raw) {
@@ -921,8 +747,6 @@ function ftFlowOf(raw) {
   if (FT_FLOW_RE.test(s)) return true;
   return null;
 }
-// The water in words: a level, a shortage or a contact. A moisture contact
-// says there is water when it is on; any other contact says it runs low.
 const FT_LOW_RE = /(^|[^a-z])(low|empty|shortage|lack|lacking|waterless|no.?water|not.?enough|insufficient|level.?1|tank.?empty|water.?low|dry)([^a-z]|$)/;
 const FT_OK_RE = /(^|[^a-z])(ok|normal|enough|medium|middle|mid|high|full|level.?[2-9]|sufficient)([^a-z]|$)/;
 function ftLowOf(st) {
@@ -935,9 +759,6 @@ function ftLowOf(st) {
   if (FT_LOW_RE.test(s)) return true;
   return null;
 }
-// A wear counter in days, whatever unit it comes in: hours, minutes and
-// seconds are folded to days, a percentage stays one, and a date (the next
-// flush) gives the days left until it.
 const FT_DAY_UNITS = { d: 1, day: 1, days: 1, h: 1 / 24, hr: 1 / 24, hrs: 1 / 24, hour: 1 / 24, hours: 1 / 24,
   min: 1 / 1440, mins: 1 / 1440, minute: 1 / 1440, minutes: 1 / 1440, s: 1 / 86400, sec: 1 / 86400, seconds: 1 / 86400 };
 const FT_COLORS = {
@@ -946,10 +767,6 @@ const FT_COLORS = {
   offline: "var(--disabled-text-color, #9e9e9e)",
 };
 const FT_LABELS = { off: "ft_off", flowing: "ft_flowing", filter: "ft_filter_due", pump: "ft_pump_due", low: "ft_low_water", offline: "ev_offline" };
-// A dehumidifier from its humidifier entity: switched on or off in its state,
-// and in its action whether it is drying or has reached the humidity asked.
-// ESPHome's midea_dehum makes it a climate entity instead: off or dry in its
-// state, and the same in hvac_action.
 function dehumidifierModeOf(st, climate = false) {
   if (!st) return "";
   const state = String(st.state).toLowerCase();
@@ -960,16 +777,11 @@ function dehumidifierModeOf(st, climate = false) {
   return "drying";
 }
 
-// A thermostat or a radiator valve. Named after itself or its maker: Nest,
-// ecobee, tado, Netatmo, Honeywell, Hive, Drayton Wiser, Danfoss, Aqara, a
-// Zigbee TRV, Fritz!DECT, Homematic.
 const THERMOSTAT_NAME_RE = /thermostat|thermostaat|termostat|termostato|\btrv|valve|vanne|ventil|radiat|heizk(o|oe)rper|kopf|tete|nest|ecobee|tado|netatmo|honeywell|lyric|evohome|\bhive\b|wiser|danfoss|aqara|homematic|fritz|\u6e29\u63a7|\u0442\u0435\u0440\u043c\u043e\u0441\u0442\u0430\u0442/;
 const TH_LAYOUTS = ["square", "round", "glass", "valve"];
 const TH_LABELS = { off: "ac_off", heat: "ac_heating", cool: "ac_cooling", idle: "th_idle", eco: "th_eco", away: "th_away", frost: "th_frost", window: "th_window" };
 const TH_COLORS = { off: "var(--disabled-text-color, #9e9e9e)", heat: "#ff7043", cool: "#29b6f6", idle: "var(--secondary-text-color, #727272)",
   eco: "#26a69a", away: "#26a69a", frost: "#29b6f6", window: "#29b6f6" };
-// Which drawing: the one asked for, else the maker's or the word's (a Nest
-// is round, an ecobee black glass, a valve a valve), else a white square.
 function thermostatLayoutOf(cfg, st) {
   if (TH_LAYOUTS.includes(cfg.thermostat_layout)) return cfg.thermostat_layout;
   const a = (st && st.attributes) || {};
@@ -980,8 +792,6 @@ function thermostatLayoutOf(cfg, st) {
     || a.valve_position !== undefined || a.pi_heating_demand !== undefined) return "valve";
   return "square";
 }
-// What a thermostat is doing: off, heating, cooling or at rest, from its
-// action when it gives one, else from the room against the setpoint.
 function thermostatModeOf(st) {
   if (!st || ["unknown", "unavailable"].includes(st.state)) return "";
   const state = String(st.state).toLowerCase();
@@ -992,14 +802,12 @@ function thermostatModeOf(st) {
   if (action === "cooling") return "cool";
   if (["idle", "off", "fan", "drying"].includes(action)) return "idle";
   const room = numberOrNull(a.current_temperature), target = numberOrNull(a.temperature);
-  // Nest and ecobee keep a range in heat_cool, not a setpoint.
   const low = numberOrNull(a.target_temp_low), high = numberOrNull(a.target_temp_high);
   if (room !== null && target === null && low !== null && high !== null) return room < low - 0.2 ? "heat" : room > high + 0.2 ? "cool" : "idle";
   if (room === null || target === null) return state === "cool" ? "cool" : "heat";
   if (state === "cool") return room > target + 0.2 ? "cool" : "idle";
   return room < target - 0.2 ? "heat" : "idle";
 }
-// A preset that changes what the thermostat means: eco, away, frost guard.
 function thermostatPresetOf(raw) {
   const p = stripAccents(String(raw || "")).toLowerCase();
   if (/frost|hors.?gel|anti.?gel|anti.?freeze|^ice$|antiheladas|frostschutz|vorst/.test(p)) return "frost";
@@ -1008,8 +816,6 @@ function thermostatPresetOf(raw) {
   return "";
 }
 
-// A small room heater: a fan heater or an oil-filled radiator, read from a
-// climate entity or from the plug it sits on.
 const SH_COLORS = { off: "var(--disabled-text-color, #9e9e9e)", heating: "#ff7043", idle: "var(--success-color, #4caf50)", fan: "#78909c" };
 const SH_LABELS = { off: "ac_off", heating: "ac_heating", idle: "ac_idle", fan: "ac_fan_only" };
 function spaceHeaterModeOf(st) {
@@ -1020,16 +826,12 @@ function spaceHeaterModeOf(st) {
   const byAction = { heating: "heating", preheating: "heating", idle: "idle", off: "idle", fan: "fan" };
   if (Object.prototype.hasOwnProperty.call(byAction, action)) return byAction[action];
   if (state === "fan_only") return "fan";
-  // No action at all (Tuya): it heats until the setpoint is reached.
   const room = numberOrNull((st.attributes || {}).current_temperature), target = numberOrNull((st.attributes || {}).temperature);
   if (state === "heat" && room !== null && target !== null) return room < target ? "heating" : "idle";
   return ["heat", "auto", "heat_cool", "on"].includes(state) ? "heating" : "";
 }
 
-// A heater's shape: picked, or a wall convector by its name or by the select
-// of its pilot wire (a fan heater has no pilot wire).
 const HEATER_LAYOUTS = ["fan", "oil", "convector", "radiant", "inertia", "vertical"];
-// The wall heaters on a pilot wire.
 const CONVECTOR_LAYOUTS = ["convector", "radiant", "inertia", "vertical"];
 function heaterLayoutOf(cfg, st) {
   if (HEATER_LAYOUTS.includes(cfg.heater_layout)) return cfg.heater_layout;
@@ -1040,13 +842,8 @@ function heaterLayoutOf(cfg, st) {
   return /convect|konvekt|convett|wall.?heater|fil.?pilote|pilot.?wire/.test(hay) ? "convector" : "fan";
 }
 
-// A unit at rest, in its integration's words (Systemair's manual_stop, Swegon's
-// user_stop and ext_stop, Wolf's aus, a language of its own).
 const AIR_STOP_RE = /^(off|stop|stopped|standby|stand_by|power_?off|0|none|aus|uit|eteint|arret|apagad[oa]?|spento|av|ingen)$|_stop$|^stopped_/;
 
-// Air purifiers and fans. Every integration names its presets its own way
-// (Levoit says sleep, Philips night, Sharp silent, Matter sleep_wind, Xiaomi
-// Home translates them), so they are read by family, lowercased.
 const AIR_PRESETS = {
   heat: /^(heat|heating|warm|hot)$/,
   night: /sleep|night|silent|quiet|mute|baby|idle|displayoff|nacht|nuit|noche|notte|nocturn|sommeil|schlaf|sueno|slaap|natt|sen|spanek|\u7761\u7720|\u591c\u95f4/,
@@ -1061,8 +858,6 @@ function airPresetOf(raw) {
   for (const [family, re] of Object.entries(AIR_PRESETS)) if (re.test(p)) return family;
   return "manual";
 }
-// Speeds that come as presets rather than as a percentage: low, medium and
-// high, or the levels SwitchBot numbers.
 function presetSpeedOf(raw) {
   const p = String(raw || "").toLowerCase();
   if (/^(low|level_1|speed_1|1)$/.test(p)) return 1;
@@ -1070,7 +865,6 @@ function presetSpeedOf(raw) {
   if (/^(high|level_3|speed_3|3)$/.test(p)) return 3;
   return 0;
 }
-// How busy the air is, from 1 to 3: two lines, three, or five.
 function airLevelOf(pct, preset, presetRaw) {
   if (preset === "night") return 1;
   if (preset === "turbo") return 3;
@@ -1079,7 +873,6 @@ function airLevelOf(pct, preset, presetRaw) {
   if (Number.isFinite(pct) && pct > 0) return pct <= 40 ? 1 : pct <= 75 ? 2 : 3;
   return 2;
 }
-// The seconds a dash of air takes, and a blade a turn, at each level.
 const AIR_SPEEDS = { 1: 2.4, 2: 1.6, 3: 0.9 };
 const ROTOR_SPEEDS = { 1: 1.1, 2: 0.6, 3: 0.35 };
 
@@ -1099,20 +892,14 @@ function aqLevelOf(st, entityId) {
   const a = st.attributes || {};
   const num = parseFloat(raw);
   if (!/^-?\d+(\.\d+)?$/.test(raw)) {
-    // VeSync counts four steps from excellent to poor, where everyone else
-    // calls poor the third: its own options say which scale it is.
     const opts = Array.isArray(a.options) ? a.options.map((o) => String(o).toLowerCase()).filter((o) => o !== "unknown") : [];
     if (opts.length === 4 && VESYNC_AQ.every((o, i) => opts[i] === o)) return VESYNC_AQ.indexOf(word) + 1 || null;
     return AQ_WORDS[word] || null;
   }
-  // An integration that names the step itself (Dyson's category) is the
-  // authority: the same index reads 5 on one unit and 7 on another, and a
-  // small whole number is otherwise too ambiguous to place on a scale.
   const cat = typeof a.category === "string" ? stripAccents(a.category).toLowerCase().trim().replace(/[\s-]+/g, "_") : "";
   if (AQ_WORDS[cat]) return AQ_WORDS[cat];
   const id =String(entityId || st.entity_id || "").toLowerCase();
   const unit = String(a.unit_of_measurement || "").toLowerCase();
-  // Winix's level is an enum from 1 (good) to 4 (very poor).
   if (a.device_class === "enum" && Array.isArray(a.options) && a.options.map(String).join() === "1,2,3,4") return num;
   if (/allergen|(^|_)iai(_|$)/.test(id)) return num <= 3 ? 1 : num <= 6 ? 2 : num <= 9 ? 3 : 4;
   if (a.device_class === "pm25" || /g\/m/.test(unit)) return num <= 12 ? 1 : num <= 35.4 ? 2 : num <= 55.4 ? 3 : 4;
@@ -1124,8 +911,6 @@ function aqLevelOf(st, entityId) {
 }
 
 const AIR_COLORS = { off: "var(--disabled-text-color, #9e9e9e)", run: "#42a5f5", night: "#7986cb", heat: "#ff7043", offline: "var(--disabled-text-color, #9e9e9e)" };
-// What the optional screen prints: a number without its unit, a temperature
-// with its degree sign.
 function airScreenOf(st) {
   if (!st || ["unknown", "unavailable"].includes(st.state)) return "";
   const n = parseFloat(st.state);
@@ -1134,12 +919,7 @@ function airScreenOf(st) {
   return /\u00b0/.test(unit) ? `${Math.round(n)}\u00b0` : String(Math.round(n));
 }
 
-// A fan on the ceiling, by its name in any language.
 const FAN_CEILING_RE = /ceiling|plafond|decken|techo|soffitto|plafon|teto|takfl|takvif|loftvent|sufit|stropn|\u5438\u9876|\u540a\u6247|\u043f\u043e\u0442\u043e\u043b/;
-// A towel warmer on a pilot wire, the French way of driving an electric
-// radiator: comfort, eco, frost protection and off, plus the boost and the
-// towel drying of Atlantic, Thermor and Acova. Heatzy and Atlantic say it in
-// the climate entity's preset, NodOn in a select of its own.
 const TW_MODES = ["off", "comfort", "eco", "frost", "boost", "drying"];
 const TW_COLORS = {
   off: "var(--disabled-text-color, #9e9e9e)", comfort: "#ff7043", eco: "#9575cd", frost: "#29b6f6", boost: "#f4511e", drying: "#ff8a65",
@@ -1159,14 +939,10 @@ function towelModeOf(raw) {
   return "";
 }
 
-// animations: false (#170). Everything is played at once and then stands: a
-// movement that plays once lands on its last frame, a loop on its resting one.
 const STILL_CSS = `
         ha-card *, ha-card *::before, ha-card *::after {
           animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; animation-delay: 0s !important;
         }`;
-// Someone whose system asks for less motion gets the same on every drawing,
-// without a setting (#178).
 const LESS_MOTION_CSS = `
         @media (prefers-reduced-motion: reduce) {
           .machine, .machine *, .machine *::before, .machine *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; }
@@ -1174,12 +950,6 @@ const LESS_MOTION_CSS = `
 function standsStill(cfg) {
   return cfg.animations === false || (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches);
 }
-// Air fryer. Philips (HomeID and the older HACS integration), Xiaomi (MIoT)
-// and Cosori (VeSync) each report their own firmware words, read here once,
-// lowercased. What the table does not know falls back on the shared
-// vocabulary. A Cosori "heating" is its preheat, and a stop there is the
-// owner's, not the end of the cooking. A Philips asking for a "user action"
-// in the middle of a cook wants the basket shaken.
 const FRYER_STATES = {
   standby: "off", idle: "off", setting: "off", mainmenu: "off", powersave: "off", pairing: "off", shutdown: "off",
   precook: "preheating", preheat: "preheating", heating: "preheating",
@@ -1193,7 +963,6 @@ const FRYER_STATES = {
   finish: "done", cooked: "done", cookend: "done", keepwarmfinish: "done",
   cookstop: "off", preheatstop: "off",
   appointment: "delayed", delay: "delayed",
-  // Xiaomi's dual baskets and steam models.
   cookcancel: "off", keepwarmcancel: "off", coolingfinish: "done", coolingdown: "done", waitcooking: "delayed", waitcookingpause: "paused",
   watershortagepause: "paused", watershortpaused: "paused", watershorttimeout: "paused", standbynetworking: "off", connectedstandby: "off",
 };
@@ -1205,7 +974,6 @@ const FRYER_FROM_NORM = {
   idle: "off", unknown: "off", preheating: "preheating", running: "cooking", paused: "paused",
   keep_warm: "keep_warm", done: "done", delayed: "delayed", error: "error",
 };
-// The modes the shared labels do not name well.
 const FRYER_LABELS = { cooking: "af_cooking", shake: "af_shake", basket_out: "af_basket_out", preheated: "af_preheated" };
 const FRYER_ICONS = {
   preheating: "heat", preheated: "heat", cooking: "fan", shake: "shake", paused: "pause", basket_out: "pause",
@@ -1215,106 +983,56 @@ function fryerModeOf(raw) {
   if (raw === undefined || raw === null) return "";
   const k = String(raw).trim().toLowerCase().replace(/[\s-]+/g, "_");
   if (Object.prototype.hasOwnProperty.call(FRYER_STATES, k)) return FRYER_STATES[k];
-  // The same firmware word, slugged by the integration: keepwarm_finish.
   const joined = k.replace(/_/g, "");
   return Object.prototype.hasOwnProperty.call(FRYER_STATES, joined) ? FRYER_STATES[joined] : "";
 }
-// An EV charger (issue #27). Its status says whether a car is there, whether
-// it waits for its owner to authorise it, charges, is paused by the box or by
-// the car, waits for a schedule or is done, and each integration says it in
-// its own words: OCPP's connector status as the charger sends it (Available,
-// SuspendedEVSE), the enum keys of the integrations in Home Assistant itself.
-// They are read once, lowercased. Where an integration stretches a word, the
-// word keeps its own meaning: Peblar's "suspended" also covers a car waiting
-// to be authorised, Blue Current's "available" a charge point with no session
-// yet. A word that only says the car is waiting is "connected", never a pause
-// or a wait for authorisation it does not name.
-// IEC 61851's letters are left to state_map, since a bare "C" could be
-// anything on another entity, and so is OCPP's Unavailable: Home Assistant's
-// own unavailable means the entity is offline, and nothing else.
 const EV_MODES = ["no_vehicle", "connected", "awaiting_auth", "charging", "discharging", "paused", "scheduled", "done", "error",
   "offline"];
 const EV_STATES = {
-  // OCPP 1.6, ChargePointStatus, as the ocpp integration passes it on: the
-  // OCPP 2.0.1 chargers it reads come out in the same words. Reserved can
-  // only follow Available, so no car is plugged in yet. Preparing is a car
-  // plugged in or a tag presented before a transaction starts: the car is
-  // there or about to be, and nothing says it waits for its owner.
-  // Unavailable is not here, see above.
   available: "no_vehicle", reserved: "no_vehicle", preparing: "connected", charging: "charging",
   suspendedevse: "paused", suspendedev: "paused", finishing: "done", faulted: "error",
-  // The same states in snake case, the way a Modbus integration hands them
-  // over (Webasto's Unite), and a bare "suspended" for a box that does not
-  // say who suspended the charge (Webasto's Next, and Peblar's State B,
-  // "suspended by either EV or charger").
   suspended_evse: "paused", suspended_ev: "paused", suspended: "paused", error: "error",
-  // Peblar, the control pilot's letters in words.
   no_ev_connected: "no_vehicle", fault: "error", invalid: "error",
-  // Ohme.
   unplugged: "no_vehicle", pending_approval: "awaiting_auth", plugged_in: "connected", paused: "paused", finished: "done",
-  // Tesla Wall Connector. Waiting for the car is a car not taking what the
-  // box offers, OCPP's SuspendedEV. Its ready, a car plugged in, is left to
-  // the shared words: on a Wallbox, Ready is a box with no car at it.
   not_connected: "no_vehicle", connected: "connected", negotiating: "connected",
   waiting_car: "paused", charging_reduced: "charging", charging_finished: "done",
-  // NRGkick.
   standby: "no_vehicle",
-  // OpenEVSE: sleeping and disabled are its two ways of pausing, and every
-  // fault has a word of its own.
   sleeping: "paused", disabled: "paused", vent_required: "error", diode_check_failed: "error", gfci_fault: "error",
   gfci_self_test_failure: "error", no_ground: "error", stuck_relay: "error", over_temperature: "error",
-  // Lektrico, the one that says when it waits for its schedule.
   need_auth: "awaiting_auth", paused_by_scheduler: "scheduled",
-  // Blue Current, whose charge point can be offline in its cloud.
   offline: "offline",
-  // The words of the other chargers, read in their source code: no car at
-  // the box. Idle and disconnected say no car on every charger that uses
-  // them (Greencell, Nexblue, Pod Point, Wattpilot, go-e; Tessie, Victron,
-  // Easee, Zaptec); on a Wallbox, disconnected may be the box off its cloud,
-  // which state_map sets right.
   idle: "no_vehicle", disconnected: "no_vehicle", charger_free: "no_vehicle", plug_not_connected: "no_vehicle",
   ev_disconnected: "no_vehicle", no_car: "no_vehicle", charger_ready_no_vehicle: "no_vehicle",
-  // A cable in an Alfen's socket with no car on it is no car either.
   cable_connected: "no_vehicle",
-  // A car at the box, nothing asked of it yet.
   charger_insert: "connected", plugged_waiting: "connected", ready_to_charge: "connected", ev_connected: "connected",
   preparing_charging: "connected", wait_for_car: "connected", wait_car: "connected",
   connected_requesting: "connected", awaiting_start: "connected", waiting_for_start: "connected", sleep_mode: "connected",
-  // Waiting for a tag, a card, a button or an app.
   awaiting_authorization: "awaiting_auth", authenticating: "awaiting_auth", authorizing: "awaiting_auth",
   waiting_for_rfid: "awaiting_auth", waiting_for_swipe: "awaiting_auth", waiting_for_button: "awaiting_auth",
   station_locked: "awaiting_auth", locked_car_connected: "awaiting_auth", ev_connected_press_start: "awaiting_auth",
-  // Charging, in all its flavours.
   active_mode: "charging", charger_charging: "charging", plugged_charging: "charging", connected_charging: "charging",
   start_charging: "charging", boosting: "charging", charging_normal: "charging", charging_simplified: "charging",
   solar_charging: "charging", partial_solar_charging: "charging", switching_to_1_phase: "charging",
   switching_to_3_phase: "charging",
-  // J1772's state D, a car charging that asks for ventilation: not a fault.
   ventilation_required: "charging",
-  // Held back, by the box or by the car.
   charger_pause: "paused", charger_wait: "paused", ev_waiting: "paused", waiting_for_car: "paused",
   waiting_for_ev: "paused", waiting_for_car_demand: "paused", wait_vehicle_charging: "paused", lb_waiting: "paused",
   awaiting_load_balancing: "paused", paused_due_to_equalizer: "paused", waiting_in_queue_by_power_sharing: "paused",
   waiting_in_queue_by_power_boost: "paused", waiting_in_queue_by_eco_smart: "paused", not_ready_force_stopped: "paused",
   ev_ready_to_charge: "paused", waiting_for_power: "paused", solar_charging_wait: "paused", low_soc: "paused",
   suspended_over_current: "paused", suspended_hf_switching: "paused", load_balancing_forced_off: "paused",
-  // Waiting for its hour, a cheaper tariff or the sun.
   scheduled: "scheduled",
   awaiting_scheduled_start: "scheduled", awaiting_smart_start: "scheduled", delay_waiting: "scheduled",
   charging_reservation: "scheduled", connected_waiting_for_schedule: "scheduled", high_tariff_period: "scheduled",
   out_of_activation_period: "scheduled", waiting_for_sun: "scheduled",
-  // Done, the car still at the box.
   completed: "done", complete: "done", completed_full_charge: "done", charged: "done", charger_end: "done",
   connected_finished: "done", charging_completed: "done", finish_wait_vehicle: "done", finish_wait_disconnect: "done",
   charging_finished_vehicle_still_connected: "done",
-  // Faults.
   station_fault: "error", out_of_service: "error", charger_fault: "error", charger_free_fault: "error",
   pilot_fault: "error", evse_fault: "error", ground_fault: "error", error_car: "error", error_evse: "error",
   erratic_ev: "error", error_temperature_too_high: "error", error_dead_powerboard: "error",
   error_overcurrent: "error", error_pen_fault: "error", charging_fault_1: "error", charging_fault_2: "error",
   see_error_state: "error", waiting_mid_failed: "error", waiting_mid_safety_margin_exceeded: "error",
-  // Read in each integration's own code. Ratio and V2C wait for a car that is
-  // not there, and V2C says when one is: "Vehicle connected (idle)".
   waiting_for_vehicle: "no_vehicle", no_vehicle: "no_vehicle", cable_disconnected: "no_vehicle", not_plugged_in: "no_vehicle",
   vehicle_connected_idle: "connected", handshaking: "connected", half_connected: "connected", idle_plugged: "connected",
   connected_waiting_for_car: "connected", connected_waiting_current: "connected",
@@ -1326,50 +1044,25 @@ const EV_STATES = {
   queued_by_power_boost: "paused", queued_by_eco_smart: "paused", stopped: "paused", stop_charging: "paused", no_power: "paused",
   de_authorizing: "paused", de_authenticating: "paused",
   waiting_for_schedule: "scheduled",
-  // The car giving energy back, to the home or the grid (V2H, V2G). No
-  // standard has a status for it, neither OCPP up to 2.1 nor ISO 15118-20:
-  // the Wallbox Quasar says it in a word, as do Sigenergy's DC charger and
-  // the Volvo and Volkswagen integrations, and Renault for the grid.
   discharging: "discharging", v2g_discharging: "discharging",
 };
-// Chargers write the same word in many ways: Waiting for car demand,
-// suspended-ev, charging normal. Folded to one spelling, lower case with
-// underscores, they meet the table above.
 function evKey(raw) {
   return String(raw).trim().toLowerCase().replace(/[^\p{L}\p{N}_]+/gu, "_").replace(/^_+|_+$/g, "");
 }
-// The pause that may be the end. SuspendedEV is a car that stopped taking the
-// energy the box offers; with energy already in the session and no power
-// flowing, it has its charge. SuspendedEVSE is the box holding back (a
-// schedule, the solar surplus, load balancing) and resumes on its own, and a
-// bare "suspended" does not say which: both stay a pause whatever the
-// session holds.
 const EV_SUSPENDED_BY_CAR = ["suspendedev", "suspended_ev", "waiting_car", "waiting_for_car_demand", "ev_waiting",
   "charger_wait", "waiting_for_car", "waiting_for_ev", "wait_vehicle_charging"];
-// The states with a car at the plug.
 const EV_CAR_STATES = ["connected", "awaiting_auth", "charging", "discharging", "paused", "scheduled", "done"];
-// How each state runs the rest of the card.
 const EV_NORMS = {
   no_vehicle: "idle", connected: "idle", awaiting_auth: "idle", charging: "running", discharging: "running", paused: "paused",
   scheduled: "delayed", done: "done", error: "error", offline: "unknown",
 };
-// The card's own colours wherever a state is one of its own: charging is the
-// blue of running, a pause orange, the schedule the purple of a delayed start,
-// done green. A car plugged in and waiting is teal, one waiting for its owner
-// amber, the colour of something to do. A car giving energy back takes the
-// violet of energy returned in Home Assistant's energy dashboard, which is
-// also the colour of a discharging Quasar's light.
 const EV_COLORS = {
   no_vehicle: "var(--disabled-text-color, #9e9e9e)", connected: "#26a69a", awaiting_auth: "#ffb300",
   charging: "var(--info-color, #2196f3)", discharging: "var(--energy-grid-return-color, #8353d1)",
   paused: "var(--warning-color, #ff9800)", scheduled: "#9c27b0",
   done: "var(--success-color, #4caf50)", error: "var(--error-color, #f44336)", offline: "var(--disabled-text-color, #9e9e9e)",
 };
-// Home Assistant's own words for an entity it cannot read, in its own
-// spelling. An integration's "Unavailable" is a word of the charger's.
 const HA_OFFLINE_STATES = ["unavailable", "unknown"];
-// The attributes a card draws from, by domain, that move without the state or
-// last_changed moving: a redraw must follow them.
 const LIVE_ATTRS = {
   cover: ["current_position", "current_tilt_position"],
   valve: ["current_position"],
@@ -1381,9 +1074,6 @@ const LIVE_ATTRS = {
   lawn_mower: ["battery_level", "activity"],
   media_player: ["volume_level", "sound_mode", "media_artist", "media_album_name", "media_channel", "media_content_type"],
 };
-// The status as the charger means it, or "" for a word the card does not know,
-// which then reads as on any other appliance. An entry of state_map wins, as
-// everywhere, and names one of the ten; "*" catches what is left.
 function evModeOf(raw, stateMap) {
   if (raw === undefined || raw === null) return "";
   const s = String(raw).trim();
@@ -1392,15 +1082,9 @@ function evModeOf(raw, stateMap) {
   const k = evKey(s);
   if (Object.prototype.hasOwnProperty.call(EV_STATES, k)) return EV_STATES[k];
   if (stateMap && Object.prototype.hasOwnProperty.call(stateMap, "*")) return EV_MODES.includes(stateMap["*"]) ? stateMap["*"] : "";
-  // Garo's RCD_FAULT, Victron's overheating_detected: every box names its
-  // faults its own way.
   if (!/^no_/.test(k) && /fault|error|overheat|critical|overvolt|undervolt|residual|failed|abnormal/.test(k)) return "error";
   return "";
 }
-// Whether a car is plugged in: a plug's contact, or a cable or vehicle state
-// in words (a cable at the box with no car on it is no car). null when the
-// entity cannot say, which leaves the status alone. IEC 61851's letters are
-// not read here either.
 const EV_PLUGGED = ["on", "true", "yes", "plugged", "plugged_in", "connected", "vehicle_connected", "vehicle_locked",
   "vehicle_detected", "ev_connected", "car_connected", "connected_locked", "connected_unlocked"];
 const EV_UNPLUGGED = ["off", "false", "no", "unplugged", "not_plugged", "disconnected", "not_connected", "cable_only",
@@ -1412,8 +1096,6 @@ function evPluggedOf(st) {
   if (EV_UNPLUGGED.includes(k)) return false;
   return null;
 }
-// What an error entity says: a contact on, a code other than zero, or a word
-// other than one of the ways of saying there is none, OCPP's NoError first.
 const EV_NO_ERROR_RE = /^(no.?error|no.?errors|no.?fault|no.?faults|no.?alarm|no.?alarms|no.?warning|none|ok|normal|clear|good|healthy|off|false|0|-+|kein.?fehler|aucune?.?erreur|pas.?d.?erreur|sin.?error|nessun.?errore|geen.?fout|ingen.?fel|ingen.?feil|ingen.?fejl|brak.?bledu|zadna.?chyba)$/;
 function evErrorOf(st) {
   if (!st) return { active: false, text: "" };
@@ -1425,9 +1107,6 @@ function evErrorOf(st) {
   if (Number.isFinite(n)) return { active: n !== 0, text: n !== 0 ? s : "" };
   return { active: true, text: s };
 }
-// A charger's power in watts, whichever unit its meter reports: most of them
-// count in kilowatts, and the threshold is written in watts. Milliwatts and
-// megawatts differ by the case of their M alone, so mW is read as written.
 function wattsOf(hass, entityId) {
   const v = numericState(hass, entityId);
   if (v === null) return null;
@@ -1436,28 +1115,18 @@ function wattsOf(hass, entityId) {
   const unit = written.toLowerCase();
   return unit === "kw" ? v * 1000 : unit === "mw" ? v * 1e6 : v;
 }
-// The threshold a charger's power has to pass to be charging, when none is
-// given: well above what a box draws at rest, well under the 1.4 kW of the
-// slowest charge.
+function wattsPerUnit(hass, entityId) {
+  const written = String(unitOf(hass, entityId)).trim();
+  return written === "mW" ? 0.001 : { kw: 1000, mw: 1e6 }[written.toLowerCase()] || 1;
+}
 const EV_POWER_THRESHOLD = 100;
-// How fast the energy runs along the cable, in seconds per lap of its
-// dashes, by the power going into the car: a solar surplus or a socket, a
-// single phase, a three-phase box, and 22 kW or a DC box. In steps rather
-// than in proportion, so that the cable does not jump at every reading of
-// the meter. Without a meter it runs at the single phase's pace.
 const EV_FLOW_STEPS = [[15000, 0.3], [6000, 0.4], [3000, 0.6], [0, 1]];
 const EV_FLOW_DEFAULT = 0.6;
 function evFlowSeconds(watts) {
   if (watts === null || !Number.isFinite(watts)) return EV_FLOW_DEFAULT;
   return EV_FLOW_STEPS.find(([min]) => Math.abs(watts) >= min)[1];
 }
-// How long the plug going in or out, or the end of a charge, is played for,
-// in milliseconds. Past it, a redraw shows the state as it is.
 const EV_ONE_SHOT_MS = 1600;
-// An enum sensor whose list of states says it charges cars: "charging" next
-// to a word only a charger uses, as Home Assistant publishes the list with the
-// entity. Lektrico names its device after its model and its serial, Blue
-// Current after the charge point.
 const EV_OPTION_WORDS = ["available", "no_ev_connected", "unplugged", "not_connected", "plugged_in", "pending_approval",
   "need_auth", "paused_by_scheduler", "waiting_car", "charging_finished", "suspended_ev", "suspended_evse", "vent_required", "wakeup",
   "charger_free", "charger_insert", "plugged_waiting", "waiting_for_car", "ev_waiting", "lb_waiting", "station_locked", "awaiting_authorization"];
@@ -1465,16 +1134,8 @@ function evOptionsSayCharger(st) {
   const options = st && st.attributes && Array.isArray(st.attributes.options) ? st.attributes.options.map(evKey) : [];
   return options.includes("charging") && options.some((o) => EV_OPTION_WORDS.includes(o));
 }
-// The names a charger goes by: what it is, in the languages of the card, its
-// makers and the integrations that read it, and the icons Home Assistant
-// draws charging stations with.
 const EV_NAME_RE = /(^|[^a-z])(goe|garo|autel|trydan|v2c|evcc|warp[0-9]?|pracht)([^a-z0-9]|$)|juicebox|evbox|openwb|emporia|mennekes|amtron|chargestorm|kathrein|heidelberg.?(energy|wallbox)|amperfied|elli.?(charger|wallbox)|wall.?box|ev.?charg|car.?charg|evse|charge.?point|charging.?station|wall.?connector|ocpp|status.?connector|peblar|nrgkick|openevse|lektrico|blue.?current|webasto|easee|zaptec|go.?e.?charger|wattpilot|zappi|hypervolt|nexblue|technove|pod.?point|charge.?amps|(^|[^a-z])(ohme|keba|alfen)([^a-z]|$)|ladestation|lades(a|ae|\u00e4)ule|ladepunkt|borne.?(de.?)?recharge|laadpaal|laadpunt|laadstation|punto.?de.?recarga|estacion.?de.?carga|cargador.?(de.?)?(ve|coche|vehiculo)|colonnina|stazione.?di.?ricarica|posto.?de.?carregamento|carregador.?(de.?)?(ve|carro)|laddbox|laddstolpe|ladeboks|ladestasjon|stacja.?ladowania|nab(i|\u00ed)jec(i|\u00ed).?stanic|\u0437\u0430\u0440\u044f\u0434\u043d\u0430\u044f.?\u0441\u0442\u0430\u043d\u0446|\u5145\u7535\u6869|ev-station|ev-plug/;
 
-// What a heat pump's valve says. HeishaMon reads its 2-way valve Heating or
-// Cooling and its 3-way valve Room or Tank: a position, which names the mode
-// the water is going to, whatever field the valve was put in. Room names
-// nothing, since it is the heating or the cooling, whichever the other valve
-// says.
 function hpValveMode(raw) {
   if (raw === undefined || raw === null) return "";
   if (/\btank\b/.test(stripAccents(String(raw)).toLowerCase())) return "hot_water";
@@ -1482,11 +1143,8 @@ function hpValveMode(raw) {
   return ["space_heating", "hot_water", "cooling", "defrost"].includes(mode) ? mode : "";
 }
 
-// A contact that is on, in the words indicators use.
 const HP_ON_WORDS = ["on", "true", "yes", "heating", "active"];
 
-// A water_heater entity's state is its operation mode. Home Assistant already
-// translates those, so its label wins unless the card's language is pinned.
 function modeLabel(hass, st, raw, cfg) {
   const pinned = cfg && cfg.language && cfg.language !== "auto";
   if (!pinned && st && hass && typeof hass.formatEntityState === "function") {
@@ -1494,17 +1152,12 @@ function modeLabel(hass, st, raw, cfg) {
       const label = hass.formatEntityState(st, raw);
       if (label && label !== raw) return label;
     } catch (e) {
-      /* fall through to the local cleanup */
     }
   }
   const clean = cleanStateLabel(raw);
   return clean.charAt(0).toUpperCase() + clean.slice(1);
 }
 
-// What a 3D printer reports, read in the integrations' own code: OctoPrint and
-// PrusaLink in the core, Bambu Lab, Moonraker (Klipper, Qidi), Creality,
-// Elegoo, Flashforge, Anycubic, Snapmaker and RepRapFirmware. Each has its
-// own list, as an enum or a raw string; they are matched lowercased.
 const PRINTER_STATES = {
   printing: "printing", printing_sd: "printing", printing_streaming: "printing", running: "printing",
   processing: "printing", print_started: "printing", printing_recovery: "printing", recovery: "printing",
@@ -1525,8 +1178,6 @@ const PRINTER_STATES = {
   open_serial: "idle", detect_serial: "idle", connecting: "idle",
   offline: "offline", disconnected: "offline", off: "off", shutdown: "off",
 };
-// How each of those runs the card: a cancelled job is over without being
-// finished, and a failed one reads as an error.
 const PRINTER_NORMS = {
   printing: "running", preparing: "running", preheating: "preheating", paused: "paused", attention: "paused",
   done: "done", cancelled: "idle", failed: "error", error: "error", idle: "idle", offline: "idle", off: "idle",
@@ -1537,17 +1188,9 @@ const PRINTER_LABELS = {
   idle: "idle", offline: "p3_offline", off: "p3_off", leveling: "p3_leveling", filament: "p3_filament",
   cooling: "p3_cooling", calibrating: "p3_calibrating", homing: "p3_homing",
 };
-// The same warm tone as every heater on the card, and the cold blue of the
-// fridge for cooling down. The other steps of a job keep the running colour.
 const PRINTER_COLORS = { preheating: "#ff7043", cooling: "#29b6f6" };
 const NORM_PRINTER_MODES = { running: "printing", preheating: "preheating", paused: "paused", done: "done", idle: "idle", error: "error" };
 
-// What the printer is busy with inside a job. Bambu Lab says it in its
-// current stage, Elegoo in its print status, and a few printers in their
-// state itself (leveling, homing). A milestone such as preheating_completed
-// stays up for the whole job on an Elegoo, so it names no step at all.
-// Elegoo says pausing before paused, and filament_unload_abnormal when the
-// filament could not be pulled out: a pause and an error, not a step.
 function printerPhaseOf(raw) {
   const f = String(raw === undefined || raw === null ? "" : raw).trim().toLowerCase();
   if (!f || /_complete(d)?$/.test(f)) return "";
@@ -1562,7 +1205,6 @@ function printerPhaseOf(raw) {
   return "";
 }
 
-// The state as the printer means it, and the step it names when it names one.
 function printerModeOf(raw, stateMap) {
   if (raw === undefined || raw === null) return { mode: "", phase: "" };
   const s = String(raw).trim();
@@ -1573,14 +1215,10 @@ function printerModeOf(raw, stateMap) {
   let mode = Object.prototype.hasOwnProperty.call(PRINTER_STATES, f) ? PRINTER_STATES[f] : "";
   const phase = mode === "preheating" ? "" : printerPhaseOf(f);
   if (!mode && phase) mode = phase === "paused" || phase === "error" ? phase : "preparing";
-  // A milestone inside a job (Elegoo's preheating_completed): the job goes on.
   if (!mode && /_complete(d)?$/.test(f) && !/^(print|job)/.test(f)) mode = "printing";
   return { mode, phase: phase === "paused" || phase === "error" ? "" : phase };
 }
 
-// A stage entity that says the job stopped (Elegoo's print status while its
-// machine state still reads printing, all night long): paused or error, or
-// nothing. An entry of state_map for the stage's word says what it is.
 function printerStageHold(raw, stateMap) {
   if (raw === undefined || raw === null) return "";
   const s = String(raw).trim();
@@ -1596,25 +1234,18 @@ function printerNorm(raw, stateMap) {
   return mode ? PRINTER_NORMS[mode] : normalizeState(raw, stateMap);
 }
 
-// The card reads the state of a 3D printer with its own vocabulary, and every
-// other appliance with the shared one.
 function normFor(type, raw, stateMap) {
   if (type === "printer_3d") return printerNorm(raw, stateMap);
-  // A charger's words are its own, state_map first; a word the card does not
-  // know falls back on the shared vocabulary, as anywhere else.
   if (type === "ev_charger") {
     const mode = evModeOf(raw, stateMap);
     if (mode) return EV_NORMS[mode];
   }
-  // An air fryer's firmware words come first, unless state_map says otherwise.
   if (type === "air_fryer" && !(stateMap && raw !== undefined && raw !== null
     && Object.prototype.hasOwnProperty.call(stateMap, String(raw).trim()))) {
     const mode = fryerModeOf(raw);
     if (mode) return FRYER_NORMS[mode];
   }
   const norm = normalizeState(raw, stateMap);
-  // A coffee machine warming up has not made anything yet; a kettle holds its
-  // water at temperature, and "heat" is its thermostat at work (Stagg).
   const mappedOwn = !!stateMap && raw !== undefined && raw !== null && Object.prototype.hasOwnProperty.call(stateMap, String(raw).trim());
   if (!mappedOwn && raw !== undefined && raw !== null) {
     const w = String(raw).trim().toLowerCase();
@@ -1622,23 +1253,11 @@ function normFor(type, raw, stateMap) {
     if (type === "kettle" && w === "hold") return "keep_warm";
     if (type === "kettle" && w === "heat") return "running";
   }
-  // A laundry machine or a dishwasher whose state names its step is running,
-  // even on a word the card does not sort: LG reports soaking and detecting,
-  // Whirlpool cycle_filling, and a step only exists inside a cycle. An entry
-  // of state_map says what the state is, and is not second-guessed.
   if (norm === "unknown" && LAUNDRY_TYPES.includes(type) && raw !== undefined && raw !== null
     && mapInfoValue(String(raw).trim(), stateMap) === null && stepOfWord(raw)) return "running";
   return norm;
 }
 
-// What a state says about running, for the day's running time. A heat pump
-// and a boiler name a mode rather than a cycle: space_heating, hot_water,
-// cooling, defrost and starting are the appliance at work, idle and waiting
-// are not. Their state_map targets those modes, which normFor does not sort,
-// so the day would never start a run. History rows carry no attributes, so
-// only the state's own words are read. The state of a climate or water_heater
-// entity is a mode the user picked, not what the appliance does: there only an
-// explicit state_map entry is taken as a mode, as on the card itself.
 function todayNormFor(type, raw, stateMap, modeEntity) {
   if (type === "heat_pump") {
     const mode = heatPumpModeOf(raw, {}, stateMap, modeEntity);
@@ -1653,25 +1272,16 @@ function todayNormFor(type, raw, stateMap, modeEntity) {
   return normFor(type, raw, stateMap);
 }
 
-// A print file as a person names it: no folder, no slicer extension.
 function printerFileName(raw) {
   const base = String(raw).split(/[\\/]/).pop();
   return base.replace(/\.(gcode|gco|g|bgcode|3mf|ufp|ctb|goo|pwmx)$/i, "") || base;
 }
 
-// One state_map target, checked against the categories a map may name.
 function mappedState(target) {
   if (MAPPABLE_STATES.includes(target)) return target;
   return PHASE_STATE_TARGETS[target] || "unknown";
 }
 
-// HomeWhiz (Beko, Grundig, Arcelik, Bauknecht) hands over the keys of the
-// machine's own firmware, lowercased: DEVICE_STATE_RUNNING. Read as words they
-// say nothing, since no keyword can start inside a key, and they would mislead
-// if they could: "on" there is a machine switched on and waiting for a
-// programme, and a delay counting down is not running. A paused countdown will
-// not start by itself, so it is a pause rather than a delay. Cancelling drains
-// the water out, which the card counts as running, like an aborted cycle.
 const HOMEWHIZ_STATES = {
   device_state_on: "idle", device_state_off: "idle", device_state_settings: "idle",
   device_state_door_open: "idle",
@@ -1680,36 +1290,23 @@ const HOMEWHIZ_STATES = {
   device_state_time_delay_active: "delayed",
 };
 
-// The states a keyword cannot tell, as the integrations spell them: Miele, LG
-// ThinQ, SmartThings, Whirlpool and Home Connect. "_" is a letter to a keyword,
-// so power_off and program_ended would read nothing, and running_end "run".
 function doorStateOpen(state, cfg) {
   if (cfg.door_open_state) return state === cfg.door_open_state;
-  // Home Connect's door is an enum sensor: open, closed, locked.
   return ["on", "open", "opened", "true", "ajar"].includes(String(state).trim().toLowerCase());
 }
 const INTEGRATION_STATES = {
-  // Miele
   in_use: "running", autocleaning: "running", program_ended: "done", failure: "error", program_interrupted: "error",
   waiting_to_start: "delayed", programmed: "idle", rinse_hold: "paused", not_connected: "unknown",
-  // LG ThinQ
   power_off: "idle", initial: "idle", initializing: "idle", sleep: "idle", reserved: "delayed", running_end: "done", end_cooling: "running",
   cook: "running", cooking_in_progress: "running", cook_complete: "done", preheat_complete: "running", preheating_is_done: "running",
-  // SmartThings
   stop: "idle", fast_preheat: "preheating", time_hold_preheat: "preheating", stone_heating: "preheating", searing: "running", defrosting: "running",
-  // Whirlpool
   hard_stop_or_error: "error", exception: "error", power_failure: "error", cancelled: "idle", setting: "idle", system_initialize: "idle",
-  // Home Connect, with its long key cut to the last part
   actionrequired: "paused", action_required: "paused",
-  // SmartThings dryers, LG and Whirlpool, more of what they say
   dehumidifying: "running", continuous_dehumidifying: "running", sanitizing: "running", internal_care: "running",
   thawing_frozen_inside: "running", freeze_protection: "running", sterilize: "running",
   cancel: "idle", firmware: "idle", frozen_prevent_initial: "idle", change_condition: "paused", door_open: "idle",
-  // An oven cooling down or sensing is still at work; a descaling asked for
-  // waits on someone.
   cooling: "running", sensing: "running", pyrolysis: "running", pyrolyse: "running", aufheizen: "preheating",
   descaling_required: "paused", descale_required: "paused",
-  // Midea, ConnectLife, GE, Xiaomi's cookers, Tokit, Nespresso, Philips, De'Longhi
   start: "running", work: "running", working: "running", add_clothes: "running", refreshing: "running", recovering: "running",
   order: "delayed", reservation: "delayed", delay_run: "delayed", dsm_delay_run: "delayed",
   stand_by: "idle", program_select: "idle", low_power: "idle", power_up: "idle", asleep: "idle", online: "idle", waiting: "idle",
@@ -1718,8 +1315,6 @@ const INTEGRATION_STATES = {
   finishing_unsuccessfully: "error", suspended_alarm: "error", unusual: "error", out_of_order: "error", overheated: "error",
   precook: "preheating", autokeepwarm: "keep_warm", keeptemp: "keep_warm", keep_temp: "keep_warm", keeping_warm: "keep_warm", warm: "keep_warm",
 };
-// The order a state in snake case is read in: delay_wash is a wait, wash_done
-// is over and heating_off is off, whichever word comes first.
 const SECOND_PASS_ORDER = ["error", "delayed", "paused", "done", "preheating", "keep_warm", "idle", "running"];
 
 function normalizeState(raw, stateMap) {
@@ -1728,23 +1323,17 @@ function normalizeState(raw, stateMap) {
   if (["unknown", "unavailable", "none", ""].includes(s.toLowerCase())) return "unknown";
   if (stateMap && Object.prototype.hasOwnProperty.call(stateMap, s)) return mappedState(stateMap[s]);
   if (Object.prototype.hasOwnProperty.call(HOMEWHIZ_STATES, s)) return HOMEWHIZ_STATES[s];
-  // LG's dash is a machine with nothing to report.
   if (/^-+$/.test(s)) return "idle";
   const exact = s.toLowerCase();
   if (Object.prototype.hasOwnProperty.call(INTEGRATION_STATES, exact)) return INTEGRATION_STATES[exact];
-  // BSH.Common.EnumType.OperationState.ActionRequired, Delay Run, stand-by.
   const key = exact.slice(exact.lastIndexOf(".") + 1).trim().replace(/[\s-]+/g, "_");
   if (Object.prototype.hasOwnProperty.call(INTEGRATION_STATES, key)) return INTEGRATION_STATES[key];
   const flat = stripAccents(s);
   const low = flat.toLowerCase();
-  // A word that says there is none, then one that outranks what comes with
-  // it: no_error is fine, a cleaning paused on a system error is an error.
   const words = !/^(no|not|kein|keine|sans|ohne)[\s_.-]/.test(low);
   if (!words) return "idle";
   if (/(^|[\s_.-])(error|fault|failed|failure)($|[\s_.-])/.test(low)) return "error";
   if (/(^|[\s_.-])paused?($|[\s_.-])/.test(low)) return "paused";
-  // "_" is a letter to a keyword, so a state in snake case is read in separate
-  // words, and a word further along may change what the first one said.
   const spaced = low.replace(/[_.]+/g, " ");
   if (spaced !== low) {
     for (const norm of SECOND_PASS_ORDER) {
@@ -1755,11 +1344,6 @@ function normalizeState(raw, stateMap) {
       if (STATE_KEYWORD_PATTERNS[norm].some((re) => re.test(flat))) return norm;
     }
   }
-  // A state_map may end on a catch-all. Machines that run one long programme
-  // in many named steps, washer-dryers above all, report dozens of values that
-  // all mean "running": naming the handful that do not, and sending the rest
-  // to one category, is the short way round. It comes last on purpose, so the
-  // states the card already knows keep their own meaning.
   if (stateMap && Object.prototype.hasOwnProperty.call(stateMap, "*")) return mappedState(stateMap["*"]);
   return "unknown";
 }
@@ -1767,51 +1351,30 @@ function normalizeState(raw, stateMap) {
 const STATE_COLORS = {
   idle: "var(--disabled-text-color, #9e9e9e)",
   running: "var(--info-color, #2196f3)",
-  // Same warm tone as the heating elements: preheating reads as "warming up",
-  // not as a fourth kind of "running".
   preheating: "#ff7043",
   paused: "var(--warning-color, #ff9800)",
   done: "var(--success-color, #4caf50)",
   delayed: "#9c27b0",
   error: "var(--error-color, #f44336)",
   unknown: "var(--disabled-text-color, #9e9e9e)",
-  // Fridge health. "fridge_ok" is the cold blue of the temperature displays,
-  // so a healthy fridge reads as cold rather than as "idle" grey.
   fridge_ok: "#4fc3f7",
   fridge_cooling: "#4fc3f7",
-  // A fridge between two cycles is at rest, the grey every other appliance
-  // uses for standby.
   fridge_standby: "var(--disabled-text-color, #9e9e9e)",
-  // A feeder at rest is idle, and a feeder serving is doing something: the
-  // same two colours as everywhere else on the card.
   feeder_ready: "var(--disabled-text-color, #9e9e9e)",
-  // An empty tank is the one thing a feeder cannot fix by itself.
   feeder_empty: "var(--warning-color, #ff9800)",
   feeder_feeding: "var(--info-color, #2196f3)",
   temp_high: "var(--warning-color, #ff9800)",
   door_open: "var(--error-color, #f44336)",
   unplugged: "var(--error-color, #f44336)",
-  // A meter at 0 W cannot tell a long compressor pause from a pulled plug:
-  // worth a look, not an alarm.
   no_power: "var(--warning-color, #ff9800)",
-  // Coffee machine consumables. Orange rather than red: the machine is not
-  // broken, it is waiting for you.
   water_empty: "var(--warning-color, #ff9800)",
   beans_empty: "var(--warning-color, #ff9800)",
   tray_full: "var(--warning-color, #ff9800)",
   descale: "var(--warning-color, #ff9800)",
-  // Amber: the food is ready and being held, which is neither "running" blue
-  // nor the green of a cycle that is over and needs emptying.
   keep_warm: "#ffb300",
 };
 
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
 
-// The device's maker and model, from the device registry (#96): entities are
-// often named after the room, the model says what the appliance is. Carried in
-// an attribute of its own that only the name matching reads, never shown.
 const DEVICE_ATTR = "__hac_device";
 const DEVICE_STATES = new WeakMap();
 function stateObj(hass, entityId) {
@@ -1827,16 +1390,11 @@ function stateObj(hass, entityId) {
   DEVICE_STATES.set(s, { text, out });
   return out;
 }
-// What a state's name says, with its device's maker and model.
 function stHay(st) {
   const a = (st && st.attributes) || {};
   return `${a.friendly_name || ""} ${a[DEVICE_ATTR] || ""}`;
 }
 
-// An entity you cannot act on. Integrations routinely drop an option to
-// unavailable while the appliance is off (Home Connect does it with a
-// hood's venting level), and opening the more-info dialog of such an
-// entity is a dead end, so the card must not invite the click.
 function entityUsable(hass, entityId) {
   const st = stateObj(hass, entityId);
   return !!st && !["unavailable", "unknown"].includes(String(st.state).toLowerCase());
@@ -1849,7 +1407,6 @@ function numericState(hass, entityId) {
   return Number.isFinite(v) ? v : null;
 }
 
-// An energy meter's reading in kWh, whatever unit it counts in.
 function energyKwh(hass, entityId) {
   const v = numericState(hass, entityId);
   if (v === null) return null;
@@ -1857,8 +1414,6 @@ function energyKwh(hass, entityId) {
   return u === "wh" ? v / 1000 : u === "mwh" ? v * 1000 : v;
 }
 
-// The price of a kWh, given as a number or as the entity that holds it: a
-// fixed tariff needs no sensor, a Tempo one comes from its own (HACF).
 function energyPriceOf(hass, p) {
   if (p === undefined || p === null || p === "") return null;
   const str = String(p).trim();
@@ -1867,7 +1422,6 @@ function energyPriceOf(hass, p) {
   return Number.isFinite(n) ? n : null;
 }
 
-// An amount in the currency set in Home Assistant, written the profile's way.
 function formatMoney(hass, v) {
   const cur = (hass && hass.config && hass.config.currency) || "EUR";
   try {
@@ -1877,8 +1431,6 @@ function formatMoney(hass, v) {
   }
 }
 
-// A number held in an attribute, the way a climate entity keeps its
-// temperatures. An empty attribute is no reading at all, not zero.
 function numberOrNull(v) {
   if (v === undefined || v === null || v === "") return null;
   const n = Number(v);
@@ -1889,10 +1441,6 @@ function remainingSeconds(hass, entityId, unitCfg, hoursMinutes) {
   const st = stateObj(hass, entityId);
   if (!st) return null;
 
-  // Handle device_class: timestamp (ISO 8601 datetime) entities, as reported
-  // by integrations like Samsung SmartThings and LG SmartThinQ for cycle end
-  // time. These report an absolute completion time rather than a numeric
-  // duration, so the remaining time must be derived from the difference to now.
   if (st.attributes.device_class === "timestamp") {
     const finish = new Date(st.state);
     if (isNaN(finish)) return null;
@@ -1900,21 +1448,14 @@ function remainingSeconds(hass, entityId, unitCfg, hoursMinutes) {
     return diff > 0 ? diff : 0;
   }
 
-  // A clock reading, "1:02:03", as an older Snapmaker reports it. Two parts
-  // alone could be hours or minutes, so only the full form is read.
   const clock = /^(\d+):([0-5]\d):([0-5]\d)$/.exec(String(st.state).trim());
   if (clock) return Number(clock[1]) * 3600 + Number(clock[2]) * 60 + Number(clock[3]);
-  // A delayed start is set in hours and minutes, and Home Connect shows it
-  // so: "0:59" is 59 minutes away, not 59 seconds (#56).
-  // Miele's own integration says "01:23" with no unit at all.
   const hm = (hoursMinutes || !st.attributes.unit_of_measurement) && /^(\d+):([0-5]\d)$/.exec(String(st.state).trim());
   if (hm) return Number(hm[1]) * 3600 + Number(hm[2]) * 60;
   const v = parseFloat(st.state);
   if (!Number.isFinite(v) || v < 0) return null;
   let unit = unitCfg || "auto";
   if (unit === "auto") {
-    // Home Assistant lets a user show a duration in any unit, and Bambu Lab
-    // defaults its remaining time to hours: the unit decides, not the brand.
     const u = (st.attributes.unit_of_measurement || "").toLowerCase();
     unit = u === "ms" ? "milliseconds"
       : u.startsWith("min") ? "minutes"
@@ -1934,10 +1475,6 @@ function formatDuration(totalSeconds, hass) {
   return `${m} min`;
 }
 
-// How long the state has held, for the state line (#134): minutes, then
-// hours and minutes, then days and hours. Floored, so the line never says an
-// hour before the hour is up. The day unit comes from the browser in the
-// card's language, so no word needs translating.
 function stateDurationText(ms, hass) {
   const mins = Math.max(0, Math.floor(ms / 60000));
   if (mins < 1) return "< 1 min";
@@ -1952,30 +1489,19 @@ function stateDurationText(ms, hass) {
   return h % 24 ? `${day} ${h % 24}h` : day;
 }
 
-// A space inside one reading must never become a line break: "46 min" and
-// "ready at 11:37" stay whole, so a narrow card can only wrap after the dot
-// instead of leaving the time alone on the next line.
 function keepTogether(s) {
   return String(s).replace(/[ \u202f]/g, "\u00a0");
 }
 
-// The time a feeder's screen shows: hours and minutes only, since the screen
-// has no room for a 12-hour clock's AM or PM.
 function feederClock(hass) {
   return clockTime(new Date(), hass).replace(/[^\d:]/g, "");
 }
 
-// A clock time the way the user's Home Assistant profile asks for it, not the
-// way the browser would: the profile language, its 12 or 24 hour choice, and
-// the server's time zone when the profile says so. The browser default showed
-// 09:05 PM to someone whose profile asked for 21:05.
 function timeLocale(hass) {
   const l = hass && ((hass.locale && hass.locale.language) || hass.language);
   return l ? [l] : [];
 }
 
-// Home Assistant's own rule: "12" and "24" are outright choices; "language"
-// (the default) follows the profile language and "system" the browser.
 function hourCycle(hass) {
   const f = hass && hass.locale && hass.locale.time_format;
   if (f === "12") return "h12";
@@ -1998,8 +1524,6 @@ function timeOptions(hass, options) {
   return out;
 }
 
-// A time zone or language the browser does not know only costs that part of
-// the choice: the 12 or 24 hour setting still holds.
 function clockTime(date, hass) {
   const options = { hour: "2-digit", minute: "2-digit" };
   const full = timeOptions(hass, options);
@@ -2019,8 +1543,6 @@ function unitOf(hass, entityId) {
   return (st && st.attributes.unit_of_measurement) || "";
 }
 
-// A reading that lives on a climate entity (Pentair's pool water, a wine
-// cabinet's zone): its state is a mode, its temperature an attribute.
 function tempState(hass, entityId) {
   if (["climate", "water_heater"].includes(domainOf(entityId || ""))) {
     const st = stateObj(hass, entityId);
@@ -2037,14 +1559,10 @@ function temperatureUnit(hass, entityId) {
   );
 }
 
-// A difference of temperatures is written in kelvin, as the trade writes
-// it: a gap of 5 degrees Celsius is 5 K. Fahrenheit has no such unit in
-// common use, so its gaps stay in degrees Fahrenheit.
 function deltaUnit(unit) {
   return unit === "\u00b0C" || unit === "\u2103" ? "K" : unit;
 }
 
-// Appliance front panels show a countdown, not "1h04".
 function formatClock(totalSeconds) {
   const s = Math.max(0, Math.round(totalSeconds));
   const minutes = Math.floor(s / 60);
@@ -2052,9 +1570,6 @@ function formatClock(totalSeconds) {
   return `${minutes}:${String(s % 60).padStart(2, "0")}`;
 }
 
-// Integrations often expose a phase/status as a bare code ("0".."18") or an
-// untranslated token. value_map lets the user relabel those per info entity;
-// keys are matched exactly first, then case-insensitively.
 function mapInfoValue(state, valueMap) {
   if (!valueMap || typeof valueMap !== "object") return null;
   if (Object.prototype.hasOwnProperty.call(valueMap, state)) return valueMap[state];
@@ -2065,10 +1580,6 @@ function mapInfoValue(state, valueMap) {
   return null;
 }
 
-// The editor edits value_map as plain text, one "code: label" per line, since
-// integrations can expose ~20 phase codes and a row-per-entry UI would dwarf
-// the rest of the editor. Split on the first ":" or "=" so a label may itself
-// contain either character.
 function parseValueMap(text) {
   const map = {};
   for (const rawLine of String(text || "").split("\n")) {
@@ -2087,24 +1598,13 @@ function stringifyValueMap(valueMap) {
   return Object.keys(valueMap).map((key) => `${key}: ${valueMap[key]}`).join("\n");
 }
 
-// HomeWhiz names what a machine is busy with in its firmware's keys as well,
-// one namespace per machine: WASHER_SUBSTATE_SPIN, DRYER_MESSAGE_COOLING,
-// DISHWASHER_MESSAGE_RINSING. The namespace would be read as a step of its own,
-// since every washer key says "washer" and every dryer key "dryer": the step is
-// the word after it. The one washer key without it, WASHER_WATER_INTAKE, names
-// its step whole.
 const HOMEWHIZ_MESSAGE = /^(?:washer_substate|dryer_message|dishwasher_message)_(\w+)$/;
 
-// A HomeWhiz message without its namespace, or null for any other value.
 function homewhizMessage(text) {
   const m = HOMEWHIZ_MESSAGE.exec(text);
   return m ? m[1] : null;
 }
 
-// What HomeWhiz says once the cycle is over: the washer asks for the laundry
-// back, the dryer and the dishwasher call the programme complete, and a
-// sanitized one is complete as well. The card's own words for a finish read
-// the rest.
 const HOMEWHIZ_DONE = ["remove_laundry", "program_sanitized"];
 function homewhizDone(raw) {
   const word = homewhizMessage(String(raw === undefined || raw === null ? "" : raw).trim());
@@ -2113,10 +1613,6 @@ function homewhizDone(raw) {
     || STATE_KEYWORD_PATTERNS.done.some((re) => re.test(word.replace(/_/g, " ")));
 }
 
-// Dishwasher integrations do not share one phase vocabulary. Keep the
-// visual model deliberately small and safe: an optional phase entity can add
-// a known phase class, but a missing, unavailable, or new vendor value simply
-// leaves the normal dishwasher animation in place.
 const DISHWASHER_PHASE_ALIASES = {
   prewash: "prewash",
   "pre wash": "prewash",
@@ -2158,34 +1654,18 @@ function normalizeDishwasherPhase(raw, phaseMap) {
   return DISHWASHER_PHASES.has(phase) ? phase : "";
 }
 
-// A washer-dryer runs one cycle that washes and then dries in the same drum,
-// and the two steps look nothing alike: water, then hot air and no water at
-// all. Which one is running comes from the state itself on the integrations
-// that say it there, and from a phase entity on those that leave the state at
-// "Running" and name the step elsewhere. Either way a state_map or a phase_map
-// entry can name the step by hand, which is what an unknown vendor value needs.
 const LAUNDRY_PHASES = ["drying", "washing"];
-// Drying is tried first: a value naming both steps is a programme name, and
-// the one it is actually doing is the one it dries with. The washing words
-// carry the whole wash, rinse and spin, since all three put water in the drum.
 const LAUNDRY_PHASE_PATTERNS = {
   drying: /\b(dry|tumble|sech|trockn|secad|secag|seca\b|asciug|droog|drogen|tork|torr|susz|susen)|t\u00f8rk|t\u00f8rr|\u0441\u0443\u0448|\u70d8\u5e72/i,
   washing: /\b(wash|rins|spin|soak|steam|lav|wasch|wass|spul|schleuder|essorag|centrifug|risciacqu|tvatt|skolj|vask|prani|plukan|wirowan|machan|odstred)|sk\u00f6lj|\u0441\u0442\u0438\u0440|\u043f\u043e\u043b\u043e\u0441\u043a|\u043e\u0442\u0436\u0438\u043c|\u6d17|\u8131\u6c34/i,
 };
 
-// The step a washer-dryer is at, from a raw value and the map that goes with
-// it. The map wins, and it may name the step outright ("drying") as well as
-// translate a vendor code into a word: both land on the same patterns, since
-// a step names itself with the very words they look for.
 function laundryPhaseOf(raw, valueMap) {
   if (raw === undefined || raw === null) return "";
   const text = String(raw).trim();
   if (["unknown", "unavailable", "none", ""].includes(text.toLowerCase())) return "";
   const mapped = mapInfoValue(text, valueMap);
   const candidate = String(mapped === null || mapped === undefined ? homewhizMessage(text) || text : mapped).trim();
-  // Separators become spaces before anything is matched. Integrations answer in
-  // snake case as often as in words, and an underscore is a word character:
-  // without this, "ai_drying" and "pre_wash" match nothing at all.
   const flat = stripAccents(candidate).replace(/[._-]+/g, " ");
   for (const phase of LAUNDRY_PHASES) {
     if (LAUNDRY_PHASE_PATTERNS[phase].test(flat)) return phase;
@@ -2193,18 +1673,6 @@ function laundryPhaseOf(raw, valueMap) {
   return "";
 }
 
-// The words each step goes by, tried in this order: a narrower word before the
-// wider one it contains, so a pre-wash is not read as a wash. They are the
-// integrations' own, read in their code: Electrolux says Wash, Rinse, Drain,
-// Spin and Anticrease, SmartThings ai_rinse, weight_sensing and
-// wrinkle_prevent, LG soaking and detecting in the state itself, Miele
-// main_wash and cooling_down, Whirlpool cycle_filling, HomeWhiz water_intake,
-// analysing (the load, which its Spanish words say), softener (the last
-// rinse, which takes it in) and anti_creasing. French, German,
-// Spanish, Italian and Dutch cover a sensor written by hand, and the drying
-// words are the washer-dryer's, so that the drum and the state line never
-// disagree. Samsung's "air wash" is a refresh in hot air, with no water in
-// it at all: no wash.
 const CYCLE_STEP_PATTERNS = [
   ["prewash", /\bpre ?(dish ?)?wash|\bpre ?rins|\bprelav|\bvorwasch|\bvoorwas/],
   ["soaking", /\bsoak|\btremp|\beinweich|\bremoj|\bammoll|\bweken/],
@@ -2220,9 +1688,6 @@ const CYCLE_STEP_PATTERNS = [
   ["washing", /(?<!\bair )wash|\blavag|\blavad|\bwasch|\bwassen/],
 ];
 
-// A value as the step patterns read it: no accents, no case, and the
-// separators of snake case, dotted enums and camel case turned into spaces, so
-// that "ai_rinse", "MainWash" and "WRINKLE_PREVENT" are words like any other.
 function stepFlat(text) {
   return stripAccents(String(text))
     .replace(/([a-z])([A-Z])/g, "$1 $2")
@@ -2232,17 +1697,12 @@ function stepFlat(text) {
     .toLowerCase();
 }
 
-// What an integration reports when it has no step to give: Electrolux answers
-// Unavailable at rest, and Cycle Phase Hidden when it would rather not say.
 const STEP_BLANK = /^(|unknown|unavailable|none|null|n a|not available|hidden|cycle phase hidden)$/;
 
-// A state word is never a step, whatever else it says: "rinse_hold" is a pause
-// and "delay_wash" a delayed start, and the state line says both already.
 const NOT_A_STEP = Object.keys(STATE_KEYWORD_PATTERNS)
   .filter((norm) => norm !== "running")
   .flatMap((norm) => STATE_KEYWORD_PATTERNS[norm]);
 
-// The step a word names, as a key of CYCLE_STEPS, or "" when it names none.
 function stepOfWord(text) {
   const flat = stepFlat(text);
   if (NOT_A_STEP.some((re) => re.test(flat))) return "";
@@ -2250,13 +1710,6 @@ function stepOfWord(text) {
   return hit ? hit[0] : "";
 }
 
-// What a phase entity says: a step the card translates or, failing that, the
-// integration's own word for it, since naming the step is all such an entity
-// is for. A code nobody mapped says nothing, and neither does a word that is
-// really a state, running or finished. A phase_map entry names a step by its
-// key ("spinning") or gives the words to show. HomeWhiz's messages say more
-// than steps (hello, child lock, door locked, remove the laundry): only one
-// that names a step is shown.
 function phaseStepOf(raw, phaseMap) {
   if (raw === undefined || raw === null) return null;
   const mapped = mapInfoValue(String(raw).trim(), phaseMap);
@@ -2273,32 +1726,20 @@ function phaseStepOf(raw, phaseMap) {
   return { step: "", text: words.charAt(0).toUpperCase() + words.slice(1) };
 }
 
-// What the state says, for the machines that name their step there. An entry
-// of state_map may name a step by its key; any other entry only settled the
-// category, and the step is read from the state's own word.
 function stateStepOf(raw, stateMap) {
   if (raw === undefined || raw === null) return "";
   const mapped = mapInfoValue(String(raw).trim(), stateMap);
   return CYCLE_STEPS.includes(mapped) ? mapped : stepOfWord(raw);
 }
 
-// Names that mean a machine that washes and then dries. Checked before the
-// dryer test, since every one of them contains a drying word as well.
 const WASHER_DRYER_RE = /washer.?dryer|washerdryer|washer.?drier|wash.?(and|n)?.?dry(er)?\b|wash.?combo|washcombo|lavante.?sechante|lave.?linge.?sechant|waschtrockner|lavasciuga|lavasecadora|lava.?e.?seca|was.?droog|wasdroogcombinatie|vaske.?torre|tvatt.?tork|pralko.?suszarka|pracka.?se.?susickou|\u0441\u0442\u0438\u0440\u0430\u043b\u044c\u043d\u043e.?\u0441\u0443\u0448\u0438\u043b/i;
 
-// Whether this washer also dries. The option settles it, and a name that says
-// so answers for the setups that never open the editor.
 function isWasherDryer(cfg, st) {
   if (cfg.washer_dryer !== undefined && cfg.washer_dryer !== "") return !!cfg.washer_dryer;
   const hay = stripAccents(`${cfg.icon || ""} ${cfg.state_entity || ""} ${cfg.name || ""} ${stHay(st)}`);
   return WASHER_DRYER_RE.test(hay);
 }
 
-// A number as Home Assistant would print it, for a card pinned to another
-// language: the frontend's formatter answers in Home Assistant's language, so
-// it cannot be used there. The same two rules: the display precision set in the
-// entity's settings, and whole numbers for a helper whose step is whole
-// ("177.0" on an input_number). Anything else is left exactly as reported.
 function localNumber(st, hass, entityId) {
   const n = Number(st.state);
   if (String(st.state).trim() === "" || !Number.isFinite(n)) return null;
@@ -2319,30 +1760,21 @@ function localNumber(st, hass, entityId) {
   }
 }
 
-// A temperature line reads like the entity does everywhere else in Home
-// Assistant, decimals included. A climate entity's attribute reads as given;
-// a bare input_number keeps the whole degree and a borrowed unit.
 function tempText(hass, cfg, entityId, value, unit) {
   const d = tempDecimals(cfg);
   if (d !== null) return `${fixedTemp(hass, value, d)} ${unit}`;
   const st = numericEntity(hass, entityId);
   if (st && st.attributes.unit_of_measurement) return formatInfoValue(st, hass, null, cfg, entityId);
-  // A climate entity's room temperature, an attribute: the value as given,
-  // 20,6 as the thermostat card prints it (HACF #205).
   if (/^(climate|water_heater)\./.test(entityId || "")) return `${new Intl.NumberFormat(lang(hass), { maximumFractionDigits: 2 }).format(value)} ${unit}`;
   return `${Math.round(value)} ${unit}`;
 }
 
-// temperature_decimals: every reading of the card, screens and lines, in whole
-// degrees unless asked otherwise. "1" gives one decimal, "auto" hands each
-// reading to its entity's own display precision.
 function tempDecimals(cfg) {
   const d = String(cfg && cfg.temperature_decimals);
   if (d === "auto") return null;
   return d === "1" ? 1 : 0;
 }
 function fixedTemp(hass, value, d) {
-  // Rounded first, so -0.3 at the whole degree reads 0 and not -0.
   const r = Math.round(value * 10 ** d) / 10 ** d;
   return new Intl.NumberFormat(lang(hass), { minimumFractionDigits: d, maximumFractionDigits: d }).format(r === 0 ? 0 : r);
 }
@@ -2351,10 +1783,6 @@ function numericEntity(hass, entityId) {
   return st && String(st.state).trim() !== "" && Number.isFinite(Number(st.state)) ? st : null;
 }
 
-// The small screen on an appliance shows the number Home Assistant shows,
-// without the unit: 4,2 on a probe set to one decimal, 4 on one set to none.
-// With a pinned language the formatter speaks the wrong one, so only an
-// explicit precision is honoured there, and the whole degree otherwise.
 function screenTemp(hass, cfg, entityId, value) {
   const d = tempDecimals(cfg);
   if (d !== null) return `${fixedTemp(hass, value, d)}\u00b0`;
@@ -2372,10 +1800,6 @@ function screenTemp(hass, cfg, entityId, value) {
   return `${local !== null ? local : Math.round(value)}\u00b0`;
 }
 
-// A measurement with no precision to go by, on a card pinned to another
-// language: the digits stay as reported and only the separator follows the
-// language, which is what the frontend does. Limited to a reading with a unit,
-// so that a bare code or serial number keeps its exact digits.
 function reportedNumber(st, hass, unit) {
   const raw = String(st.state).trim();
   if (!unit || !/^-?\d+\.\d+$/.test(raw)) return null;
@@ -2389,8 +1813,6 @@ function reportedNumber(st, hass, unit) {
 
 function formatInfoValue(st, hass, valueMap, cfg, entityId, hideUnit) {
   const mapped = mapInfoValue(st.state, valueMap);
-  // A mapped label replaces the value outright: appending a unit to it
-  // ("Rinsing rpm") would never read correctly.
   if (mapped !== null && mapped !== undefined) return String(mapped);
   const dc = st.attributes.device_class;
   if (dc === "timestamp" || dc === "date") {
@@ -2400,53 +1822,27 @@ function formatInfoValue(st, hass, valueMap, cfg, entityId, hideUnit) {
       try {
         return new Intl.DateTimeFormat(lang(hass), dc === "date" ? options : timeOptions(hass, options)).format(d);
       } catch (e) {
-        // Unsupported locale/options: fall through to the raw formatting below.
       }
     }
   }
   const unit = st.attributes.unit_of_measurement || "";
-  // Home Assistant prints a state the way its entity asks: the display
-  // precision chosen in the entity's settings, the locale's separators and a
-  // translated on/off or enum. The raw state skipped all of that, and a probe
-  // set to whole degrees showed 48.7999992370605 \u00b0C.
   const pinned = cfg && cfg.language && cfg.language !== "auto";
   if (!pinned && hass && typeof hass.formatEntityState === "function") {
     try {
       const label = hass.formatEntityState(st);
       if (label !== undefined && label !== null && String(label) !== "") {
         const text = String(label);
-        // The unit is always the tail of what the frontend returns, with or
-        // without a space depending on the locale.
         return hideUnit && unit && text.endsWith(unit) ? text.slice(0, -unit.length).trim() : text;
       }
     } catch (e) {
-      /* fall through to the local formatting */
     }
   }
   const value = localNumber(st, hass, entityId) || reportedNumber(st, hass, unit) || st.state;
   return hideUnit || !unit ? `${value}` : `${value} ${unit}`;
 }
 
-// Home Connect, and the home_connect_alt custom integration, report the
-// programme as a fully qualified enum: LaundryCare.Washer.Program.Auto40. Four
-// segments at least, and only the last one names the programme. Requiring
-// three dots rather than one keeps a decimal such as "1.5 kg", or a two-part
-// name, from being mistaken for a namespace and cut down to its tail.
 const DOTTED_ENUM = /^[A-Za-z][A-Za-z0-9]*(\.[A-Za-z0-9]+){3,}$/;
 
-// An unrecognised state is echoed to the card rather than dropped, which is
-// right: the card cannot know every vendor's wording. What it should not echo
-// is the namespace around it. BSH.Common.EnumType.OperationState.Ready is one
-// word of information and four of boilerplate, and programme names have had
-// this cleanup since 2.0.4 while the state line never did.
-// state_show_raw stays verbatim on purpose: it opts into the entity's own
-// text, whatever shape that text has.
-// The raw text as Home Assistant itself shows it. A climate or a switch has an
-// internal key for a state (cool, heat_cool, on), which is English whatever the
-// language; the frontend translates it, and the user reading "raw" expects the
-// words of their own dashboard, not the key under them (#24). A template
-// sensor's free text comes back unchanged. A language pinned on the card keeps
-// the key, as the frontend's words would contradict it.
 function rawStateText(hass, st, raw, cfg) {
   const text = String(raw);
   const pinned = cfg && cfg.language && cfg.language !== "auto";
@@ -2455,15 +1851,11 @@ function rawStateText(hass, st, raw, cfg) {
       const label = hass.formatEntityState(st, raw);
       if (label) return String(label);
     } catch (e) {
-      /* fall back to the raw text */
     }
   }
   return text;
 }
 
-// A state the card cannot place: Home Assistant's own translation when the
-// integration has one (Midea's order is "Scheduled"), its key made readable
-// otherwise.
 function translatedOrClean(hass, st, raw, cfg) {
   const text = rawStateText(hass, st, raw, cfg);
   return text !== String(raw) ? text : cleanStateLabel(raw);
@@ -2482,38 +1874,22 @@ function cleanStateLabel(raw) {
 
 function cleanProgramName(raw) {
   if (!raw) return raw;
-  // Many integrations report "<Category> Pr <ProgramName>": keep the meaningful part.
   const parts = String(raw).split(/\s+Pr\s+/i);
   let name = parts.length > 1 ? parts[1] : parts[0];
   if (DOTTED_ENUM.test(name)) name = name.slice(name.lastIndexOf(".") + 1);
-  // Home Assistant's own home_connect integration slugifies the same enum,
-  // so the programme arrives as dishcare_dishwasher_program_eco_50 and the
-  // dotted pattern cannot see it. Everything up to "_program_" is the
-  // namespace, exactly as before the last dot.
   const snake = /^[a-z0-9]+_[a-z0-9]+_program_(.+)$/.exec(name);
   const wasSnake = !!snake;
   if (snake) name = snake[1];
   const out = name
     .replace(/([a-z])([A-Z])/g, "$1 $2")
-    // Vendors run the temperature and the duration into the name, where there
-    // is no case boundary to split on: Auto40, Rapid20Min, Eco40-60.
     .replace(/([A-Za-z])(\d)/g, "$1 $2")
     .replace(/(\d)([A-Za-z])/g, "$1 $2")
     .replace(/_/g, " ")
     .replace(/\s+/g, " ")
     .trim();
-  // A slugified enum arrives entirely in lower case, which reads as a shout of
-  // one beside the card's other lines. Only a value that actually came in that
-  // shape is re-cased: a name carrying its own capitals keeps them, and a plain
-  // reading like "1.5 kg" is not a programme name to capitalise.
   return wasSnake ? out.replace(/\b[a-z]/g, (c) => c.toUpperCase()) : out;
 }
 
-// Home Assistant ships the translated label for an enum option, and
-// formatEntityState is how the frontend renders one. Prefer it over any string
-// mangling of ours: it carries the integration's own wording and the user's
-// language. It reads the Home Assistant locale though, so a language pinned on
-// the card would be contradicted by it, and there our own cleanup wins.
 function programLabel(hass, st, raw, cfg) {
   if (!raw) return raw;
   if (cfg && cfg.program_format === "raw") return raw;
@@ -2523,14 +1899,11 @@ function programLabel(hass, st, raw, cfg) {
       const label = hass.formatEntityState(st, raw);
       if (label && label !== raw) return label;
     } catch (e) {
-      /* fall through to the local cleanup */
     }
   }
   return cleanProgramName(raw);
 }
 
-// What Home Assistant itself writes in every entity's attributes: never an
-// alert. An entity gone offline keeps only these, restored among them (#105).
 const ALERT_META_ATTRS = ["icon", "friendly_name", "device_class", "unit_of_measurement", "restored", "assumed_state",
   "supported_features", "editable", "attribution", "entity_picture", "state_class", "options"];
 function activeAlerts(hass, entityId) {
@@ -2545,23 +1918,11 @@ function activeAlerts(hass, entityId) {
   return active;
 }
 
-// Home Connect gives each alert an entity of its own (issue #19): the salt or
-// the rinse aid running low, a detergent tank of the washer, a filter to
-// clean. An alert stands while its entity says so, in the words the alerts
-// attributes are read with, and in Home Connect's own: present, then confirmed
-// once acknowledged on the appliance, which leaves the salt just as low. Both
-// stand until the appliance says off.
 const ALERT_ON_STATES = ["on", "true", "1", "active", "present", "confirmed"];
-// Eight at most, like the info lines: the card and the editor stop there.
 const ALERTS_MAX = 8;
-// Every Home Connect event has these three states, alerts and news alike.
 const EVENT_STATES = ["present", "confirmed", "off"];
-// The events that report on a program, press a favourite or count down to a
-// service ask nothing of anyone. Read on the integration's own key, which is
-// the same in every language, or on the entity id when there is none.
 const EVENT_NOT_ALERT_RE = /program_(aborted|finished)|alarm_clock|favorite|preheat|process_finished|_in_?\d+_?cups|keep_milk/;
 
-// A list, or a single entity written without one.
 function alertsArray(list) {
   if (Array.isArray(list)) return list;
   return list ? [list] : [];
@@ -2578,7 +1939,6 @@ function alertEntitiesList(list) {
   return entityEntries(list, ALERTS_MAX);
 }
 
-// For the editor to find a device's alerts: its events, less the news.
 function isEventAlert(hass, entityId) {
   const st = hass.states[entityId];
   const options = st && st.attributes && st.attributes.options;
@@ -2587,8 +1947,6 @@ function isEventAlert(hass, entityId) {
   return !EVENT_NOT_ALERT_RE.test((reg && reg.translation_key) || entityId);
 }
 
-// The binary sensors that report a problem rather than a state: a leak or a
-// low battery is an alert, a door or a running flag is not.
 const ALERT_DEVICE_CLASSES = ["problem", "safety", "battery", "moisture", "smoke", "gas", "carbon_monoxide", "heat", "cold", "tamper"];
 function isAlertCandidate(hass, entityId) {
   if (isEventAlert(hass, entityId)) return true;
@@ -2596,25 +1954,15 @@ function isAlertCandidate(hass, entityId) {
   return /^binary_sensor\./.test(entityId) && !!st && ALERT_DEVICE_CLASSES.includes(st.attributes.device_class);
 }
 
-// An alert as the card draws it: its own icon, or the red circle.
 function alertIcon(hass, e) {
   const st = hass.states[e.entity];
   return e.icon || (st && st.attributes.icon) || "mdi:alert-circle";
 }
 
-// Two switches at most, one in each top corner: more would crowd the drawing
-// they sit beside.
 const CORNERS_MAX = 4;
-// What a switch in the corners locks, if anything. A feeder has two: the child
-// lock and the lock that closes the buttons by itself after a while. Read on
-// the integration's own key first, the same in every language, then on the
-// entity id, which names a lock's domain, and on its name. A clock is not a
-// lock.
 const CORNER_CHILD_RE = /child|kinder|enfant|infantil|crianca|bambin|barn|dziec|rodzic|detsk|\u0434\u0435\u0442|\u513f\u7ae5/;
 const CORNER_LOCK_RE = /(^|[^c])lock|verrou|sperr|bloqu|blocc|slot|blokad|zamk|zamek|autolas|\u0431\u043b\u043e\u043a|\u0437\u0430\u043c\u043e\u043a|\u9501/;
 const CORNER_AUTO_RE = /auto|\u0430\u0432\u0442\u043e|\u81ea\u52a8/;
-// A button, a script, a scene or an automation in a corner is pressed, not
-// held (#125): it has no on and off, only what a tap sets going.
 const CORNER_PRESS = ["button", "input_button", "script", "scene", "automation"];
 function cornerKind(hass, entityId) {
   if (CORNER_PRESS.includes(domainOf(entityId))) return "press";
@@ -2627,7 +1975,6 @@ function cornerKind(hass, entityId) {
   if (locks && CORNER_AUTO_RE.test(hay)) return "auto";
   return locks ? "lock" : "";
 }
-// Each kind drawn locked and unlocked: what it is, and whether it holds.
 const CORNER_ICONS = {
   child: ["mdi:account-lock", "mdi:account-lock-open-outline"],
   auto: ["mdi:timer-lock", "mdi:timer-lock-open-outline"],
@@ -2635,15 +1982,10 @@ const CORNER_ICONS = {
   "": ["mdi:toggle-switch", "mdi:toggle-switch-off-outline"],
   press: ["mdi:gesture-tap-button", "mdi:gesture-tap-button"],
 };
-// A pressed entity's icon by what it does, when it has none of its own.
 const CORNER_PRESS_ICONS = { restart: "mdi:restart", update: "mdi:package-up", identify: "mdi:crosshairs-question", script: "mdi:script-text-play-outline", scene: "mdi:palette-outline", automation: "mdi:robot-outline" };
-// A switch holds while it is on, a lock while it is locked. An open lock is
-// the opposite of a locked one.
 function cornerOn(st) {
   return !!st && ["on", "locked"].includes(st.state);
 }
-// The icon says what the switch does and whether it holds, unless one was
-// given. An entity's own icon is kept for a switch the card does not know.
 function cornerIcon(hass, c) {
   if (c.icon) return c.icon;
   const st = hass.states[c.entity];
@@ -2653,28 +1995,18 @@ function cornerIcon(hass, c) {
   return CORNER_ICONS[kind][cornerOn(st) ? 0 : 1];
 }
 
-// The preset buttons under a cover's drawing: a desk's sit and stand, a
-// bed's positions. Pressed the way the corners are, hence the same list.
-// cover_buttons picks them, the arrows or both; both once presets are set.
 function coverButtonsOf(cfg) {
   if (["arrows", "presets", "both"].includes(cfg.cover_buttons)) return cfg.cover_buttons;
   return entityEntries(cfg.presets, CORNERS_MAX).length ? "both" : "arrows";
 }
 
-// Maintenance (#180): the parts that wear out or need a clean, each with what
-// is left of it. One entity a part is enough: its time left and its reset
-// button are found on the same device by the part they name.
 const UPKEEP_MAX = 20;
-// What an entity counts, less the words around it: "main_brush" out of
-// main_brush_left, main_brush_time_left, reset_vacuum_main_brush,
-// reset_main_brush_consumable and lifespan_main_brush alike.
 function upkeepPart(key) {
   return String(key || "").toLowerCase().replace(/[^a-z0-9]+/g, "_")
     .replace(/(^|_)(reset|consumable|vacuum|dock|air|lifespan)(?=_|$)/g, "$1").replace(/_+/g, "_").replace(/^_|_$/g, "")
     .replace(/(_(time|life|left|remaining))+$/, "").replace(/_dirty$/, "");
 }
 const UPKEEP_UNITS = { s: 1 / 3600, sec: 1 / 3600, min: 1 / 60, h: 1, d: 24 };
-// A sensor's reading as hours, or null when it is no time.
 function upkeepHours(st) {
   const f = UPKEEP_UNITS[String((st && st.attributes.unit_of_measurement) || "").trim().toLowerCase()];
   const v = f ? numberOrNull(st.state) : null;
@@ -2683,15 +2015,11 @@ function upkeepHours(st) {
 const upkeepIsPct = (st) => !!st && String(st.attributes.unit_of_measurement || "").trim() === "%";
 const upkeepIsTime = (st) => !!st && UPKEEP_UNITS[String(st.attributes.unit_of_measurement || "").trim().toLowerCase()] !== undefined;
 const upkeepReg = (hass, id) => (hass.entities && hass.entities[id]) || {};
-// The same part on two entities: by the integration's own keys, the same in
-// every language, or by their ids.
 function upkeepSame(hass, a, b) {
   const ka = upkeepReg(hass, a).translation_key, kb = upkeepReg(hass, b).translation_key;
   if (ka && kb && upkeepPart(ka) === upkeepPart(kb)) return true;
   return upkeepPart(a.split(".")[1]) === upkeepPart(b.split(".")[1]);
 }
-// The time left and the reset button that go with a part. The registry only
-// changes when a device does: what was found is kept with it.
 const UPKEEP_PAIRS = new WeakMap();
 function upkeepPair(hass, id) {
   const dev = upkeepReg(hass, id).device_id;
@@ -2706,8 +2034,6 @@ function upkeepPair(hass, id) {
   if (kept) kept.set(id, pair);
   return pair;
 }
-// The hours a part lasts, on the robots that only tell the hours left: the
-// figures Roborock and Xiaomi count from themselves.
 const UPKEEP_LIVES = { main_brush: 300, side_brush: 200, filter: 150, sensor: 30, strainer: 150, cleaning_brush: 300 };
 function upkeepLife(hass, e) {
   const own = numberOrNull(e.life);
@@ -2727,15 +2053,12 @@ function upkeepIcon(hass, e) {
   const hay = stripAccents(`${upkeepPart(reg.translation_key)} ${upkeepPart(e.entity.split(".")[1])}`).toLowerCase();
   return e.icon || (st && st.attributes.icon) || (UPKEEP_ICONS.find(([re]) => re.test(hay)) || [])[1] || "mdi:wrench-outline";
 }
-// "Main Brush Left" is the main brush.
 function upkeepName(name) {
   const s = String(name || "")
     .replace(/^(temps restant|dur\u00e9e de vie restante|remaining|verbleibende (zeit|lebensdauer)|tiempo restante|tempo rimanente)( (avant|before|until|de la|de l'|du|des|de|der|del|della|for|of))?\s+/i, "")
     .replace(/[\s:-]+((time|life) )?(left|remaining|lifespan|restante?s?|restant(e|es|s)?|rimanente|rimasto|verbleibend|resterend)( time| life)?$/i, "").replace(/ (dirty|time)$/i, "").trim();
   return s ? s.charAt(0).toUpperCase() + s.slice(1) : String(name || "");
 }
-// The parts as the card lists them, the most worn first: { entity, label,
-// icon, pct, text, level: low | soon | ok | none, reset }.
 function upkeepItems(hass, cfg) {
   const low = numberOrNull(cfg.maintenance_low) === null ? 10 : Math.max(0, Number(cfg.maintenance_low));
   return entityEntries(cfg.maintenance_entities, UPKEEP_MAX).map((e) => {
@@ -2750,19 +2073,15 @@ function upkeepItems(hass, cfg) {
     if (life) pct = 100 * hours / life;
     if (pct !== null) pct = Math.max(0, Math.min(100, pct));
     const lim = numberOrNull(e.low) === null ? low : Number(e.low);
-    // Neither a share nor a time: a sensor that says "low", a problem on or off.
     const word = !dead && pct === null && hours === null;
     const bad = word && ALERT_ON_STATES.concat(["low", "empty", "replace", "worn", "expired"]).includes(String(st.state).toLowerCase());
     const level = dead ? "none" : pct !== null ? (pct <= lim ? "low" : pct <= lim * 2 ? "soon" : "ok") : hours !== null ? (hours <= 0 ? "low" : "none") : bad ? "low" : "none";
-    // Hours of use, not of the clock: never turned into days.
     const left = hours === null ? "" : String((hass.states[time].attributes.unit_of_measurement || "")).toLowerCase() === "d"
       ? stateDurationText(Math.max(0, Math.round(hours / 24)) * 86400000, hass) : hours > 0 && hours < 1 ? `${Math.round(hours * 60)} min` : `${Math.max(0, Math.round(hours))} h`;
     const text = dead ? t(hass, "ev_offline") : [pct !== null ? `${Math.round(pct)} %` : "", left ? t(hass, "upkeep_left").replace("{t}", left) : "", word ? translatedOrClean(hass, st, st.state, {}) : ""].filter(Boolean).map(keepTogether).join(" \u00b7 ");
     return { entity: e.entity, label: e.label || upkeepName(stripDeviceName(hass, st.attributes.friendly_name, e.entity, cfg.name)), icon: upkeepIcon(hass, e), pct, text, level, reset: e.reset_entity || pair.reset || null };
   }).filter(Boolean).map((x, i) => [x, i]).sort(([a, i], [b, j]) => (b.level === "low") - (a.level === "low") || (a.pct === null) - (b.pct === null) || (a.pct || 0) - (b.pct || 0) || i - j).map(([x]) => x);
 }
-// For the editor: what is left of a part, in % or in hours, the hours only
-// when no % says it already. Not a battery, nor a drying under way.
 function isUpkeepCandidate(hass, id) {
   const st = hass.states[id];
   if (domainOf(id) !== "sensor" || !(upkeepIsPct(st) || upkeepIsTime(st))) return false;
@@ -2773,14 +2092,10 @@ function isUpkeepCandidate(hass, id) {
   return !upkeepIsTime(st) || !siblingEntityIds(hass, id).some((x) => x !== id && upkeepIsPct(hass.states[x]) && upkeepSame(hass, id, x));
 }
 
-// What the corners offer: the appliance's own switches and locks. A helper
-// belongs to no appliance, so it is reached through the picker instead.
 function isCornerCandidate(hass, entityId) {
   return ["switch", "lock"].includes(domainOf(entityId)) && !!hass.states[entityId];
 }
 
-// The entity the appliance is found by: the first of the card's that belongs
-// to a device, its state first. A feeder is often set up with no state at all.
 function anchorEntity(hass, cfg) {
   const ids = [cfg.state_entity]
     .concat(Object.entries(cfg).filter(([k, v]) => k.endsWith("_entity") && typeof v === "string").map(([, v]) => v))
@@ -2789,14 +2104,9 @@ function anchorEntity(hass, cfg) {
   return ids.find((id) => reg(id) && reg(id).device_id) || ids[0] || null;
 }
 
-// Each menu's last entry, which opens a picker for any other entity.
 const LIST_OTHER = "__other__";
-// Every entity the menu offers, at once.
 const LIST_ALL = "__all__";
 
-// The two lists the editor fills from a menu: the alerts, and the switches in
-// the corners. Each menu offers the appliance's own entities of its kind, and
-// any other entity through its last entry.
 const ENTITY_LISTS = [
   { panel: "alerts", field: "alerts_entities", max: ALERTS_MAX, title: "section_alert_list", add: "alerts_add",
     domains: ["binary_sensor", "sensor"], offers: isAlertCandidate, icon: alertIcon },
@@ -2806,24 +2116,16 @@ const ENTITY_LISTS = [
     domains: ["button", "input_button", "script", "scene", "automation"], offers: (hass, id) => ["button", "input_button", "script", "scene"].includes(domainOf(id)), icon: (hass, c, i) => c.icon || `mdi:numeric-${i + 1}` },
   { panel: "upkeep", field: "maintenance_entities", max: UPKEEP_MAX, title: "section_upkeep_list", add: "upkeep_add", all: "upkeep_all",
     domains: ["sensor", "binary_sensor", "number", "input_number"], offers: isUpkeepCandidate, icon: upkeepIcon, name: upkeepName },
-  // A filament box beside a 3D printer (#93): one entity per spool.
   { panel: "ams", field: "ams_entities", max: 4, title: "section_ams_list", add: "ams_add", types: ["printer_3d"],
     domains: ["sensor", "select", "input_text"], offers: (hass, id) => /tray|spool|bobine|ams|_a[1-4]_colou?r$/.test(id), icon: () => "mdi:printer-3d-nozzle-outline" },
-  // A ventilation unit run by one entity per speed (#78), in order.
   { panel: "speeds", field: "speed_entities", max: 6, title: "section_speed_list", add: "speeds_add", types: ["hrv"],
     domains: ["input_boolean", "switch", "light"], offers: (hass, id) => ["input_boolean", "switch", "light"].includes(domainOf(id)), icon: () => "mdi:fan" },
-  // A robot's own cleaning routines (#91): a button each, or one select.
   { panel: "shortcuts", field: "shortcut_entities", max: 12, title: "robot_shortcut_list", add: "robot_shortcut_add", types: ["robot"],
     domains: ["button", "input_button", "script", "select", "input_select"], offers: (hass, id) => ["button", "select"].includes(domainOf(id)) && /shortcut|raccourci|routine/.test(id), icon: () => "mdi:gesture-tap-button" },
-  // A buffer tank (#81): its temperatures top to bottom, and the sources and
-  // consumers drawn on its sides, lit while they run.
   { panel: "tank_temps", field: "temperature_entities", max: 5, title: "tank_temps_list", add: "tank_temps_add", types: ["storage_tank"],
     domains: ["sensor", "number", "input_number"], offers: (hass, id) => ["sensor", "number"].includes(domainOf(id)) && /temp/.test(String((stateObj(hass, id) || { attributes: {} }).attributes.device_class || id)), icon: () => "mdi:thermometer" },
   { panel: "tank_sources", field: "sources", max: 6, title: "tank_sources", add: "tank_sources_add", types: ["storage_tank"],
     domains: ["binary_sensor", "switch", "sensor", "input_boolean"], offers: () => false, icon: () => "mdi:fire" },
-  // An extract unit in the basement (#87): the dampers of its zones, the
-  // first on the riser and the second on the basement branch unless their
-  // "at" places them elsewhere.
   { panel: "zone_valves", field: "zone_valves", max: 4, title: "zone_valves_list", add: "zone_valves_add", types: ["hrv"],
     when: (c) => hrvLayoutOf(c, null) === "single_basement",
     domains: ["valve", "cover", "switch", "input_boolean", "binary_sensor"], offers: (hass, id) => ["valve", "cover"].includes(domainOf(id)), icon: () => "mdi:valve" },
@@ -2831,8 +2133,6 @@ const ENTITY_LISTS = [
     domains: ["binary_sensor", "switch", "sensor", "input_boolean"], offers: () => false, icon: () => "mdi:radiator" },
 ];
 
-// What a menu offers: the appliance's own, less what the card already shows
-// and what is already chosen.
 function listCandidates(hass, cfg, list) {
   const anchor = hass && cfg ? anchorEntity(hass, cfg) : null;
   if (!anchor) return [];
@@ -2843,25 +2143,17 @@ function listCandidates(hass, cfg, list) {
   return siblingEntityIds(hass, anchor).filter((id) => !used.has(id) && list.offers(hass, id));
 }
 
-// "2 alertes": the count in the plural its language wants. Russian, Polish
-// and Czech do not agree 2 and 5 alike, so the form comes from the language's
-// own rules.
 function alertsCountLabel(hass, n) {
   const l = lang(hass);
   let form = "other";
   try {
     form = new Intl.PluralRules(l).select(n);
   } catch (e) {
-    /* the plain plural then */
   }
   const tr = langDict(l) || T.en;
   return (tr[`alerts_n_${form}`] || tr.alerts_n_other || T.en.alerts_n_other).replace("{n}", n);
 }
 
-// A sensor that names its problem in its state, its list of states holding a
-// word for none (Elegoo's print error and error reason: none, ok): any other
-// word it reports is an alert, and the word is what the card shows. The word
-// for none, unknown and unavailable say there is nothing to report.
 const ALERT_HEALTHY_WORDS = ["ok", "none"];
 function alertWordOf(st) {
   const options = st && st.attributes && st.attributes.options;
@@ -2870,8 +2162,6 @@ function alertWordOf(st) {
   return ALERT_HEALTHY_WORDS.includes(v) || ["", "unknown", "unavailable"].includes(v) ? "" : v;
 }
 
-// The word in the card's own language when it knows it, then in the
-// integration's, then as the entity writes it.
 function alertWordLabel(hass, st, word) {
   const key = `p3_reason_${word}`;
   const own = t(hass, key);
@@ -2898,10 +2188,6 @@ function humanizeEntityId(entityId) {
   return objectId.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
-// A card with no name of its own takes its appliance's. Home Assistant names
-// the state entity after the device and the reading ("Eaton3S550 Status
-// code"), and the reading is not what the card is about. A name the user
-// typed that does not start with the device's is left as it is.
 function defaultCardName(hass, entityId, st) {
   const friendlyName = st && st.attributes.friendly_name;
   if (!friendlyName) return "";
@@ -2912,8 +2198,6 @@ function defaultCardName(hass, entityId, st) {
   return friendlyName;
 }
 
-// An entity's name without its appliance's, which integrations put in front:
-// "Dishwasher Salt nearly empty" reads "Salt nearly empty" on the card.
 function stripDeviceName(hass, friendlyName, entityId, cardName) {
   if (!friendlyName) return humanizeEntityId(entityId);
   const reg = hass.entities && hass.entities[entityId];
@@ -2925,13 +2209,8 @@ function stripDeviceName(hass, friendlyName, entityId, cardName) {
   return friendlyName;
 }
 
-// Domains that report rather than act. A click on one of these has nothing
-// to call, so the card opens the entity instead of raising a service error.
 const READ_ONLY_DOMAINS = ["binary_sensor", "sensor"];
 
-// A select whose options are one command and nothing else, "" and "START" on
-// an Aqara feeder: there is only one thing it can be asked, so asking for it
-// needs no configuration at all.
 function soleOption(hass, entityId) {
   const st = stateObj(hass, entityId);
   const options = (st && st.attributes && st.attributes.options) || [];
@@ -2955,29 +2234,19 @@ function siblingEntityIds(hass, entityId) {
 }
 
 const AUTO_PATTERNS = {
-  // Miele's program_phase and program_type, Home Connect's progress: not the
-  // programme itself.
-  // LG ThinQ calls it the current cycle or course (its "cycles" is a
-  // counter), SmartThings the washer mode or a select ending in cycle.
   program_entity: /^(?!.*(phase|finish|progress|type|time|remain|duration|a[ck]tiv|actif|attivo|count|ende\b|programmende|_fin$))(.*program|.*current.?(cycle|course)|.*[._]course$|.*(washer|dryer|oven)_mode$|select\..*_cycle$)/i,
   active_program_entity: /a[ck]tiv\w*.?program|program\w*.?(a[ck]tiv|actif|attivo)/i,
-  // What is left of the cycle, not of the filter or the detergent.
   remaining_time_entity: /^(?!.*(filter|water|clean|detergent|softener|salt|rinse.?aid|batter|range|capacity)).*(time.?to.?end|remain|time.?left|left.?time|finish.?(in|time)|completion.?time|end.?time|restant|restzeit|verbleib|rimanent|restante|resterend|pozostal|zbyva)/i,
   progress_entity: /^(?!.*(update|firmware|filter)).*(progress|percent_?complete)/i,
-  // A door lock (hOn, Electrolux) is not the door.
   door_entity: /^(?!.*(lock|alarm|assistant|verrou|verriegel|blocco|bloqueo)).*(door|(^|[._])(porte|tur|tuer|puerta|porta|deur|drzwi|dvere)([._]|$))/i,
   alerts_entity: /alert/i,
   connectivity_entity: /connectiv/i,
-  // A start delay is set, not pressed: HomeWhiz writes its own on a number.
-  // Nor is a restart a start, or a relative start time (Home Connect).
   start_entity: /^(?!.*(delay|restart|start.?in|start.?time)).*start/i,
   pause_entity: /pause/i,
   resume_entity: /resume/i,
-  // Resetting a filter or a counter stops nothing.
   stop_entity: /^(?!.*(filter|descal|counter|statistic|maintenance|hours|usage)).*(stop|reset)/i,
   power_entity: /_power$|power_w$|watt|current_consumption|power_consumption|(^|[._])(leistung|puissance|potenza|potencia|vermogen)([._]|$)/i,
   energy_entity: /^(?!.*(cost|price|tarif|prix|batter|water|eau|wasser)).*(energ|kwh|consumption)/i,
-  // A delay shown, on a sensor; a delay set, on a number, a select or a time.
   delay_entity: /^sensor\..*(delay|start.?in|differ|zeitvorwahl|ritardat|retras|uitgesteld)/i,
   delay_set_entity: /^(number|input_number|select|input_select|time)\..*(delay|start.?in|differ|zeitvorwahl|ritardat|retras|uitgesteld)/i,
   toggle_entity: /^switch\..*(_power|on_?off|power_?switch|main_?power)$/i,
@@ -2985,32 +2254,24 @@ const AUTO_PATTERNS = {
   robot_dirty_tank_entity: /^(?!.*(_left|_restant|channel|reset)).*((dirty|waste|sewage).?water|eau.?sale|schmutzwasser)/i,
 };
 
-// The step of a cycle: Miele names it a program phase, Electrolux a cycle
-// phase, SmartThings a job state, hOn a pr phase, HomeWhiz a sub state,
-// smartthinq a process state, Candy and Hoover a cycle status.
 const PHASE_ENTITY_RE = /program.?phase|cycle.?phase|job.?state|pr.?phase|machine.?phase|sub.?state|process.?state|cycle.?status|(^|_)phase$/i;
 
-// Suggested only for the types that can actually use them, so a washing
-// machine doesn't end up with a "filter life" field pre-filled.
 const TYPE_AUTO_PATTERNS = {
   water_pump: {
     pressure_entity: /pressure|pression|druck|presion|pressione|druk|tryck|trykk|cisnien|tlak/i,
     level_entity: /^(?!.*(batter|signal|rf_)).*(level|niveau|hauteur|pegel|nivel|livello|niva|poziom|hladina)/i,
     high_level_entity: /^(?!.*(batter|signal|rf_)).*(high|alarm|haut|alert|hoch|flood|inond)/i,
-    // A Grundfos Alpha3 over ESPHome.
     head_entity: /(^|[._])head$/i,
     flow_entity: /(^|[._])flow(_rate)?$/i,
     speed_entity: /(^|[._])speed$|rpm/i,
     voltage_entity: /voltage/i,
   },
   spa: {
-    // Balboa's and Gecko's massage pumps; the circulation one runs all day.
     bubbles_entity: /^(?!.*(circ|filter)).*(bubble|bulle|blase|burbuj|bolle|jet|massage|whirl|pump|pompe|pumpe|blower|soufflant)/i,
     temperature_entity: /temp/i,
     light_entity: /light|lamp|led/i,
   },
   sauna: { temperature_entity: /temp/i },
-  // IntelliFire's names (#130).
   gas_fireplace: {
     flame_entity: /^binary_sensor\..*flame/i,
     flame_height_entity: /^(number|sensor)\..*flame.?(control|height|level)/i,
@@ -3022,8 +2283,6 @@ const TYPE_AUTO_PATTERNS = {
     error_entity: /^binary_sensor\..*error/i,
     connectivity_entity: /^binary_sensor\..*(cloud.?)?connectivity/i,
   },
-  // Pellet grills: Traeger's, Pit Boss's, Camp Chef's, Grilla's, recteq's and
-  // GMG's names for the same things.
   pellet_grill: {
     grill_state_entity: /^sensor\.(?!.*(probe|wifi|ota|heating|cook.?mode|active.?mode)).*(grill.?state|system.?status|running.?status|status|mode)$/i,
     temperature_entity: /^sensor\.(?!.*(target|set|probe|ambient)).*(grill.?temp|chamber.?temp|pit.?temp)/i,
@@ -3066,7 +2325,6 @@ const TYPE_AUTO_PATTERNS = {
     cook_state_entity: /cook(ing)?.?state/i,
     elapsed_time_entity: /current.?cook.?time|elapsed/i,
     remaining_time_entity: /remain|time.?left|estimat|restant/i,
-    // Another probe's own reading, not its zones, its ambient or its target.
     ...Object.fromEntries([2, 3, 4].flatMap((n) => [
       [`probe_${n}_entity`, new RegExp(`^(?!.*(area|ambient|target|(^|[^a-z])(set|min|max|time|mode|state|status|battery)([^a-z]|$))).*(probe|sonde).?${n}(?!\\d)`, "i")],
       [`probe_${n}_target_entity`, new RegExp(`(probe|sonde).?${n}(?!\\d).*target|target.*(probe|sonde).?${n}(?!\\d)`, "i")],
@@ -3077,35 +2335,24 @@ const TYPE_AUTO_PATTERNS = {
   floor_heating: { temperature_entity: /temp/i },
   aquarium: { temperature_entity: /temp|^climate\./i },
   mobility: { battery_entity: /batter|akku|(^|[._])soc([._]|$)/i, charge_stage_entity: /charge_(stage|state)$|device_state$|ladephase|phase_de_charge/i },
-  // linkytic's tarif_option is the contract, ptec the period running now.
   meter: { tariff_entity: /^(?!.*(option|index)).*(tarif|ptec|period|hchp|tempo)/i },
   diffuser: {
     light_entity: /light|lumiere|licht|luz|luce|lamp|led|night/i,
     tank_empty_entity: /tank|water|lack|empty|vide|leer|vacio/i,
   },
-  // Vallox, Zehnder, Danfoss: four temperatures, a bypass or a cell state, a
-  // filter, an airflow.
   hrv: {
     outdoor_temperature_entity: /^(?!.*(fan|rpm|cfm|flow|humid|duty|speed|power|energy))(.*(outdoor|outside|exterieur|aussen|frisch|fresh)|.*temp\w*_ext)/i,
     supply_temperature_entity: /^(?!.*(fan|rpm|cfm|flow|humid|duty|speed|power|energy)).*(supply|soufflage|zuluft|insufl|impuls|mandata|toevoer|tillu)/i,
     extract_temperature_entity: /^(?!.*(fan|rpm|cfm|flow|humid|duty|speed|power|energy)).*(extract|reprise|abluft|extrac|ripresa|afzuig|franlu|indoor|inside)/i,
     exhaust_temperature_entity: /^(?!.*(fan|rpm|cfm|flow|humid|duty|speed|power|energy)).*(exhaust|rejet|fortluft|expuls|espuls|afvoer|avlu)/i,
-    // Renson's activation temperature and Vallox's lock are no bypass.
     bypass_entity: /^(?!.*(temp|activation|lock|timeout|threshold)).*(bypass|by.?pass|cell.?state)/i,
-    // Flexit's operating hours count up: they are no life left.
     filter_life_entity: /^(?!.*(operating|hours|usage)).*(filter|filtre)/i,
-    // Renson's total_airflow_out is the extract side, ComfoConnect's constraint no flow.
     airflow_entity: /^(?!.*(exhaust|extract|stale|rejet|abluft|fortluft|vicie|_out(_|$)|constraint)).*(air.?flow|debit|luftmenge|caudal|portata|m3|(supply|fresh|soufflage|zuluft).*(cfm|flow))/i,
-    // Broan / Venmar over ESPHome: each fan's rpm and the air it moves.
     supply_fan_entity: /(supply|fresh|soufflage|zuluft|insufl).*(rpm|fan.?speed|air.?speed)/i,
     exhaust_fan_entity: /(exhaust|extract|stale|rejet|abluft|fortluft|vicie).*(rpm|fan.?speed|air.?speed)/i,
     exhaust_airflow_entity: /(exhaust|extract|stale|rejet|abluft|fortluft|vicie).*(cfm|flow|debit|m3)|air.?flow.?out/i,
   },
-  // Arlo calls its sensors motion_camera_x and connected_camera_x, Reolink
-  // and Tapo name a privacy switch, and most of them an infrared mode.
-  // A floodlight's motion sensor on the same device (Ring, Eufy, Shelly).
   lamp: { motion_entity: /^binary_sensor\..*(motion|mouvement|bewegung|movimiento|movimento|pir|occupancy)/i,
-    // What a scene lamp or a star projector (#181) adds to its light.
     diy_scene_entity: /^(select|input_select)\..*diy/i,
     scene_entity: /^(select|input_select)\.(?!.*(diy|music|sound|son|bruit|musi)).*(scene|szene|escena|cena)/i,
     music_entity: /^switch\..*(music|musi[kq]|musica)/i,
@@ -3114,13 +2361,10 @@ const TYPE_AUTO_PATTERNS = {
     sound_volume_entity: /^(number|input_number)\..*(volume|lautstaerke)/i,
     sound_entity: /^(select|switch|input_select)\.(?!.*music).*(white.?noise|sound|bruit.?blanc|(^|[._])(son|sons|klang|geraeusch)([._]|$))/i },
   camera: {
-    // Frigate's person count is a number, its motion a contact.
     motion_entity: /^(?!sensor\..*(count|last|sensitiv)).*(motion|mouvement|bewegung|movimiento|movimento|person|human)/i,
-    // Reolink's record switches are settings, on all the time.
     recording_entity: /^(?!switch\.)(?!.*(audio|capacity|oldest|mode|last)).*(record|enregistr|aufnahme|grabac)/i,
     night_entity: /night|nuit|infra.?red|(^|[._])ir([._]|$)|nacht|notte|noche|is_dark/i,
     privacy_entity: /privacy|confidential|privat|lens.?mask/i,
-    // Reolink, UniFi Protect and Frigate's own detections and controls.
     person_entity: /^binary_sensor\..*(person|personne|human|people)/i,
     vehicle_detection_entity: /^binary_sensor\..*(vehicle|vehicule|fahrzeug|vehiculo|veicolo|voertuig)/i,
     animal_entity: /^binary_sensor\..*(animal|(^|[._])pet([._]|$)|tier)/i,
@@ -3133,17 +2377,14 @@ const TYPE_AUTO_PATTERNS = {
     battery_entity: /batter|akku/i,
     signal_entity: /signal|rssi|wifi/i,
     connectivity_entity: /connect|online/i,
-    // Ring's ding and Nest's chime, whole words: recording holds a "ding".
     ring_entity: /^(?!.*record).*(ring|visitor|visiteur|doorbell|sonnette|klingel|press|appui)|(^|[._])(ding|chime)([._]|$)/i,
   },
-  // A router, as FRITZ!Box Tools names them (#142).
   network: {
     wan_entity: /^binary_sensor\..*(connection|connexion|verbindung|internet|wan)/i,
     wifi_entity: /^switch\.(?!.*(guest|gast|invit)).*(wi.?fi|wlan)/i,
     guest_wifi_entity: /^switch\..*(guest|gast|invit)/i,
     update_entity: /^update\./i,
   },
-  // A mailbox: a counter of the mail, and a contact on each door.
   mailbox: {
     mail_count_entity: /^(?!.*(colis|parcel|paket|package|paquete|pacco|pakket|paczk)).*(count|compteur|zahl|contador|contatore|teller|licznik|nombre)/i,
     parcel_count_entity: /colis|parcel|paket|package|paquete|pacco|pakket|paczk/i,
@@ -3151,21 +2392,13 @@ const TYPE_AUTO_PATTERNS = {
     back_door_entity: /back|rear|arriere|hinten|traser|posterior|achter|empt|vidage/i,
   },
   solar: {
-    // The inverter's total, not one string nor what the battery or the house do.
     power_entity: /^(?!.*(batter|grid|load|storage|consum|today|daily|total|energy|max|peak|pv\d)).*((solar|pv|production|produced|inverter|onduleur|generation).*(power|watt)|(power|watt).*(solar|pv|production)|(^|[._])ac.?power|output.?power)/i,
     energy_today_entity: /(today|daily|aujourd|heute|_day_|jour).*(energy|kwh|production|yield)|(energy|production|yield).*(today|daily|aujourd|heute|jour)|(energy|yield)_?day$/i,
     solar_alert_entity: /error|fault|alarm|defaut/i,
   },
   home_battery: {
-    // Tesla's Powerwall names it charge alone.
-    // Anker's French and German, Zendure's electric level, Tesla's percentage.
     battery_entity: /battery_?level|state_?of_?charge|(^|[._])soc([._]|$)|batter|(^|[._])charge$|niveau.?de.?charge|ladestand|ladezustand|percentage.?charged|electric.?level/i,
-    // One signed power, the battery's and nobody else's (Huawei, Tesla).
     power_entity: /^(?!.*(solar|pv\d?_|grid|load|house|home_)).*(charge.?(or.?)?discharge.?power|(batter|storage).*(power|watt))/i,
-    // Huawei's charge/discharge power is one signed sensor: it is power_entity.
-    // An EcoFlow STREAM's own are in_power and out_power, nothing before.
-    // Zendure names them the other way round: its pack's input is what the
-    // battery gives, its output what the battery takes.
     charge_power_entity: /^(?!.*(dis|pack_input|entlade)).*(output_pack.*power|(?!.*out)(charg|input|(^|[._])in_|total_in|auflade).*(power|watt|leistung))/i,
     discharge_power_entity: /^(?!.*charge.?(or.?)?discharge)(?!.*in.?out)(?!.*output_pack).*(pack_input.*power|(discharg|output|(^|[._])out_|total_out|entlade).*(power|watt|leistung)|puissance.?de.?decharge)/i,
     reserve_entity: /reserve|backup/i,
@@ -3173,7 +2406,6 @@ const TYPE_AUTO_PATTERNS = {
     battery_alert_entity: /error|fault|alarm|defaut/i,
   },
   pool_pump: {
-    // Pentair's water temperature is only on its climate entity.
     water_temperature_entity: /(water|eau|wasser|agua|acqua).*temp|temp.*(water|eau|wasser|agua|acqua)|^climate\.(?!.*spa)/i,
     air_temperature_entity: /(air|luft|aire|aria).*temp|temp.*(air|luft|aire|aria)/i,
     ph_entity: /(^|[._])ph([._]|$)|ph_corr/i,
@@ -3186,8 +2418,6 @@ const TYPE_AUTO_PATTERNS = {
     frost_entity: /frost|freez|hors_?gel|antigel/i,
     light_entity: /light|lamp|lampe|projecteur|spot/i,
   },
-  // Withings names its sensors in the user's language as well: fat_mass,
-  // masse_musculaire, taux_de_graisse, weight_goal.
   scale: {
     weight_goal_entity: /goal|objectif|ziel|target|cible|obiettivo|objetivo/i,
     fat_ratio_entity: /fat.?(ratio|percent|pct)|taux.?de.?graisse|body.?fat|fettanteil|grasa.?corporal|grasso.?corporeo/i,
@@ -3195,10 +2425,7 @@ const TYPE_AUTO_PATTERNS = {
     muscle_mass_entity: /muscle|musculaire|muskel|muscular|muscolare/i,
     bone_mass_entity: /bone|osseuse|knochen|osea|ossea/i,
   },
-  // NUT names its sensors in the user's language: "ups_charge" is the load in
-  // French, "ups_charge_de_la_batterie" the battery.
   ups: {
-    // apcupsd calls it battery, its own "bcharge" in the raw names.
     battery_entity: /^(?!.*(low|faible|niedrig))((?=.*(batt|akku)).*(charge|ladung|carica|carga|lading)|.*(battery$|bcharge))/i,
     runtime_entity: /^(?!.*(low|faible|niedrig|bas)).*(runtime|autonomie|laufzeit|autonomia|time.?left)/i,
     load_entity: /^(?!.*batt).*(^|[._])(load|charge|last|carico|carga|belastning|obciazenie)$/i,
@@ -3206,32 +2433,22 @@ const TYPE_AUTO_PATTERNS = {
   },
   robot: {
     camera_entity: /^camera\./i,
-    // Ecovacs's station_state, Dreame's state carry the washing and the emptying.
     robot_status_entity: /status|activity|phase|etat|(^|[._])state$/i,
     battery_entity: /batter|akku/i,
-    // A station's dust bag, not how long it lasts.
-    // Roomba's "Bin full" in French and German; emptying it is a button.
     robot_bin_entity: /^(?!.*(life|usage|left|remain|time|hours|lifespan|duree|lebensdauer|vider|entleer|dry|sechage|trockn)).*(bin_?full|dust_?bin_?full|box_?full|dust.?bag.?(full|status)|bac.?plein|behalter.?voll|sac.?a.?poussiere|staubbeutel)/i,
-    // Roborock's water_box_attached is on while the box is in place, its
-    // dirty_box_full the wrong tank.
     robot_water_entity: /^(?!.*(attached|carriage|dirty|fixe|angebracht|sale|schmutz|station|dock)).*(water_?(shortage|box|tank|level)|low_?water|mop_?water|clean_?water|(^|[._])tank_level|reservoir.?d.?eau|niveau.?du.?reservoir|wassertank|tankfullstand|penurie.?d.?eau|wasserknappheit)/i,
     robot_clean_mode_entity: /clean\w*.?mode|work.?mode|mode.?(de.?)?(nettoy|travail)|reinigungs.?modus|betriebsmodus/i,
     robot_error_entity: /error|erreur|fault|fehler/i,
     robot_rain_entity: /rain|pluie|regen/i,
-    // Dreame and Mova (#175): the cleaning's progress, the mop's drying,
-    // the station's detergent and the laser turret.
     progress_entity: /^(?!.*(dry|sechage|trockn)).*(cleaning_?progress|progression_du_nettoyage|reinigungsfortschritt)/i,
     robot_drying_progress_entity: /drying_?progress|progression_du_sechage|trocknungsfortschritt/i,
     robot_drying_left_entity: /drying_?(left|remaining|time_?left)|temps_restant_de_sechage|sechage_restant|restliche_trocknungszeit/i,
     robot_detergent_entity: /^(sensor|binary_sensor)\.(?!.*(auto_?add|dosing|switch)).*(detergent|detergente|reinigungsmittel|nettoyant)/i,
     robot_lds_entity: /(^|[._])lds([._]|$)/i,
-    // Dreame's task type (#175).
     robot_task_entity: /^sensor\..*(task_?type|type_de_tache)$/i,
-    // Dreame and Roborock name the room being cleaned.
     robot_room_entity: /^sensor\..*(current_?room|piece_actuelle|aktueller_raum)$/i,
   },
   oven: {
-    // A meat probe has a target and a reading of its own.
     target_temperature_entity: /^(?!.*(probe|core|meat|food)).*(target.?temp|setpoint|temperature_setting)/i,
     current_temperature_entity: /^(?!.*(target|setpoint|probe|core|meat|food)).*(current.?temp|cavity.?temp|temperature)/i,
     light_entity: /light|lamp/i,
@@ -3240,7 +2457,6 @@ const TYPE_AUTO_PATTERNS = {
     power_level_entity: /power.?level|watt.?level/i,
   },
   hood: {
-    // Home Connect's program_progress sits on a device named hood.
     fan_entity: /^fan\.|fan.?(speed|level)|venting/i,
     light_entity: /light|lamp/i,
     filter_life_entity: /filter/i,
@@ -3251,7 +2467,6 @@ const TYPE_AUTO_PATTERNS = {
   fridge: {
     fridge_temperature_entity: /^(?!.*(freez|congel|gefrier|vriezer|target|setpoint|set_)).*((fridge|refriger|frigo|cooler|kuhl|koel).*temp|temp.*(fridge|refriger|frigo|cooler)|^climate\..*(fridge|refriger|frigo|cooler))/i,
     freezer_temperature_entity: /^(?!.*(target|setpoint|set_)).*((freez|congel|gefrier|vriezer).*temp|temp.*(freez|congel|gefrier|vriezer)|^climate\..*(freez|congel|gefrier|vriezer))/i,
-    // The freezer's door is a field of its own (hOn's door_open_freezer).
     door_entity: /^(?!.*(lock|alarm|assistant|freez|congel)).*door/i,
     freezer_door_entity: /freez.*door|door.*freez|congel.*door|door.*congel/i,
     ice_maker_entity: /ice.?maker|ice/i,
@@ -3266,24 +2481,16 @@ const TYPE_AUTO_PATTERNS = {
     phase_entity: PHASE_ENTITY_RE,
   },
   kettle: {
-    // Tuya's number is the setpoint.
     temperature_entity: /^sensor\.(?!.*(target|set|boiling)).*(temperature|water.?temp)/i,
   },
   water_heater: {
-    // ViCare and Overkiz list the outside, the setpoints and the boiler too.
     temperature_entity: /^(?!.*(target|set|min|max|outside|outdoor|room|ambient|supply|flow|return|boiler|compressor))(.*(dhw|tank|cylinder|storage|water).*temp|.*[._]temperature$)/i,
-    // A contact, not ViCare's "heating gas consumption".
     heating_entity: /^(binary_sensor|switch|input_boolean)\..*(heating|chauffe)/i,
   },
-  // Octopus Energy names both a live and a lifetime reading, and its flow
-  // temperature is a target: only the live ones say what the pump does now.
   heat_pump: {
     temperature_entity: /^(?!.*(target|setpoint|fixed)).*(flow|supply|leaving|outlet|vorlauf|depart).*temp/i,
-    // The water coming back is the unit's inlet, which is what HeishaMon and
-    // the Aquarea integrations call it.
     return_temperature_entity: /^(?!.*(target|setpoint|fixed)).*(return|inlet|ruck|rueck|retour|retorno|ritorno|retur).*temp/i,
     outdoor_temperature_entity: /outdoor|outside|exterieur|aussen/i,
-    // A flow rate, never the flow temperature, nor HeishaMon's flow rate mode.
     water_flow_entity: /^(?!.*(temp|mode)).*(pump.?flow|water.?flow|flow.?rate|debit|caudal|durchfluss|portata)/i,
     compressor_entity: /^(?!.*(temp|pressure|control|state$)).*(compressor|compresseur|kompressor|compresor)(?!.*(power|current|energy|hours|starts|count))/i,
     fan_speed_entity: /fan.?\d?.?(motor)?.?(speed|rpm)|ventilateur.*vitesse|luefter.?drehzahl/i,
@@ -3291,7 +2498,6 @@ const TYPE_AUTO_PATTERNS = {
     cop_entity: /(^|[._])cop$/i,
     defrost_entity: /^(?!.*(temp|count|energy|hours|time|power|mode|request|interval)).*(defrost|degivr|abtau)/i,
     power_entity: /^(?!.*lifetime).*(power.?input|heat.?power.?consum|_power$|power_w$|watt)/i,
-    // HeishaMon: the valves, and what each circuit draws and makes.
     hot_water_entity: /3.?way.?valve|three.?way/i,
     heating_entity: /2.?way.?valve|two.?way/i,
     cooling_entity: /2.?way.?valve|two.?way/i,
@@ -3302,7 +2508,6 @@ const TYPE_AUTO_PATTERNS = {
   },
   boiler: {
     thermostat_entity: /^climate\./i,
-    // EMS-ESP's selflowtemp is a setpoint, ViCare lists the outside too.
     temperature_entity: /^(?!.*(target|set|sel|outside|outdoor|room|return|ret|dhw|min|max|rate)).*(flow|supply|depart|boiler.?temp|[._]temperature$)/i,
     hot_water_entity: /^(?!.*(temp|set|flow|press|gas|consum|energy|power|hours|starts|valve)).*(hot.?water|dhw|eau.?chaude|tap.?water)/i,
     heating_entity: /^(?!.*(temp|set|flow|press|gas|consum|energy|power|hours|starts|valve)).*(central.?heating|chauffage|heating.?active)/i,
@@ -3312,17 +2517,10 @@ const TYPE_AUTO_PATTERNS = {
     current_temperature_entity: /current.?temp|^(?!.*target).*temperature/i,
     speed_entity: /speed|vitesse|drehzahl/i,
   },
-  // Names read in the integrations' code. Targets come as sensors or
-  // numbers, and a control is a button or a script, never the start_time
-  // sensor that OctoPrint and Bambu Lab also have.
   printer_3d: {
     progress_entity: /progress|percent_?complete|job_percentage/i,
-    // Bambu's AMS drying, Elegoo's layers left and Moonraker's slicer
-    // estimate are no time left of the print.
     remaining_time_entity: /^(?!.*(dry|sechage|trockn|layer|couche|schicht|slicer)).*(remaining|restant|verbleib|time_left|estimated_finish|print_finish|end_time|print_eta)/i,
     program_entity: /task_name|gcode_file|file_?name|current_file(?!_size)|job_name|nom_de_la_tache|name_der_aufgabe|fichier_g_?code|nom_de_fichier|dateiname/i,
-    // Bambu's stage, Elegoo's print status (its pause is only there),
-    // Moonraker's print state.
     phase_entity: /current_stage|etape_actuelle|arbeitsschritt|print_status|statut_d_impression|druckstatus|print_state|etat_d_impression/i,
     nozzle_temperature_entity: /^sensor\.(?!.*(target|min|max|cible|ziel|soll|diam|size|taille|grosse)).*((nozzle|extruder|extrudeur|hotend|tool0|buse|duse).*temp|temp.*(buse|duse|extrud))/i,
     nozzle_target_entity: /(nozzle|extruder|extrudeur|hotend|tool0|buse|duse).*(target|cible|ziel|soll)|(target|cible|ziel|soll).*(nozzle|extruder|extrudeur|hotend|tool0|buse|duse)/i,
@@ -3343,9 +2541,6 @@ const TYPE_AUTO_PATTERNS = {
     power_entity: /^sensor\.(?!.*(extruder|bed|chamber|heater|nozzle)).*(_power$|power_w$|watt)/i,
     camera_entity: /^camera\./i,
   },
-  // A feeder's own words, read on an Aqara over Zigbee2MQTT and on a Tuya.
-  // The schedule is only suggested when a readable one exists: the raw one is
-  // a Python repr, which belongs in a template rather than on a card.
   pet_feeder: {
     camera_entity: /^camera\./i,
     start_entity: /^(button|script|automation|select|number)\.(?!.*(cancel|annuler|disable|enable|delete|skip|schedule|plan|reset|desiccant|restart|alarm)).*(feed|start|distribu|croquette|portion|alimentation)/i,
@@ -3358,8 +2553,6 @@ const TYPE_AUTO_PATTERNS = {
     error_entity: /error|fault|defaut|erreur|fehler/i,
     level_entity: /^(?!.*(alarm|alerte)).*(food.?(level|remain|status|low|left)|level.?(of.)?food|lack.?of.?food|niveau.*(croquette|nourriture)|remaining.?food|nourriture_restante|futter.?fullstand)/i,
   },
-  // A fountain's wear counters and their reset buttons, by the words the
-  // Tuya, Petkit and Xiaomi integrations use.
   pet_fountain: {
     filter_life_entity: /^sensor\..*filter.?(day|life|remain|time|percent|left|duration)|^sensor\..*filter$/i,
     filter_reset_entity: /^(button|script|switch)\..*(reset.?filter|filter.?reset)/i,
@@ -3368,11 +2561,6 @@ const TYPE_AUTO_PATTERNS = {
     water_level_entity: /water.?(level|shortage|lack|state|percent)|low.?water|lack.?(of.?water|.?warning)|no.?water|weight.?percent|tank.?(low|empty|state)|remaining.?water/i,
     pump_running_entity: /pump.?(running|run$|status|state)|watering.?status|^binary_sensor\..*pump$/i,
   },
-  // Names read in the integrations' code: Palazzetti, Micronova's Agua IOT,
-  // Edilkamin, Rika Firenet, Duepi EVO. The status sits next to a climate
-  // entity, which is the one a stove is usually put on a dashboard with. A
-  // stove's power is a stage from 1 to 5, never a wattage, so the meter
-  // pattern is narrowed to the words that only a meter uses.
   pellet_stove: {
     phase_entity: /(status|stove_state|operational_phase|burner_status)$/i,
     current_temperature_entity: /room.?temp|temp_air$|air.?temp|ambient/i,
@@ -3384,17 +2572,13 @@ const TYPE_AUTO_PATTERNS = {
     error_entity: /alarm|error.?code|nb.?alarms/i,
     power_entity: /power_w$|watt|electric/i,
   },
-  // Philips calls the basket a drawer and Xiaomi a pot; VeSync sets its
-  // temperature, Xiaomi counts the time left.
   air_fryer: {
-    // VeSync gives the time the cooking ends.
     remaining_time_entity: /time.?to.?end|remaining|left.?time|time.?left|time.?remaining|cook(ing)?.?end/i,
     target_temperature_entity: /target.?temp|set.?temp|cook.?temp/i,
     current_temperature_entity: /current.?temp|work.?temp/i,
     basket_entity: /drawer|basket|pot.?out|pull.?out/i,
     shake_entity: /shake|flip/i,
   },
-  // VeSync keeps each part of a humidifier in its own entity (#89).
   humidifier: {
     current_humidity_entity: /^(?!.*(target|set)).*(humidity$|current.?humid|humidite$)/i,
     mist_level_entity: /mist|fog.?level|spray(ing)?.?(level|volume)|brume/i,
@@ -3404,19 +2588,14 @@ const TYPE_AUTO_PATTERNS = {
     tank_lifted_entity: /lifted|detached|tank.?(removed|missing|off)|water.?tank$|souleve|angehoben/i,
     water_level_entity: /^(?!.*(bas|low|niedrig|set|reglage|einstell)).*(water.?level|niveau.?d.?eau|wasserstand)/i,
   },
-  // Midea LAN and Tuya keep the tank apart, as a contact or a level.
   dehumidifier: {
     tank_entity: /tank.?(full|level|status|voll)|water.?(tank|level|full)|bucket|full.?tank|reservoir.?plein|behalter.?status|niveau.?d.?eau|wasserstand/i,
     current_humidity_entity: /(current|indoor|room).?humid/i,
     fan_speed_entity: /fan.?(speed|mode|level)|wind.?speed|(^|_)speed$|^fan\./i,
     power_entity: /power$|power_w$|watt/i,
   },
-  // The air a purifier measures, its night mode and its heater, by the names
-  // VeSync, Philips, Dyson, Winix and Xiaomi give them.
   air_purifier: {
-    // Not the outdoor index, a category, a raw reading or a 15 minutes mean.
     air_quality_entity: /^sensor\.(?!.*(outdoor|exterieur|aussen|categor|kategor|level|niveau|stufe|raw|brut|roh|15_?min)).*(pm.?2.?5|air.?quality|aqi|allergen|qualite.?de.?l.?air|luftqualit)/i,
-    // A night light or a sleep timer is no night mode.
     night_mode_entity: /^(switch|binary_sensor)\.(?!.*(light|lumiere|veilleuse|nachtlicht|leuchte|timer|minuterie)).*(night|sleep|nuit|nacht|schlaf|notte|noche|nocturn|sommeil)/i,
     heater_entity: /^climate\./i,
     humidifier_entity: /^humidifier\./i,
@@ -3424,10 +2603,7 @@ const TYPE_AUTO_PATTERNS = {
     low_water_entity: /low.?water|water.?(lack|shortage|empty)|no.?water|tank.?empty|fault.?water|reservoir.?d.?eau.?vide|niveau.?d.?eau.?bas|wassertank.?leer|wasserstand.?niedrig/i,
     tank_lifted_entity: /lifted|detached|tank.?(removed|missing|off)|souleve|angehoben/i,
     water_level_entity: /^(?!.*(fault|defaut|fehler|bas|low|set|reglage)).*(water.?level|niveau.?d.?eau|wasserstand)/i,
-    // A Dyson's failed self-check (#141).
     alerts_entity: /product.?error|erreur.?de.?l.?appareil|geratefehler/i,
-    // A Dyson has a HEPA and a carbon filter: the carbon one goes second. Its
-    // type, its hours used and its cleaning state are no life left.
     filter_life_entity: /^(sensor|number)\.(?!.*(type|carbon|charbon|charcoal|kohle|fault|defaut|fehler|replace|remplacement|wechsel|used|usage|utilis|verbrauch|nutzung|hours|heures|stunden|status|etat|clean|nettoy|reinig)).*(filter|filtre|filtro)/i,
     filter_reset_entity: /^(button|script|switch)\..*(reset.?filter|filter.?reset)/i,
     filter2_life_entity: /^(sensor|number)\.(?!.*(type|fault|replace)).*(filter|filtre|filtro).*(carbon|charbon|charcoal|kohle)|^(sensor|number)\.(?!.*(type|fault|replace)).*(carbon|charbon|charcoal|kohle).*(filter|filtre|filtro)/i,
@@ -3436,10 +2612,6 @@ const TYPE_AUTO_PATTERNS = {
     light_entity: /^light\./i,
     night_mode_entity: /^(switch|binary_sensor)\..*(night|sleep|nuit|nacht|schlaf|notte|noche|nocturn|veille_nocturne)/i,
   },
-  // Names read in the integrations: Panasonic Comfort Cloud keeps its vanes
-  // and nanoe in selects and switches, Midea LAN its wind angles, and most
-  // report the outdoor unit's temperature apart. Gree calls its ioniser the
-  // health mode.
   air_conditioner: {
     vane_vertical_entity: /vertical.?(swing|vane|louver|direction|position)|(swing|vane|louver|airflow).?vertical|wind.?ud|up.?down|updown/i,
     vane_horizontal_entity: /horizontal.?(swing|vane|louver|direction|position)|(swing|vane|louver|airflow).?horizontal|wind.?lr|left.?right|leftright/i,
@@ -3449,11 +2621,6 @@ const TYPE_AUTO_PATTERNS = {
     defrost_entity: /defrost|degivr|abtau/i,
     power_entity: /(current|real(.?time)?).?power|power_w$|watt/i,
   },
-  // Names read in the integrations: the plug of the Tesla Wall Connector and
-  // OpenEVSE, the cable of a Modbus box, the session of OCPP, Peblar, Tesla,
-  // NRGkick and OpenEVSE, their current limits and their meters. A box can
-  // be restarted or reset by a button: neither is the start or the stop of a
-  // charge, and a phase's power is not the total.
   ev_charger: {
     vehicle_entity: /vehicle.?connected(?!.?since)|cable.?state|plug.?state|vehicle.?status|(ev|car).?connected/i,
     session_energy_entity: /session.?energy|energy.?session|charged.?energy|added.?energy|(usage|energy).?this.?session/i,
@@ -3464,7 +2631,6 @@ const TYPE_AUTO_PATTERNS = {
     start_entity: /^(button|script|switch)\.(?!.*(restart|delay)).*start/i,
     stop_entity: /^(button|script|switch)\.(?!.*(restart|reset)).*stop/i,
   },
-  // Hydrawise, Rachio, Rain Bird, LinkTap.
   irrigation: {
     zone_entity: /zone|station/i,
     rain_delay_entity: /rain.?(delay|sensor)|rainsensor|^binary_sensor\..*[._]rain$/i,
@@ -3472,9 +2638,6 @@ const TYPE_AUTO_PATTERNS = {
     next_run_entity: /next.?(run|cycle|water)/i,
     watering_duration_entity: /(total|watering).?duration/i,
   },
-  // Z2M's battery_low, X-Sense's and Nest's battery.
-  // A finger bot's settings as Zigbee2MQTT, ZHA, Tuya and LocalTuya name
-  // them, and the plug that charges it.
   fingerbot: {
     battery_entity: /batter/i,
     bot_mode_entity: /^(select|input_select)\..*mode/i,
@@ -3504,19 +2667,15 @@ const TYPE_AUTO_PATTERNS = {
   detector: {
     battery_entity: /batter/i,
     co_level_entity: /(^|[._])co([._]|$)|carbon.?monoxide|co.?level|co.?ppm/i,
-    // Zigbee2MQTT's tamper, Manipulation in French.
     tamper_entity: /^binary_sensor\..*(tamper|manipulation|sabotage|manipulat)/i,
   },
-  // PSN's and Xbox's now_playing, Nintendo's screen time.
   console: {
     game_entity: /now.?playing|current.?game|game.?title/i,
     playtime_entity: /(play|online|screen).?time/i,
   },
-  // An Android TV's or a Fire TV's current app, from ADB or a sensor.
   streamer: {
     app_entity: /current.?app|app.?name|foreground.?app|running.?app|current.?activity/i,
   },
-  // Litter-Robot, PetKit, Tuya's bag_full, Neakasa.
   litter_box: {
     waste_drawer_entity: /waste.?(drawer|bin|bucket)|wastebin|bag.?full/i,
     litter_level_entity: /litter.?level|sand.?(level|percent|lack)/i,
@@ -3525,9 +2684,7 @@ const TYPE_AUTO_PATTERNS = {
     cat_present_entity: /cat.?(present|detected)|toilet.?occupied/i,
     last_use_entity: /last.?(seen|visit|used)/i,
   },
-  // Xiaomi's cooker counts the time left.
   rice_cooker: { remaining_time_entity: /left.?time|time.?left|remain/i },
-  // Fully Kiosk's tablet.
   screen: {
     screensaver_entity: /screensaver$/i,
     charging_entity: /plugged/i,
@@ -3540,25 +2697,15 @@ const TYPE_AUTO_PATTERNS = {
   coffee: {
     water_entity: /water.?tank|water.?level|reservoir/i,
     beans_entity: /beans?.?(container|empty|lack|level)/i,
-    // Full, whichever container fills first, not De'Longhi's tray in place.
     tray_entity: /^(?!.*missing).*(grounds?.?container|capsule.?container|waste.?container|drip.?tray|tray)/i,
-    // What says it is due, not Nespresso's brews since nor De'Longhi's count.
     descaling_entity: /^binary_sensor\..*(descal|calc)|^sensor\.(?!.*(count|done|progress|since|until|days|counter|autonomy)).*(descal|calc)/i,
-    // An option, not Home Connect's lifetime count of hot water cups.
     cups_entity: /^(select|number|switch|input_\w+)\..*(cups|multiple.?beverages|tasses)|cup.?(number|count)/i,
     strength_entity: /strength|bean.?amount|force/i,
   },
 };
 
-// Eight extra info lines at most: past that the card turns into a list, so
-// the ninth and after are ignored, by the card and by the editor alike. Past
-// five, the lines tighten up so that eight still read as a card.
 const INFO_MAX = 8;
 const INFO_COMPACT_ABOVE = 5;
-// An info line whose entity is on or off (#174), whatever its kind: a switch,
-// a light, a valve, a cover, a lock, a door, a presence, a player, a vacuum,
-// an alarm, a climate. A state that is neither (a sensor's reading, a
-// select's option) keeps its colour.
 const INFO_ON_STATES = ["on", "true", "open", "opening", "home", "playing", "buffering", "unlocked", "unlocking",
   "active", "running", "cleaning", "returning", "mowing", "heat", "cool", "heat_cool", "dry", "fan_only", "auto", "heating", "cooling",
   "triggered", "pending", "arming", "above_horizon"];
@@ -3567,16 +2714,12 @@ const INFO_OFF_STATES = ["off", "false", "closed", "closing", "not_home", "away"
 function infoOnOff(st) {
   if (!st) return "";
   const s = String(st.state).trim().toLowerCase();
-  // An alarm armed in any mode.
   if (s.startsWith("armed_")) return "on";
   const domain = String(st.entity_id || "").split(".")[0];
-  // A person in any zone: home, or at work.
   if ((domain === "person" || domain === "device_tracker") && !INFO_OFF_STATES.includes(s) && s !== "unknown") return "on";
-  // A water heater's operation modes all mean it runs.
   if (domain === "water_heater") return s === "off" ? "off" : "on";
   return INFO_ON_STATES.includes(s) ? "on" : INFO_OFF_STATES.includes(s) ? "off" : "";
 }
-// The colours a line takes by name; any #rrggbb works too.
 const LINE_COLORS = {
   green: "var(--success-color, #43a047)", red: "var(--error-color, #f44336)", orange: "var(--warning-color, #ff9800)",
   amber: "#ffb300", yellow: "#fdd835", blue: "#2196f3", purple: "#9c27b0", grey: "var(--secondary-text-color, #9e9e9e)",
@@ -3587,7 +2730,6 @@ function lineColor(v) {
   if (LINE_COLORS[s]) return LINE_COLORS[s];
   return /^#[0-9a-f]{6}$|^#[0-9a-f]{3}$/.test(s) ? s : "";
 }
-// Under this width a card tightens its padding and its corner icons (#159).
 const NARROW_CARD_PX = 150;
 
 const INFO_PATTERNS = [
@@ -3596,9 +2738,6 @@ const INFO_PATTERNS = [
   { re: /steam/i, icon: "mdi:weather-fog" },
 ];
 
-// A network device's readings, found on its own device and on the devices that
-// hang from it: Synology gives each disk and each volume a device of its own,
-// UGREEN, Unraid and Glances name them on the device itself.
 function netSuggest(hass, cfg) {
   const anchor = anchorEntity(hass, { ...cfg, ...Object.fromEntries(NET_DISKS.map((i) => [`disk${i}_entity`, undefined])) });
   if (!anchor) return {};
@@ -3607,8 +2746,6 @@ function netSuggest(hass, cfg) {
   const devices = hass.devices || {};
   const ofDevice = (d) => Object.keys(hass.entities || {}).filter((id) => hass.entities[id].device_id === d && hass.states[id]);
   const nameOf = (d) => String((devices[d] && (devices[d].name_by_user || devices[d].name)) || "").trim().toLowerCase();
-  // A router's tracker makes a device of its own for the NAS, under the same
-  // name: the readings are on the other one.
   const devs = dev ? [dev].concat(Object.keys(devices).filter((d) => d !== dev && nameOf(d) && nameOf(d) === nameOf(dev)
     && !devices[d].via_device_id)) : [];
   const own = devs.length ? [...new Set(devs.flatMap(ofDevice))] : siblingEntityIds(hass, anchor).filter((id) => hass.states[id]);
@@ -3624,8 +2761,6 @@ function netSuggest(hass, cfg) {
   const cpu = (id) => pct(id) && /cpu|processor|processeur|prozessor/.test(words(id)) && !/user|utilisateur|system|iowait|temp|freq/.test(words(id));
   set("cpu_entity", pool.find((id) => cpu(id) && /total/.test(words(id))) || pool.find(cpu));
   set("memory_entity", pool.find((id) => pct(id) && /memory|memoire|(^|[\s_])(ram|mem)([\s_]|$)|speicher/.test(words(id)) && !/swap|echange/.test(words(id))));
-  // A volume, a pool or a filesystem's use, not what is free on it (OMV
-  // gives both, #143), and a disk's own only when nothing else says it.
   const volume = (id) => pct(id) && /volume|pool|storage|stockage|disk_use|array|file.?system|systeme.?de.?fichiers|dateisystem/.test(words(id))
     && !/memory|memoire|swap|cpu|free|libre|frei|wear|usure/.test(words(id));
   set("volume_entity", pool.find((id) => volume(id) && !/disk|disque/.test(words(id))) || pool.find(volume));
@@ -3638,7 +2773,6 @@ function netSuggest(hass, cfg) {
   set("ports_entity", pool.find((id) => sensor(id) && /ports?_?(up|active|actifs|connected|online|in_use)|(active|connected|up)_?ports/.test(words(id))));
   set("poe_entity", pool.find((id) => sensor(id) && /poe/.test(words(id)) && /^k?W$/.test(String(attr(id).unit_of_measurement || ""))));
   set("problem_entity", own.find((id) => domainOf(id) === "binary_sensor" && notDisk(id) && ["problem", "safety"].includes(attr(id).device_class)));
-  // A router: how many clients, the internet link and the main Wi-Fi.
   if (netLayoutOf(cfg, stateObj(hass, cfg.state_entity)) === "router") {
     const clients = (id) => sensor(id) && Number.isFinite(Number(hass.states[id].state)) && /client|connected|connectes|appareils|devices/.test(words(id))
       && !/guest|invite|iot|wired|cable|filaire|main|principal/.test(words(id));
@@ -3648,13 +2782,9 @@ function netSuggest(hass, cfg) {
     set("wifi_entity", own.find((id) => domainOf(id) === "switch" && /wi.?fi|wlan/.test(words(id)) && !/guest|invite|wps/.test(words(id))));
   }
   if (!NET_DISKS.some((i) => cfg[`disk${i}_entity`])) {
-    // A disk is best shown by its status, else by its temperature.
     const pick = (ids) => ids.find((id) => sensor(id) && !Number.isFinite(Number(hass.states[id].state)) && !/temp/.test(id))
       || ids.find((id) => sensor(id) && attr(id).device_class === "temperature") || ids[0];
     const lastNumber = (str) => { const m = String(str).match(/(\d+)\D*$/); return m ? parseInt(m[1], 10) : 0; };
-    // OpenMediaVault names a disk's device after its maker and model, its
-    // kernel name in brackets ("WDC WD40EFRX (data) [sda]"), or "Disk sda"
-    // (#143); a RAID array is no disk.
     const kernel = (name) => { const m = name.match(/\[(sd[a-z]+|hd[a-z]+|vd[a-z]+|nvme\d+n\d+|mmcblk\d+)\]\s*$|^disk\s+(sd[a-z]+|hd[a-z]+|vd[a-z]+|nvme\d+n\d+|mmcblk\d+)$/); return m ? m[1] || m[2] : ""; };
     let disks = children
       .map((d) => ({ d, name: stripAccents(String(hass.devices[d].name_by_user || hass.devices[d].name || "").toLowerCase()) }))
@@ -3677,11 +2807,6 @@ function netSuggest(hass, cfg) {
   return patch;
 }
 
-// EMS-ESP names a heat pump's entities after their telegram fields, the same
-// in every language it speaks: hptc1 is the heat carrier going out, hptc0 the
-// one coming back, hpcurrpower what the compressor draws, hppower the heat it
-// gives. The generic patterns would take curflowtemp for the flow, which on a
-// heat pump is the boiler module's sensor, often down in a buffer tank.
 const EMS_HP_FIELDS = {
   compressor_entity: "hpcompon",
   temperature_entity: "hptc1",
@@ -3705,7 +2830,6 @@ function emsSuggest(hass, cfg, siblings, domains) {
   return patch;
 }
 
-// The start every id of a device shares, cut at a word.
 function commonPrefixOf(ids) {
   const objects = ids.map((id) => id.split(".")[1] || "");
   if (objects.length < 3) return "";
@@ -3716,26 +2840,18 @@ function commonPrefixOf(ids) {
     while (i < words.length && i < w.length && words[i] === w[i]) i += 1;
     words = words.slice(0, i);
   }
-  // At least one word must be left of the shortest id.
   const shortest = Math.min(...objects.map((o) => o.split("_").length));
   if (words.length >= shortest) words = words.slice(0, shortest - 1);
   return words.length ? `${words.join("_")}_` : "";
 }
 
 const SHARED_FIELDS = ["heating_entity", "cooling_entity"];
-// Whether an entity's unit and class can be what a field reads. No unit says
-// nothing: a template or a word is left to its name.
-// What an entity's class says when its name says nothing a pattern knows
-// (temps_restant, Kasa's current_consumption): a power, an energy counter, a
-// door, the time left or the end time of the cycle.
 function classFits(hass, field, id) {
   const st = hass.states[id], dom = domainOf(id);
   const a = (st && st.attributes) || {};
   const dc = a.device_class;
   if (field === "power_entity") return dom === "sensor" && dc === "power";
   if (field === "battery_entity") return dom === "sensor" && dc === "battery";
-  // A camera's only light is its spotlight (Aarlo names it after the camera).
-  // Reolink's status LED and infrared lights are lights too.
   if (field === "spotlight_entity") return dom === "light" && !/status|led|infra|(^|[._])ir([._]|$)|night|nuit|nacht/.test(id);
   if (field === "charging_entity") return dom === "binary_sensor" && dc === "battery_charging";
   if (field === "energy_entity") return dom === "sensor" && dc === "energy" && ["total_increasing", "total"].includes(a.state_class);
@@ -3746,37 +2862,27 @@ function classFits(hass, field, id) {
   }
   return false;
 }
-// What a field prefers among the ids its pattern takes: EcoFlow names both
-// a socket's and the whole battery's input, and a feeder both what it last
-// served and what it is set to serve.
 const FIELD_PREFERS = {
   charge_power_entity: /total/,
   discharge_power_entity: /total/,
   serving_size_entity: /^(number|input_number|select)\./,
-  // A rain delay's setting and what is left of it share their name.
   robot_rain_entity: /^sensor\./,
 };
 function liveState(hass, id) {
   const st = hass.states[id];
-  // Home Assistant's own words, in lower case: Electrolux's "Unavailable"
-  // phase is a value.
   return !!st && !["unknown", "unavailable", ""].includes(String(st.state));
 }
 const ACTION_FIELD_RE = /^(start|pause|resume|stop|toggle|restart|reload|delay_set|filter_reset|pump_reset|refill|test|door_release)_entity$/;
 function bestFit(hass, field, ids) {
   if (!ids.length) return undefined;
   const prefer = FIELD_PREFERS[field];
-  // A button or a command has no value to show: its being unknown says nothing.
   const action = ACTION_FIELD_RE.test(field);
   const score = (id) => (prefer && prefer.test(id) ? 4 : 0) + (classFits(hass, field, id) ? 2 : 0) + (!action && liveState(hass, id) ? 1 : 0);
   let best = ids[0], top = score(best);
   for (const id of ids.slice(1)) { const v = score(id); if (v > top) { best = id; top = v; } }
   return best;
 }
-// The fields that read a number: a sensor whose value is a word (Bosch's
-// flow_control, "not present") reads none of them.
 const NUMERIC_FIELD_RE = /(temperature|power|humidity|battery|progress|energy|air_quality)_entity$/;
-// A calibration or an offset is a setting, never a reading.
 const SETTING_ID_RE = /calibrat|offset|correction|kalibrier|taratura|compens/i;
 function fieldFits(hass, field, id) {
   const dom = domainOf(id);
@@ -3787,8 +2893,6 @@ function fieldFits(hass, field, id) {
   const u = String(a.unit_of_measurement || "").toLowerCase();
   if (SETTING_ID_RE.test(id) && !/target|set|limit|reserve|size|weight/.test(field)) return false;
   if (NUMERIC_FIELD_RE.test(field) && liveState(hass, id) && !Number.isFinite(Number(hass.states[id].state))) return false;
-  // A battery's charge cycles are a count, not its charge, nor are its
-  // voltage, its temperature or its service due (Worx, Landroid, Automower).
   if (field === "battery_entity" && /cycl|zyklus|zyklen|ciclo|cykl|charges|volt|tension|spannung|temp|service|entretien|wartung|charging_time|temps_de_charge|ladezeit/i.test(id)) return false;
   if (/temperature_entity$|^probe(_[234])?(_target)?_entity$/.test(field)) return (!u || /\u00b0|^c$|^f$|^k$/.test(u)) && (!dc || dc === "temperature");
   if (field === "battery_entity") return (!u || u === "%") && (!dc || dc === "battery");
@@ -3800,7 +2904,6 @@ function fieldFits(hass, field, id) {
   return true;
 }
 
-// The entities of the devices hung under this one's (via_device).
 function childDeviceEntities(hass, entityId) {
   const reg = hass.entities && hass.entities[entityId];
   const dev = reg && reg.device_id;
@@ -3810,7 +2913,6 @@ function childDeviceEntities(hass, entityId) {
   return Object.keys(hass.entities || {}).filter((id) => kids.has(hass.entities[id].device_id) && hass.states[id]);
 }
 
-// Words that say a switch is a setting of the strip, not one of its sockets.
 const STRIP_NOT_SOCKET_RE = /usb|lock|verrou|child|led|indicator|light|backlight|power_on|restore|countdown|overload|mode|identify/;
 function stripSuggest(hass, cfg, siblings, prefix) {
   const bare = (id) => (id.split(".")[1] || "").slice(prefix && (id.split(".")[1] || "").startsWith(prefix) ? prefix.length : 0);
@@ -3831,81 +2933,49 @@ function stripSuggest(hass, cfg, siblings, prefix) {
   return out;
 }
 
-// The sections live in the editor, which is a file of its own in a release:
-// it hands them over, since only the editor ever asks for suggestions.
 function autoSuggest(hass, cfg, sectionsFor) {
   if (!cfg.state_entity || !stateObj(hass, cfg.state_entity)) return {};
   const type = detectApplianceType(cfg, stateObj(hass, cfg.state_entity));
   let siblings = siblingEntityIds(hass, cfg.state_entity).filter((id) => id !== cfg.state_entity);
-  // A Bambu printer's AMS is a device of its own under the printer's: its
-  // trays, humidity and drying are on it.
   if (type === "printer_3d") siblings = [...new Set(siblings.concat(childDeviceEntities(hass, cfg.state_entity)))];
   const amsTrays = type === "printer_3d" && !entityEntries(cfg.ams_entities, 4).length
     ? siblings.filter((id) => /^sensor\.(.*ams.*(tray|emplacement|slot)_?[1-4]|.*[._]a[1-4]_colou?r)$/i.test(id) && hass.states[id]).sort().slice(0, 4) : [];
-  // Only ever fill fields the current type actually shows: a suggestion the
-  // editor then hides is just a stray key in the user's YAML. Nor one its own
-  // picker would refuse: a sensor whose name says start is no start button.
   const sections = sectionsFor(type, amsTrays.length ? { ...cfg, ams_entities: amsTrays } : cfg);
   const allowed = new Set(sections.map((s) => s.field));
   const domains = Object.fromEntries(sections.map((s) => [s.field, s.includeDomains]));
-  // A type's own fields choose first: the generic ones would take a session's
-  // energy for the meter's.
   const patterns = { ...(TYPE_AUTO_PATTERNS[type] || {}) };
   for (const [field, re] of Object.entries(AUTO_PATTERNS)) if (!patterns[field]) patterns[field] = re;
   const patch = type === "heat_pump" ? emsSuggest(hass, cfg, siblings, domains) : {};
-  // On an EMS-ESP heat pump curflowtemp is never the pump's flow, even when
-  // hptc1 is missing: better no flow than the buffer tank's.
   const emsHeatPump = type === "heat_pump" && /^sensor\..*hpactivity$/.test(String(cfg.state_entity || ""));
   for (const f of Object.keys(patch)) if (!allowed.has(f)) delete patch[f];
   if (amsTrays.length) patch.ams_entities = amsTrays;
-  // A machine whose name says it washes and dries gets the option written
-  // down, so that the editor shows it ticked and the YAML says what the card
-  // is doing, rather than both relying on the name for ever.
   if (type === "washer" && cfg.washer_dryer === undefined && isWasherDryer(cfg, stateObj(hass, cfg.state_entity))) {
     patch.washer_dryer = true;
   }
-  // The words the device's own name brings to every id of the device: on a
-  // fridge, "fridge_power" holds "fridge" without being about it. An id is
-  // tried without them first.
   const prefix = commonPrefixOf(siblings.concat(cfg.state_entity));
   const bare = (id) => prefix ? `${domainOf(id)}.${(id.split(".")[1] || "").slice(prefix.length)}` : id;
   const ownReading = (hass.states[cfg.state_entity].attributes || {}).current_temperature;
-  // On a thermometer with several probes, one probe's battery, zones and
-  // target are not another's.
   const probeNo = (id) => (/(?:probe|sonde)_?(\d+)/i.exec(id) || [])[1];
   const ownProbe = type === "bbq_thermometer" ? probeNo(cfg.state_entity) : undefined;
   for (const [field, re] of Object.entries(patterns)) {
     if (cfg[field] || patch[field] || !allowed.has(field)) continue;
-    // A water_heater carries its own reading.
     if (field === "temperature_entity" && ["water_heater", "kettle"].includes(type) && ownReading !== undefined && ownReading !== null) continue;
-    // A field does not take what another has: a fridge's and a freezer's
-    // temperature are two entities. A valve says both heating and cooling.
     const used = new Set(Object.entries(patch).concat(Object.entries(cfg))
       .filter(([k]) => !(SHARED_FIELDS.includes(k) && SHARED_FIELDS.includes(field))).map(([, v]) => v));
     const fit = siblings.filter((id) => domains[field].includes(domainOf(id)) && !used.has(id) && fieldFits(hass, field, id)
       && !(ownProbe && probeNo(id) && /^probe_[234]_/.test(field) === (probeNo(id) === ownProbe))
       && !(emsHeatPump && field === "temperature_entity" && /(^|[._])curflowtemp$/.test(id)));
-    // A battery that measures what goes in and what comes out apart has no
-    // signed power: any power at hand would take the place of its charge.
     const twoPowers = type === "home_battery" && field === "power_entity"
       && fit.some((id) => patterns.charge_power_entity.test(bare(id))) && fit.some((id) => patterns.discharge_power_entity.test(bare(id)));
-    // Of the ids the pattern takes, the best: the one whose class says it
-    // (a duration before a "finish_in" flag), then one with a value (a
-    // programme in use before the next cycle's setting, still unknown).
     const byName = fit.filter((id) => re.test(bare(id)));
     const named = byName.length ? byName : fit.filter((id) => re.test(id));
     const match = bestFit(hass, field, named) || (twoPowers ? undefined : bestFit(hass, field, fit.filter((id) => classFits(hass, field, id))));
     if (match) patch[field] = match;
   }
-  // ha-google-home puts a speaker's alarms and timers on a device of its
-  // own (#136): found by the speaker's name, and by their own attributes.
   if (type === "speaker") {
     const base = String(cfg.state_entity).split(".")[1] || "";
     const own = (dom, attr, suffix) => Object.keys(hass.states).find((id) => id.startsWith(`${dom}.${base}`) && (attr ? (hass.states[id].attributes || {})[attr] !== undefined : id.endsWith(suffix)));
     const found = { alarms_entity: own("sensor", "next_alarm_status"), timers_entity: own("sensor", "next_timer_status"), alarm_volume_entity: own("number", "", "_alarm_volume") };
-    // A Voice PE's own entities: on its device, or by its exact name when the
-    // player is Music Assistant's, on a device apart. A second Voice PE only
-    // adds to that name.
     if (isVoicePe(cfg, stateObj(hass, cfg.state_entity))) {
       const name = base.replace(/_media_player$/, "");
       const pick = (dom, end) => siblings.find((id) => id.startsWith(`${dom}.`) && id.endsWith(`_${end}`)) || [`${dom}.${name}_${end}`].find((id) => hass.states[id]);
@@ -3915,16 +2985,12 @@ function autoSuggest(hass, cfg, sectionsFor) {
     for (const [f, id] of Object.entries(found)) if (id && !cfg[f] && allowed.has(f)) patch[f] = id;
   }
   if (type === "network") Object.assign(patch, netSuggest(hass, cfg));
-  // A power strip's sockets: the device's switches, each with the power
-  // sensor that shares a word with it, and its USB switch on its own.
   if (type === "power_strip") {
     delete patch.power_entity;
     delete patch.energy_entity;
     if (!(Array.isArray(cfg.outlets) && cfg.outlets.length)) Object.assign(patch, stripSuggest(hass, cfg, siblings, prefix));
   }
-  // An entity already given a field of its own would only repeat itself.
   const takenIds = () => new Set(Object.values(patch).concat(Object.values(cfg)).flat());
-  // Home Connect's alerts, on an empty list only.
   if (!alertsArray(cfg.alerts_entities).length) {
     const taken = takenIds();
     const found = siblings.filter((id) => !taken.has(id) && isEventAlert(hass, id)).slice(0, ALERTS_MAX);
@@ -3943,14 +3009,7 @@ function autoSuggest(hass, cfg, sectionsFor) {
   return patch;
 }
 
-// ---------------------------------------------------------------------------
-// Appliance types
-// ---------------------------------------------------------------------------
 
-// What each type can express. Drives both the illustration and which sections
-// the visual editor offers: a hood has no program, no remaining time and no
-// door, and a cooktop has no cycle at all, so offering those fields anyway
-// would only be noise.
 const TYPE_CAPS = {
   washer: { cycle: true, door: true },
   dryer: { cycle: true, door: true },
@@ -3959,89 +3018,32 @@ const TYPE_CAPS = {
   microwave: { cycle: true, door: true, powerLevel: true },
   hood: { fan: true, light: true, filter: true, boost: true },
   cooktop: { zones: true, childLock: true },
-  // A fridge never stops, so it has no cycle, no program and nothing to press.
-  // What it has is a health summary, which is what its state line carries.
   fridge: { fridgeTemp: true, door: true, freezerDoor: true, ice: true, readOnly: true },
   kettle: { kettleTemp: true },
-  // Robot cuiseur. Bosch ships one (the Cookit) but it has no keys at all in
-  // the public Home Connect API (only an icon in the docs stylesheet), and
-  // Thermomix and Cookeo have no official integration either. So the options
-  // stay generic on purpose: whatever an owner can expose, plus a smart plug.
   cooker: { cycle: true, temperature: true, heating: true, speed: true },
-  // Coffee machine, the opposite case: Home Connect exposes it in detail, and
-  // the three consumables below are the reason to put one on a dashboard.
   coffee: { cycle: true, consumables: true },
-  // Rice cooker. Everything it reports already exists on the card: MIoT gives
-  // status, cook-mode and left-time, which are the state, the program and the
-  // remaining time. It needs a drawing of its own and nothing else.
   rice_cooker: { cycle: true, temperature: true, heating: true },
-  // A storage tank. It heats or it waits, and the water temperature is the one
-  // reading worth having. Nothing to program and no cycle to count down.
   water_heater: { tankTemp: true },
-  // A combi boiler, which is not a tank: the same flame serves the radiators or
-  // the taps, and which one is the whole story.
   boiler: { boilerMode: true },
-  // An air-to-water heat pump: the radiators, the hot water tank, and the
-  // outdoor unit that sometimes has to melt its own ice.
   heat_pump: { heatPump: true },
-  // A 3D printer: a job with a progress and a remaining time like any cycle,
-  // two heaters to bring up to temperature first, and often a chamber light.
   printer_3d: { cycle: true, light: true, printer3d: true },
-  // A pet feeder. It sits idle almost all the time, so it is read like a
-  // fridge rather than run like a washer: no cycle, no programme, no door.
-  // What matters is how much was served today and when the last meal was.
   pet_feeder: { petFeeder: true },
-  // A pet fountain. It runs all day, so like a feeder it is read rather than
-  // run: the water flowing, the filter and the pump that wear, and the water
-  // left in the tank when the fountain knows it.
   pet_fountain: { petFountain: true },
-  // An iron, on its own or on the base of a steam generator. Nothing connects
-  // one to Home Assistant, so it is read from the smart plug it is on, which
-  // is why it is there: an iron left on is the one an owner worries about.
   iron: { iron: true },
-  // A toaster, read from its plug like the iron: it waits, it toasts, and the
-  // slices pop up. Nothing reports a toaster to Home Assistant on its own.
   toaster: { toaster: true },
-  // A hair dryer, read from its plug: the fan alone draws a few dozen watts,
-  // the heater a thousand more, so the meter tells cool air from hot.
   hair_dryer: { hairDryer: true },
-  // A switch, a server, a NAS or a rack: nothing to run, only to read. It is
-  // online, busy or in alert, and its LEDs say why.
   network: { network: true, readOnly: true },
-  // A robot: a vacuum, a mop or a mower. Nothing to count down, but a base
-  // it leaves and comes back to, and a station that sometimes has work of its
-  // own.
   robot: { robot: true },
-  // A pool pump: it filters, rests, backwashes or keeps the frost out, and its
-  // pool has a light.
   pool_pump: { poolPump: true, light: true },
-  // Solar panels: they produce, a little or a lot, or rest at night. Nothing
-  // to start or stop, only to read.
   solar: { solar: true, readOnly: true },
-  // A home battery, on a wall or on wheels: it charges, discharges or rests,
-  // and keeps a reserve for a power cut.
   home_battery: { homeBattery: true, readOnly: true },
-  // A bathroom scale: the last weight, how far the goal is, and what the body
-  // is made of.
   scale: { scale: true },
-  // A UPS: on mains or on its battery, how long that battery would last, and
-  // what it carries.
   ups: { ups: true },
-  // A camera: whether it watches, streams or records, what it has seen, and
-  // its privacy mode. Never its picture: Home Assistant has cards for that.
   camera: { camera: true },
-  // A lamp: on or off, how bright, in what colour, and its effect.
   lamp: { lamp: true },
-  // A mailbox: empty or with mail in it, and its doors.
   mailbox: { mailbox: true, readOnly: true },
-  // An essential oil diffuser: its mist, continuous or now and then, its
-  // light, and its tank.
   diffuser: { diffuser: true, light: true },
-  // Heat recovery ventilation: fresh air in through the exchanger, stale air
-  // out, a bypass for the summer nights and a filter to change.
   hrv: { hrv: true },
-  // Ten drawings from the HACF thread: two pumps, underfloor heating, a spa,
-  // a sauna, an aquarium, an electricity meter and a Christmas tree.
   water_pump: { ntPump: true },
   floor_heating: { ntFloor: true },
   spa: { ntSpa: true },
@@ -4051,104 +3053,53 @@ const TYPE_CAPS = {
   aquarium: { ntAqua: true },
   meter: { ntMeter: true, readOnly: true },
   christmas_tree: { ntTree: true },
-  // A scooter, a bike, a gyropode or a motorcycle on its charger (#72).
   mobility: { ntMobility: true },
-  // Watering, a self-cleaning litter box, a smoke, CO or leak detector, a
-  // speaker.
   irrigation: { ntIrrigation: true },
   litter_box: { ntLitter: true },
   detector: { ntDetector: true },
-  // A finger bot (HACF #163): its press and the plug that charges it.
   fingerbot: { ntFingerbot: true },
-  // A motorised shut-off valve (#123), turned from its own switch.
   valve: { ntValve: true },
-  // A wall drying rack (#124), read from its contact sensor.
   drying_rack: { readOnly: true },
-  // A power strip: a switch per socket, each switched on the drawing.
   power_strip: { ntStrip: true },
-  // A kitchen robot, read from the plug it is on (HACF #170).
   food_processor: { ntFood: true },
-  // A Ninja CREAMi or SLUSHi (HACF #217), read from its plug.
   frozen_treat: { ntTreat: true },
-  // A workshop tool, a food steamer and a canister vacuum, read from their
-  // plug: off, ready, at work (HACF #260).
   workshop_tool: { ntTool: true },
   steamer: { ntSteamer: true },
-  // An instantaneous water heater: no tank, it heats while a tap is open.
   instant_water_heater: {},
   canister_vacuum: { ntCanister: true },
-  // A water dispenser, chiller and carbonator (#140), mostly on a plug.
   water_dispenser: { ntWater: true },
-  // A gas fireplace (#130): flame, fan, lights and pilot on their own.
   gas_fireplace: { ntFire: true },
   speaker: { ntSpeaker: true },
-  // A game console, on PlayStation Network, Xbox, the PS4 integration or a plug.
   console: { ntConsole: true },
-  // A streaming box: Apple TV, Fire TV, Chromecast, Shield, Roku, a set-top box.
   streamer: { ntStreamer: true },
   climate_sensor: { readOnly: true },
-  // A heated blanket (#157), one side or two.
   heated_blanket: {},
-  // A shower toilet (HACF #264).
   smart_toilet: {},
-  // A blood pressure monitor (#163), read only.
   blood_pressure: { readOnly: true },
-  // The wind (#172), read only.
   wind_sensor: { readOnly: true },
-  // A shiatsu foot massager (#158), often on an IR remote with no feedback.
   foot_massager: {},
-  // A propane cylinder and a BBQ thermometer (#154, #156), read only.
   gas_cylinder: { readOnly: true },
   bbq_thermometer: { readOnly: true },
-  // A window covering, a pergola or an awning (#109), driven by its own buttons.
   cover: { ntCover: true },
-  // The heating of #81 to #84: a buffer tank, a fresh water station, solar
-  // thermal collectors and a log stove, read from their temperatures.
   storage_tank: { readOnly: true },
   fresh_water_station: { readOnly: true },
   solar_thermal: { readOnly: true },
   wood_stove: { readOnly: true },
   humidifier: { ntHumidifier: true },
-  // A thermostat on the wall or a valve on a radiator: the room, the
-  // setpoint, and whether it calls for heat. A climate entity says it all.
   thermostat: { thermostat: true, readOnly: true },
-  // A television, a projector or a computer, read from its plug: what it
-  // draws at rest is its standby, and a media player says what it shows.
   screen: { screen: true },
-  // An air purifier: it runs, sleeps or heats, its fan blows forward or back
-  // and turns from side to side, and its gauge reads the air it cleans.
   air_purifier: { airPurifier: true },
-  // A fan on its stand, on a desk or on the ceiling: a speed, a preset, an
-  // oscillation, and for the ceiling a direction and often a light.
   fan: { fanAppliance: true },
-  // A pellet stove: a fire behind glass, a hopper of pellets beside it, and a
-  // display that names the phase. No cycle and no programme, but a status that
-  // says more than on and off: lighting, burning, modulating, the eco pause,
-  // the cool-down and the cleaning of the burn pot.
   pellet_stove: { pelletStove: true },
-  // A split air conditioner's indoor unit: the mode it cools, heats, dries or
-  // blows in, the vanes that point the air and the fan that pushes it. No
-  // cycle, and a climate entity usually says everything else.
   air_conditioner: { airConditioner: true },
-  // A portable dehumidifier: the humidity it aims at and the tank it fills.
   dehumidifier: { dehumidifier: true },
-  // A small room heater, blowing or oil-filled, on a thermostat or a plug.
   space_heater: { spaceHeater: true },
-  // A towel warmer, driven by the pilot wire's modes.
   towel_warmer: { towelWarmer: true },
-  // An air fryer: a cycle with a temperature, a basket that comes out and,
-  // on the Philips, a reminder to shake it.
   air_fryer: { cycle: true, temperature: true, airFryer: true },
-  // An EV charger on the wall: no cycle to count down, but a car that is
-  // there or not, a charge that runs, pauses or is done, and the energy and
-  // the current that go with it.
   ev_charger: { evCharger: true },
 };
 const APPLIANCE_TYPES = Object.keys(TYPE_CAPS);
 const LAUNDRY_TYPES = ["washer", "dryer", "dishwasher"];
-// Fields no other type has. Their presence identifies a fridge on its own,
-// which matters because a fridge is the one type that can be configured
-// without a state entity at all.
 const FRIDGE_ONLY_FIELDS = [
   "fridge_temperature_entity",
   "freezer_temperature_entity",
@@ -4157,10 +3108,8 @@ const FRIDGE_ONLY_FIELDS = [
   "fridge_layout",
 ];
 
-// How long a feeder that does not say so is drawn serving.
 const FEED_PULSE_MS = 30000;
 
-// Same for a pet feeder: nothing else counts portions.
 const FEEDER_ONLY_FIELDS = [
   "feeder_layout",
   "portions_today_entity",
@@ -4171,23 +3120,10 @@ const FEEDER_ONLY_FIELDS = [
   "level_b_entity",
 ];
 
-// Same for a pet fountain: nothing else has a pump to clean.
 const FOUNTAIN_ONLY_FIELDS = ["fountain_layout", "pump_clean_entity", "pump_reset_entity", "water_level_entity", "pump_running_entity"];
 
-// Same for a 3D printer: nothing else has a nozzle or a print bed.
-// A flue gas reading belongs to a fire, and the only fire the card draws is a
-// stove's.
 const STOVE_ONLY_FIELDS = ["flue_temperature_entity"];
-// And vanes point the air of an air conditioner only.
 const AC_ONLY_FIELDS = ["vane_vertical_entity", "vane_horizontal_entity", "purifier_entity"];
-// A gauge of the air and the shape of a purifier belong to a purifier, and
-// the shape of a fan, its blades and its oscillation to a fan.
-// The domains a type's main entity may be, besides a sensor: a tank, a
-// combi boiler and a heat pump are often their integration's own water_heater
-// or climate entity, a stove, an air conditioner and a heater their climate
-// entity, a dehumidifier its humidifier or climate entity, a towel warmer a select on
-// its pilot wire; and the ones that live on a smart plug may be read from the
-// plug itself.
 const STATE_DOMAINS = {
   thermostat: ["climate"],
   hood: ["fan", "switch", "select"], kettle: ["water_heater", "switch"],
@@ -4248,30 +3184,18 @@ const STATE_DOMAINS = {
   solar_thermal: ["binary_sensor", "switch", "sensor"],
   wood_stove: ["sensor", "binary_sensor", "switch", "input_boolean", "climate"],
 };
-// A model, a picture, the players it shows and a session lock belong to a
-// screen.
 const SCREEN_ONLY_FIELDS = ["weather_entity", "screen_entity", "lift_entity", "screen_layout", "laptop_style", "laptop_color", "screen_image", "media_entity", "media2_entity", "media3_entity", "lock_entity", "source_entity",
   "screensaver_entity", "charging_entity", "url_entity", "brightness_entity", "last_interaction_entity", "reload_entity",
   "restart_entity", "screenshot_entity"];
-// Ports, bays, disks and traffic belong to a network device.
 const NETWORK_ONLY_FIELDS = ["network_layout", "switch_ports", "bays", "busy_threshold", "temperature_alert", "cpu_entity",
   "memory_entity", "volume_entity", "download_entity", "upload_entity", "ports_entity", "ports_total", "poe_entity",
   "problem_entity", "disk1_entity", "disk2_entity", "disk3_entity", "disk4_entity", "disk5_entity", "disk6_entity", "disk7_entity", "disk8_entity", "clients_entity", "wan_entity", "wifi_entity", "guest_wifi_entity", "router_style", "raspberry_style"];
 const SCREEN_MEDIA_FIELDS = ["media_entity", "media2_entity", "media3_entity"];
 const PURIFIER_ONLY_FIELDS = ["purifier_layout", "air_quality_entity", "display_entity", "humidifier_entity", "deep_clean_entity", "filter2_life_entity"];
 const FAN_ONLY_FIELDS = ["fan_layout", "wood_blades", "fan_direction_inverted", "oscillating"];
-// A water tank and a humidity reading belong to a dehumidifier, and the
-// choice of a heater's model to a heater.
 const DEHUMIDIFIER_ONLY_FIELDS = ["tank_entity", "current_humidity_entity"];
-// A basket, and the reminder to shake it, belong to an air fryer.
 const FRYER_ONLY_FIELDS = ["fryer_layout", "basket_entity", "shake_entity", "basket2_state_entity"];
-// A car at the plug, the energy of a charging session and a current limit
-// belong to a charger. Like a fridge, it can do without a state entity: the
-// plug and the power meter are enough.
 const EV_ONLY_FIELDS = ["vehicle_entity", "session_energy_entity", "current_limit_entity", "discharge_power_entity"];
-// What a card with no state entity reads in its place, first to last, and
-// so what a tap on it opens: a charger's meter or plug, a fridge's probes,
-// doors or meter, a feeder's counters or its button.
 const NO_STATE_SOURCES = {
   ev_charger: ["power_entity", "vehicle_entity"],
   fridge: ["fridge_temperature_entity", "freezer_temperature_entity", "door_entity", "freezer_door_entity", "ice_maker_entity",
@@ -4290,7 +3214,6 @@ function noStateSourceOf(cfg, type) {
   const field = (NO_STATE_SOURCES[type] || []).find((f) => cfg[f]);
   return field ? cfg[field] : undefined;
 }
-// The parts a 3D printer can draw on its bed; "random" picks one per job.
 const PRINT_PARTS = ["cube", "pyramid", "duck", "benchy", "figure", "cat", "vase", "knight", "rocket"];
 
 const PRINTER_ONLY_FIELDS = [
@@ -4312,31 +3235,22 @@ const PRINTER_ONLY_FIELDS = [
   "ams_connected_entity",
 ];
 
-// The compact modes: "hide" draws no appliance, the card's original compact
-// mode; "side" draws it small on the left, with the text beside it. Both
-// move the buttons and the corner switches up onto the name's line.
-// The drawing's size, 0.3 to 1.2 times its own, the text left as it is.
 function illustrationSizeOf(v) {
   const n = parseFloat(v);
   if (!isFinite(n) || n <= 0) return 1;
   return Math.round(Math.min(1.6, Math.max(0.3, n)) * 100) / 100;
 }
 
-// The background behind the drawing: none, a neutral tile, or the same tile
-// tinted by the state's colour, so a wall of cards reads as one set.
 function illustrationBackdropOf(v) {
   return v === "neutral" || v === "state" ? v : "";
 }
 
-// The text's size, 0.7 to 1.4 times its own, the drawing left as it is.
 function fontScaleOf(v) {
   const n = parseFloat(v);
   if (!isFinite(n) || n <= 0) return 1;
   return Math.round(Math.min(1.4, Math.max(0.7, n)) * 100) / 100;
 }
 
-// Whether a compact card's lines are shown, as this browser left them. The
-// key is the card's own entity, so two cards of the same appliance agree.
 function linesKey(cfg) {
   return `ha-appliance-card:lines:${cfg.state_entity || cfg.power_entity || cfg.name || cfg.appliance_type || ""}`;
 }
@@ -4359,8 +3273,6 @@ function compactModeOf(v) {
   return v === true || s === "true" || s === "hide" ? "hide" : "";
 }
 
-// The type menu, by family, each sorted by its name in the user's language:
-// thirty types in one list were hard to find one's way in.
 const TYPE_GROUPS = [
   ["laundry", ["washer", "dryer", "iron", "drying_rack"]],
   ["kitchen", ["dishwasher", "oven", "microwave", "hood", "cooktop", "fridge", "kettle", "cooker", "coffee", "rice_cooker", "air_fryer", "toaster", "pellet_grill", "food_processor", "frozen_treat", "water_dispenser", "steamer", "bbq_thermometer"]],
@@ -4382,41 +3294,27 @@ function caps(type) {
 }
 
 const RICE_COOKER_RE = /rice.?cooker|ricecooker|pre.?cooker|cuiseur.?(a.?)?riz|reiskocher|arrocera|cuociriso|rijstkoker|multicooker.?rice/;
-// VeSync's air fryer reports a cook status; so do ovens and hobs, by name.
 const COOK_STATUS_RE = /^(?!.*(oven|four|hob|cooktop|microwave|cooker|kettle|coffee)).*cook(ing)?.?status/;
 function optionsInclude(st, words) {
   const options = st && st.attributes && Array.isArray(st.attributes.options) ? st.attributes.options.map((o) => String(o).toLowerCase()) : [];
   return words.every((w) => options.includes(w));
 }
-// Names that say an air conditioner only where one can live: a solar
-// inverter's ac_power is alternating current.
 const AC_WORD_RE = /(^|[\s._])ac([\s._]|$)/;
-// nameHay: a second pass on the entity's name, when its id said nothing.
 function detectApplianceType(cfg, st, nameHay) {
   if (cfg.appliance_type && cfg.appliance_type !== "auto") return cfg.appliance_type;
-  // A humidifier by its own fields or its entity's class, before a humidity
-  // sensor makes a dehumidifier of it. Essential oil diffusers often report
-  // as humidifiers too, and keep their drawing.
   if (!cfg.humidifier_entity && HUMIDIFIER_ONLY_FIELDS.some((f) => cfg[f])) return "humidifier";
-  // VeSync gives its humidifiers no class at all: the domain says it, unless
-  // the name or the action say it dries.
   if (st && domainOf(cfg.state_entity) === "humidifier" && !DIFFUSER_ONLY_FIELDS.some((f) => cfg[f])) {
     const named = stripAccents(`${cfg.state_entity || ""} ${stHay(st)} ${cfg.name || ""}`).toLowerCase();
     const dc = st.attributes.device_class;
     if (!DIFFUSER_NAME_RE.test(named) && (dc === "humidifier" || (!dc && !/dehumid|deshumid|entfeucht|deumidif|ontvocht|avfukt|affugt|osuszacz|odvlh|\u9664\u6e7f/.test(named) && st.attributes.action !== "drying"))) return "humidifier";
   }
   if (st && domainOf(cfg.state_entity) === "humidifier" && st.attributes.device_class === "dehumidifier") return "dehumidifier";
-  // A fridge-only field settles it before any name matching: those keys mean
-  // nothing on the other seven types, and a fridge may have no state entity
-  // whose name could be matched in the first place.
   if (FRIDGE_ONLY_FIELDS.some((f) => cfg[f])) return "fridge";
   if (PRINTER_ONLY_FIELDS.some((f) => cfg[f])) return "printer_3d";
   if (FEEDER_ONLY_FIELDS.some((f) => cfg[f])) return "pet_feeder";
   if (FOUNTAIN_ONLY_FIELDS.some((f) => cfg[f])) return "pet_fountain";
   if (STOVE_ONLY_FIELDS.some((f) => cfg[f])) return "pellet_stove";
   if (AC_ONLY_FIELDS.some((f) => cfg[f])) return "air_conditioner";
-  // A humidity sensor is a dehumidifier's, unless the fields of a
-  // ventilation unit say otherwise (#54).
   if (DEHUMIDIFIER_ONLY_FIELDS.some((f) => cfg[f]) && !HRV_ONLY_FIELDS.some((f) => cfg[f])) return "dehumidifier";
   if (cfg.heater_layout) return "space_heater";
   if (cfg.toaster_layout) return "toaster";
@@ -4425,8 +3323,6 @@ function detectApplianceType(cfg, st, nameHay) {
   if (cfg.boiler_layout) return "boiler";
   if (cfg.towel_warmer_layout) return "towel_warmer";
   if (cfg.hair_dryer_layout || cfg.heat_threshold) return "hair_dryer";
-  // A speaker may have a second media player too (media_entity): its drawing
-  // or its entity's class says it is not a screen.
   if (cfg.speaker_layout) return "speaker";
   if (cfg.media_entity && st && domainOf(cfg.state_entity) === "media_player" && st.attributes.device_class === "speaker"
     && !SCREEN_ONLY_FIELDS.some((f) => f !== "media_entity" && cfg[f])) return "speaker";
@@ -4438,15 +3334,12 @@ function detectApplianceType(cfg, st, nameHay) {
   if (BATTERY_ONLY_FIELDS.some((f) => cfg[f])) return "home_battery";
   if (SCALE_ONLY_FIELDS.some((f) => cfg[f])) return "scale";
   if (UPS_ONLY_FIELDS.some((f) => cfg[f])) return "ups";
-  // A motion sensor on a light is a floodlight's (HACF #171), not a camera's.
   const lampMotion = !!cfg.lamp_layout || domainOf(cfg.state_entity) === "light";
   if (CAMERA_ONLY_FIELDS.some((f) => cfg[f] && !(f === "motion_entity" && lampMotion))) return "camera";
   if (LAMP_ONLY_FIELDS.some((f) => cfg[f])) return "lamp";
   if (MAILBOX_ONLY_FIELDS.some((f) => cfg[f])) return "mailbox";
   if (DIFFUSER_ONLY_FIELDS.some((f) => cfg[f])) return "diffuser";
   if (HRV_ONLY_FIELDS.some((f) => cfg[f])) return "hrv";
-  // The two bounds of a tank are also a water heater's (#178): what the rest
-  // of the card says decides.
   if (["charge_min_temp", "charge_max_temp"].some((f) => cfg[f] !== undefined && cfg[f] !== "")) {
     const rest = { ...cfg };
     delete rest.charge_min_temp; delete rest.charge_max_temp;
@@ -4454,37 +3347,22 @@ function detectApplianceType(cfg, st, nameHay) {
   }
   for (const [ty, fields] of Object.entries(NT_ONLY_FIELDS)) if (!(ty === "humidifier" && cfg.humidifier_entity) && fields.some((f) => cfg[f] !== undefined && cfg[f] !== "")) return ty;
   {
-    // A spa, a sauna, an aquarium, a meter, a Christmas tree and the rest of
-    // the HACF drawings by their name, before a light makes a lamp of them.
     const named = stripAccents(`${cfg.icon || ""} ${cfg.state_entity || ""} ${stHay(st)} ${cfg.name || ""}`).toLowerCase();
-    // A television that says it is one is no streaming box, Fire TV inside or not.
     for (const [ty, re] of NT_NAME_RES) if (re.test(named) && !(ty === "streamer" && st && st.attributes.device_class === "tv")) return ty;
-    // Gecko calls its spa nothing but its name: the icon says it.
     if (st && st.attributes.icon === "mdi:hot-tub") return "spa";
   }
-  // Home Assistant has a domain of its own for each of them. A valve is a
-  // tap unless it says gas.
   if (domainOf(cfg.state_entity) === "valve" && !(st && st.attributes.device_class === "gas")) return "irrigation";
   if (domainOf(cfg.state_entity) === "valve") return "valve";
   if (["vacuum", "lawn_mower"].includes(domainOf(cfg.state_entity))) return "robot";
-  // A shutter, a blind, a pergola or an awning (#109); a gate, a garage door
-  // or a door is no window covering.
   if (domainOf(cfg.state_entity) === "cover" && !(st && ["garage", "gate", "door", "damper"].includes(String(st.attributes.device_class || "")))) return "cover";
   if (domainOf(cfg.state_entity) === "camera") return "camera";
-  // An intercom may be nothing but its button (#148).
   if (CAM_BELL_DOMAINS.includes(domainOf(cfg.state_entity)) && /^intercom/.test(cameraLayoutOf(cfg, st))) return "camera";
   if (domainOf(cfg.state_entity) === "light") return "lamp";
-  // A smoke, CO, gas or water sensor, a door or window contact (HACF #188)
-  // or a vibration sensor by its device class (X-Sense gives none,
-  // only its alarm_status); a media player that is no television. A player
-  // nothing says anything about is a screen: Apple TV, Cast and Plex name no
-  // class. It is never a washing machine.
   if (domainOf(cfg.state_entity) === "binary_sensor" && (["smoke", "carbon_monoxide", "gas", "moisture", "door", "window", "opening", "garage_door", "vibration"].includes(String((st && st.attributes.device_class) || "")) || /_alarm_status$/.test(String(cfg.state_entity)))) return "detector";
   if (domainOf(cfg.state_entity) === "media_player" && st && st.attributes.device_class !== "tv"
     && (st.attributes.device_class === "speaker" || /sonos|homepod|juke.?box|echo|nest.?(audio|mini)|google.?home|speaker|enceinte|lautsprecher|altavoz|altoparlante|soundbar|barre.?de.?son|music.?assistant|airplay|snapcast|bose|wiim|bluesound|linkplay|heos|denon|marantz|yamaha|hivi/.test(stripAccents(`${cfg.state_entity} ${stHay(st)}`).toLowerCase()))) return "speaker";
   if (domainOf(cfg.state_entity) === "media_player" && st) return st.attributes.device_class === "receiver" ? "speaker" : "screen";
   {
-    // A diffuser and a ventilation unit by their name or their maker's.
     const named = stripAccents(`${cfg.icon || ""} ${cfg.state_entity || ""} ${stHay(st)}`).toLowerCase();
     if (DIFFUSER_NAME_RE.test(named)) return "diffuser";
     if (HRV_NAME_RE.test(named)) return "hrv";
@@ -4495,159 +3373,72 @@ function detectApplianceType(cfg, st, nameHay) {
   if (FRYER_ONLY_FIELDS.some((f) => cfg[f])) return "air_fryer";
   if (EV_ONLY_FIELDS.some((f) => cfg[f])) return "ev_charger";
   const hay = nameHay !== undefined ? nameHay : `${cfg.icon || ""} ${cfg.state_entity || ""} ${(st && st.attributes.icon) || ""}`.toLowerCase();
-  // Before everything else: a printer's entities are named after its maker or
-  // its software, and a Bambu Lab one after its model ("p1s_...", "a1_...").
   if (/3d.?print|print.?3d|(^|[\s._])k1(c|.?max)([\s._]|$)|printer-3d|octoprint|prusa|bambu|klipper|moonraker|creality|elegoo|centauri|anycubic|kobra|flashforge|snapmaker|voron|reprap|duet3d|ultimaker|dremel|mainsail|neptune.?[1-4]|saturn.?[1-4]|(^|[\s._])mars.?[1-5]|(^|[\s._])k[12]_(plus|max|pro|se)|(^|[\s._])(x1c|x1e|p1s|p1p|p2s|a1|a1_mini|a1mini|a2l|h2c|h2d|h2dpro|h2s|x2d)_|(^|[\s.])x1_(?!carbon|yoga|nano|extreme)|(^|[\s._-])ender[._-]?\d/.test(hay)) return "printer_3d";
-  // An EV charger, by its name in any language, by its maker's or its
-  // integration's, or by the icon of a charging station. "Charger" alone
-  // could be a phone's on a plug, so it needs its car. An integration that
-  // names its device after its model or its serial still lists its states.
   if (EV_NAME_RE.test(hay) || evOptionsSayCharger(st)) return "ev_charger";
-  // An air fryer, by its name in any language, by Cosori's maker name, or by
-  // the cook_status VeSync gives it. Before the oven and the microwave, since
-  // plenty of them are sold as air fryer ovens.
-  // A hair dryer, before the tumble dryer that "dryer" and "seche" would make
-  // of it.
   if (HAIR_DRYER_RE.test(hay) || STRAIGHTENER_RE.test(hay)) return "hair_dryer";
-  // A rice cooker before it: Xiaomi's says cook_status too.
   if (RICE_COOKER_RE.test(hay)) return "rice_cooker";
   if (COOK_STATUS_RE.test(hay) || optionsInclude(st, ["preheat_end"])) return "air_fryer";
   if (/air.?fr[iy]er|airfryer|friteuse|fritteuse|hei(ss|\u00df)luft|freidora|fritadeira|friggitrice|frituurpan|frytkownic|frit[e\u00e9]z|cosori|\u7a7a\u6c14\u70b8|\u0430\u044d\u0440\u043e\u0433\u0440\u0438\u043b|\u0430\u044d\u0440\u043e\u0444\u0440\u0438\u0442/.test(hay)) return "air_fryer";
-  // A garden pond's pump and its fountain (HACF #264), before the pet
-  // fountain that "fontaine" would make of it.
   if (POND_NAME_RE.test(hay) && !/pisc|pool|piscina|schwimm/.test(hay)) return "water_pump";
-  // A pet fountain, by its name in any language. Before the feeder, since a
-  // maker that sells both often puts the word pet in front of each.
   if (/fountain|eversweet|trinkbrunnen|wasserbrunnen|fontaine|abreuvoir|fuente|bebedero|fontanella|drinkfontein|font(a|\u00e4)n|vannfontene|font(a|\u00e6)ne|poide(l|\u0142)ko|font(a|\u00e1)nk|\u996e\u6c34\u673a|\u043f\u043e\u0438\u043b\u043a/.test(hay)) return "pet_fountain";
-  // A feeder names itself after what it holds as often as after what it is.
   if (/feeder|pet.?feed|smart.?feed|fresh.?element|yumshare|croquette|kibble|futterautomat|comedero|alimentador|voerautomaat|foderautomat|f\u00f4rautomat|forautomat|karmnik|krmitko|\u5582\u98df|\u043a\u043e\u0440\u043c\u0443\u0448\u043a/.test(hay)) return "pet_feeder";
-  // A Litter-Robot's status code says what it is; its name need not.
   if (optionsInclude(st, ["ccp", "rdy"])) return "litter_box";
-  // A robot vacuum, mop or mower by its name or its maker's, read without
-  // the entities' domains. Dreame's purifier is no robot.
   if (!["fan", "climate"].includes(domainOf(cfg.state_entity)) && !/purif/.test(hay) && ROBOT_NAME_RE.test(stripAccents(hay.replace(/\b[a-z_]+\./g, " ")))) return "robot";
-  // A UPS, by its name in any language or by its maker's line.
-  // "Onduleur" alone is a UPS when its state is one's (NUT: OL, OB LB, ...),
-  // a solar inverter otherwise.
   const upsNamed = stripAccents(hay.replace(/\b[a-z_]+\./g, " "));
   const upsState = !!st && /^((ol|ob|lb|hb|rb|chrg|dischrg|byp|ovr|trim|boost|fsd)(\s+|$))+$|^(online|on.?battery)$/i.test(String(st.state).trim());
-  // A parcel on its way with UPS is no UPS.
   if ((UPS_NAME_RE.test(upsNamed) || (upsState && /onduleur/.test(upsNamed))) && !/parcel|package|colis|paket|deliver|livraison|tracking|suivi|(^|[^a-z])mail/.test(upsNamed)) return "ups";
-  // A pool pump, by its name in any language or by Oklyn's.
   if (POOL_NAME_RE.test(stripAccents(hay.replace(/\b[a-z_]+\./g, " ")))) return "pool_pump";
-  // Solar panels by their name or their inverter's maker, before a home
-  // battery: an EcoFlow PowerStream is the inverter of a battery's panels.
-  // Anker's Solarbank and Zendure's SolarFlow say solar and are batteries.
   if (/solar.?bank|solar.?flow/.test(hay)) return "home_battery";
-  // An inverter microwave or an inverter air conditioner is no solar inverter.
   if (domainOf(cfg.state_entity) !== "climate" && !/microwave|micro.?onde|mikrowelle|air.?con|inverter.?(ac|clim)([^a-z]|$)|(^|[^a-z])(ac|clim).?inverter/.test(hay) && SOLAR_NAME_RE.test(stripAccents(hay.replace(/\b[a-z_]+\./g, " ")))) return "solar";
-  // EcoFlow also makes a cooler, an air conditioner and a mower.
   if (!/glacier|ecoflow.?wave|blade/.test(hay) && BATTERY_NAME_RE.test(stripAccents(hay.replace(/\b[a-z_]+\./g, " ")))) return "home_battery";
-  // A bathroom scale, by its name or its maker's, or a weight sensor in
-  // kilograms, pounds or stones.
   if (SCALE_NAME_RE.test(stripAccents(hay.replace(/\b[a-z_]+\./g, " ")))) return "scale";
-  // Renpho's gives no class, only a name. A pet's or a bag's weight is not a
-  // person's; Tuya's counts in grams.
   if (st && domainOf(cfg.state_entity) === "sensor" && !/pet|cat|chat|dog|chien|food|litter|bag|bean|grain/.test(hay)) {
     const wUnit = String(st.attributes.unit_of_measurement || "");
     const weighs = st.attributes.device_class === "weight" || /weight|poids|gewicht|peso/.test(hay);
     if (weighs && (/^(kg|lb|lbs|st)$/i.test(wUnit) || (wUnit === "g" && parseFloat(st.state) > 2000))) return "scale";
   }
-  // "microwave" before "oven": plenty of devices are named "microwave_oven".
   if (/microwave|micro.?onde|mikrowelle|magnetron|mikrob/.test(hay)) return "microwave";
   if (/coffee|cafeti|cafe|kaffee|espresso|cafetera|macchina.?caff|koffie|kaffemask|ekspres.?do.?kawy|delonghi|de.?longhi|primadonna|barista|fellow.?aiden|(^|[^a-z])(jura|aiden)([^a-z]|$)/.test(hay)) return "coffee";
   if (/cook.?processor|cookit|thermomix|robot.?cuiseur|companion|monsieur.?cuisine|cookeo|k\u00fcchenmaschine|kuchenmaschine|multicooker|tokit|(^|[\s._])cooker(?![\s._]?hood)([\s._]|$)/.test(hay)) return "cooker";
   if (/wine.?(cooler|cellar|fridge|cabinet|conditioning|storage)|cave.?(a|\u00e0).?vin|weink(u|ue|\u00fc)hl|weinklima|vinoteca|cantinetta|wijnklimaat|vinkyl|vinkj|vink\u00f8l|winiark|vinotek/.test(hay)) return "fridge";
   if (/fridge|freezer|frigo|r\u00e9frig|refrig|kuhlschrank|k\u00fchlschrank|nevera|frigor|koelkast|kyl(skap)?\b|kj\u00f8leskap|lod\u00f3wka|lodowka|congel|gefrier|vriezer|(^|[^a-z])frys|geladeira|lednice|koleskab|kjoleskap|jaakaappi|kholodilnik/.test(hay)) return "fridge";
   if (/kettle|stagg|fellow.?ekg|bouilloire|wasserkocher|hervidor|bollitore|waterkoker|vattenkokare|vannkoker|elkedel|czajnik/.test(hay)) return "kettle";
-  // An iron, and the steam generator that is one on a boiler. Spanish and
-  // Portuguese call a griddle a plancha as well, so theirs is the ironing one:
-  // plancha de ropa, centro de planchado, ferro de engomar.
   if (/(^|[^a-z])iron(ing)?\b|steam.?(generator|station)|fer.?a.?repasser|centrale.?vapeur|bugeleisen|dampfstation|dampfbugel|plancha.?de.?ropa|planchado|ferro.?(da.?stiro|de.?engomar|de.?passar)|strijkijzer|stoomgenerator|stryk(jarn|ejern)|strygejern|zelazko|generator.?pary|zehlicka|parni.?generator|\u0443\u0442\u044e\u0433|\u043f\u0430\u0440\u043e\u0433\u0435\u043d\u0435\u0440\u0430\u0442\u043e\u0440|\u71a8\u6597/.test(hay)) return "iron";
-  // A toaster, but not a toaster oven, which is an oven.
-  // A screen, by its name in any language or by a media player that calls
-  // itself a television. "TV" alone, since it hides in so many names.
   if (st && domainOf(cfg.state_entity) === "media_player" && st.attributes.device_class === "tv") return "screen";
   if (!["climate", "fan"].includes(domainOf(cfg.state_entity)) && SCREEN_NAME_RE.test(hay)) return "screen";
-  // A switch, a server or a NAS, by its name or its maker's. Read without
-  // the entities' domains, since a plug's own entity is a switch.
   if (NET_NAME_RE.test(stripAccents(hay.replace(/\b[a-z_]+\./g, " ")))) return "network";
   if (/toaster(?!.?oven)|grille.?pain|tostador|tostapane|broodrooster|br(o|\u00f6)drost|br(o|\u00f8)drister|toster|topinkova|\u70e4\u9762\u5305|\u0442\u043e\u0441\u0442\u0435\u0440/.test(hay)) return "toaster";
-  // A pellet stove, by its own name or by its maker's and its integration's.
-  // "Stove" alone is a cooktop to an American, so the word needs its pellets.
-  // A towel warmer, a dehumidifier and a small heater, by their names. They
-  // come before the stove, since Italian calls an electric heater a stufa
-  // too, and the dehumidifier also by the device class of its entity.
   if (/towel|seche.?serviette|s\u00e8che.?serviette|handtuch|toallero|scaldasalvie|handdoek|handduk|handkle|recznik|susak|\u6bdb\u5dfe/.test(hay)) return "towel_warmer";
   if (/dehumid|deshumid|d\u00e9shumid|entfeucht|deumidif|ontvocht|avfukt|affugt|osuszacz|odvlh|\u9664\u6e7f/.test(hay)) return "dehumidifier";
   if (st && /^humidifier\./.test(String(cfg.state_entity || "")) && st.attributes.device_class === "dehumidifier") return "dehumidifier";
   if (/space.?heater|fan.?heater|ceramic.?heater|oil.?(filled|heater|radiator)|panel.?heater|soufflant|bain.?d.?huile|chauffage.?d.?appoint|petit.?chauffage|convecteur|heizl(u|ue|\u00fc)fter|(o|oe|\u00f6)lradiator|calefactor|termoventil|stufetta|stufa.?elettric|scaldino|termoconvett|ventilatorkachel|varmefl|termowentyl|\u6696\u98ce\u673a|\u6cb9\u6c40/.test(hay)) return "space_heater";
-  // An air purifier, by its name in any language or by Dyson's, which makes
-  // little else for Home Assistant. Before the heater, since a Dyson heats too.
-  // Blueair, Winix, Levoit and Coway make little else; VeSync names a Levoit
-  // after its model, and a room may be all an id says.
   if (/purif|air.?clean|luftrein|depura|luchtrein|luftren|oczyszcz|cisticka|\u51c0\u5316|\u043e\u0447\u0438\u0441\u0442\u0438\u0442|dyson|blueair|blue.?pure|winix|levoit|coway|zhimi.?air|(^|[\s._])(core|vital).?\d{3}s|lv.?pur/.test(`${hay} ${stripAccents(stHay(st)).toLowerCase()}`)) return "air_purifier";
   if (/pellet|pellematic|oekofen|froeling|ecomax|hargassner|centrometal|thermorossi|firenet|stufa|poele|po\u00eale|granule|granul\u00e9|pilleovn|palazzetti|micronova|aguaiot|extraflame|ravelli|piazzetta|edilkamin|duepi|(^|[^a-z])(rika|mcz)([^a-z]|$)|\u043f\u0435\u043b\u043b\u0435\u0442|\u9897\u7c92\u7089/.test(hay)) return "pellet_stove";
-  // InComfort exposes an Intergas combi boiler as water_heater.boiler: the
-  // domain says tank, the name says boiler, and the name is the one that knows.
   const eid = String(cfg.state_entity || "").toLowerCase();
-  // First: a heat pump's own water heater is still the heat pump.
   if (/heat.?pump|pompe.?(a|\u00e0).?chaleur|w(a|ae|\u00e4)rmepumpe|bomba.?de.?calor|pompa.?di.?calore|warmtepomp|v(a|\u00e4)rmepump|pompa.?ciep|tepelne.?cerpadlo|ecodan|altherma|aquarea|thermia|yutaki|arotherm|vitocal|lambda.?(wp|heat|hp)|(^|[\s._])eu\d{2}l[\s._]|nibe|myuplink|therma.?v|estia|(^|[^a-z])(pac|wp)([^a-z]|$)/.test(hay)
-    // EMS-ESP's compressor activity sits on its boiler device, under a
-    // boiler's name: its short name says heat pump.
     || /(^|[._])hpactivity$/.test(eid)) return "heat_pump";
-  // A split air conditioner, by its name in any language or its maker's, or
-  // a climate entity named after its room that can cool, dry or only blow:
-  // a boiler's or a stove's only heats. "Clim" and "AC" stand alone, or every
-  // climate entity would be one.
-  // A ventilation unit that only blows (Flexit, Systemair), before the
-  // thermostat's name makes one of it.
   const hvacModes = st && Array.isArray(st.attributes.hvac_modes) ? st.attributes.hvac_modes : [];
   if (/^climate\./.test(eid) && hvacModes.includes("fan_only") && hvacModes.every((m) => ["off", "fan_only"].includes(m))) return "hrv";
-  // A thermostat or a radiator valve, by its name or its maker's. Before the
-  // air conditioner, since a Nest or an ecobee cools as well.
   if (/^climate\./.test(eid) && !hvacModes.includes("dry") && THERMOSTAT_NAME_RE.test(stripAccents(`${hay} ${stHay(st)}`.toLowerCase()))) return "thermostat";
   if (AC_WORD_RE.test(hay) && ["climate", "switch", "select"].includes(domainOf(cfg.state_entity))) return "air_conditioner";
   if (/air.?con|aircon|airco|mini.?split|(^|[\s._])(split|clim)([\s._]|$)|climatis|climatiz|condicionad|klimaanl|klimatyz|klimatiz|luftkondit|kondicion|sensibo|melcloud|\u043a\u043e\u043d\u0434\u0438\u0446\u0438\u043e\u043d\u0435\u0440|\u7a7a\u8c03/.test(hay)) return "air_conditioner";
-  // Cooling alone does not make one: a Nest or an ecobee cools too, and says
-  // heat_cool where a split says dry or fan_only.
   if (/^climate\./.test(eid) && (hvacModes.some((m) => ["dry", "fan_only"].includes(m))
     || (hvacModes.includes("cool") && !hvacModes.some((m) => ["heat_cool", "auto"].includes(m))))) return "air_conditioner";
   if (/^water_heater\..*(boiler|chaudiere)/.test(eid) && !/water.?boiler/.test(eid)) return "boiler";
-  // Before the boiler: MDI names a storage tank "water-boiler", and water_heater
-  // is the Home Assistant domain for one.
   if (/water.?heater|water.?boiler|chauffe.?eau|cumulus|warmwasserspeicher|termo.?electrico|scaldabagno|varmvattenberedare|varmtvannsbereder|podgrzewacz/.test(hay)) return "water_heater";
   if (/(^|[^a-z])boiler|chaudiere|chaudi\u00e8re|heizkessel|gaskessel|caldaia|caldera|cv.?ketel|kocio\u0142|nefit/.test(hay)) return "boiler";
-  // Any other climate entity that only heats is a thermostat: a boiler's
-  // heating circuit (Bosch's hc1), a radiator valve, a zone.
   if (/^climate\./.test(eid)) return "thermostat";
-  // A bathroom extractor fan is no cooker hood, nor is a neighbourhood.
   if (/(?<!neighbo(u)?r)hood|hotte|abzug|extractor|exaustor|afzuigkap|emh|okap/.test(hay) && !(domainOf(cfg.state_entity) === "fan" && /bath|salle.?de.?bain|(^|[^a-z])(wc|sdb|toilet)/.test(hay))) return "hood";
-  // A fan, by its name in any language, which a fan.* entity id carries; not
-  // ventilation, which is a building's.
   if (/ventilat(eur|or|ore)|ventilador|wentylator|fl(a|\u00e4)kt|vifte|ceiling.?fan|(^|[\s._])fan([\s._]|$)|\u98ce\u6247|\u540a\u6247|\u0432\u0435\u043d\u0442\u0438\u043b\u044f\u0442\u043e\u0440/.test(hay)) return "fan";
   if (/cooktop|hotplate|plaque|kochfeld|kookplaat|induction|induktion|kogeplade|(^|[^a-z])hob([^a-z]|$)/.test(hay)) return "cooktop";
-  // "Four" alone, not a plug's fourth socket.
   if ((/oven|backofen|horno|forno|piekarnik|trouba|(^|[^a-z])ugn([^a-z]|$)/.test(hay) || (/(^|[^a-z])four([^a-z]|$)/.test(hay) && !/(plug|prise|socket|outlet|relay|gang|channel|button|bouton|switch)[\s._-]?four/.test(hay)))) return "oven";
-  // Before the dryer: a washer-dryer says "dry" in every language, and it is a
-  // washer that also dries, not a dryer that also washes.
   if (WASHER_DRYER_RE.test(stripAccents(hay))) return "washer";
-  // A dishwasher first: it dries too.
   if (/dish|vaisselle|geschirrsp|spuelmasch|spulmasch|lavavajillas|lavastoviglie|vaatwasser|diskmaskin|zmywark|opvaskemaskin|oppvaskmaskin|mycka|astianpesu|lava.?lou(c|\u00e7)a/.test(hay)) return "dishwasher";
-  // Not in the word laundry.
   if (/(?<!laun)dry|seche|s\u00e8che|tumble|trockner|secadora|asciugatrice|droger|torktumlare|suszark|susick|torketromm|kuivausrump/.test(hay)) return "dryer";
-  // A wind speed, whatever it is called (#172).
   if (st && domainOf(cfg.state_entity) === "sensor" && ["wind_speed", "wind_direction"].includes(st.attributes.device_class)) return "wind_sensor";
-  // A temperature sensor nothing above has claimed.
   if (st && domainOf(cfg.state_entity) === "sensor" && ["temperature", "carbon_dioxide"].includes(st.attributes.device_class)) return "climate_sensor";
-  // A smart plug that says nothing of what it powers (HACF #263): nothing
-  // above has claimed it, and nothing in its name speaks of laundry.
   const plugOnly = (h) => ["switch", "input_boolean"].includes(domainOf(cfg.state_entity)) && PLUG_NAME_RE.test(stripAccents(h))
     && !/wash|lave|laver|linge|lessive|laundry|wasch|lavadora|lavatrice|wasmachine|tvatt|vaske|pralka|pesukone/.test(stripAccents(h));
-  // Nothing in the id (sensor.status, sensor.kitchen_operation_state): the
-  // name the user sees may say it ("Dishwasher state", "S\u00e8che-linge
-  // Status"). The name only, not the maker's, which would make a boiler of a
-  // Bosch washer; and not when the id already says washer.
   if (nameHay === undefined && st && !/wash|lave.?linge|waschmasch|lavadora|lavatrice|wasmachine|tvattmaskin|vaskemaskin|pralka|pesukone/.test(hay)) {
     const named = stripAccents(String(st.attributes.friendly_name || "")).toLowerCase().trim();
     if (named) {
@@ -4659,10 +3450,6 @@ function detectApplianceType(cfg, st, nameHay) {
   return "washer";
 }
 
-// On a machine that runs a cycle, each button shows when it can do something
-// (issue #41): start at rest, pause while it runs, resume in a pause, stop
-// during a cycle or a delayed start, the power switch outside a cycle. With a
-// power switch that is off, the cycle buttons have nothing to act on.
 const CONTROL_RUNNING = ["running", "preheating"];
 function controlFitsState(key, norm, cap, cfg, toggleOn) {
   if (cfg.controls_always || !cap.cycle) return true;
@@ -4676,39 +3463,18 @@ function controlFitsState(key, norm, cap, cfg, toggleOn) {
   return true;
 }
 
-// A plug reports isolated 0 W readings while everything is fine. Measured
-// on a real fridge, the longest such run lasted 13 to 15 minutes. Half an hour
-// below the threshold is therefore the shortest delay that cannot produce a
-// false alarm, and it doubles the observed worst case.
 const FRIDGE_UNPLUGGED_AFTER_MS = 30 * 60 * 1000;
-// A heater within five degrees of its target has arrived: printing holds
-// them within a degree or two, and preheating starts from the room.
 const P3_HEAT_MARGIN = 5;
-// A print read from a plug alone: its part grows from nothing to whole in
-// half an hour, then starts again, for as long as the plug says it prints.
 const P3_RUN_LOOP_MS = 30 * 60000;
-// A card that counts minutes of its own, the fridge without power and the
-// iron left on, redraws on this beat: the count is shown in whole minutes, so
-// half a minute is close enough to keep it honest.
 const CLOCK_TICK_MS = 30 * 1000;
-// A screen at 0 W is off, up to its threshold it is on standby, above it it
-// is on. Half a watt is still nothing: plenty of plugs read 0.2 or 0.3 W with
-// the screen unplugged behind them.
 const SCREEN_OFF_W = 0.5;
 const SCREEN_STANDBY_W = 20;
 const SCREEN_LAYOUTS = ["tv_feet", "tv_stand", "tv_wall", "projector", "computer", "laptop", "tablet_wall", "tablet_frame", "tablet_portrait", "mirror"];
-// The televisions that can stand in a motorised lift cabinet (HACF #264): one
-// on its feet or on its stand, not one hung on the wall.
 const TV_LIFT_LAYOUTS = ["tv_feet", "tv_stand"];
-// A smart mirror (MagicMirror\u00b2, a bathroom mirror with a screen in it): its
-// screen behind the glass, by its name (HACF #264).
 const SCREEN_MIRROR_RE = /magic.?mirror|smart.?mirror|mirror.?(display|screen)|miroir.?(connecte|magique|intelligent|tactile)|(smart|magic|intelligent).?spiegel|magischer.?spiegel|spiegel.?(display|smart)|espejo.?(inteligente|magico)|specchio.?(smart|magico|intelligente)|slimme.?spiegel|smart.?spegel|smart.?speil|inteligentne.?lustro|chytre.?zrcadlo/;
-// A wall tablet that shows a dashboard (#62): Fully Kiosk's, or any other
-// that reports its screen, its screensaver and its charger.
 const SCREEN_TABLETS = ["tablet_wall", "tablet_frame", "tablet_portrait"];
 const SCREEN_TABLET_RE = /tablet|kiosk|wall ?panel|(^|[^a-z])fully([^a-z]|$)|\u5e73\u677f|\u043f\u043b\u0430\u043d\u0448\u0435\u0442/;
 const SCREEN_NAME_RE = /magic.?mirror|smart.?mirror|miroir.?(connecte|magique|intelligent)|(smart|magic).?spiegel|espejo.?inteligente|specchio.?(smart|magico)|bravia|android.?tv|webos|apple.?tv|chromecast|fire.?tv|(^|[^a-z])tv([^a-z]|$)|(^|[^a-z])t(e|\u00e9)l(e|\u00e9)([^a-z]|$)|t(e|\u00e9)l(e|\u00e9)vis|fernseher|televize|telewizor|\u0442\u0435\u043b\u0435\u0432\u0438\u0437\u043e\u0440|\u7535\u89c6|beamer|project(or|eur)|proyector|proiettore|projektor|\u6295\u5f71|\u043f\u0440\u043e\u0435\u043a\u0442\u043e\u0440|computer|ordinateur|desktop|imac|ordenador|computador|komputer|po(c|\u010d)(i|\u00ed)ta(c|\u010d)|\u7535\u8111|\u043a\u043e\u043c\u043f\u044c\u044e\u0442\u0435\u0440|tablet|kiosk|wall ?panel|\u5e73\u677f|\u043f\u043b\u0430\u043d\u0448\u0435\u0442|laptop|notebook|macbook|chromebook|thinkpad|\u7b14\u8bb0\u672c|\u043d\u043e\u0443\u0442\u0431\u0443\u043a/;
-// A laptop, by its name: the word for one, or a model everybody knows.
 const SCREEN_LAPTOP_RE = /laptop|notebook|macbook|chromebook|thinkpad|ultrabook|(ordinateur|pc|computer|ordenador|computador)[ _]portable|portatil|baerbar|b\u00e6rbar|barbar dator|\u7b14\u8bb0\u672c|\u043d\u043e\u0443\u0442\u0431\u0443\u043a/;
 const SCREEN_PROJECTOR_RE = /beamer|project(or|eur)|proyector|proiettore|projektor|\u6295\u5f71|\u043f\u0440\u043e\u0435\u043a\u0442\u043e\u0440/;
 const SCREEN_COMPUTER_RE = /computer|ordinateur|desktop|imac|ordenador|computador|komputer|po(c|\u010d)(i|\u00ed)ta(c|\u010d)|\u7535\u8111|\u043a\u043e\u043c\u043f\u044c\u044e\u0442\u0435\u0440|(^|[^a-z])pc([^a-z]|$)/;
@@ -4720,33 +3486,21 @@ const SCREEN_COLORS = {
   dashboard: "var(--success-color, #43a047)", saver: "var(--info-color, #2196f3)",
 };
 const SCREEN_LIT = ["on", "playing", "paused", "home", "locked", "dashboard", "saver"];
-// The pictures a lit screen shows, one drawn at random each time it comes on:
-// the first six suit a television or a projector, the next three a computer,
-// and a tablet shows its dashboard.
 const SCREEN_IMAGES = ["sunset", "aquarium", "bars", "football", "space", "bounce", "desktop", "code", "pong", "dashboard"];
 const SCREEN_TV_IMAGES = SCREEN_IMAGES.slice(0, 6);
 const SCREEN_PC_IMAGES = SCREEN_IMAGES.slice(6, 9);
 const SCREEN_TAB_IMAGES = ["dashboard"];
-// The order a screen's players are read in: one playing wins over one paused,
-// which wins over one at rest. Several on one screen is the usual case: the
-// television, and the box or the console that actually has the picture.
-// A box on its home screen tells more than a television that is merely on.
 const MEDIA_RANK = { playing: 4, buffering: 4, paused: 3, idle: 2.5, on: 2 };
-// The model a screen is drawn as: the one chosen, or the one its names and
-// its fields suggest. A tablet's own fields say it is one before its name does.
 function screenLayoutOf(cfg, st) {
   if (SCREEN_LAYOUTS.includes(cfg.screen_layout)) return cfg.screen_layout;
   const name = stripAccents(`${cfg.state_entity || ""} ${cfg.media_entity || ""} ${stHay(st)}`.toLowerCase());
   if (SCREEN_MIRROR_RE.test(name) || cfg.weather_entity) return "mirror";
   if (cfg.screensaver_entity || cfg.charging_entity || cfg.url_entity || SCREEN_TABLET_RE.test(name)) return "tablet_wall";
-  // A motorised screen under the projector (HACF #264).
   if (cfg.screen_entity) return "projector";
-  // A television in its lift cabinet (HACF #264).
   if (cfg.lift_entity) return "tv_feet";
   if (SCREEN_LAPTOP_RE.test(name)) return "laptop";
   return cfg.lock_entity || SCREEN_COMPUTER_RE.test(name) ? "computer" : SCREEN_PROJECTOR_RE.test(name) ? "projector" : "tv_feet";
 }
-// What a smart mirror shows of the weather: its condition and temperature.
 function mirrorWeatherOf(hass, id) {
   const st = id ? stateObj(hass, id) : null;
   if (!st || ["unavailable", "unknown"].includes(String(st.state).toLowerCase())) return null;
@@ -4756,15 +3510,11 @@ function mirrorWeatherOf(hass, id) {
 function screenIsTablet(cfg, st = null) {
   return SCREEN_TABLETS.includes(screenLayoutOf(cfg, st));
 }
-// On its charger: a plugged-in sensor that is on, or a battery state that
-// says charging, or full, which a phone or a tablet only says on its cable.
 const SCREEN_CHARGING = ["on", "true", "yes", "charging", "plugged", "plugged_in", "ac", "usb", "wireless", "full"];
 function screenCharging(hass, id) {
   const st = id ? stateObj(hass, id) : null;
   return !!st && SCREEN_CHARGING.includes(String(st.state).trim().toLowerCase().replace(/ /g, "_"));
 }
-// The page a tablet shows, without its address: the path is what tells one
-// dashboard from another.
 function screenPage(raw) {
   let v = String(raw || "").trim();
   if (!v || ["unavailable", "unknown"].includes(v.toLowerCase())) return "";
@@ -4772,8 +3522,6 @@ function screenPage(raw) {
   try { v = decodeURIComponent(v); } catch (e) { /* as written */ }
   return v || "/";
 }
-// A screen's brightness in percent: a number of 0 to 255, as Fully Kiosk
-// gives it, a percentage, or the brightness of a light.
 function screenBrightness(hass, id) {
   const st = id ? stateObj(hass, id) : null;
   if (!st) return null;
@@ -4789,8 +3537,6 @@ function screenBrightness(hass, id) {
   const max = numberOrNull(a.max);
   return Math.round((v / (max && max > 0 ? max : 255)) * 100);
 }
-// When a tablet was last touched: a timestamp it reports, or the moment the
-// entity last changed.
 function screenTouchedAt(hass, id) {
   const st = id ? stateObj(hass, id) : null;
   if (!st || ["unavailable", "unknown"].includes(String(st.state).toLowerCase())) return null;
@@ -4799,8 +3545,6 @@ function screenTouchedAt(hass, id) {
   const changed = Date.parse(st.last_changed);
   return isFinite(changed) ? changed : null;
 }
-// A session lock, whatever reports it: a lock entity, a binary sensor of the
-// lock class (on means unlocked), or a sensor that says "locked".
 function screenLocked(lst, id) {
   if (!lst) return false;
   const v = String(lst.state).toLowerCase();
@@ -4810,38 +3554,19 @@ function screenLocked(lst, id) {
   return ["on", "locked", "true"].includes(v);
 }
 
-// A hair dryer, by its name in any language. Phon and Fohn on their own,
-// since they hide in other words (an iPhone).
 const HAIR_DRYER_RE = /hair.?dryer|blow.?dryer|s(e|\u00e8)che.?cheveux|haartrockner|(^|[^a-z])(f(o|\u00f6)hn|phon)([^a-z]|$)|secador.?de.?(pelo|cabelo)|asciugacapelli|haardroger|h(a|\u00e5)rtork|h\u00e5rf\u00f8ner|h\u00e5rt\u00f8rrer|suszark.?do.?w(l|\u0142)os|vysou\u0161e\u010d.?vlas|(^|[^a-z])f\u00e9n([^a-z]|$)|\u5439\u98ce\u673a|(^|[^\u0430-\u044f])\u0444\u0435\u043d([^\u0430-\u044f]|$)/;
-// A hair dryer's fan alone stays well under this; its heater goes well over.
 const HD_HEAT_W = 300;
-// Above this the heater is on its high setting, and the air comes out harder.
 const HD_HIGH_W = 1200;
-// What each type draws at the least while it works, for a plug that has a
-// meter and no power_on_threshold: a washer turning its drum draws a few
-// watts at times, a fan on its lowest speed hardly more, a kettle a lot. The
-// fridge, the iron, the hair dryer, screens and the rest read their plug in
-// their own way and are not here.
 const PLUG_THRESHOLDS = {
   washer: 10, dryer: 10, dishwasher: 10, oven: 50, microwave: 50, cooker: 20, coffee: 200, rice_cooker: 100,
   air_fryer: 50, kettle: 50, toaster: 50, water_heater: 50, instant_water_heater: 200, space_heater: 30, towel_warmer: 10, heated_blanket: 5, foot_massager: 5, smart_toilet: 300, dehumidifier: 30, humidifier: 5,
   air_purifier: 3, fan: 3, hood: 5, pool_pump: 50, printer_3d: 30, filament_dryer: 15, cooktop: 50, pet_fountain: 1,
   pellet_grill: 15, spa: 50, sauna: 100, aquarium: 3, water_pump: 30, floor_heating: 30, christmas_tree: 2, iron: 10, mobility: 40, irrigation: 3, litter_box: 5, speaker: 3, console: 8, streamer: 4, food_processor: 5, frozen_treat: 20, water_dispenser: 3, workshop_tool: 20, steamer: 50, canister_vacuum: 50,
 };
-// A coffee machine or a rice cooker drawing more than this, under its
-// threshold, is keeping warm.
 const KEEP_WARM_TYPES = ["coffee", "rice_cooker"];
 const KEEP_WARM_W = 5;
-// A hob on a plug: what one zone draws at full power, and how long a zone
-// stays hot once off.
 const ZONE_POWER_W = 1500;
 const ZONE_RESIDUAL_MS = 10 * 60000;
-// The types a smart plug alone can read, and whether a card reads its
-// appliance from one: as told by source, or else when its state is the
-// plug's switch or the meter itself. A plug-read card offers only the plug in
-// its editor, and an integration-read one never takes its switch for a plug.
-// A fridge or a screen reads its plug and its sensors or players together,
-// so it has no plug mode: its editor shows both.
 const PLUG_SOURCE_TYPES = [...new Set(Object.keys(PLUG_THRESHOLDS).concat(["hair_dryer"]))];
 function plugSourceOf(cfg, type) {
   if (!PLUG_SOURCE_TYPES.includes(type) || cfg.source === "integration") return false;
@@ -4849,65 +3574,41 @@ function plugSourceOf(cfg, type) {
   return !!cfg.power_entity && (!cfg.state_entity || cfg.state_entity === cfg.power_entity
     || ["switch", "input_boolean"].includes(domainOf(cfg.state_entity)));
 }
-// A dishwasher on a plug dries for this many minutes after its last heat.
 const DW_DRY_MIN = 20;
-// Above these a washer heats its water and spins its drum; a dishwasher heats
-// its water above the first; a dryer heats its air above its own.
 const WASH_HEAT_W = 1000;
 const WASH_SPIN_W = 200;
 const DRYER_HEAT_W = 600;
-// An iron: off, heating, or hot with its thermostat cut out.
 const IRON_LABELS = { off: "iron_off", heating: "iron_heating", ready: "iron_ready" };
-// Below these, the steam is light, then fuller: a travel iron draws under a
-// kilowatt, a full-size one or a steam generator two or more.
 const IRON_LOW_W = 800;
 const IRON_HIGH_W = 1600;
 const HD_LABELS = { off: "ac_off", cool: "hd_cool", hot: "hd_hot", on: "screen_on" };
-// A hair straightener (#139): heating until its plates reach this, then ready.
 const ST_READY_C = 150;
-// Left on this long, it is worth a glance.
 const ST_ALERT_MIN = 30;
 const ST_LABELS = { off: "ac_off", heating: "st_heating", ready: "st_ready", on: "screen_on" };
 const STRAIGHTENER_RE = /straighten|flat.?iron|lisseur|fer.?a.?lisser|glatteisen|haarglatter|plancha.?(de.?pelo|para.?el.?pelo|del.?pelo)|piastra.?(per.?)?capelli|stijltang|plattang|rettetang|glattejern|prostownic|zehlicka.?na.?vlasy|hajvasal|\u76f4\u53d1\u5668|\u76f4\u9aee\u5668|\u0432\u044b\u043f\u0440\u044f\u043c\u0438\u0442\u0435\u043b/;
-// A network device. Its name says which drawing it gets when none is chosen:
-// a NAS by its maker or its system, a switch by its name, a rack by its own.
-// A Nintendo Switch is a console, not a switch.
 const NET_LAYOUTS = ["switch", "server", "nas", "rack", "router", "mini_pc", "raspberry"];
 const NET_NAS_RE = /(^|[\s._-])(nas|synology|diskstation|qnap|ugreen|unraid|truenas|freenas|openmediavault|omv|asustor|terramaster|ds\d{3}(?!\d))/;
-// "Switch" alone only leads a name ("Switch bureau"): kitchen_switch is a
-// plug's, switch_0 a relay's (Shelly, Tuya). A switch named by its ports,
-// its PoE or its network still is one.
 const NET_SWITCH_RE = /^[\s._-]*switch(?![\s._-]?\d)|(network|ethernet|gigabit|managed|poe|lan)[\s._-]?switch|switch[\s._-]?(poe|gigabit|ethernet|reseau|network)|(^|[^a-z])\d{1,2}.?ports?([^a-z]|$)|(^|[\s._-])(usw|edgeswitch|poe)([\s._-]|$)/;
 const NET_RACK_RE = /(^|[\s._-])(rack|baie|homelab)([\s._-]|$)/;
-// A mini PC (#129): a small box on a desk, Beelink, NUC and the like.
 const NET_MINIPC_RE = /(^|[\s._-])(mini.?pc|beelink|nuc|minisforum|geekom|gmktec|mele|chuwi|asrock.?deskmini|mac.?mini)([\s._-]|\d|$)/;
 const NET_SERVER_RE = /(^|[\s._-])(server|serveur|servidor|serwer|proxmox|pve|esxi|unifi)([\s._-]|\d|$)/;
-// A router or the box an ISP lends: by its name, its maker's, or the ISP's.
 const NET_ROUTER_RE = /(^|[\s._-])(router|routeur|ruter|udm|bbox|livebox|freebox|fritz.?box|modem|archer|keenetic|openwrt|mikrotik|omada|gl.?inet|asuswrt|rt.?a[xc]\d+|deco.?[mxpse]\d+)([\s._-]|\d|$)/;
-// A Raspberry Pi: its name in full, or the short ones people give it.
 const NET_PI_RE = /(^|[\s._-])(raspberry.?pi|raspi|rpi|pi.?zero|pi.?[2345](b?\+?|.?model.?b\+?))([\s._-]|\d|$)|argon.?(one|neo|eon)/;
 const NET_NAME_RE = new RegExp([NET_NAS_RE, NET_SWITCH_RE, NET_RACK_RE, NET_SERVER_RE, NET_ROUTER_RE, NET_MINIPC_RE, NET_PI_RE].map((r) => `(${r.source})`).join("|"));
-// The switches drawn: one row of eight, then two rows of eight, twelve and
-// sixteen, numbered like the real ones, odd on top and even below.
 const SWITCH_PORTS = [8, 16, 24, 32];
 const NET_BAYS = [1, 2, 4, 8];
 const NET_DISKS = [1, 2, 3, 4, 5, 6, 7, 8];
-// Busy above 10 Mbit/s of traffic, or a processor above 80 %; in alert at
-// 70 degrees, where a NAS or a switch is running hot.
 const NET_BUSY_MBIT = 10;
 const NET_BUSY_CPU = 80;
 const NET_TEMP_ALERT = 70;
 const NET_OFF_STATES = ["off", "not_home", "offline", "false", "disconnected", "down", "stopped", "shutdown", "away"];
 const NET_LABELS = { off: "ac_off", on: "net_online", busy: "net_busy", alert: "net_alert", unav: "ev_offline" };
 const NET_COLORS = { off: "var(--disabled-text-color, #9e9e9e)", on: "#43a047", busy: "#1e88e5", alert: "#f44336", warn: "#fb8c00", unav: "var(--disabled-text-color, #9e9e9e)" };
-// Rates come in every unit there is: bytes or bits, decimal or binary.
 const NET_RATE_BITS = {
   "bit/s": 1, "bps": 1, "kbit/s": 1e3, "kbps": 1e3, "Mbit/s": 1e6, "Mbps": 1e6, "Gbit/s": 1e9, "Gbps": 1e9,
   "B/s": 8, "kB/s": 8e3, "KB/s": 8e3, "MB/s": 8e6, "GB/s": 8e9, "KiB/s": 8192, "MiB/s": 8388608, "GiB/s": 8589934592,
 };
 
-// A FRITZ!Box (#142): an upright slab in its red foot, or one of the flat
-// models with the red band across their top.
 const NET_FRITZ_RE = /fritz/;
 const NET_FRITZ_FLAT_RE = /(^|[^0-9])(7690|7682|7590|7530|7520|7510|7490|7430|7362|7360)([^0-9]|$)/;
 const ROUTER_STYLES = ["generic", "fritz", "fritz_flat"];
@@ -4917,8 +3618,6 @@ function routerStyleOf(cfg, st) {
   if (!NET_FRITZ_RE.test(name)) return "generic";
   return NET_FRITZ_FLAT_RE.test(name) ? "fritz_flat" : "fritz";
 }
-// Which Raspberry Pi: the Pi 5 under its cooler, an older bare board, the
-// official red and white case with its fan, or an Argon's black aluminium.
 const RASPBERRY_STYLES = ["pi5", "board", "case", "black", "argon"];
 function raspberryStyleOf(cfg, st) {
   if (RASPBERRY_STYLES.includes(cfg.raspberry_style)) return cfg.raspberry_style;
@@ -4939,7 +3638,6 @@ function netLayoutOf(cfg, st) {
   return "server";
 }
 
-// The ports drawn: the model chosen, or the smallest one that holds them all.
 function netPortsOf(cfg) {
   const n = parseInt(cfg.switch_ports, 10);
   if (SWITCH_PORTS.includes(n)) return n;
@@ -4948,7 +3646,6 @@ function netPortsOf(cfg) {
   return 8;
 }
 
-// The bays drawn: the number chosen, or enough for the disks given.
 function netBaysOf(cfg) {
   const n = parseInt(cfg.bays, 10);
   if (NET_BAYS.includes(n)) return n;
@@ -4978,9 +3675,6 @@ function netRateText(hass, bits) {
   return keepTogether(`${netNumber(hass, v, v < 10 ? 1 : 0)} ${unit}`);
 }
 
-// A disk's entities: its own device's when the integration gives each disk
-// one (Synology), else those named after it on the device (UGREEN, Unraid,
-// Glances: "disk_1_...", "sda_...").
 const NET_DISK_TOKEN_RE = /(?:^|_)(?:(?:disk|disque|drive|laufwerk|festplatte|disco|dysk|hdd|ssd|bay|baie|nvme)_?\d+|sd[a-z])(?=_|$)/;
 function netDiskEntities(hass, entityId, anchorDevice) {
   const reg = hass.entities && hass.entities[entityId];
@@ -4997,17 +3691,12 @@ function netDiskEntities(hass, entityId, anchorDevice) {
 
 const NET_SLEEP_NAME_RE = /sleep|standby|spin|hibernat|veille/;
 const NET_FAIL_RE = /crash|fail|fault|degrad|broken|critical|abnormal|defect|missing|disabled|dsbl|invalid|wrong|dead/;
-// A device's own state: UniFi's heartbeat_missed and adoption_failed, Omada's
-// isolated and firmware mismatch.
 const NET_STATE_ALERT_RE = /error|fail|heartbeat|isolated|mismatch|warning/;
 const NET_WARN_RE = /warn|attention|caution|not_?initiali/;
-// A disk's LED: failed, to watch, reading or writing, asleep or fine. Each
-// integration says it its own way, so every entity of the disk is read.
 function netDiskState(hass, entityId, anchorDevice) {
   const own = stateObj(hass, entityId);
   if (!own) return "empty";
   if (["unavailable", "unknown"].includes(String(own.state).toLowerCase())) return "unknown";
-  // Unraid's slot with nothing in it.
   if (String(own.state).trim().toLowerCase() === "disk_np") return "empty";
   let fail = false, warn = false, busy = false, sleep = false;
   for (const id of netDiskEntities(hass, entityId, anchorDevice)) {
@@ -5033,8 +3722,6 @@ function netDiskState(hass, entityId, anchorDevice) {
     }
     const num = Number(s.state);
     if (Number.isFinite(num)) {
-      // What a disk has read or written since it was new is no activity
-      // (OMV's data_read, #143).
       const counter = ["total", "total_increasing"].includes(a.state_class);
       if (!counter && (a.device_class === "data_rate" || /iops|read|write|lecture|ecriture/.test(obj))) {
         if (num > 0) busy = true;
@@ -5042,8 +3729,6 @@ function netDiskState(hass, entityId, anchorDevice) {
       continue;
     }
     if (/temp/.test(obj)) continue;
-    // OMV's SMART verdicts (#143): GOOD, BAD_ATTRIBUTE_NOW, BAD_SECTOR,
-    // BAD_STATUS; a bad attribute in the past is only to watch.
     if (/in_the_past/.test(v)) warn = true;
     else if (NET_FAIL_RE.test(v) || /^bad_/.test(v)) fail = true;
     else if (NET_WARN_RE.test(v)) warn = true;
@@ -5051,69 +3736,41 @@ function netDiskState(hass, entityId, anchorDevice) {
   return fail ? "fail" : warn ? "warn" : busy ? "busy" : sleep ? "sleep" : "ok";
 }
 
-// A robot: a vacuum, a mop or a mower. Home Assistant gives the first its
-// vacuum entity and the last its lawn_mower entity, with the same few words
-// (cleaning or mowing, docked, returning, paused, idle, error). The
-// integrations say more in a status of their own, read here for what the
-// drawing can show: the station emptying the bin or washing and drying the
-// pads, rain keeping a mower home, its edge cut.
 const ROBOT_LAYOUTS = ["vacuum", "mop", "combo", "mower", "stick", "floor_washer", "pool"];
 const ROBOT_STATIONS = ["station", "box", "tower", "roborock", "dock", "base"];
-// A rectangular station's front, as the brands make them (#69).
 const ROBOT_BOX_COLORS = ["white", "black", "gold"];
-// The tall station (#175): dark stone by default, or plain black or white.
 const ROBOT_TOWER_COLORS = ["stone", "black", "white"];
-// Roborock's Ultra dock (HACF #301), sold in white and in black.
 const ROBOT_ROBOROCK_COLORS = ["white", "black"];
-// How the vacuum itself is drawn: the usual one, or a white robot with a
-// raised laser turret, as Xiaomi and Roborock's first ones (#175).
 const ROBOT_STYLES = ["classic", "turret"];
-// Where the station's water tanks are drawn: on its front, or as vials on the
-// left of the drawing (#175).
 const ROBOT_TANKS = ["station", "side"];
 const ROBOT_ONLY_FIELDS = ["robot_style", "robot_tanks", "robot_layout", "robot_station", "robot_station_color", "robot_camera", "robot_shelter", "robot_shelter_style", "mower_style", "mower_color", "robot_shelter_color", "robot_floor", "robot_floor_color", "robot_controls", "away_threshold", "robot_status_entity", "robot_bin_entity",
   "shortcut_entities", "robot_water_entity", "robot_clean_mode_entity", "robot_clean_tank_entity", "robot_dirty_tank_entity", "robot_rain_entity", "robot_error_entity", "robot_winter", "robot_winter_entity",
   "robot_detergent_entity", "robot_lds_entity", "robot_drying_progress_entity", "robot_drying_left_entity", "robot_room_entity", "robot_task_entity", "washer_light"];
-// A robot by its name, its maker's or its integration's. A robot cook is a
-// cooker, so the word robot needs what it does.
 const ROBOT_NAME_RE = /winbot|dolphin|sileno|tapo.?rv\d+|proscenic|hombot|ambrogio|tineco|aspirateur.?balai|floor.?one|ifloor|laveur.?de.?sol|floor.?washer|nass.?trocken|lavapavimenti|stick.?vac|cordless.?vac|akkusauger|stielsauger|roomba|braava|roborock|ecovacs|deebot|dreame|neato|eufy.?clean|robovac|xiaomi.?vacuum|conga|robot.?(vacuum|aspir|mop|laveur|mower|tondeuse)|robot.?(clean|sweep)|vacuum|aspirateur|saugroboter|staubsauger|wischroboter|aspiradora|aspirapolvere|robotstofzuiger|stofzuiger|dammsugare|st(o|\u00f8)vsuger|odkurzacz|vysavac|landroid|automower|mammotion|navimow|(^|[^a-z])luba([^a-z]|$)|lawn.?mower|(^|[^a-z])mower|tondeuse|m(a|ae|\u00e4)hroboter|robotmaaier|grasmaaier|cortac(e|\u00e9)sped|tosaerba|corta.?relva|robotgr(a|\u00e4)sklipp|robotgressklipp|robotpl(a|\u00e6)neklipp|kosiarka|sekacka|\u626b\u5730|\u5438\u5c18|\u62d6\u5730|\u5272\u8349|\u043f\u044b\u043b\u0435\u0441\u043e\u0441|\u0433\u0430\u0437\u043e\u043d\u043e\u043a\u043e\u0441/;
 const ROBOT_MOWER_RE = /mow|m(a|ae|\u00e4)h|tondeuse|maaier|cortac|tosaerba|relva|klipp|kosiark|sekack|landroid|automower|worx|mammotion|navimow|(^|[^a-z])luba([^a-z]|$)|\u5272\u8349|\u0433\u0430\u0437\u043e\u043d\u043e\u043a\u043e\u0441/;
-// A robot that vacuums and mops in the same cycle (#91), named as such.
 const ROBOT_COMBO_RE = /combo|hybrid|2.?[ei]n.?1|saug.?(und.?)?wisch|aspirateur.?laveur|\u626b\u62d6/;
 const ROBOT_MOP_RE = /(^|[^a-z])mop|braava|wisch|serpill|laveur|fregas|lavapavim|dweil|moppe|mopuj|mopov|\u62d6\u5730/;
-// Home Assistant's own words, the same for a vacuum and a mower.
 const ROBOT_STATES = { cleaning: "cleaning", mowing: "cleaning", docked: "charging", returning: "returning", paused: "paused", idle: "idle", error: "error" };
-// A status that says all is well is not an error, whatever it is called.
-// "No error" as the integrations say it, and as people write it in a
-// template of their own (#57): in any of the card's languages.
 const ROBOT_OK_RE = /^(no_?errors?|(\w+_)?no_\w*error|none|ok|normal|0|255|100|null|no_?fault|false|off|all_?good|aucune_erreur|pas_d_?erreurs?|sans_erreur|keine?_fehler|fehlerfrei|sin_error(es)?|ningun_error|nessun_errore|geen_fout(en)?|nenhum_erro|sem_erros?|inga_fel|inget_fel|ingen_feil|ingen_fejl|brak_b(l|\u0142)edow|zadna_chyba|bez_chyby?|\u043d\u0435\u0442_\u043e\u0448\u0438\u0431\u043e\u043a|\u0431\u0435\u0437_\u043e\u0448\u0438\u0431\u043e\u043a|\u65e0\u9519\u8bef|\u65e0\u6545\u969c|\u6b63\u5e38)$/;
 const robotOkWord = (v) => ROBOT_OK_RE.test(stripAccents(String(v)).trim().toLowerCase().replace(/[\s.:'\u2019-]+/g, "_"));
-// What a status says, first match wins: an error before anything else, then
-// what the station does, then the way home, a pause, the work and the base.
 const ROBOT_WORDS = [
   ["error", /error|fault|problem|stuck|trapped|escaped|jam|blocked|cliff|lifted|wheel_?susp|erreur|fehler/],
-  // On its way back for anything, emptying or washing included (Dreame's
-  // returning_to_wash, returning_auto_empty, returning_install_mop...).
   ["returning", /^returning_|heading_to/],
   ["empty", /water_?(shortage|empty|low|lack)|no_?water|lack_?of_?water|tank_?empty|manque_?d_?eau/],
   ["full", /bin_?full|(dust_?)?bin_?full|box_?full|full_?bin|bac_?plein/],
   ["emptying", /emptying|empty_?(dust|bin|box)|evac|auto_?empt|dust_?collect|collecting_?dust|vidage/],
-  // On the way to the dock to wash its mop, it is still on its way (Dreame).
   ["returning", /go(ing)?_?to_?wash/],
   ["washing", /wash|mop_?clean|(clean(ing)?|rins(e|ing))_?(the_?)?(mop|pad)|self_?clean|station_?clean|lavage/],
   ["drying", /dry|sechage|trockn/],
   ["rain", /(^|_)rain|pluie|regen/],
-  // A return paused halfway is paused (Sunseeker).
   ["paused", /pause/],
   ["returning", /return|back_?to|go(ing)?_?(home|back|to_?(dock|base|station))|homing|hm_?(usr|mid|post)?_?(dock|msn)|searching_?(base|dock|station)|retour/],
   ["edgecut", /edge_?cut|edgecut|border|bordure|kante/],
   ["cleaning", /clean|mow|vacuum|sweep|mop|zon|spot|segment|room|(^|_)run|work|leav|starting|edge/],
-  // Charged and resting on its base: docked, not charging (#175).
   ["docked", /charg(ing|e)_?(completed?|finished|done|full)|fully_?charged|charge_terminee|(^|_)charged($|_)|aufgeladen|vollstandig_geladen/],
   ["charging", /charg|dock|base|home|station/],
   ["idle", /idle|ready|standby|stop|sleep|wait/],
 ];
-// What a robot asks for without being stuck (#104).
 const ROBOT_NOTICE_LABELS = { bag: "robot_bag_full", water: "robot_water_empty", dirty: "fw_dirty_full", battery: "robot_low_battery" };
 const ROBOT_LABELS = {
   charging: "robot_charging", docked: "robot_docked", returning: "robot_returning", paused: "paused", idle: "robot_idle",
@@ -5129,18 +3786,12 @@ const ROBOT_COLORS = {
   idle: "var(--disabled-text-color, #9e9e9e)", unav: "var(--disabled-text-color, #9e9e9e)", off: "var(--disabled-text-color, #9e9e9e)", away: "#1e88e5",
 };
 
-// The floors a vacuum or a mop can be drawn on. A mower has its lawn.
 const ROBOT_FLOORS = ["rug", "tiles", "parquet", "smooth"];
-// The shade of that floor, any with any (#175): its colour, whether its joints
-// are drawn light on it, and the name it already has elsewhere on the card.
 const ROBOT_FLOOR_COLORS = {
   white: ["#f3f4f5", 0, "color_white"], beige: ["#dfd0b4", 0, "color_beige"], grey: ["#a7adb3", 0, "color_grey"], anthracite: ["#50565c", 1, "cov_c_anthracite"],
   oak: ["#d6ae7b", 0, "stair_mat_oak"], walnut: ["#7d583b", 1, "stair_mat_walnut"], terracotta: ["#c0714f", 0, "cov_f_terracotta"],
   blue: ["#6f93b5", 0, "color_blue"], green: ["#83a084", 0, "color_green"], red: ["#a8484a", 1, "gas_c_red"],
 };
-// The robot's own controls, called on its entity (#49): Home Assistant names
-// them differently for a vacuum and a mower, and each shows when it has
-// something to do.
 const ROBOT_SERVICES = {
   vacuum: { r_start: "start", r_pause: "pause", r_home: "return_to_base" },
   lawn_mower: { r_start: "start_mowing", r_pause: "pause", r_home: "dock" },
@@ -5166,21 +3817,12 @@ function robotWord(v) {
   return hit ? hit[0] : "";
 }
 
-// A stick vacuum on its wall dock, and a floor washer standing in its
-// station, read from the plug the dock is on: above a few watts it charges,
-// a little less and it rests charged, almost nothing and it is off its base,
-// in use or badly seated. Off is the plug itself switched off. A floor
-// washer's integration says more: in use, washing itself, a full dirty
-// tank, an empty clean one, a tangled brush.
 const ROBOT_STICK_RE = /dyson|balai|stick|cordless|sans.?fil|akkusauger|stielsauger|escoba|scopa|steelstofzuiger|skaftdammsugare|stavstovsuger|pionowy|tycovy/;
 const ROBOT_WASHER_RE = /tineco|roborock.?f\d\d|(?:^|[^a-z])dyad|floor.?one|ifloor|laveur.?de.?sol|floor.?washer|wet.?dry|nass|lavapavimenti|fregona|vloerwasser|myci|\u6d17\u5730/;
 const STICK_CHARGE_W = 5;
 const STICK_AWAY_W = 1;
 const STICK_AT_WORK = /^(in_operation|operating|working|cleaning|running|in_use)$/;
 const STICK_SELF_CLEAN = /self.?clean|washing|auto.?clean/;
-// Roborock's wet and dry vacuums (#193): "washing" is the floor being washed,
-// "mop_washing" the vacuum washing itself in its station. The other words say
-// nothing sure: shown as they are, on a machine at rest.
 const FW_ROBOROCK = { washing: "cleaning", ready: "docked", charging: "charging", mop_washing: "washing", self_clean_cleaning: "washing", self_clean_deep_cleaning: "washing",
   self_clean_rinsing: "washing", self_clean_dehydrating: "drying", drying: "drying", ventilating: "drying", mop_washing_paused: "paused", fetch_failed: "unav" };
 const FW_ROBOROCK_OTHER = ["fetching", "updating", "reserving", "dusting_mode", "combination"];
@@ -5188,19 +3830,12 @@ const isRoborock = (cfg, st) => /roborock|(^|[^a-z])dyad/.test(stripAccents(`${c
 function roborockWasherWord(cfg, st) {
   const v = st ? String(st.state).trim().toLowerCase() : "", o = (st && st.attributes && st.attributes.options) || [];
   if (!FW_ROBOROCK[v] && !FW_ROBOROCK_OTHER.includes(v)) return "";
-  // These words are common ones: only with the others beside, or by its name.
   if (!(Array.isArray(o) && o.includes("mop_washing")) && !isRoborock(cfg, st)) return "";
   return FW_ROBOROCK[v] || "idle";
 }
-// The light a floor washer throws on the floor: chosen, or the violet one of
-// the Roborock F25.
 const FW_LIGHTS = { purple: "#6f4df0", blue: "#2f8bff", green: "#35d07f", white: "#fff3c4" };
 const washerLightOf = (cfg, st) => (Object.prototype.hasOwnProperty.call(FW_LIGHTS, cfg.washer_light) ? cfg.washer_light : cfg.washer_light === "none" ? "" : isRoborock(cfg, st) && /(^|[^a-z0-9])f25/.test(stripAccents(`${cfg.state_entity || ""} ${stHay(st)} ${cfg.name || ""}`).toLowerCase()) ? "purple" : "");
-// Steam or not, from the vacuum's own mode.
 const washerSteam = (hass, cfg) => { const m = cfg.robot_clean_mode_entity ? stateObj(hass, cfg.robot_clean_mode_entity) : null; return !!m && /steam|vapeur|vapou?r|dampf|(^|[^a-z])stoom|(^|[^a-z])anga|\u84b8\u6c7d|\u043f\u0430\u0440/.test(stripAccents(String(m.state)).toLowerCase()); };
-// What goes wrong on a floor washer, in kinds that each have their drawing
-// (#193): what it asks for first, then its brush, its heat, a part left out,
-// its supply, and the rest.
 const FW_FAULTS = [["brush", /entangl|tangled|emmel|(brush|roller|head|brosse|rouleau|burste|walze)\w*_(\w+_)?(block|jam|stuck|bloqu|blockiert)/], ["tank", /not_(installed|in_place)|missing|absent|manquant/], ["heat", /too_hot|temperature|overheat|surchauff|uberhitz/], ["power", /charging_contact|adapter|adaptateur|netzteil/]];
 function washerFault(hass, cfg, st) {
   const id = cfg.robot_error_entity, e = id ? stateObj(hass, id) : null;
@@ -5210,21 +3845,15 @@ function washerFault(hass, cfg, st) {
   if (n === "water" || n === "dirty") return n;
   if (!robotRaised(hass, id, /./)) return "";
   const v = stripAccents(String(e.state)).trim().toLowerCase().replace(/[^a-z0-9]+/g, "_"), hit = FW_FAULTS.find(([, re]) => re.test(v));
-  // "Clean tank empty" names no water (#193).
   if (/clean\w*tank\w*_empty|^empty_clean\w*tank/.test(v)) return "water";
   return hit ? hit[0] : "other";
 }
-// Its mode with that fault: a tank to see to, an error, or the work going on
-// with its battery low.
 const washerFaultMode = (f, mode) => (f === "dirty" ? "full" : f === "water" ? "empty" : !f || f === "battery" ? mode : "error");
-// In use, whatever it complains about.
 const washerInUse = (cfg, st) => roborockWasherWord(cfg, st) === "cleaning" || (!!st && !roborockWasherWord(cfg, st) && STICK_AT_WORK.test(stripAccents(String(st.state)).trim().toLowerCase().replace(/\s+/g, "_")));
 function stickModeOf(hass, cfg, st, layout) {
   const raw = st ? stripAccents(String(st.state)).trim().toLowerCase() : "";
   const plug = ["switch", "input_boolean"].includes(domainOf(cfg.state_entity));
   if (plug && ["off", "false"].includes(raw)) return "off";
-  // The plug as the card's switch, the state being its power or the
-  // integration: switched off, the dock is off, not the vacuum away from it.
   for (const id of [cfg.toggle_entity, cfg.plug_entity]) {
     const ps = id && ["switch", "input_boolean"].includes(domainOf(id)) ? stateObj(hass, id) : null;
     if (ps && ["off", "false"].includes(String(ps.state).toLowerCase())) return "off";
@@ -5233,7 +3862,6 @@ function stickModeOf(hass, cfg, st, layout) {
   if (["cleaning", "paused", "idle", "unav", "drying"].includes(mode)) return mode === "unav" ? mode : washerFaultMode(washerFault(hass, cfg, st), mode);
   if (mode) { /* on its base: what it asks for, below */ }
   else if (st && !plug && STICK_SELF_CLEAN.test(raw)) mode = "washing";
-  // In use, a floor washer is drawn washing the floor (#193).
   else if (st && !plug && STICK_AT_WORK.test(raw.replace(/\s+/g, "_"))) mode = layout === "floor_washer" ? "cleaning" : "away";
   const w = cfg.power_entity ? wattsOf(hass, cfg.power_entity) : null;
   if (!mode && w !== null) {
@@ -5283,20 +3911,9 @@ function robotLayoutOf(cfg, st) {
   return "vacuum";
 }
 
-// The station's dust bag full (#104): the integrations word it in their
-// error or their status, in a key or in a sentence, never in the same way.
-// The robot works on and the station overflows; the robot's own bin full
-// stays what it was. Dreame's bin_full is worded "the dust collection bag is
-// full" (Staubsaugerbeutel, "or the duct is blocked" in French): the robot's
-// bin, not the station's bag. Not full, missing, emptying and the water
-// tanks are not a full bag either.
 const ROBOT_BAG_RE = /dust_?bag_?(is_)?full|dustbag_?(\w+_)?full|replace_(the_)?dust_?bag|(^|_)bag_(is_)?full|(^|_)sac(_a_poussiere)?_(est_)?plein|staubbeutel_(ist_)?voll|sacchetto(_\w+)?_pieno|bolsa(_\w+)?_llena|stofzak(_\w+)?_vol($|_)|saco(_\w+)?_cheio|dammpasen(_ar)?_full|st(o|\u00f8)vposen(_er)?_ful|worek(_\w+)?_pe(l|\u0142)ny|sacek(_\w+)?_plny|tele_a_porzsak|porzsak(_\w+)?_tele|\u043c\u0435\u0448\u043e\u043a(_\w+)?_\u043f\u043e\u043b\u043e\u043d|\u5c18\u888b\u5df2\u6ee1|\u96c6\u5c18\u888b\u5df2\u6ee1/;
 const ROBOT_BAG_NOT_RE = /collection_bag|ou_le_conduit|(^|_)(not|pas|nicht|kein|non|no|niet|ikke|inte|nie|ne)_(\w+_)?(full|plein|voll|pieno|llena|vol|cheio|ful|pelny|pe\u0142ny|plny)/;
 const ROBOT_BAG_ATTRS = ["description", "message", "error", "error_message", "last_error_message", "status"];
-// The other things a robot asks for without being stuck (#104): its water
-// tank empty, the station's dirty water full, its battery low. Worded in a
-// key, a code's description or a sentence, in any language. A dirty tank is
-// never the clean one, and a water box missing or a battery fault are faults.
 const ROBOT_DIRTY_WORD_RE = /dirty|waste|sewage|used_water|(^|_)(sale|sales|usee|usees)($|_)|schmutz|abwasser|vuil|sporc|sucia|sujo|suja|smuts|skitt|snavs|brudn|spinav|szenny|\u0433\u0440\u044f\u0437\u043d|\u6c61/;
 const ROBOT_FULL_WORD_RE = /(^|_)(full|plein|pleine|voll|pieno|piena|lleno|llena|vol|cheio|cheia|fuld|pelny|pe\u0142ny|plny|plna|tele|hoare)($|_)|\u043f\u043e\u043b\u043e\u043d|\u5df2?\u6ee1/;
 const ROBOT_WATER_WORD_RE = /water|wasser|(^|_)(d_)?eau($|_)|(^|_)(agua|acqua|agu|vand|vann|vatten|wody|woda|vody|voda|viz|v\u00edz)|vandtank|vanntank|vattentank|viztartaly|\u0432\u043e\u0434|\u6c34/;
@@ -5313,8 +3930,6 @@ function robotNoticeWord(v) {
   if (ROBOT_BATT_RE.test(s) && !ROBOT_BATT_NOT_RE.test(s)) return "battery";
   return "";
 }
-// An entity, or the robot itself, that asks for something: its state, or
-// the sentence an integration puts beside a code (Ecovacs' description).
 function robotEntityNotice(hass, entityId, s) {
   const st = s || (entityId ? stateObj(hass, entityId) : null);
   if (!st) return "";
@@ -5330,10 +3945,6 @@ function robotEntityNotice(hass, entityId, s) {
 function robotEntityBag(hass, entityId, s) {
   return robotEntityNotice(hass, entityId, s) === "bag";
 }
-// What the robot asks for, the bag first: from its error, its status, its
-// bin entity, then its own state's attributes. A level the card can read
-// says better: a battery back above 30 %, a tank that says otherwise, and
-// the stale word is dropped (#104).
 function robotNoticeOf(hass, cfg, st) {
   let n = "";
   for (const id of [cfg.robot_error_entity, cfg.robot_status_entity, cfg.robot_bin_entity]) {
@@ -5351,8 +3962,6 @@ function robotNoticeOf(hass, cfg, st) {
   return n;
 }
 
-// An entity that raises something: a binary sensor on, a sensor that says
-// so. A number is read by whoever asked.
 function robotRaised(hass, entityId, re) {
   const s = stateObj(hass, entityId);
   if (!s) return false;
@@ -5362,9 +3971,6 @@ function robotRaised(hass, entityId, re) {
   return !!re && re.test(v);
 }
 
-// Where the robot is and what it does, from its own state first, then from
-// its status, then from the entities that raise something: an error, a full
-// bin, an empty tank, rain on a mower's lawn.
 function robotModeOf(hass, cfg, st, layout) {
   const raw = st ? String(st.state).trim().toLowerCase() : "";
   if (!st || ["unavailable", "unknown", ""].includes(raw)) {
@@ -5373,8 +3979,6 @@ function robotModeOf(hass, cfg, st, layout) {
   let mode = ROBOT_STATES[raw] || robotWord(raw) || "";
   const statusSt = cfg.robot_status_entity ? stateObj(hass, cfg.robot_status_entity) : null;
   const statusText = statusSt ? statusSt.state : st && st.attributes ? st.attributes.status : "";
-  // A full bag worded "full or the vents are blocked" is not an error, nor
-  // an empty tank or a low battery (#104).
   const detail = robotNoticeWord(statusText) ? "" : robotWord(statusText);
   if (!mode) mode = detail || "idle";
   const edge = mode === "edgecut" || detail === "edgecut";
@@ -5383,7 +3987,6 @@ function robotModeOf(hass, cfg, st, layout) {
   else if (mode !== "error") {
     if (["emptying", "washing", "drying"].includes(detail)) mode = detail;
     else if (detail === "returning" && ["cleaning", "idle"].includes(mode)) mode = "returning";
-    // Charged on its base, as Dreame's state says it (#175).
     else if (detail === "docked" && ["charging", "idle"].includes(mode)) mode = "docked";
     else if (edge && mode === "cleaning" && layout === "mower") mode = "edgecut";
     else if (["full", "empty", "rain"].includes(detail) && ["charging", "docked", "idle", "paused"].includes(mode)) mode = detail;
@@ -5391,9 +3994,6 @@ function robotModeOf(hass, cfg, st, layout) {
   if (mode === "rain" && layout !== "mower") mode = "charging";
   const errorNotice = !!cfg.robot_error_entity && !!robotEntityNotice(hass, cfg.robot_error_entity);
   if (mode !== "error" && cfg.robot_error_entity && !errorNotice && robotRaised(hass, cfg.robot_error_entity, /./)) mode = "error";
-  // In error for its full bag or its water alone (#104), the robot is at its
-  // station; for its low battery, it waits where it stopped. Said on its
-  // own: the robot is not stuck.
   else if (mode === "error" && detail !== "error" && !(cfg.robot_error_entity && !errorNotice && robotRaised(hass, cfg.robot_error_entity, /./))) {
     const n = robotNoticeOf(hass, cfg, st);
     if (n) mode = n === "battery" ? "idle" : "charging";
@@ -5403,7 +4003,6 @@ function robotModeOf(hass, cfg, st, layout) {
   if (atRest && cfg.robot_bin_entity && !robotEntityBag(hass, cfg.robot_bin_entity) && robotRaised(hass, cfg.robot_bin_entity, /full|plein|voll/)) mode = "full";
   if (atRest && cfg.robot_water_entity) {
     const w = numericEntity(hass, cfg.robot_water_entity);
-    // Roborock and Xiaomi say the box is attached: on is all is well.
     const wst = stateObj(hass, cfg.robot_water_entity);
     const attached = !!wst && ["connectivity", "plug", "presence"].includes((wst.attributes || {}).device_class);
     const low = attached ? String(wst.state).toLowerCase() === "off"
@@ -5413,13 +4012,10 @@ function robotModeOf(hass, cfg, st, layout) {
   return mode;
 }
 
-// A mower put away for the winter (#80): ticked in the card, or switched on
-// from any on and off entity, an input_boolean or a date-driven automation.
 function robotWinter(hass, cfg) {
   return cfg.robot_winter === true || (!!cfg.robot_winter_entity && robotRaised(hass, cfg.robot_winter_entity, /winter|hiver/));
 }
 
-// The printers drawn after real ones (#93): chosen, or from the model's name.
 const PRINTER_STYLES = ["bambu_x", "elegoo_c", "bambu_a", "elegoo_n"];
 function printerStyleOf(cfg, st) {
   if (PRINTER_STYLES.includes(cfg.printer_style)) return cfg.printer_style;
@@ -5429,13 +4025,10 @@ function printerStyleOf(cfg, st) {
     : /bambu|(^|[._\s-])(p1s|p1p|p2s|x1|x1c|x1e|x1.?carbon|h2d|h2s)([._\s-]|$)/.test(hay) ? "bambu_x"
     : /centauri/.test(hay) ? "elegoo_c"
     : /neptune/.test(hay) ? "elegoo_n" : "";
-  // A layout set by hand wins over a guess that contradicts it.
   const open = style === "bambu_a" || style === "elegoo_n";
   if (style && ((cfg.printer_layout === "open" && !open) || (cfg.printer_layout === "enclosed" && open))) return "";
   return style;
 }
-// A filament box beside a printer (#93): one entity per spool. Bambu Lab keeps
-// color, empty and active in attributes, Spoolman its filament_color_hex.
 function spoolColorOf(a) {
   const c = String(a.color ?? a.filament_color_hex ?? a.color_hex ?? a.hex_color ?? "").trim();
   const m = /^#?([0-9a-f]{6})([0-9a-f]{2})?$/i.exec(c);
@@ -5444,10 +4037,8 @@ function spoolColorOf(a) {
 function printerAmsOf(hass, cfg) {
   const entries = entityEntries(cfg.ams_entities, 4);
   if (!entries.length) return null;
-  // Unplugged (Elegoo's Canvas Connected off): the printer feeds its own spool.
   const link = cfg.ams_connected_entity ? stateObj(hass, cfg.ams_connected_entity) : null;
   if (link && ["off", "disconnected", "false"].includes(String(link.state).toLowerCase())) return null;
-  // The active spool by number (Elegoo's Active Tray ID, 0 for the first).
   const act = cfg.ams_active_entity ? stateObj(hass, cfg.ams_active_entity) : null;
   const actIdx = act && /^\d+$/.test(String(act.state).trim()) ? Number(act.state) : -1;
   const slots = entries.map((e, i) => {
@@ -5455,16 +4046,12 @@ function printerAmsOf(hass, cfg) {
     const a = (st && st.attributes) || {};
     const raw = st ? String(st.state).trim().toLowerCase() : "";
     const empty = !st || a.empty === true || ["empty", "none", "unknown", "unavailable", ""].includes(raw);
-    // Elegoo's CANVAS gives each tray a sensor whose state is its colour.
     const color = /^#?[0-9a-f]{6}([0-9a-f]{2})?$/i.test(raw) ? spoolColorOf({ color: raw }) : spoolColorOf(a);
     return { entity: e.entity, empty, color: empty ? "" : color, on: !empty && (a.active === true || a.in_use === true || i === actIdx) };
   });
   return { slots, pos: cfg.ams_position === "top" ? "top" : "side", active: slots.find((x) => x.on) || null, drying: !!cfg.ams_drying_entity && robotRaised(hass, cfg.ams_drying_entity, /dry|sech/) };
 }
 
-// What a robot that does both is set to do (#91): Dreame's cleaning_mode says
-// sweeping, mopping, both, or mopping after sweeping; a mop intensity set to
-// off means it only vacuums. Null when nothing says it: both, then.
 function robotCleanModeOf(hass, cfg) {
   const id = cfg.robot_clean_mode_entity;
   const st = id ? stateObj(hass, id) : null;
@@ -5477,30 +4064,22 @@ function robotCleanModeOf(hass, cfg) {
   return null;
 }
 
-// The tank's level, when a number says it.
 function robotWaterPct(hass, cfg) {
   const w = cfg.robot_water_entity ? numericEntity(hass, cfg.robot_water_entity) : null;
   return w ? Math.max(0, Math.min(100, Number(w.state))) : null;
 }
 
-// A station tank, clean or dirty water (#69): its level when a number says
-// it, or whether its sensor is raised (the clean one empty, the dirty one
-// full). Null when nothing says it.
 function robotTank(hass, id) {
   if (!id) return null;
   const n = numericEntity(hass, id);
   if (n) return { pct: Math.max(0, Math.min(100, Number(n.state))), raised: null };
   const s = stateObj(hass, id);
   if (!s || ["unknown", "unavailable"].includes(String(s.state))) return null;
-  // Taken out, or "not installed or full" (Dreame, #175): worth a look, in the
-  // sensor's own words.
   const out = /(^|_)not_?(installed|available|present|attached)|missing|removed|absent/.test(stripAccents(String(s.state)).trim().toLowerCase().replace(/[\s-]+/g, "_"));
   return { pct: null, raised: out || robotRaised(hass, id, /empty|low|short|lack|vide|leer|full|plein|voll/), out };
 }
 
-// The job in hand, in the integration's words (#175): Dreame's task type.
 const ROBOT_NO_TASK = ["unknown", "unavailable", "none", "idle", ""];
-// The harder ones, that light the two ends of the robot's strip.
 const ROBOT_BOOST_RE = /boost|intensi|pressuri[sz]ed|increased_drum|turbo/;
 function robotTask(hass, cfg) {
   const s = cfg.robot_task_entity ? stateObj(hass, cfg.robot_task_entity) : null;
@@ -5520,20 +4099,12 @@ function robotBatteryIcon(pct, charging) {
   return step >= 10 ? "mdi:battery" : `mdi:battery-${step * 10}`;
 }
 
-// A pool pump: a sand filter with its multiport valve and its gauge, the pump
-// and its strainer, and the pool the water goes back to. It filters or it
-// rests, and sometimes it backwashes the filter into the drain or runs to
-// keep the pipes from freezing. A chlorine dosing pump is an option: its tank
-// and its long tube only show when one is given.
 const POOL_ONLY_FIELDS = ["water_temperature_entity", "air_temperature_entity", "ph_entity", "redox_entity", "pool_layout", "shower_entity", "spot_count", "spot_random", "cover_submerged", "pool_heat_pump_entity", "pool_heat_pump_side", "ph_target_entity", "redox_target_entity",
   "filtration_time_entity", "pressure_entity", "pressure_alert", "pool_mode_entity", "chlorine_pump_entity",
   "chlorine_level_entity", "backwash_entity", "frost_entity", "pool_alert_entity"];
-// A garden pond's pump, its fountain or its waterfall (HACF #264): a water
-// pump, not a pet fountain nor a pool.
 const POND_NAME_RE = /(^|[^a-z])pond|bassin.?(de.?)?jardin|(^|[^a-z])bassin(?!.*(pisc|pool))|teich|estanque|laghetto|vijver|(garden|jardin|garten|giardino|tuin).?(fountain|fontaine|brunnen|fuente|fontana|fontein)|(fountain|fontaine|brunnen|fuente|fontana|fontein).?(de.?|du.?|of.?the.?)?(garden|jardin|garten|giardino|tuin|bassin|pond)|springbrunnen|(^|[^a-z])cascade|waterfall|wasserfall|bachlauf|oase.?aquarius|heissner|pontec/;
 const POOL_NAME_RE = /pool.?pump|swimming.?pool|(^|[^a-z])pool([^a-z]|$)|piscine|pompe.?(de.?)?piscine|oklyn|neopool|iopool|flipr|hayward|pentair|filter.?pump|(^|[^a-z])(exo|intex)([^a-z]|$)|poolstation|(^|[^a-z])pisc|schwimmbad|poolpumpe|filterpumpe|bomba.?de.?(piscina|filtra)|piscina|pompa.?(piscina|filtraz)|zwembad|zwempomp|bassengpump|poolpump|pompa.?basen|basen|baz(e|\u00e9)n|\u6cf3\u6c60|\u0431\u0430\u0441\u0441\u0435\u0439\u043d/;
 const POOL_OFF_STATES = ["off", "false", "0", "stopped", "stop", "idle", "standby", "closed", "sleep", "sleeping", "paused", "disabled", "not_running", "inactive"];
-// What a pump's state or status says, first match wins.
 const POOL_WORDS = [
   ["error", /error|fault|alarm|defaut|failure|blocked|dry.?run|overload|panne|fehler/],
   ["backwash", /backwash|back.?wash|contre.?lavage|ruckspul|r\u00fcckspul|contralavado|controlavaggio|terugspoel/],
@@ -5547,13 +4118,10 @@ const POOL_COLORS = {
   off: "var(--disabled-text-color, #9e9e9e)", running: "#1e88e5", chlorinating: "#7cb342", backwash: "#8d6e63",
   frost: "#03a9f4", error: "#f44336", unav: "var(--disabled-text-color, #9e9e9e)", winter: "#4fa3d8",
 };
-// A pump draws hundreds of watts: below this one it is off.
 const POOL_POWER_W = 50;
-// The gauge reads up to 2.5 bar; a filter that needs washing is past 1.5.
 const POOL_GAUGE_MAX_BAR = 2.5;
 const POOL_PRESSURE_ALERT = 1.8;
 
-// A pressure in bar, whichever unit Home Assistant shows it in.
 function poolPressureBar(hass, entityId) {
   const v = numericState(hass, entityId);
   if (v === null) return null;
@@ -5568,7 +4136,6 @@ function poolWord(v) {
   return hit ? hit[0] : "";
 }
 
-// An entity that says yes: on, true, a word that says so, a number above 0.
 function poolOn(hass, entityId) {
   const s = stateObj(hass, entityId);
   if (!s) return false;
@@ -5578,8 +4145,6 @@ function poolOn(hass, entityId) {
   return Number.isFinite(n) && n > 0;
 }
 
-// The pool's heat pump (HACF #237): a switch, or a climate entity on when
-// its mode is not off, running unless it says it is idle.
 function poolHeatPumpOf(hass, entityId) {
   const s = stateObj(hass, entityId);
   if (!s) return { on: false, run: false };
@@ -5592,9 +4157,6 @@ function poolHeatPumpOf(hass, entityId) {
   return { on, run: on };
 }
 
-// The pool's cover (HACF #217): how far it is closed, 0 to 100, and whether
-// it is moving. A cover gives its position (100 is open in Home Assistant);
-// without one, open or closed; a binary sensor is on when open.
 function poolCoverOf(hass, cfg) {
   const s = cfg.cover_entity ? stateObj(hass, cfg.cover_entity) : null;
   if (!s) return null;
@@ -5609,31 +4171,21 @@ function poolCoverOf(hass, cfg) {
   const open = ["open", "on", "true", "opening"].includes(v);
   return { pos: open ? 0 : 100, moving };
 }
-// The spots' light: their colour when the light has one, white otherwise,
-// shifting colours when its effect says so.
 function poolSpotLight(hass, cfg) {
   const s = cfg.light_entity ? stateObj(hass, cfg.light_entity) : null;
   const a = (s && s.attributes) || {};
-  // Colour-changing spots asked for in the card (HACF #224), whatever the light says.
   if (cfg.spot_random === true) return "random";
   if (/random|rainbow|cycle|multi|party|disco|aleat|zufall|arc.?en.?ciel|regenbogen/i.test(String(a.effect || ""))) return "random";
   const rgb = Array.isArray(a.rgb_color) && a.rgb_color.length === 3 ? a.rgb_color.map(Number) : null;
   if (rgb && rgb.every((n) => Number.isFinite(n)) && !(rgb[0] > 235 && rgb[1] > 235 && rgb[2] > 235)) return `rgb(${rgb.map((n) => Math.round(n)).join(",")})`;
   return "#fff3c4";
 }
-// The ranges a pool's water is in: pH 7.0 to 7.6, RedOx 650 to 750 mV.
 const POOL_PH_RANGE = [7.0, 7.6];
 const POOL_REDOX_RANGE = [650, 750];
 
-// An appliance put away for the winter (a pool, a spa, the garden watering,
-// a grill under its cover; dosing-tank-card #3, like the mower's #80):
-// ticked in the card, or switched on from an on and off entity.
 function seasonWinter(hass, cfg) {
-  // robot_winter is what the editor wrote here before 5.1.1 (HACF #224).
   if (cfg.winter === true || cfg.robot_winter === true) return true;
   if (!cfg.winter_entity) return false;
-  // Inverted (HACF #224): an entity that is on during the season, so off
-  // means put away. Unknown or unavailable stays out of winter either way.
   if (cfg.winter_invert === true) {
     const s = stateObj(hass, cfg.winter_entity);
     if (!s || ["unknown", "unavailable", ""].includes(String(s.state).trim().toLowerCase())) return false;
@@ -5642,21 +4194,16 @@ function seasonWinter(hass, cfg) {
   return robotRaised(hass, cfg.winter_entity, /winter|hiver/);
 }
 const poolWinter = seasonWinter;
-// The types that can be put away for the winter, beside the robots.
 const WINTER_TYPES = ["pool_pump", "irrigation", "spa", "pellet_grill"];
-// What the pump does, from its own state, then from what raises something.
 function poolModeOf(hass, cfg, st, watts) {
   const raw = st ? String(st.state).trim().toLowerCase() : "";
   let mode = "";
   const plug = ["switch", "input_boolean"].includes(domainOf(cfg.state_entity));
   if (st && plug && watts !== null && !["unavailable", "unknown", ""].includes(raw)) {
-    // A pump on a plug: the switch says it may run, the meter that it does.
     const th = parseFloat(cfg.power_on_threshold);
     mode = raw === "off" ? "off" : watts > (isFinite(th) ? th : POOL_POWER_W) ? "running" : "off";
   } else if (st && !["unavailable", "unknown", ""].includes(raw)) {
     mode = poolWord(raw);
-    // A pump's mode (auto, a schedule) does not say whether it runs: its
-    // meter does, when there is one.
     const isMode = ["select", "input_select"].includes(domainOf(cfg.state_entity));
     if (!mode && isMode) {
       const th = parseFloat(cfg.power_on_threshold);
@@ -5678,37 +4225,25 @@ function poolModeOf(hass, cfg, st, watts) {
   return mode;
 }
 
-// Solar panels: on their frame on the ground or on the slope of a roof,
-// with their inverter. The sun shines, a few clouds pass, or the moon is up;
-// in production a gleam runs over the cells and the energy down the cable.
 const SOLAR_ONLY_FIELDS = ["solar_layout", "energy_today_entity", "peak_power", "solar_alert_entity"];
 const SOLAR_NAME_RE = /solar|onduleur|photovolt|(^|[^a-z])pv([^a-z]|$)|panneaux?.?solaires?|powerstream|hoymiles|enphase|envoy|apsystems|fronius|solaredge|growatt|solax|solis|sungrow|goodwe|foxess|sunsynk|kostal|(^|[^a-z])(sma|deye|sofar|tigo)([^a-z]|$)|^(?!.*(heat.?pump|compress|wash|fridge)).*inverter|wechselrichter|zonnepane|fotovolt|fotowolt|solcell|solpanel|\u592a\u9633\u80fd|\u0441\u043e\u043b\u043d\u0435\u0447/;
 const SOLAR_LAYOUTS = ["ground", "roof"];
-// What an inverter says when it is in trouble.
 const ENERGY_ERROR_RE = /error|fault|alarm|defaut|panne|fehler|failure|storung|st\u00f6rung|guasto|averia|fout|abnormal/;
-// The ways of saying there is none: Victron's no_alarm, a plain "No Error".
 const ENERGY_NO_ERROR_RE = /^(no|not|kein|keine|aucune?|sans|pas)[\s_.-]*(d.)?(error|fault|alarm|defaut|fehler|erreur|panne|failure)/;
 function energyErrorWord(raw) {
   return ENERGY_ERROR_RE.test(raw) && !ENERGY_NO_ERROR_RE.test(raw);
 }
-// Below this share of the panels' peak power, the sun is weak.
 const SOLAR_LOW_SHARE = 0.15;
 const SOLAR_LOW_W = 100;
 const SOLAR_LABELS = { day: "solar_producing", low: "solar_low", night: "solar_night", error: "error", unav: "ev_offline" };
 const SOLAR_COLORS = { day: "#f9a825", low: "#9e9d24", night: "#5c6bc0", error: "#f44336", unav: "var(--disabled-text-color, #9e9e9e)" };
 
-// A home battery: a block on the wall with its gauge, or a portable station
-// with its sockets. It charges in green, discharges in orange, and a dashed
-// line marks the reserve it keeps for a power cut.
 const BATTERY_ONLY_FIELDS = ["battery_layout", "charge_power_entity", "reserve_entity", "charge_limit_entity", "battery_capacity",
   "power_inverted", "battery_alert_entity"];
 const BATTERY_NAME_RE = /home.?battery|house.?battery|powerwall|delta.?(pro|max|2)|ecoflow|power.?ocean|(^|[^a-z])stream.?(ultra|max|pro|ac|5000)([^a-z]|$)|bluetti|anker.?solix|solix|jackery|zendure|marstek|sonnen|senec|e3dc|sigen|pylontech|victron|(^|[^a-z])(sax|byd)([^a-z]|$)|power.?station|station.?(d.?)?energie|batterie.?(domestique|maison|murale|solaire)|hausbatterie|stromspeicher|heimspeicher|batteriespeicher|thuisbatterij|bateria.?domestica|batteria.?domestica|hemmabatteri|hjemmebatteri|magazyn.?energii|domaci.?baterie|\u5bb6\u7528\u7535\u6c60|\u0434\u043e\u043c\u0430\u0448\u043d.?\u0430\u043a\u043a\u0443\u043c/;
 const BATTERY_STATION_RE = /delta|ecoflow|bluetti|jackery|anker|solix|zendure|river|power.?station|station/;
 const BATTERY_LAYOUTS = ["wall", "station", "stream", "stream_x", "stream_5000", "powerocean"];
-// Product names, the same in every language.
 const BATTERY_MODEL_NAMES = { stream: "EcoFlow STREAM (Ultra, Pro, Max, AC)", stream_x: "EcoFlow STREAM Ultra X", stream_5000: "EcoFlow STREAM 5000", powerocean: "EcoFlow PowerOcean" };
-// EcoFlow's home batteries by their names, the longest first. A stream alone
-// says nothing: upstream, a video stream.
 const BATTERY_STREAM_RE = /(^|[^a-z])stream.?(ultra|max|pro|ac|5000)([^a-z]|$)/;
 const BATTERY_MODEL_RES = [
   ["powerocean", /power.?ocean/],
@@ -5716,8 +4251,6 @@ const BATTERY_MODEL_RES = [
   ["stream_5000", /(^|[^a-z])stream.?(ac.?)?5000/],
   ["stream", BATTERY_STREAM_RE],
 ];
-// Under this power either way, the battery rests: a station feeding its own
-// screen or a router through draws a few watts.
 const BATTERY_IDLE_W = 10;
 const BATTERY_LOW_PCT = 10;
 const BATTERY_LABELS = { charging: "ev_charging", discharging: "ev_discharging", idle: "bat_idle", full: "bat_full", low: "bat_low",
@@ -5725,7 +4258,6 @@ const BATTERY_LABELS = { charging: "ev_charging", discharging: "ev_discharging",
 const BATTERY_COLORS = { charging: "#43a047", discharging: "#fb8c00", idle: "var(--disabled-text-color, #9e9e9e)",
   full: "var(--success-color, #43a047)", low: "#f44336", error: "#f44336", unav: "var(--disabled-text-color, #9e9e9e)" };
 
-// A power in watts, in kilowatts from a thousand, signed when asked.
 function energyPowerText(hass, w, signed) {
   const a = Math.abs(w);
   const num = a >= 1000 ? `${netNumber(hass, a / 1000, 2)}\u00a0kW` : `${Math.round(a)}\u00a0W`;
@@ -5733,8 +4265,6 @@ function energyPowerText(hass, w, signed) {
   return `${w < 0 ? "\u2212" : "+"}${num}`;
 }
 
-// What the panels do: the inverter's word for an error first, then the
-// power against the sun.
 function solarReadOf(hass, cfg, st) {
   const powerId = cfg.power_entity || (numericEntity(hass, cfg.state_entity) ? cfg.state_entity : "");
   const watts = powerId ? wattsOf(hass, powerId) : null;
@@ -5766,8 +4296,6 @@ function batteryLayoutOf(cfg, st) {
   return BATTERY_STATION_RE.test(hay) ? "station" : "wall";
 }
 
-// What the battery does: its level, the power going in or out, its word for
-// an error, and whether it has reached the top it is allowed.
 const BATTERY_NEGATIVE_CHARGE = ["powerwall", "fronius", "sonnenbatterie", "solarman", "goodwe", "foxess_modbus"];
 function batteryReadOf(hass, cfg, st) {
   const levelId = cfg.battery_entity || (numericEntity(hass, cfg.state_entity) ? cfg.state_entity : "");
@@ -5782,11 +4310,7 @@ function batteryReadOf(hass, cfg, st) {
   } else if (cfg.power_entity) {
     const p = wattsOf(hass, cfg.power_entity);
     if (p !== null) {
-      // Home Assistant's own convention, negative while charging, is what
-      // Powerwall, Fronius, Sonnen, Solarman, GoodWe and FoxESS report;
-      // power_inverted false overrides it.
       const reg = hass.entities && hass.entities[cfg.power_entity];
-      // Fronius's own power_battery_charge says which way it means.
       const inverted = cfg.power_inverted !== undefined ? cfg.power_inverted : !!reg && BATTERY_NEGATIVE_CHARGE.includes(reg.platform) && !/charge|_in$|_out$/i.test(cfg.power_entity);
       net = inverted ? -p : p;
       powerId = cfg.power_entity;
@@ -5804,8 +4328,6 @@ function batteryReadOf(hass, cfg, st) {
     const th = parseFloat(cfg.power_on_threshold);
     const idleW = isFinite(th) && th >= 0 ? th : BATTERY_IDLE_W;
     if (net !== null) mode = net > idleW ? "charging" : net < -idleW ? "discharging" : "idle";
-    // Words that name a charge without one going on: not_charging, To be
-    // charged (GoodWe), fully_charged (Anker). Victron counts its phases.
     else if (stOk && /not.?charg|no.?charg|^to.?be/.test(raw)) mode = "idle";
     else if (stOk && /(^|[^a-z])full|fully|(^|[^s])charged$/.test(raw) && !/dis.?charged$/.test(raw)) mode = "full";
     else if (stOk && /dis.?charg|decharg|entlad|descarg|scaric|ontlad|urladd|utlad|aflad|rozlad|vybij|inverting|power.?assist/.test(raw)) mode = "discharging";
@@ -5816,17 +4338,11 @@ function batteryReadOf(hass, cfg, st) {
   const low = level !== null && !["unav", "error"].includes(mode) && level <= BATTERY_LOW_PCT;
   return { mode, level, net, powerId, top, reserve, low, levelId };
 }
-// An essential oil diffuser: its mist from a switch, a fan (Tuya, a low
-// speed is its intermittent mode), a select (Meross: off, eco, on) or a
-// humidifier entity; its light from a light entity, coloured; an empty tank
-// from a sensor.
 const DIFFUSER_ONLY_FIELDS = ["diffuser_layout", "tank_empty_entity"];
 const DIFFUSER_LAYOUTS = ["drop", "cone", "stone", "flame", "nebulizer", "plugin"];
 const DIFFUSER_NAME_RE = /diffus(er|eur|or|ore)|mosquit|moustique|muskiet|zanzar|mucken|mygg|komar|repell|relec|autan|aroma.?(diffus|therap)|airversa|mod100|(^|[._\s])spray(\s|$)|^(?!.*(coffee|cafe|espresso|kaffee|barista|jura|delonghi)).*((^|[._\s])(aroma|scent)([._\s]|$))|duftspender|essential.?oil|huiles?.?essentielles?|doftspridare|duftspreder/;
 const DIFFUSER_LABELS = { mist: "dif_mist", low: "dif_low", inter: "dif_inter", empty: "dif_empty", off: "ac_off", unav: "ev_offline" };
 const DIFFUSER_COLORS = { mist: "#26a69a", low: "#26a69a", inter: "#26a69a", empty: "#f44336", off: "var(--disabled-text-color, #9e9e9e)", unav: "var(--disabled-text-color, #9e9e9e)" };
-// Meross's eco mode mists less, it does not pause (#53): a lower mist and a
-// mist that comes and goes are two different things.
 const DIFFUSER_INTER_RE = /interm|interval|pulse|cycle/;
 const DIFFUSER_LOW_RE = /eco|low|small|gentle|weak|sleep|light|^1$|level_?1/;
 function diffuserLightOf(hass, cfg) {
@@ -5871,7 +4387,6 @@ function diffuserLayoutOf(cfg, st) {
   if (/cone|cono|kegel|muji|ceramic|ceramique/.test(hay)) return "cone";
   return "drop";
 }
-// The cycle of a mist select: tapping the button picks the next option.
 function diffuserControls(hass, cfg) {
   const dom = domainOf(cfg.state_entity);
   const st = stateObj(hass, cfg.state_entity);
@@ -5887,30 +4402,24 @@ function diffuserControls(hass, cfg) {
   return [];
 }
 
-// A lamp's switch, unless the card has a power switch of its own.
 function lampControls(hass, cfg) {
   const st = stateObj(hass, cfg.state_entity);
   const out = [];
-  // Its timer as a pill that shows the duration chosen and opens the list.
   const timer = lampTimerOptions(hass, cfg);
   if (timer) {
     out.push({ key: "lamp_timer", entity: timer.entity, icon: "mdi:timer-cog-outline", label: t(hass, "lamp_timer"), menu: true,
       text: screenSourceLabel(hass, stateObj(hass, timer.entity), timer.current) });
   }
-  // Its music mode, its laser stars and its sounds (#181), while it is lit.
   if (st && String(st.state).toLowerCase() === "on") {
     for (const [field, icon, label] of [["music_entity", "mdi:music", "lamp_music"], ["laser_entity", "mdi:star-four-points", "lamp_laser"], ["sound_entity", "mdi:volume-high", "lamp_sound"]]) {
       const id = cfg[field], sw = id && ["switch", "input_boolean", "light"].includes(domainOf(id)) ? stateObj(hass, id) : null;
       if (sw) out.push({ key: field.replace("_entity", ""), entity: id, icon, label: t(hass, label), on: String(sw.state).toLowerCase() === "on" });
     }
   }
-  // show_toggle: false leaves the switching to the drawing (HACF #127).
   if (!st || cfg.toggle_entity || cfg.show_toggle === false || !["light", "switch", "input_boolean"].includes(domainOf(cfg.state_entity))) return out;
   return out.concat([{ key: "toggle", entity: cfg.state_entity, icon: "mdi:lightbulb", label: t(hass, "toggle"), on: String(st.state).toLowerCase() === "on" }]);
 }
 
-// A screen's input, picked from a menu like a ventilation unit's mode (#60):
-// the options of a select, or the sources a media player offers.
 function screenSourceOptions(hass, cfg) {
   const id = cfg.source_entity;
   const st = id ? stateObj(hass, id) : null;
@@ -5925,7 +4434,6 @@ function screenSourceOptions(hass, cfg) {
   }
   return null;
 }
-// A source in words: a select's own translation, otherwise its name as given.
 function screenSourceLabel(hass, st, option) {
   if (st && ["select", "input_select"].includes(domainOf(st.entity_id)) && typeof hass.formatEntityState === "function") {
     try {
@@ -5935,15 +4443,10 @@ function screenSourceLabel(hass, st, option) {
   }
   return String(option);
 }
-// What a lamp lets you pick in its lines (#181): its effect from the light's
-// own list, its scenes, a sound or a speed from a select. The effect is a menu
-// on a star projector, on another lamp with show_effects.
 const LAMP_LINE_MENUS = [["lp_scene", "scene_entity", "mdi:palette", "lamp_scene"], ["lp_diy", "diy_scene_entity", "mdi:palette-advanced", "lamp_diy_scene"],
   ["lp_sound", "sound_entity", "mdi:volume-high", "lamp_sound"], ["lp_speed", "rotation_entity", "mdi:rotate-3d-variant", "lamp_rotation"]];
 const lampWants = (cfg, st, field) => (cfg[field] === undefined ? STAR_LAYOUTS.includes(lampLayoutOf(cfg, st)) : cfg[field] !== false);
 const lampLit = (st) => !!st && String(st.state).toLowerCase() === "on";
-// The colours ready to tap (#192), as [hue, saturation]; the whites come after,
-// in kelvin for a light that has its own whites, as a plain white otherwise.
 const LAMP_SWATCHES = [[0, 100], [22, 100], [40, 95], [56, 90], [135, 90], [172, 90], [198, 90], [226, 95], [265, 85], [300, 80], [335, 65]];
 const LAMP_SWATCH_KELVIN = [2700, 4000, 6500];
 const LAMP_COLOR_MODES = ["hs", "rgb", "rgbw", "rgbww", "xy"];
@@ -5953,8 +4456,6 @@ function rgbHs([r, g, b]) {
   const h = hi === r ? ((g - b) / d) % 6 : hi === g ? (b - r) / d + 2 : (r - g) / d + 4;
   return [Math.round((h * 60 + 360) % 360), Math.round((d / hi) * 100)];
 }
-// The colour of a light (#192), picked from the card with show_color: only for
-// a light that says it can take one.
 function lampColorMenuOf(cfg, st) {
   if (cfg.show_color !== true || !lampLit(st) || domainOf(cfg.state_entity) !== "light") return null;
   const a = st.attributes || {}, modes = Array.isArray(a.supported_color_modes) ? a.supported_color_modes.map(String) : [];
@@ -5988,7 +4489,6 @@ function lampLineMenusOf(hass, cfg) {
   }
   return out;
 }
-// Its sliders: its brightness, then its volume and its speed set by a number.
 function lampSlidersOf(hass, cfg) {
   const st = stateObj(hass, cfg.state_entity), out = [];
   if (!lampLit(st)) return out;
@@ -6002,19 +4502,16 @@ function lampSlidersOf(hass, cfg) {
   }
   return out;
 }
-// A switch of the lamp: on, off, or null when there is none to read.
 function lampSwitchOn(hass, id) {
   const o = id && ["switch", "input_boolean", "light"].includes(domainOf(id)) ? stateObj(hass, id) : null, v = o ? String(o.state).toLowerCase() : "";
   return v === "on" ? true : v === "off" ? false : null;
 }
-// How fast the drawing turns: half to twice, from the number's own range.
 function lampPaceOf(hass, cfg) {
   const id = cfg.rotation_entity, o = id && ["number", "input_number"].includes(domainOf(id)) ? stateObj(hass, id) : null, v = o ? numberOrNull(o.state) : null;
   if (v === null) return 1;
   const lo = numberOrNull(o.attributes.min) ?? 0, hi = numberOrNull(o.attributes.max) ?? 100;
   return hi > lo ? +(.5 + 1.5 * Math.min(1, Math.max(0, (v - lo) / (hi - lo)))).toFixed(2) : 1;
 }
-// A lamp's timer (HACF #125): a list of durations, picked from the card.
 function lampTimerOptions(hass, cfg) {
   const id = cfg.timer_entity;
   const st = id ? stateObj(hass, id) : null;
@@ -6022,18 +4519,19 @@ function lampTimerOptions(hass, cfg) {
   if (!st || !["select", "input_select"].includes(domainOf(id)) || !Array.isArray(a.options) || a.options.length < 2) return null;
   return { entity: id, current: st.state, options: a.options.filter((o) => String(o).trim() !== ""), dom: domainOf(id), kind: "timer" };
 }
-// illustration_tap_action: a tap on the drawing alone, given as
-// Home Assistant's action or as its name alone (toggle, more-info, none).
-// Unset or "default", the drawing does what the card does.
 function illustrationTapOf(cfg) {
   const a = cfg.illustration_tap_action;
   if (!a || a === "default") return null;
   return typeof a === "string" ? { action: a } : typeof a === "object" && a.action && a.action !== "default" ? a : null;
 }
-// Between cycles, the machine waits for its settings (#79): nothing to pick
-// while it runs, is paused or counts down to a delayed start.
+function holdActionOf(cfg) {
+  const a = cfg && cfg.hold_action;
+  if (!a || a === "none" || a === "default") return null;
+  const action = typeof a === "string" ? { action: a } : a;
+  return action && typeof action === "object" && action.action && action.action !== "none" ? action : null;
+}
+const HOLD_SKIP = "button, input, select, a, [role='button'], [role='option'], [role='tab'], .action-btn, .light-badge, .corner-btn, .info-line.clickable, .alerts-wrap, .sliders, .history-toggle, .h-periods, .history, [data-preset], [data-hold-own]";
 const betweenCycles = (norm) => !isActiveState(norm) && !["paused", "delayed"].includes(norm);
-// The programs a select offers, to pick one between cycles (#79).
 function programMenuOf(hass, cfg, cap, norm) {
   const id = cfg.program_entity;
   if (!id || !cap || !cap.cycle || cap.printer3d || !["select", "input_select"].includes(domainOf(id)) || !betweenCycles(norm)) return null;
@@ -6041,10 +4539,6 @@ function programMenuOf(hass, cfg, cap, norm) {
   const opts = st && Array.isArray(st.attributes.options) ? st.attributes.options.map(String) : [];
   return opts.length > 1 ? { kind: "program", entity: id, dom: domainOf(id), options: opts, current: String(st.state) } : null;
 }
-// A delay set as the time to finish at (#99, Samsung): a time entity, unknown
-// while nothing is set. The next 24 hours, half an hour apart, from the next
-// half hour on. Home Assistant cannot set a time back to unknown, so None is
-// shown and never offered.
 function finishTimeMenu(id, st) {
   if (!st || String(st.state).toLowerCase() === "unavailable") return null;
   const pad = (n) => String(n).padStart(2, "0");
@@ -6056,14 +4550,12 @@ function finishTimeMenu(id, st) {
   if (current && !options.includes(current)) options.unshift(current);
   return { kind: "delay", entity: id, dom: "time", finish: true, options: [...new Set(options)], current };
 }
-// A humidifier's modes, picked in the card (#89).
 function humidifierModeMenuOf(hass, cfg) {
   const st = stateObj(hass, cfg.state_entity);
   if (!st || domainOf(cfg.state_entity) !== "humidifier" || ["off", ...HA_OFFLINE_STATES].includes(String(st.state).toLowerCase())) return null;
   const opts = Array.isArray(st.attributes.available_modes) ? st.attributes.available_modes.map(String) : [];
   return opts.length > 1 ? { kind: "hum_mode", entity: cfg.state_entity, dom: "humidifier", options: opts, current: String(st.attributes.mode) } : null;
 }
-// Its mist when that is a select (Tuya's spraying level).
 function humidifierMistMenuOf(hass, cfg) {
   const id = cfg.mist_level_entity;
   if (!id || !["select", "input_select"].includes(domainOf(id))) return null;
@@ -6072,8 +4564,6 @@ function humidifierMistMenuOf(hass, cfg) {
   const opts = Array.isArray(st.attributes.options) ? st.attributes.options.map(String) : [];
   return opts.length > 1 ? { kind: "program", entity: id, dom: domainOf(id), options: opts, current: String(st.state) } : null;
 }
-// A delayed start set between cycles (#79): a number in seconds, minutes or
-// hours by its unit, offered hour by hour up to a day, or a select's options.
 function delayMenuOf(hass, cfg, cap, norm) {
   const id = cfg.delay_set_entity;
   if (!id || !cap || !cap.cycle || !betweenCycles(norm)) return null;
@@ -6097,8 +4587,6 @@ function delayMenuOf(hass, cfg, cap, norm) {
   const cur = parseFloat(st.state);
   return opts.length > 1 ? { kind: "delay", entity: id, dom, options: opts, current: Number.isFinite(cur) ? String(Math.round(cur)) : "", sec } : null;
 }
-// A robot's own cleaning routines (#91), picked in the card: one select, or a
-// button each, as Dreame makes them. Never pressed, a button's state is unknown.
 const SHORTCUT_PRESS = ["button", "input_button", "script"];
 function shortcutMenuOf(hass, cfg, cap) {
   if (!cap || !cap.robot || !cfg.shortcut_entities) return null;
@@ -6116,8 +4604,6 @@ function shortcutMenuOf(hass, cfg, cap) {
   const buttons = entries.filter((e) => SHORTCUT_PRESS.includes(domainOf(e.entity)) && usable(e.entity));
   return buttons.length ? { kind: "shortcut", dom: "button", options: buttons.map((e) => e.entity), labels: Object.fromEntries(buttons.map((e) => [e.entity, e.label || ""])), current: "" } : null;
 }
-// A gas fireplace's flame height picked in the card (#130): IntelliFire's
-// number from 1 to 5, or any number or input_number of a few steps.
 function gasFlameMenuOf(hass, cfg) {
   const id = cfg.flame_height_entity;
   if (!id || !["number", "input_number"].includes(domainOf(id))) return null;
@@ -6133,8 +4619,6 @@ function gasFlameMenuOf(hass, cfg) {
   const cur = parseFloat(st.state);
   return { kind: "gf_flame", entity: id, dom: domainOf(id), options: opts, current: Number.isFinite(cur) ? String(Math.round(cur * 100) / 100) : "", max: opts[opts.length - 1] };
 }
-// A climate entity's preset (#150), or a pilot wire's mode (HACF #255): the
-// presets the entity lists or a select's options, picked from its line.
 function presetMenuOf(hass, id, kind) {
   const st = id ? stateObj(hass, id) : null;
   if (!st || HA_OFFLINE_STATES.includes(String(st.state).toLowerCase())) return null;
@@ -6147,30 +4631,19 @@ function presetMenuOf(hass, id, kind) {
   const opts = Array.isArray(st.attributes.options) ? st.attributes.options.map(String) : [];
   return opts.length > 1 ? { kind, entity: id, dom, options: opts, current: String(st.state) } : null;
 }
-// The pilot wire's own entity, or else the select or the climate entity the
-// card reads its mode from.
 const pilotMenuOf = (hass, cfg) => presetMenuOf(hass, cfg.pilot_mode_entity
   || (["select", "input_select", "climate"].includes(domainOf(cfg.state_entity)) ? cfg.state_entity : null), "pilot");
-// A pilot wire's mode in words: Comfort, Eco, Frost protection, Off, and
-// NodOn's comfort -1 and -2; a preset the wire does not know, as the
-// integration says it.
 function pilotLabel(hass, st, option, cfg) {
   const m = towelModeOf(option);
   if (!m) return st && domainOf(st.entity_id || "") === "climate" ? attrLabel(hass, st, "preset_mode", option, cfg) : String(option);
   const step = /-\s*([12])\s*$/.exec(String(option));
   return t(hass, TW_LABELS[m]) + (step ? ` -${step[1]}` : "");
 }
-// A thermostat's setpoint, a step down and a step up (#150): on its climate
-// entity, or on the number it is written to. Not while it is off, nor on a
-// range (heat_cool), which has no single setpoint.
 function thermostatControls(hass, cfg) {
   const power = thermostatPower(hass, cfg);
   const steps = thermostatSteps(hass, cfg);
   return power ? [...steps.slice(0, 1), power, ...steps.slice(1)] : steps;
 }
-// Its on/off button, when asked for with show_toggle: true: a stray tap must
-// not cut the heating of a card that never had the button. It goes back to
-// the mode it was last seen in, so a schedule (auto) stays a schedule.
 const hvacModeSeen = new Map();
 function hvacModeRemembered(id, mode) {
   const key = `ha-appliance-card:hvac:${id}`;
@@ -6213,8 +4686,6 @@ function thermostatSteps(hass, cfg) {
   return [{ key: "th_down", entity: id, icon: "mdi:minus", label: t(hass, "th_down"), value: at(cur - step) },
     { key: "th_up", entity: id, icon: "mdi:plus", label: t(hass, "th_up"), value: at(cur + step) }];
 }
-// A floor's heating and cooling (#151): the climate entity's modes, when it
-// has both.
 function floorHvacMenuOf(hass, cfg) {
   const st = domainOf(cfg.state_entity) === "climate" ? stateObj(hass, cfg.state_entity) : null;
   if (!st || HA_OFFLINE_STATES.includes(String(st.state).toLowerCase())) return null;
@@ -6223,8 +4694,6 @@ function floorHvacMenuOf(hass, cfg) {
 }
 const HVAC_LABELS = { off: "ac_off", heat: "ac_heating", cool: "ac_cooling", auto: "ac_auto", heat_cool: "ac_auto", dry: "ac_drying", fan_only: "ac_fan_only" };
 const hvacLabel = (hass, mode) => (HVAC_LABELS[mode] ? t(hass, HVAC_LABELS[mode]) : String(mode));
-// How a line's menu says an option: a program cleaned up, a delay as its
-// length and the time it would start.
 function lineMenuLabel(hass, cfg, menu, option) {
   if (menu.kind === "program") return programLabel(hass, stateObj(hass, menu.entity), option, cfg);
   if (menu.kind === "lp_effect") return option;
@@ -6249,7 +4718,6 @@ function lineMenuLabel(hass, cfg, menu, option) {
   const s = parseFloat(option) * menu.sec;
   return s > 0 ? `${formatDuration(s, hass)} \u00b7 ${formatEta(s, hass)}` : t(hass, "delay_none");
 }
-// The menu a card opens from its buttons, if any.
 function cardMenuOf(hass, cfg, cap) {
   if (cap && cap.screen) return screenSourceOptions(hass, cfg);
   if (cap && cap.lamp) return lampTimerOptions(hass, cfg);
@@ -6264,9 +4732,6 @@ function cardMenuLabel(hass, menu, option) {
 function screenControls(hass, cfg) {
   const menu = screenSourceOptions(hass, cfg);
   const out = menu ? [{ key: "screen_source", entity: menu.entity, icon: "mdi:video-input-hdmi", label: t(hass, "screen_source"), menu: true }] : [];
-  // A wall tablet's own buttons (#62): its screen, its screensaver, and a
-  // reload of its page and a restart of its app, each only when there is
-  // something to drive it.
   if (screenIsTablet(cfg, stateObj(hass, cfg.state_entity))) {
     const sw = (id) => ["switch", "input_boolean", "light"].includes(domainOf(id || ""));
     const on = (id) => { const st = stateObj(hass, id); return !!st && String(st.state).toLowerCase() === "on"; };
@@ -6275,7 +4740,6 @@ function screenControls(hass, cfg) {
     if (cfg.reload_entity) out.push({ key: "tab_reload", entity: cfg.reload_entity, icon: "mdi:refresh", label: t(hass, "tab_reload") });
     if (cfg.restart_entity) out.push({ key: "tab_restart", entity: cfg.restart_entity, icon: "mdi:restart", label: t(hass, "tab_restart") });
   }
-  // A computer's tower on a plug of its own has a switch of its own (HACF).
   if (cfg.tower_entity && ["switch", "input_boolean"].includes(domainOf(cfg.tower_entity))
     && screenLayoutOf(cfg, stateObj(hass, cfg.state_entity)) === "computer") {
     const ts = stateObj(hass, cfg.tower_entity);
@@ -6284,8 +4748,6 @@ function screenControls(hass, cfg) {
   return out;
 }
 
-// A ventilation unit's controls: its mode, picked from a menu in the card
-// (#54), and its humidity control switch.
 function hrvControls(hass, cfg) {
   const out = [];
   const menu = hrvModeOptions(hass, cfg);
@@ -6296,14 +4758,6 @@ function hrvControls(hass, cfg) {
   return out;
 }
 
-// Heat recovery ventilation, read from its fan (or climate, or select) entity:
-// on or off, its speed and its preset (boost, away); a bypass or Vallox's
-// cell state (heat recovery, cool recovery, bypass, defrosting); a filter in
-// days or in percent; four temperatures drawn at the ends of the ducts.
-// The units a power and an energy field accept in the editor's lists.
-// What a picker lists for a field: a sensor or a number whose unit, or device
-// class, says it measures what the field asks for. Any other domain (a climate
-// for a temperature, a helper of one's own) is always offered.
 const UNIT_FILTERS = {
   power: { re: /^[mkMG]?W$/, dc: [] },
   energy: { re: /^[mkMG]?Wh$/, dc: [] },
@@ -6317,9 +4771,6 @@ const UNIT_FILTERS = {
   rate: { re: /^([kKMGT]i?)?(bit|B)\/s$|^[kMG]?bps$/, dc: ["data_rate"] },
 };
 const UNIT_FILTERED_DOMAINS = ["sensor", "number"];
-// The unit a field asks for, read from its name: the few that measure one
-// thing whatever the appliance. A field whose unit varies (a level in % or in
-// litres, a time as a duration or a clock time) lists everything.
 function fieldUnits(field) {
   if (/temperature|^(nozzle|bed|probe|probe_2)_target_entity$|^probe(_2)?_entity$/.test(field)) return "temperature";
   if (/humidity/.test(field) && field !== "ams_humidity_entity") return "humidity";
@@ -6352,17 +4803,12 @@ const HRV_COLORS = { run: "#03a9f4", boost: "#ff9800", bypass: "#26a69a", defros
   rec: "#ff9800", hum: "#1e88e5", inter: "#607d8b",
   off: "var(--disabled-text-color, #9e9e9e)", unav: "var(--disabled-text-color, #9e9e9e)" };
 const HRV_LCD = { run: "", boost: "BST", bypass: "BYP", defrost: "DEF", filter: "FIL", away: "AWY", rec: "REC", hum: "HUM", inter: "INT", off: "OFF", unav: "--" };
-// A fan read in revolutions per minute turns as fast as its motor: the top
-// speed, the owner's or 2000 rpm, spins in 0.6 s, a crawl in 2.6 s (#54).
 const HRV_MAX_RPM = 2000;
 function hrvPace(rpm, max) {
   if (rpm === null) return "";
   if (rpm <= 0) return "0s";
   return `${(2.6 - 2 * Math.min(1, rpm / (max > 0 ? max : HRV_MAX_RPM))).toFixed(2)}s`;
 }
-// The modes a select offers, in the words of the integration when it has
-// them, and the card's when it does not (Broan's ESPHome: off, min, max, int,
-// manual, turbo, humidity, recirculate, smart, ovr).
 function hrvModeLabel(hass, st, option) {
   const raw = stripAccents(String(option)).trim().toLowerCase();
   if (st && typeof hass.formatEntityState === "function") {
@@ -6377,9 +4823,6 @@ function hrvModeLabel(hass, st, option) {
   if (/^humid|humidity|feucht/.test(raw)) return t(hass, "hrv_humidity");
   return String(option).charAt(0).toUpperCase() + String(option).slice(1);
 }
-// One entity per speed, in order (#78): a boolean, a switch or a light each,
-// as a home-made unit runs its relays. The speed is the one whose entity is
-// on, the highest when several are; none on reads no speed.
 function hrvSpeedOf(hass, cfg) {
   const ids = entityEntries(cfg.speed_entities, 6).map((e) => e.entity);
   if (ids.length < 2) return null;
@@ -6390,8 +4833,6 @@ function hrvSpeedOf(hass, cfg) {
   });
   return { ids, step, count: ids.length };
 }
-// The mode menu: the options of a select, or the presets of a fan; for a unit
-// run by one entity per speed, its speeds.
 function hrvModeOptions(hass, cfg) {
   const st = stateObj(hass, cfg.state_entity);
   const sp = hrvSpeedOf(hass, cfg);
@@ -6419,38 +4860,27 @@ function hrvReadOf(hass, cfg, st, norm, powerDerived) {
     : ["on", "true"].includes(raw) || isActiveState(norm);
   if (!on) return { mode: "off", level: 0 };
   const preset = stripAccents(String(dom === "select" || dom === "input_select" ? raw : a.preset_mode || a.fan_mode || "")).toLowerCase();
-  // The speed in percent: the fan's own, or a number of its own (Broan).
   const pct = numberOrNull(a.percentage) ?? (cfg.fan_speed_entity ? numericState(hass, cfg.fan_speed_entity) : null);
-  // Recirculation closes the outdoor dampers, humidity control runs the unit
-  // until the air is dry enough, intermittent runs it part of each hour.
   const recirc = /recirc|umluft/.test(preset);
   const hst = cfg.humidity_control_entity ? stateObj(hass, cfg.humidity_control_entity) : null;
   const humidity = /^humid|humidity|feucht/.test(preset) || (!!hst && ["on", "true"].includes(String(hst.state).toLowerCase()));
   const inter = /^int$|intermit|interval/.test(preset);
-  // Each fan at the speed of its motor, when the unit reports it.
-  // Each fan up to its own top speed (#54): the exhaust's when it differs,
-  // fan_max_rpm otherwise.
   const max = parseFloat(cfg.fan_max_rpm);
   const eMaxOwn = parseFloat(cfg.exhaust_fan_max_rpm);
   const eMax = isFinite(eMaxOwn) && eMaxOwn > 0 ? eMaxOwn : max;
   const sRpm = cfg.supply_fan_entity ? numericState(hass, cfg.supply_fan_entity) : null;
   const eRpm = cfg.exhaust_fan_entity ? numericState(hass, cfg.exhaust_fan_entity) : null;
   const rpms = [sRpm, eRpm].filter((v) => v !== null);
-  // Intermittent between two runs: both fans still.
   const paused = inter && rpms.length > 0 && rpms.every((v) => v <= 0);
   const boost = /boost|turbo|max|party|intensiv|fireplace|cheminee|kamin/.test(preset);
   const away = /away|absen|holiday|vacan|urlaub/.test(preset);
-  // The bypass: a switch or a binary sensor that is on, a percentage open, or
-  // a state that names it; Vallox's cell state also says when it defrosts.
   const bst = cfg.bypass_entity ? stateObj(hass, cfg.bypass_entity) : null;
   const braw = bst ? stripAccents(String(bst.state)).toLowerCase() : "";
   const bnum = bst ? parseFloat(bst.state) : NaN;
   const defrost = /defrost|degivr|abtau|frost/.test(braw) || /defrost|degivr|abtau/.test(raw);
-  // A temperature (Renson's activation point) or a lock (Vallox) is no bypass.
   const bUnit = String((bst && bst.attributes && bst.attributes.unit_of_measurement) || "");
   const bNotOne = !!bst && ((bst.attributes || {}).device_class === "temperature" || /\u00b0/.test(bUnit) || /lock/i.test(cfg.bypass_entity));
   const bypass = !defrost && !bNotOne && (["on", "true", "open", "opened", "bypass", "active"].includes(braw) || /bypass|cool.?recovery/.test(braw) || (isFinite(bnum) && bnum > 0));
-  // The filter: days or percent left, or a sensor that says it is due.
   let filterDue = false, filterText = "", filterValue = null, filterDays = false;
   const fst = cfg.filter_life_entity ? stateObj(hass, cfg.filter_life_entity) : null;
   if (fst) {
@@ -6458,7 +4888,6 @@ function hrvReadOf(hass, cfg, st, norm, powerDerived) {
     const unit = String((fst.attributes || {}).unit_of_measurement || "").toLowerCase();
     const fAt = (fst.attributes || {}).device_class === "timestamp" || /^\d{4}-\d{2}-\d{2}/.test(String(fst.state)) ? Date.parse(fst.state) : NaN;
     if (isFinite(fAt)) {
-      // Vallox gives the date its filter is due.
       const left = Math.ceil((fAt - Date.now()) / 86400000);
       const due = parseFloat(cfg.filter_due_below);
       filterDue = left <= (isFinite(due) ? due : 7);
@@ -6466,10 +4895,8 @@ function hrvReadOf(hass, cfg, st, norm, powerDerived) {
       filterValue = left;
       filterDays = true;
     } else if (isFinite(fv) && unit && unit !== "%" && !/^(d|day|days|jours?|tage?|dias?|giorni)$/.test(unit)) {
-      // Hours run (Flexit) say nothing of what is left.
       filterText = `${Math.round(fv)} ${unit}`;
     } else if (isFinite(fv) && /since|used|elapsed|depuis/.test(String(cfg.filter_life_entity || ""))) {
-      // Days since the filter was reset (Brink) count up: no deadline here.
       filterText = `${Math.round(fv)} ${unit}`;
     } else if (isFinite(fv)) {
       const days = /^(d|day|days|jours?|tage?|dias?|giorni)$/.test(unit);
@@ -6481,8 +4908,6 @@ function hrvReadOf(hass, cfg, st, norm, powerDerived) {
     } else filterDue = ["on", "true", "due", "replace", "dirty"].includes(String(fst.state).toLowerCase());
   }
   const named = presetSpeedOf(preset);
-  // A two-speed extract unit: its speed switch on is the high speed, off the
-  // low one.
   const hs = cfg.high_speed_entity ? stateObj(hass, cfg.high_speed_entity) : null;
   const speed = hs && !["unavailable", "unknown"].includes(String(hs.state).toLowerCase()) ? (["on", "true"].includes(String(hs.state).toLowerCase()) ? "high" : "low") : null;
   const sp = hrvSpeedOf(hass, cfg);
@@ -6504,8 +4929,6 @@ function hrvLayoutOf(cfg, st) {
   if (/simple.?flux|single.?flow|extract|hygro/.test(hay)) return "single";
   return "diagram";
 }
-// A zone damper (#87): a valve, a cover or a switch, open unless it says it
-// is shut. Its circle turns red and its blade crosses the duct when shut.
 const hrvZoneOpen = (hass, id) => {
   const s = id ? stateObj(hass, id) : null;
   if (!s) return true;
@@ -6514,11 +4937,6 @@ const hrvZoneOpen = (hass, id) => {
   const pos = numberOrNull(s.attributes && s.attributes.current_position);
   return pos === null || pos > 0;
 };
-// A camera, read from its camera entity: idle, streaming or recording, and
-// off once it is switched off. A motion sensor, a recording sensor and an
-// infrared mode say more when the integration has them, a privacy switch (or
-// Netatmo's monitoring attribute) says it is off, and a connectivity sensor
-// that it is gone.
 const CAMERA_ONLY_FIELDS = ["camera_layout", "motion_entity", "recording_entity", "night_entity", "privacy_entity", "signal_entity", "ring_entity", "spotlight_entity", "siren_entity", "person_entity", "vehicle_detection_entity", "animal_entity", "tracking_entity", "pan_entity", "tilt_entity", "door_release_entity"];
 const CAMERA_LAYOUTS = ["indoor", "tube", "outdoor", "dome", "doorbell", "trackmix", "intercom", "intercom_video", "intercom_handset", "intercom_monitor"];
 const CAMERA_LABELS = { idle: "cam_idle", live: "cam_live", rec: "cam_rec", motion: "cam_motion", ring: "cam_ring", siren: "cam_siren", off: "cam_off", unav: "ev_offline" };
@@ -6529,9 +4947,6 @@ function camOn(hass, id) {
   const st = id ? stateObj(hass, id) : null;
   return !!st && CAMERA_ON.includes(String(st.state).toLowerCase());
 }
-// A doorbell's button: a binary sensor on while it is pressed (Reolink's
-// visitor), or an event entity whose state is the time of its last ring (Ring,
-// Nest, UniFi Protect), drawn ringing for half a minute after it.
 const CAM_RING_MS = 30000;
 function camRingAt(hass, id) {
   const st = id ? stateObj(hass, id) : null;
@@ -6549,9 +4964,6 @@ function camRinging(hass, id) {
   if (at === null) return false;
   return domainOf(id) === "event" ? Date.now() - at < CAM_RING_MS : camOn(hass, id);
 }
-// Motion: an entity that says so, a count above nothing (Frigate's people), or
-// an event entity whose state is the time it last saw something (Nest, Ring),
-// drawn moving as long as a ring.
 function camMotionAt(hass, id) {
   const st = id ? stateObj(hass, id) : null;
   if (!st) return NaN;
@@ -6568,8 +4980,6 @@ function cameraReadOf(hass, cfg, st) {
   const a = (st && st.attributes) || {};
   const conn = cfg.connectivity_entity ? stateObj(hass, cfg.connectivity_entity) : null;
   const gone = !!conn && ["off", "false", "disconnected", "offline", "unavailable"].includes(String(conn.state).toLowerCase());
-  // An intercom without a camera may have nothing but its button: then the
-  // state entity is the bell, off at rest and on while it rings (#148).
   const bellOnly = /^intercom/.test(cameraLayoutOf(cfg, st)) && !cfg.ring_entity && CAM_BELL_DOMAINS.includes(domainOf(cfg.state_entity));
   const bell = bellOnly ? cfg.state_entity : cfg.ring_entity;
   let mode;
@@ -6580,23 +4990,16 @@ function cameraReadOf(hass, cfg, st) {
   else if (camRinging(hass, bell)) mode = "ring";
   else if (raw === "recording" || (camOn(hass, cfg.recording_entity) && !/record.?audio/i.test(cfg.recording_entity))) mode = "rec";
   else if (raw === "motion" || camMoving(hass, cfg.motion_entity) || CAM_SMART.some((k) => camOn(hass, cfg[CAM_SMART_FIELDS[k]]))) mode = "motion";
-  // Nest and Netatmo always say streaming: nobody is watching for all that.
   else if (raw === "streaming" && !/netatmo|google nest/i.test(String(a.brand || ""))) mode = "live";
   else mode = "idle";
   const live = mode !== "off" && mode !== "unav";
-  // What its AI saw (Reolink, UniFi, Frigate): a person first, then a
-  // vehicle, then an animal.
   const what = mode === "motion" ? CAM_SMART.find((k) => camOn(hass, cfg[CAM_SMART_FIELDS[k]])) || "" : "";
   return { mode, what, bell, night: live && camOn(hass, cfg.night_entity), spot: live && camOn(hass, cfg.spotlight_entity),
     track: live && camOn(hass, cfg.tracking_entity), pan: camShare(hass, cfg.pan_entity), tilt: camShare(hass, cfg.tilt_entity) };
 }
-// The domains a doorbell's button comes as.
 const CAM_BELL_DOMAINS = ["binary_sensor", "event", "input_boolean"];
-// The detections a camera's AI reports, in the order they say most.
 const CAM_SMART = ["person", "vehicle", "animal"];
 const CAM_SMART_FIELDS = { person: "person_entity", vehicle: "vehicle_detection_entity", animal: "animal_entity" };
-// A PTZ position as a share of its range: a number's min and max, else
-// degrees (0 to 360), else a percentage.
 function camShare(hass, id) {
   const st = id ? stateObj(hass, id) : null;
   const v = st ? numberOrNull(st.state) : null;
@@ -6606,15 +5009,11 @@ function camShare(hass, id) {
   const [min, max] = lo !== null && hi !== null && hi > lo ? [lo, hi] : v > 100 ? [0, 360] : [0, 100];
   return Math.max(0, Math.min(1, (v - min) / (max - min)));
 }
-// A camera's own buttons: its spotlight, its siren and its tracking.
 function cameraControls(hass, cfg) {
   return [["spotlight", "mdi:spotlight-beam", "cam_line_spotlight"], ["siren", "mdi:alarm-light", "cam_siren"], ["tracking", "mdi:target-account", "cam_line_tracking"], ["door_release", "mdi:door-open", "cam_door_release"]]
     .filter(([k]) => cfg[`${k}_entity`] && stateObj(hass, cfg[`${k}_entity`]) && !READ_ONLY_DOMAINS.includes(domainOf(cfg[`${k}_entity`])))
     .map(([k, icon, label]) => ({ key: `cam_${k}`, entity: cfg[`${k}_entity`], icon, label: t(hass, label), on: camOn(hass, cfg[`${k}_entity`]) }));
 }
-// The shape: picked, or read from the name, the brand and the model. A
-// Netatmo indoor camera is its aluminium tube; the outdoor ones and the
-// battery cameras that live on a wall are drawn on their arm.
 function cameraLayoutOf(cfg, st) {
   if (CAMERA_LAYOUTS.includes(cfg.camera_layout)) return cfg.camera_layout;
   const a = (st && st.attributes) || {};
@@ -6632,9 +5031,6 @@ function cameraLayoutOf(cfg, st) {
   return "indoor";
 }
 
-// A mailbox, read from a mail indicator or a counter, and from the contacts on
-// its doors: empty, with mail in it, or one of its doors open. Up to twelve
-// letters are drawn in the pile.
 const MAILBOX_ONLY_FIELDS = ["mailbox_layout", "mailbox_front", "mail_count_entity", "parcel_count_entity", "mail_present_entity", "front_door_entity", "back_door_entity", "mailbox_color"];
 const MAILBOX_LAYOUTS = ["through", "through_3d", "classic"];
 const MAILBOX_SIDES = ["left", "right"];
@@ -6643,7 +5039,6 @@ const MAILBOX_LABELS = { empty: "mb_empty", mail: "mb_mail", front: "mb_front_op
 const MAILBOX_COLORS = { empty: "var(--secondary-text-color, #727272)", mail: "#ffa000", front: "#03a9f4", back: "#03a9f4",
   unav: "var(--disabled-text-color, #9e9e9e)" };
 const MAILBOX_ON = ["on", "true", "1", "yes", "open", "opened", "detected", "mail", "full"];
-// How long a letter takes to arrive, and a door to swing open.
 const MAILBOX_ARRIVE_MS = 2200;
 const MAILBOX_SWING_MS = 700;
 const MAILBOX_NAME_RE = /mail.?box|(^|[._])mail_usps|letter.?box|boite.?aux.?lettres|(^|[\s._])bal([\s._]|$)|briefkasten|buzon|brievenbus|postkasse|brevlada|skrzynka|cassetta.?postale|caixa.?de.?correio|schranka/;
@@ -6654,15 +5049,11 @@ function mailboxOpen(hass, id) {
 function mailboxReadOf(hass, cfg, st) {
   const raw = st ? String(st.state).trim().toLowerCase() : "";
   if (!st || ["unavailable", "unknown", "none", ""].includes(raw)) return { mode: "unav", count: null, present: false, front: false, back: false };
-  // Without a state entity of its own, st is one of its counters, not a count of letters.
   const own = cfg.state_entity ? numberOrNull(st.state) : null;
   const counted = cfg.mail_count_entity ? numericState(hass, cfg.mail_count_entity) : own;
   const count = counted === null ? null : Math.max(0, Math.round(counted));
-  // Parcels counted apart from the letters (HACF #232).
   const pc = cfg.parcel_count_entity ? numericState(hass, cfg.parcel_count_entity) : null;
   const parcels = pc === null ? null : Math.max(0, Math.round(pc));
-  // An entity saying whether mail is inside (HACF): on when it arrives, off
-  // once collected, whatever a counter of the day still says.
   const flag = cfg.mail_present_entity ? stateObj(hass, cfg.mail_present_entity) : null;
   const flagged = flag && !HA_OFFLINE_STATES.includes(String(flag.state).toLowerCase());
   const present = flagged ? MAILBOX_ON.includes(String(flag.state).trim().toLowerCase())
@@ -6672,19 +5063,11 @@ function mailboxReadOf(hass, cfg, st) {
   const mode = back ? "back" : front ? "front" : present ? "mail" : "empty";
   return { mode, count, parcels, present, front, back };
 }
-// Seen from the side through its wall when it has a door on each face, from
-// the front otherwise.
 function mailboxLayoutOf(cfg) {
   if (MAILBOX_LAYOUTS.includes(cfg.mailbox_layout)) return cfg.mailbox_layout;
   return cfg.back_door_entity ? "through" : "classic";
 }
 
-// A through-wall mailbox in three-quarter view (HACF), in the colours they
-// come in.
-// A through-wall mailbox seen in three-quarter view, after the Decayeux
-// boxes: the street door in front with its letter flap, its lock and its
-// name plate, the box running back to the house door at the rear.
-// Front face 18..54 x 44..102, depth vector (32, -14).
 const MB3_PAL = {
   anthracite: ["#5b6168", "#474c52", "#383c41", "#2e3236"],
   white: ["#ffffff", "#eef0f1", "#d6dadd", "#c3c8cc"],
@@ -6693,11 +5076,7 @@ const MB3_PAL = {
   brown: ["#6d5546", "#5b4639", "#4a392e", "#3d2f26"],
 };
 const MAILBOX_COLORS_3D = Object.keys(MB3_PAL);
-// A lamp, read from its light entity: on or off, how bright, in what colour,
-// and whether an effect runs. A switch or a helper only says on or off, and
-// the lamp is drawn in the warm white of a bulb.
 const LAMP_ONLY_FIELDS = ["lamp_layout", "candle_color", "curtain_color", "shade_color", "stair_material", "stair_wall", "sofa_color", "cabinet_doors", "cabinet_light", "cabinet_color", "spots", "timer_entity", "motion_entity", "light_color", "scene_entity", "diy_scene_entity", "music_entity", "laser_entity", "rotation_entity", "sound_entity", "sound_volume_entity"];
-// The sofa a strip lights from under (#146): its frame and its cushions.
 const SOFA_COLORS = {
   grey: ["#8a94a0", "#66707b", "#9aa4b0", "#7a8490", "#66707b"],
   beige: ["#cdbb9e", "#a8957a", "#dccbb0", "#bba98d", "#a08d72"],
@@ -6705,14 +5084,10 @@ const SOFA_COLORS = {
   anthracite: ["#4a5058", "#30353b", "#5a6169", "#40464d", "#2c3136"],
 };
 const SOFA_COLOR_NAMES = Object.keys(SOFA_COLORS);
-// A pendant's shade (HACF #264): green enamel, or black, white, grey, blue,
-// yellow or red. [shade, light, shade].
 const SHADE_COLORS = {
   green: ["#2f6b5a", "#5fa98f", "#245446"], black: ["#1f2327", "#4f565d", "#15181b"], white: ["#cfd5da", "#ffffff", "#b5bdc4"],
   grey: ["#6f777e", "#aeb5bb", "#555c63"], blue: ["#1d4c8f", "#4f8fd9", "#163b70"], yellow: ["#c99a00", "#ffd84d", "#9a7600"], red: ["#8e1f1f", "#d84343", "#6d1616"],
 };
-// A bathroom mirror cabinet: its body, [light, dark, edge], its doors, and
-// where its light sits.
 const CABINET_COLORS = {
   grey: ["#a9b1ba", "#868f99", "#747d87"], oak: ["#dcb98a", "#c39a66", "#a9824f"], brown: ["#8f6543", "#6d4a2f", "#573a24"],
   white: ["#fbfcfd", "#e3e7eb", "#b9c1c9"], black: ["#3a3f45", "#23272b", "#15181b"],
@@ -6722,34 +5097,22 @@ const CABINET_LIGHTS = ["top", "frame"];
 const CABINET_DOORS = [1, 2, 3];
 const cabinetLightOf = (cfg) => (CABINET_LIGHTS.includes(cfg.cabinet_light) ? cfg.cabinet_light : "top");
 const cabinetDoorsOf = (cfg) => (CABINET_DOORS.includes(Number(cfg.cabinet_doors)) ? Number(cfg.cabinet_doors) : 2);
-// Left out, a framed cabinet is oak and the others are grey.
 const cabinetColorOf = (cfg) => (CABINET_COLOR_NAMES.includes(cfg.cabinet_color) ? cfg.cabinet_color : cabinetLightOf(cfg) === "frame" ? "oak" : "grey");
 const LAMP_LAYOUTS = ["barrel_bar", "bulb", "bedside", "floor", "floor_tree", "light_bar", "light_bar_table", "torch", "pendant", "ceiling", "ceiling_panel", "ceiling_ring", "strip", "strip_cove", "strip_plinth", "strip_baseboard", "strip_slats", "strip_sofa", "strip_tv", "spot", "spot_track", "spot_surface", "spot_updown", "panels", "desk", "wall", "wall_lantern", "wall_porch", "wall_globe", "mirror_cabinet", "candle", "tealight", "star_projector", "star_ball", "star_drum", "star_astronaut", "stair", "stair_under", "garden_spot", "garden_tree", "flood", "flood_pir", "bollard", "string", "curtain", "icicle", "festoon", "squares", "hue_bulb", "hue_go", "hue_go_table", "hue_bloom", "hue_iris", "hue_play", "hue_twilight", "hue_calla", "hue_lily", "hue_welcome", "hue_being", "ikea_donut", "ikea_donut_wall"];
-// The classic Philips Hue lamps, drawn after the real ones. Their finish:
-// white or black, a gold Iris, an aluminium Being. [side, light, side, edge].
 const HUE_LAYOUTS = ["hue_bulb", "hue_go", "hue_go_table", "hue_bloom", "hue_iris", "hue_play", "hue_twilight", "hue_calla", "hue_lily", "hue_welcome", "hue_being"];
-// Product names, the same in every language.
 const HUE_NAMES = { hue_bulb: "Philips Hue E27", hue_go: "Philips Hue Go", hue_go_table: "Philips Hue Go Table", hue_bloom: "Philips Hue Bloom", hue_iris: "Philips Hue Iris", hue_play: "Philips Hue Play", hue_twilight: "Philips Hue Twilight", hue_calla: "Philips Hue Calla", hue_lily: "Philips Hue Lily", hue_welcome: "Philips Hue Welcome / Discover", hue_being: "Philips Hue Being", ikea_donut: "IKEA VARMBLIXT Donut" };
 const HUE_FINISHES = { hue_go_table: ["white", "black"], hue_bloom: ["white", "black"], hue_iris: ["white", "black", "gold"], hue_play: ["black", "white"], hue_twilight: ["white", "black"], hue_being: ["white", "black", "silver"], star_projector: ["black", "white"], star_ball: ["black", "white"], star_drum: ["black", "white"] };
-// The star projectors (#181), after the real ones: Govee's tilted head and its
-// ball, the drum of Tuya and BlissLights, the astronaut.
 const STAR_LAYOUTS = ["star_projector", "star_ball", "star_drum", "star_astronaut"];
 const hueFinishOf = (layout, shade) => { const f = HUE_FINISHES[layout]; return !f ? null : f.includes(shade) ? shade : f[0]; };
 const LAMP_SPOTS = [1, 2, 3, 4, 5];
-// The layouts drawn with as many spots as the light has.
 const LAMP_SPOT_ROWS = ["spot", "spot_track", "spot_surface", "pendant", "floor_tree", "stair", "candle", "tealight"];
-// LED candles (#179): their wax or their cup, by name or as #rrggbb.
 const CANDLE_COLORS = { ivory: "#f0e4c8", white: "#f7f7f4", taupe: "#a8998a", silver: "#c3c9ce", grey: "#8b9298", anthracite: "#4a4f55", black: "#2b2e32", red: "#a92a2a", green: "#4d6b4a" };
 const LAMP_LABELS = { on: "lamp_on", off: "lamp_off", unav: "ev_offline" };
-// A barrel bar is open or closed, not on or off.
 const BAR_LABELS = { on: "bar_open", off: "bar_closed", unav: "ev_offline" };
 const CURTAIN_COLORS = ["grey", "beige", "red", "blue", "green", "black"];
 const LAMP_COLORS = { on: "#ffa000", off: "var(--disabled-text-color, #9e9e9e)", unav: "var(--disabled-text-color, #9e9e9e)" };
 const LAMP_WARM = [255, 197, 107];
-// WLED calls the absence of an effect "Solid", other integrations "None".
 const LAMP_NO_EFFECT = ["", "none", "off", "solid", "null", "normal"];
-// Kelvin to RGB, Tanner Helland's fit of the black body: close enough for a
-// drawing, and it gives the 2700 K of a bulb the amber it has.
 function kelvinRgb(k) {
   const t = Math.min(40000, Math.max(1000, k)) / 100;
   const r = t <= 66 ? 255 : 329.698727446 * Math.pow(t - 60, -0.1332047592);
@@ -6764,7 +5127,6 @@ function hsRgb(h, s) {
   };
   return [f(5), f(3), f(1)];
 }
-// A colour set as "#2f6bff", "#26f" or [47, 107, 255]; anything else is none.
 function lampColorOf(v) {
   if (Array.isArray(v) && v.length === 3 && v.every((n) => Number.isFinite(Number(n)))) return v.map((n) => Math.max(0, Math.min(255, Math.round(Number(n)))));
   const m = String(v || "").trim().match(/^#?([0-9a-f]{3}|[0-9a-f]{6})$/i);
@@ -6772,15 +5134,12 @@ function lampColorOf(v) {
   const h = m[1].length === 3 ? m[1].replace(/./g, "$&$&") : m[1];
   return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
 }
-// Whether a lamp shows a colour of its own, not only white: its colour mode
-// says so, else its colour is far enough from white.
 function lampHasColour(a, rgb) {
   const mode = String(a.color_mode || "").toLowerCase();
   if (["color_temp", "white", "brightness", "onoff"].includes(mode)) return false;
   if (!rgb) return false;
   const hi = Math.max(...rgb), lo = Math.min(...rgb);
   if (hi <= 0) return false;
-  // Warm and cold whites are not colours when no colour mode says otherwise.
   const sat = (hi - lo) / hi;
   return ["rgb", "rgbw", "rgbww", "hs", "xy"].includes(mode) ? sat >= .15 : sat >= .15 && !numberOrNull(a.color_temp_kelvin);
 }
@@ -6799,54 +5158,35 @@ function lampReadOf(hass, cfg, st) {
   else if (kelvin) rgb = kelvinRgb(kelvin);
   else if (Array.isArray(a.hs_color) && a.hs_color.length === 2) rgb = hsRgb(Number(a.hs_color[0]) || 0, Number(a.hs_color[1]) || 0);
   else if (numberOrNull(a.color_temp_kelvin)) rgb = kelvinRgb(numberOrNull(a.color_temp_kelvin));
-  // The colour set (HACF #209) for a lamp that tells none, a bulb on a smart
-  // plug, and for one that only tells white (HACF #262): a dimmer or a strip
-  // in white or colour temperature mode. A lamp set to a real colour keeps it.
   const own = lampColorOf(cfg && cfg.light_color);
   if (own && !lampHasColour(a, rgb)) rgb = own;
   const effect = on && typeof a.effect === "string" && !LAMP_NO_EFFECT.includes(a.effect.trim().toLowerCase()) ? a.effect : null;
   return { mode, pct, kelvin, effect, rgb: rgb || LAMP_WARM };
 }
-// A Philips Hue lamp by its own name, as the Hue bridge gives the model or as
-// the owner named it. Iris, Lily and Go are also first names and words: they
-// count next to "hue" only.
 function hueLayoutOf(hay) {
   const named = (w) => new RegExp(`(^|[^a-z])hue[^a-z0-9]+(white[^a-z0-9]+|colou?r[^a-z0-9]+|and[^a-z0-9]+|ambiance[^a-z0-9]+|portable[^a-z0-9]+)*(${w})([^a-z]|$)`).test(hay);
   if (named("go")) return /portable.?table|(^|[^a-z])table|tisch|tafel|mesa|tavolo/.test(hay) ? "hue_go_table" : "hue_go";
   if (named("bloom")) return "hue_bloom";
   if (named("iris")) return "hue_iris";
   if (named("twilight")) return "hue_twilight";
-  // The bridge calls the Being a "Hue ambiance ceiling".
   if (named("being") || /(^|[^a-z])hue ((white|colou?r|ambiance|and|&) )*ceiling/.test(hay)) return "hue_being";
   if (named("calla")) return "hue_calla";
   if (named("lily")) return "hue_lily";
-  // The big floodlight: the bridge only calls it "Hue outdoor wall", its model
-  // number says which (17436 the white Welcome, 17435 the colour Discover).
   if (named("welcome|discover") || /(^|[^0-9])1743[56]30p7/.test(hay)) return "hue_welcome";
-  // The Play bars, not the Play gradient strip, its tube or the sync box.
   if (named("play") && !/strip|ruban|streifen|gradient|tube|sync|box/.test(hay)) return "hue_play";
   return null;
 }
-// The shape: picked, or read from the name and the model. A light strip, a
-// set of panels, a bedside or a desk lamp, a garden spotlight or a small
-// garden post, a pendant, recessed spots, a lamp on a wall outside; a plain
-// bulb otherwise.
 function lampLayoutOf(cfg, st) {
   if (LAMP_LAYOUTS.includes(cfg.lamp_layout)) return cfg.lamp_layout;
   const a = (st && st.attributes) || {};
   const hay = stripAccents(`${cfg.state_entity || ""} ${cfg.name || ""} ${a.friendly_name || ""} ${a[DEVICE_ATTR] || ""} ${a.model || ""}`).toLowerCase();
-  // A wine barrel made into a bar (HACF #200).
   if (/barrique|barrel|tonneau|tonneaux|(^|[^a-z])fass(bar)?([^a-z]|$)|barril|botte.?bar|(^|[^a-z])vat([^a-z]|$)|wijnvat|beczk/.test(hay)) return "barrel_bar";
   const hue = hueLayoutOf(hay);
   if (hue) return hue;
-  // The IKEA VARMBLIXT donut (#192), on a table or hung on the wall. The
-  // VARMBLIXT pendants are not donuts.
   if (/do(ugh)?nut|varmblixt/.test(hay) && !/pendant|suspension|pendel|hange|colgante|sospensione/.test(hay)) {
     return /(^|[^a-z])(wall|wand|mur(al|ale)?|pared|parete|parede|vagg|vegg|vaeg|sciana|stena|fali|duvar)([^a-z]|$)/.test(hay) ? "ikea_donut_wall" : "ikea_donut";
   }
-  // A bathroom mirror cabinet with its own light, whatever that light is.
   if (/(mirror|medicine).?cabinet|spiegel.?(schrank|kast)|(armoire|placard).{0,14}miroir|armoire.?de.?toilette|(armario|armadi(o|etto)).{0,8}(espejo|espelho|specchio)|spegelskap|speilskap|spejlskab|szafka.{0,4}lustr|zrcadlov.{0,3}skrin|tukros.?szekreny|aynali.?dolap/.test(hay)) return "mirror_cabinet";
-  // A star projector (#181), not a planetarium's lamp nor a floodlight.
   if (/(^|[^a-z])(star(ry|s)?|galax(y|ie|ia)|nebula|nebuleuse|aurora|night.?sky|stern(en|enhimmel)?|sterren(hemel)?|gwiazd)([^a-z]|.?light.?|.?licht.?)?(projector|projecteur|projektor|proyector|proiettore|projetor|beamer)/.test(hay)
     || /(projecteur|proyector|proiettore|projetor|projektor|lampe|lampara|lampada).{0,4}([^a-z])(etoiles?|ciel.?etoile|galaxies?|galaxias?|galassia|estrellas|estrelas|stelle|gwiazd|nebuleuse|aurore)([^a-z]|$)/.test(hay)
     || /sternenhimmel|sterrenhemel|stjernehimmel|stjarnhimmel|(^|[^a-z0-9])h609[0-9a-f]([^a-z0-9]|$)/.test(hay)
@@ -6855,63 +5195,44 @@ function lampLayoutOf(cfg, st) {
     if (/h6093|aurora|aurore/.test(hay)) return "star_ball";
     return /tuya|bliss|sky.?lite|laser/.test(hay) ? "star_drum" : "star_projector";
   }
-  // LED candles, not the bulbs shaped like a flame (Hue white candle, E14).
   if (!/(^|[^a-z])hue([^a-z]|$)|e1[24]|bulb|ampoule|kerzenlampe|candelabr|tradfri/.test(hay)) {
     if (/tea.?light|teelicht|chauffe.?plat|lumignon|(^|[^a-z])lumin[oi]([^a-z]|$)|theelicht|waxinelicht|varmeljus|fyrfadslys|(^|[^a-z])telys|podgrzewacz|teamecses|cajov.{0,4}svick/.test(hay)) return "tealight";
     if (/candle|bougie|kerze|candela|(^|[^a-z])velas?([^a-z]|$)|kaars|blockljus|stearinljus|kubbelys|bloklys|swiec|(^|[^a-z])svick|gyertya/.test(hay)) return "candle";
   }
-  // Stairs (#144): lights under each tread's nose, or small lights in the
-  // wall above the steps.
   const stairWord = /stair|escalier|treppe|(^|[^a-z])stufe|escalera|escalon|peldan|(^|[^a-z])scala([^a-z]|$)|scalin|gradin|(^|[^a-z])trap([^a-z]|$)|trapver|trappa|trappe|traplicht|schod|step.?light|stepl/;
   if (stairWord.test(hay)) {
     return /under|sous|unter|bajo|sotto|onder|nosing|nez|strip|ruban|bandeau|streifen|(^|[^a-z])tira|striscia|ledstrip|ledlist/.test(hay) ? "stair_under" : "stair";
   }
-  // A slim LED light bar standing by a wall (Hue Signe, corner lamps,
-  // #153): on a table or a sideboard when named so, on the floor otherwise.
   if (/(^|[^a-z])signe([^a-z]|$)|light.?bar|led.?(bar|column|colonne)|colonne.?(lumineuse|led)|lichts(ae|a)ule|light.?column|corner.?(floor.?)?lamp|lampadaire.?d.?angle|eckleuchte|lampara.?(de.?)?esquina|(^|[^a-z])lyra([^a-z]|$)/.test(hay)) {
     return /table|tisch|tavolo|mesa|tafel|(^|[^a-z])bord([^a-z]|$)|desk|bureau|commode|sideboard|buffet|enfilade|(^|[^a-z])play([^a-z]|$)/.test(hay) ? "light_bar_table" : "light_bar";
   }
-  // A LED under a TV board (#161), when the board itself is named: a strip
-  // just named after the TV is more often behind it.
   if (/strip|ruban|bandeau|streifen|(^|[^a-z])tira|striscia|wled|govee|neon|gradient|(^|[^a-z])leds?([^a-z]|$)/.test(hay)
     && /lowboard|(^|[^a-z])tv.?(board|stand|unit|cabinet|bench|console|table|mo(e)?bel|bank|schrank|kast|meubel|mobel)|(meuble|banc|mueble|mobile|movel).{0,4}tv([^a-z]|$)|(under|sous|unter|unterm|sotto|onder|bajo).{0,10}[^a-z](tv|fernseher|tele|television)([^a-z]|$)/.test(hay)) return "strip_tv";
-  // A strip, and where it runs: in a ceiling cove, behind wall slats, along
-  // the skirting board, under a kitchen plinth, or under a shelf.
   if (/strip|ruban|bandeau|streifen|(^|[^a-z])tira|striscia|wled|govee|neon|gradient/.test(hay)) {
     if (/(^|[^a-z])(al)?cove([^a-z]|$)|ceiling|plafond|decke|voute|techo|soffitto|sufit|strop|plafon/.test(hay)) return "strip_cove";
     if (/slat|lamel|latten|tasseau|listell|liston|ripas|(vagg|vegg|vaeg)ribb/.test(hay)) return "strip_slats";
     if (/skirting|baseboard|plinthe|fu(ss|\u00df)leiste|sockelleiste|battiscopa|rodapie|(^|[^a-z])plint([^a-z]|$)|floor|(^|[^a-z])(sol|boden|vloer|suelo|pavimento)([^a-z]|$)/.test(hay)) return "strip_baseboard";
-    // Under a sofa, lighting the floor around it (#146).
     if (/sofa|couch|canape|divan|settee|bankstel|soffa|kanap|pohovk|sohva/.test(hay)) return "strip_sofa";
     if (/plinth|kick|socle|sockel|zoccolo|zocalo|island|ilot|kookeiland|keukenplint/.test(hay)) return "strip_plinth";
     return "strip";
   }
-  // A flat LED panel in the ceiling, not a Nanoleaf's.
   if (!/nanoleaf|shapes|canvas|hexagon|triangle/.test(hay) && /led.?pa(nn?e(e|l|au))|panneau.?led|(ceiling|plafon|decke|techo|soffitto|sufit).{0,14}pan(n?e|el)|pan(n?e|el).{0,14}(ceiling|plafon|decke)/.test(hay)) return "ceiling_panel";
   if (/nanoleaf|panel|panneau|shapes|canvas|hexagon|triangle/.test(hay)) return "panels";
   if (/chevet|bedside|night.?stand|nachttisch|mesita|comodino|nachtkastje/.test(hay)) return "bedside";
   if (/desk|bureau|schreibtisch|escritorio|scrivania/.test(hay)) return "desk";
-  // String lights (Twinkly and the like), then the garden.
   if (/curtain|rideau|vorhang|cortina|tenda.?lumin|gordijn|gardin|kurtyna|zaves/.test(hay)) return "curtain";
   if (/icicle|stalactit|eisregen|caramban|stalattit|ijspegel|istapp|istap|sopl|rampouch/.test(hay)) return "icicle";
   if (/festoon|guinguette|bulb.?string|partylicht|prikkabel|partyslinga/.test(hay)) return "festoon";
   if (/twinkly.{0,12}(square|matri)|pixel.?(square|panel|matri)|(^|[^a-z])matri(x|ce)/.test(hay)) return "squares";
   if (/twinkly|guirlande|fairy|string.?light|lichterkette|guirnalda|ghirlanda|lichtsnoer|ljusslinga|lysslynge|lyskaede|girlanda|lampki/.test(hay)) return "string";
-  // In the garden: a spotlight on its spike, or a small post along a path.
   if (/(spot|projecteur|projector|strahler|foco|faretto|uplight|piquet|spike).{0,24}(^|[^a-z])(arbres?|trees?|baum|arbol|albero|boom|trad|drzewo?)([^a-z]|$)|(^|[^a-z])(arbres?|trees?|baum|arbol|albero|boom)[^a-z].{0,16}(spot|uplight|eclair|light|licht)/.test(hay)) return "garden_tree";
   if (/garden.?spot|spike|piquet|spiess|erdspie|(spot|projecteur|projector|strahler|foco|faretto).{0,14}(jardin|garden|exterieur|outdoor|garten|giardino|tuin)/.test(hay)) return "garden_spot";
   if (/bollard|borne|potelet|path.?light|pollerleuchte|wegeleuchte|baliza|paletto|tuinpaal|lampadaire.{0,6}(de.?)?jardin|(petit|mini).?lampadaire|garden.?(post|lamp)/.test(hay)) return "bollard";
-  // A floodlight on the house wall (a Deckenfluter is a torchiere, a
-  // videoprojecteur a screen).
   if (/(flood|(?<!decken)fluter|flutlicht|projecteur|proiettore|proyector|schijnwerper|strahler).{0,24}(pir|detect|motion|mouvement|bewegung|sensor|capteur|movimiento|movimento)|(pir|bewegungsmelder).{0,16}(flood|fluter|projecteur|strahler)/.test(hay)) return "flood_pir";
   if (/flood|(?<!decken)fluter|flutlicht|schijnwerper|(^|[^o])projecteur|proiettore|proyector|projetor|stralkastare|lyskaster|naswietlacz/.test(hay)) return "flood";
-  // A floor lamp with several heads up its pole: a tree, or a floor lamp
-  // named for its spots, arms or heads.
   if (/tree.?(floor.?)?lamp|lampadaire.?arbre|baumleuchte|(lampadaire|floor|stehlampe|stehleuchte|piantana|vloerlamp|lampara.?de.?pie|golvlampa|gulvlampe).{0,16}([2-5].?(arm|bras|spot|tete|kopf|flammig|lichts|luci|luces|head|light)|spots|strahler|tree|arbre|faretti|focos)/.test(hay)) return "floor_tree";
   if (/halogen|torch|uplight|deckenfluter/.test(hay)) return "torch";
   if (/lampadaire|floor|stehlampe|piantana|vloerlamp|(^|[^a-z])arc([^a-z]|$)/.test(hay)) return "floor";
-  // Spots, and how they hang: on a track, in cans on the ceiling, or in a
-  // cylinder on a wall lighting up and down; recessed otherwise.
   if (/(^|[^a-z])spots?([^a-z]|$)|gu10|downlight|einbau|aufbau|faretti|encastr|track.?light|(^|[^a-z])up.?down([^a-z]|$)/.test(hay)) {
     if (/track|(^|[^a-z])rail|schiene|binario|carril|(^|[^a-z])riel/.test(hay)) return "spot_track";
     if (/up.?down|haut.?bas|auf.?ab|arriba.?abajo|su.?giu|op.?neer|(^|[^a-z])(wall|mur|wand|pared|parete|muur)([^a-z]|$)/.test(hay)) return "spot_updown";
@@ -6919,17 +5240,13 @@ function lampLayoutOf(cfg, st) {
     return "spot";
   }
   if (/suspension|pendant|pendel|hanging|lustre|chandelier|colgante|sospensione|hanglamp/.test(hay)) return "pendant";
-  // The light fixed on the ceiling: a ring when named so, a dome otherwise.
   if (/ceiling|plafon|decke|techo|soffitto|sufit|stropni|mennyezet|taklamp|loftlamp/.test(hay)) {
     return /(^|[^a-z])ring([^a-z]|$)|ring.?(leuchte|lamp|light)|halo(?!gen)|anneau|anillo|anello/.test(hay) ? "ceiling_ring" : "ceiling";
   }
-  // A gallery lantern (HACF #282), the classic coach light.
   if (/galerie|gallery|coach.?(light|lamp)|carriage.?(light|lamp)|lanterne.?(de.?)?(galerie|classique)|kutscherleuchte|farol/.test(hay)) return "wall_lantern";
   if (/applique|lantern|wandleuchte|aplique|outdoor|exterieur|garden|jardin|terrasse|porch|facade|(^|[^a-z])wall([^a-z]|$)/.test(hay)) return "wall";
-  // The Hue bridge calls its bulbs "Hue white lamp" or "Hue color lamp".
   return /(^|[^a-z])hue ((white|colou?r|ambiance|essential|and|&) )*(lamp|bulb)/.test(hay) ? "hue_bulb" : "bulb";
 }
-// Spots: as many as picked, or as the group has lights, up to five.
 function lampSpotsOf(cfg, st) {
   const n = parseInt(cfg.spots, 10);
   if (LAMP_SPOTS.includes(n)) return n;
@@ -6937,8 +5254,6 @@ function lampSpotsOf(cfg, st) {
   return members ? Math.min(5, members) : null;
 }
 
-// What the steps are made of: tread, its edge, riser, nose, grain (none on
-// painted or poured steps) and the stairs' side.
 const STAIR_MATERIALS = {
   oak: ["#dcb07f", "#c79563", "#b98757", "#c99662", "#a6774b", "#8d6640"],
   walnut: ["#8a5a3b", "#6f452b", "#6b4329", "#7a4e32", "#55331f", "#4a2c1a"],
@@ -6947,79 +5262,38 @@ const STAIR_MATERIALS = {
   black: ["#3a3d41", "#24272a", "#2c2f33", "#34373b", "", "#1f2124"],
 };
 const STAIR_MATERIAL_NAMES = Object.keys(STAIR_MATERIALS);
-// Drawings added in 3.10.0 after the HACF thread: a booster set and a sump
-// pump, a pool robot, underfloor heating on hot water or electric, a spa, a
-// sauna, an aquarium, a Linky meter and a Christmas tree. Drawn in SVG on a 120 x 135 field; what
-// moves moves only on a machine carrying nt-on, staggered through --d0, and
-// the robot's cable and the sump's float follow their SMIL animations.
 const NT_TYPES = ["instant_water_heater", "wind_sensor", "blood_pressure", "foot_massager", "smart_toilet", "heated_blanket", "gas_cylinder", "bbq_thermometer", "workshop_tool", "steamer", "canister_vacuum", "water_dispenser", "power_strip", "food_processor", "frozen_treat", "drying_rack", "valve", "fingerbot", "cover", "pellet_grill", "water_pump", "floor_heating", "spa", "sauna", "aquarium", "meter", "christmas_tree", "mobility", "irrigation", "litter_box", "detector", "speaker", "console", "streamer", "climate_sensor", "storage_tank", "fresh_water_station", "solar_thermal", "wood_stove", "humidifier", "filament_dryer", "gas_fireplace"];
-// How many spools a filament dryer holds (#93).
 const FD_COUNTS = [1, 2, 4];
 const FD_COLORS = ["#43a047", "#fb8c00", "#8e24aa", "#eceff1"];
 const CONSOLE_LAYOUTS = ["ps1", "ps2", "ps3", "ps4", "ps4_pro", "ps5", "xbox", "xbox_360", "xbox_one", "xbox_series_x", "xbox_series_s", "switch", "switch_2", "switch_lite", "ps_vita", "nes", "snes", "n64", "gamecube", "wii", "megadrive", "arcade_bartop", "arcade_upright", "pincab", "racing_sim"];
 const IRRIGATION_LAYOUTS = ["sprinkler", "tap", "drip", "flowers"];
-// A tap timer: the generic one or Sonoff's, on a brick wall, white render or
-// a standpipe (#85).
 const TAP_MODELS = ["generic", "sonoff"];
 const TAP_WALLS = ["brick", "render", "none"];
 const LITTER_LAYOUTS = ["globe", "box"];
 const DETECTOR_LAYOUTS = ["smoke", "co", "leak", "door", "vibration", "glass"];
-// The detectors whose silence matters: offline, they warn (#171).
 const SAFETY_DETECTORS = ["smoke", "co", "leak"];
-// The models drawn for each new detector, the first one when none is known.
 const DETECTOR_MODELS = { door: ["sonoff", "aqara", "hue", "thirdreality", "ikea"], vibration: ["aqara", "tuya"], glass: ["ring", "ajax"] };
-// The door a contact sits on: a wooden door (default), the same with its top
-// panel glazed, an interior glass door,
-// an entrance door, plain or with its glass strip, a sliding glass patio door
-// or a sliding barn door. A window keeps its sash.
 const DOOR_STYLES = ["wood", "glass_top", "glass", "external", "external_glass", "sliding_glass", "sliding_wood", "pocket", "garage", "gate", "sliding_gate"];
-// A gate: one leaf or two, and the side it opens to (the hinge of one leaf,
-// where a sliding gate goes).
 const gateLeavesOf = (cfg) => (Number(cfg.gate_leaves) === 2 ? 2 : 1);
 const gateSideOf = (cfg) => (cfg.gate_side === "right" ? "right" : "left");
-// Over a door's own photo, its contact drawn on one of its edges, or at the
-// top of the seam between two leaves, and its vibration sensor in a corner
-// (HACF #286). Neither by default.
 const PHOTO_CONTACT_SIDES = ["left", "right", "top", "bottom", "middle"];
 const PHOTO_CORNERS = ["top_left", "top_right", "bottom_left", "bottom_right"];
 const photoContactOf = (cfg) => (PHOTO_CONTACT_SIDES.includes(cfg.photo_contact) ? cfg.photo_contact : "");
 const photoVibrationOf = (cfg) => (PHOTO_CORNERS.includes(cfg.photo_vibration) ? cfg.photo_vibration : "");
-// The window a contact sits on (HACF #176): one sash, two, a sliding window
-// or a small one; and the colour of its frame, white or anthracite.
 const WINDOW_STYLES = ["casement", "double", "sliding", "small", "tilt"];
 const FRAME_COLORS = ["white", "anthracite"];
-// A finger bot's drawing (HACF #163), its colour, how long a press shows and
-// the power that means its plug is charging it.
 const FINGERBOT_LAYOUTS = ["plus", "switchbot", "classic"];
-// A motorised shut-off valve (#123): Aqara's box or the Tuya capsule.
 const VALVE_LAYOUTS = ["aqara", "tuya"];
-// A wall drying rack with a contact sensor (#124): a fold-down box, an
-// accordion under a shelf, or a tilting wooden frame.
 const RACK_LAYOUTS = ["box", "accordion", "frame"];
-// A power strip with a switch per socket: Shelly's Power Strip 4 (white or
-// black), or a plain one, its USB ports switched on their own when it has
-// them. Up to six sockets, one entity each.
 const STRIP_LAYOUTS = ["shelly", "classic", "plug"];
-// The strip lying, or standing with each socket's name and state beside it.
 const STRIP_ORIENTATIONS = ["horizontal", "vertical"];
 const STRIP_MAX = 6;
-// A socket drawing a few watts is at work; below, it is only switched on.
 const STRIP_RUN_W = 2;
 const STRIP_NAME_RE = /multiprise|power.?strip|(^|[^a-z])pstrip|shellypstrip|s4pl|steckdosenleiste|mehrfachsteckdose|regleta|multipresa|ciabatta|stekkerdoos|grenuttag|grenuttak|stikdase|listwa.?zasil|prodluzovaci|elosztosor|socket.?strip|outlet.?strip/;
-// A plug on its own, in the card's languages and by the usual models: a
-// Shelly Plug, a Tapo P100/P110, a Nous A1, a Meross, a Sonoff S26/S40, an
-// Eve Energy, an AVM FRITZ!DECT 200.
 const PLUG_NAME_RE = /smart.?plug|(^|[^a-z])plug([^a-z]|$)|(^|[^a-z])prise(s)?([^a-z]|$)|prise.?connect|(^|[^a-z])steckdose([^a-z]|$)|zwischenstecker|smart.?steckdose|(^|[^a-z])enchufe|(^|[^a-z])presa(.?smart|.?intelligente)?([^a-z]|$)|(^|[^a-z])stekker|slimme.?stekker|(^|[^a-z])stopcontact|smartplug|shelly.?plug|tapo.?p1\d\d|(^|[^a-z])p1[01]0([^a-z]|$)|nous.?a1|meross.?mss|sonoff.?s(26|40|60)|eve.?energy|fritz.?dect.?2\d\d/;
-// A kitchen robot on its plug (HACF #170): Thermomix TM31 or TM6.
 const FP_LAYOUTS = ["tm31", "tm6"];
 const FP_COOK_W = 600;
-// A propane cylinder on a level sensor (#154): the European 5, 11 and 33 kg
-// steel bottles, drawn in their own size and colour, low then almost empty
-// at two levels in %.
-// Instantaneous water heaters: with a screen (Stiebel Eltron DHE), with a dial
-// alone, or the small one over a basin.
 const IWH_LAYOUTS = ["display", "dial", "small"];
-// What the largest ones draw: their bar is full there.
 const IWH_MAX_W = { display: 24000, dial: 24000, small: 6000 };
 const IWH_NAME_RE = /durchlauf.?erhitzer|(instant(aneous)?|tankless|on.?demand|flow.?through).{0,3}(electric.)?(hot.)?(water.?)?(heater|boiler)|chauffe.?eau.?(electrique.)?instantan|calentador.?(de.?paso|instantaneo)|scaldacqua.?istantaneo|scaldabagno.?istantaneo|doorstro(om|mer)|doorstroomverwarmer|esquentador|genomstromningsvarmare|gennemstromningsvandvarmer|podgrzewacz.?przeplywowy|przeplywowy.?podgrzewacz|prutokovy.?ohrivac|atfolyos.?vizmelegito|ani.?su.?isitici/;
 const GAS_LAYOUTS = ["5kg", "11kg", "33kg"];
@@ -7035,9 +5309,6 @@ function gasLayoutOf(cfg, st) {
   return /(^|[^0-9])3[35].?kg|(^|[^0-9])3[35]([^0-9]|$)/.test(hay) ? "33kg" : /(^|[^0-9.])5.?kg|(^|[^0-9])[56]([^0-9]|$)/.test(hay) ? "5kg" : "11kg";
 }
 const gasCapacityOf = (cfg, layout) => { const n = numberOrNull(cfg.gas_capacity); return n !== null && n > 0 ? n : parseFloat(layout); };
-// A BBQ thermometer (#156): Weber's iGrill Mini (one probe) and iGrill 2/3,
-// a MEATER and its block, a Typhur Sync with its multi-zone probe, or a box
-// with a screen (Inkbird, ThermoPro).
 const BBQ_LAYOUTS = ["igrill_mini", "igrill", "meater", "typhur", "display"];
 const BBQ_NAME_RE = /^(?!.*(oven|(^|[^a-z])four([^a-z]|$)|backofen|horno|forno|piekarnik|ugn|trouba|suto)).*(igrill|meater|typhur|inkbird|(^|[^a-z])(ibt|ibbq)|thermopro|fireboard|tappecue|weber.?connect|meat.?(thermo|probe)|bbq.?(thermo|probe)|grill.?thermo|thermo.?sonde|sonde.?(de.?)?(viande|cuisson)|fleisch.?thermo|braten.?thermo|grill.?thermometer|termometro.?(de.?|per.?(la.?)?)?(carne|barbacoa)|vlees.?thermo|kott.?termo|stek.?termo|termometr.?do.?mies)/;
 function bbqLayoutOf(cfg, st) {
@@ -7050,10 +5321,6 @@ function bbqLayoutOf(cfg, st) {
   if (/inkbird|ibt|ibbq|thermopro|fireboard|screen|display|lcd/.test(hay)) return "display";
   return cfg.probe_2_entity ? "display" : "igrill_mini";
 }
-// A heated blanket (#157): over a bed, its two sides heated apart on a
-// double one, or a throw. Its level from a number or a select, its own or
-// the state's; on a plug alone, heating above the threshold, keeping warm
-// below it while the plug is on.
 const BLANKET_LAYOUTS = ["bed", "throw"];
 const BLANKET_COLORS = { cream: "#e8dcc4", grey: "#a3a8ad", navy: "#3a4c70", red: "#8a3440", sage: "#93a88e", white: "#eef0f1" };
 const BLANKET_NAME_RE = /heat(ed|ing)?.?(blanket|throw|under.?blanket|mattress.?(pad|cover|topper)|over.?blanket)|electric.?(blanket|throw)|(^|[^a-z])under.?blanket|couverture.?chauffante|surmatelas.?chauffant|chauffe.?lit|plaid.?chauffant|heizdecke|w(a|ae)rme.?unterbett|heiz.?unterbett|manta.?(electrica|termica)|calienta.?camas|termocoperta|scalda.?letto|coperta.?(elettrica|termica)|elektrische.?deken|warmte.?deken|elektrisk.?filt|varme.?filt|varme.?teppe|varme.?t(a|ae)ppe|elektrisk.?t(a|ae)ppe|koc.?elektryczny|elektricka.?deka|vyhrivaci.?deka|elektromos.?takaro|elektrikli.?battaniye|isitmali.?battaniye|\u7535\u70ed\u6bef|\u96fb\u71b1\u6bef|\u044d\u043b\u0435\u043a\u0442\u0440\u043e\u043e\u0434\u0435\u044f\u043b/;
@@ -7062,16 +5329,11 @@ function blanketLayoutOf(cfg, st) {
   const hay = stripAccents(`${cfg.state_entity || ""} ${cfg.name || ""} ${stHay(st)}`).toLowerCase();
   return /throw|plaid|uberwurf|ueberwurf|plaid|manta.?de.?sofa|sofa|couch|canape/.test(hay) && !cfg.zone_2_entity && !cfg.heat_level_2_entity ? "throw" : "bed";
 }
-// Two sides heated apart: a second state or a second level.
 const blanketDual = (cfg) => !!(cfg.zone_2_entity || cfg.heat_level_2_entity);
-// A wind sensor (#172): its speed, its gusts and where it comes from, each
-// from a sensor of its own, or all three from a weather entity.
 const WIND_TURN_MS = 1100;
 const WIND_LAYOUTS = ["rose", "cups"];
 const WIND_NAME_RE = /(^|[^a-z])wind.?(speed|gust|dir|bearing|sensor)|anemom|(^|[^a-z])ws(80|85|90)([^a-z0-9]|$)|windgeschw|windrichtung|windboe|(^|[^a-z])boen([^a-z]|$)|vitesse.{0,6}vent|(^|[^a-z])rafales?([^a-z]|$)|(velocidad|velocidade|rafag\w*|racha\w*|rajada\w*|velocita|raffic\w*|direzione|direccion|direcao).{0,9}(viento|vento)|windsnelheid|windstoot|vind(hast|styrk|mat|mal|kast|by|stod)|wiatr|rychlost.?vetru|vetromer|szel(seb|mer|lok)|ruzgar|\u98ce\u901f|\u98a8\u901f|\u0441\u043a\u043e\u0440\u043e\u0441\u0442\u044c.?\u0432\u0435\u0442\u0440|\u0430\u043d\u0435\u043c\u043e\u043c/;
-// The Beaufort scale: where each force begins, in metres per second.
 const WIND_FORCES = [0.5, 1.6, 3.4, 5.5, 8, 10.8, 13.9, 17.2, 20.8, 24.5, 28.5, 32.7];
-// The state's own colour, readable on a light card as on a dark one.
 const windColor = (b) => b <= 0 ? "var(--secondary-text-color, #727272)" : b < 4 ? "#1e88e5" : b < 6 ? "#43a047" : b < 8 ? "#ef6c00" : "#e53935";
 function windMs(v, unit) {
   const u = String(unit || "").trim().toLowerCase().replace(/\s/g, "");
@@ -7087,8 +5349,6 @@ function windForce(v, unit) {
   const ms = windMs(v, unit), i = WIND_FORCES.findIndex((x) => ms < x);
   return i < 0 ? 12 : i;
 }
-// Where the wind comes from, in degrees, from a number or from the letters
-// an integration writes: the card's language first, then English.
 function windDegrees(hass, raw) {
   if (raw === null || raw === undefined) return null;
   const text = String(raw).trim();
@@ -7104,11 +5364,6 @@ function windDegrees(hass, raw) {
   return j >= 0 ? j * 22.5 : null;
 }
 const windPoint = (hass, deg) => t(hass, "wind_points").split("|")[Math.round(deg / 22.5) % 16];
-// A blood pressure monitor (#163): its systolic and diastolic pressure and
-// its pulse, each from a sensor of its own, or the pressure as one "118/88"
-// (Viatom BP2); every maker alike. The last measurement stays on its screen
-// when the monitor sleeps and its sensors go offline with it.
-// How far back its last measurement is looked for: 30 days.
 const BP_HISTORY_MS = 30 * 24 * 3600 * 1000;
 const BP_LAYOUTS = ["cuff", "tube", "monitor"];
 const BP_NAME_RE = /blood.?press|systol|diastol|sphygmo|tensiom|(tension|pression).?arter|blutdruck|(presion|pressao|tensao).?arter|pressione.?(arter|sangu)|sfigmo|misuratore.?(di.?)?pression|bloeddruk|blodtry|cisnieni(e|a).?(krwi|tetn)|cisnieniom|krevni.?tlak|tlakom|vernyom|tansiyon|viatom|checkme.?bp|(^|[^a-z])bp2[aw]?([^a-z0-9]|$)|bpm.?(connect|core|vision)|omron.?(evolv|hem|bp|m[0-9])|\u8840\u538b|\u8840\u58d3|\u0442\u043e\u043d\u043e\u043c\u0435\u0442\u0440|\u0430\u0440\u0442\u0435\u0440\u0438\u0430\u043b/;
@@ -7119,15 +5374,11 @@ function bpLayoutOf(cfg, st) {
   if (/viatom|checkme|bp2|evolv|airbp|all.?in.?one/.test(hay)) return "cuff";
   return "monitor";
 }
-// One monitor for a household (#183): each user's own sensors in bp_users, the
-// monitor's (battery, Bluetooth, status) staying on the card.
 const BP_USERS_MAX = 6;
 const BP_USER_FIELDS = ["systolic_entity", "diastolic_entity", "pulse_entity", "irregular_entity", "mean_pressure_entity", "pulse_pressure_entity", "last_measurement_entity"];
 const bpUsersOf = (cfg) => (cfg && Array.isArray(cfg.bp_users) && ["blood_pressure", "auto", undefined, ""].includes(cfg.appliance_type) ? cfg.bp_users : [])
   .filter((u) => u && typeof u === "object" && (u.systolic_entity || u.diastolic_entity)).slice(0, BP_USERS_MAX);
 const bpUserId = (u) => u.systolic_entity || u.diastolic_entity;
-// The card as one user sees it. What this user has no sensor for is left out
-// rather than read from another's: a pulse shown is always their own.
 function bpUserConfig(cfg, id) {
   const users = bpUsersOf(cfg);
   if (!users.length) return cfg;
@@ -7139,7 +5390,6 @@ function bpUserConfig(cfg, id) {
   out.__bp_user = bpUserId(u);
   return out;
 }
-// The user last looked at, kept by each browser.
 const bpUserKey = (cfg) => `ha-appliance-card:bp-user:${bpUsersOf(cfg).map(bpUserId).join(",")}`;
 function bpUserSeen(cfg, id) {
   try {
@@ -7148,11 +5398,8 @@ function bpUserSeen(cfg, id) {
     return globalThis.localStorage.getItem(bpUserKey(cfg)) || "";
   } catch (e) { return ""; }
 }
-// The entities its measurement is read from.
 const bpIds = (cfg) => [...new Set([cfg.state_entity, cfg.systolic_entity, cfg.diastolic_entity, cfg.pulse_entity].filter(Boolean))];
 const bpOffline = (v) => ["", "none"].includes(String(v).trim().toLowerCase()) || HA_OFFLINE_STATES.includes(String(v).trim().toLowerCase());
-// An entity's last value in its history rows, and when it took it: the
-// offline rows between two equal readings are only the monitor sleeping.
 function bpLastRow(rows) {
   let out = null;
   for (let i = (rows || []).length - 1; i >= 0; i--) {
@@ -7167,23 +5414,14 @@ function bpLastRow(rows) {
 const bpPair = (raw) => { const m = /^\s*(\d+(?:[.,]\d+)?)\s*\/\s*(\d+(?:[.,]\d+)?)/.exec(String(raw)); return m ? [1, 2].map((i) => Number(m[i].replace(",", "."))) : null; };
 const BP_BUSY_RE = /measur|triple.?(meas|pause)|inflat|deflat|(^|[^a-z])(busy|running|active)([^a-z]|$)|mesur(e|ant|es)|gonfl|messung|messen|misten|midiendo|misura|meten|a.?medir|mater|maler|pomiar|mereni|meres|olcul|\u6d4b\u91cf|\u6e2c\u91cf|\u0438\u0437\u043c\u0435\u0440/;
 const BP_IRR_RE = /^(on|true|yes|1|detected|irregular|abnormal|afib|possible.?afib|ihb)$/;
-// A date an integration writes as it likes: ISO, or "2026-12-08 07:30:00".
 const bpDate = (v) => { const d = Date.parse(String(v).trim().replace(/^(\d{4}-\d\d-\d\d) (\d)/, "$1T$2")); return isFinite(d) && /\d{4}/.test(String(v)) ? d : NaN; };
-// A shiatsu foot massager (#158): a box with two foot wells, rollers that
-// knead the soles, air bags that squeeze the sides, heat under the feet.
-// Often driven from an IR remote with no feedback at all: its state then
-// comes from a helper, its settings from selects, numbers or helpers, and
-// its buttons from scripts, each one optional.
 const FM_NAME_RE = /foot.?massag|shiatsu.?foot|massage.?(des.?)?pieds|masseur.?(de.?|des.?)?pieds|masse.?pieds|fu(ss|\u00df).?massag|masajeador.?(de.?)?pies|masaje.?(de.?)?pies|massaggiatore.?(per.?)?(i.?)?piedi|massaggia.?piedi|voet.?massage|fot.?massag|fod.?massage|masazer.?do.?stop|masazni.?pristroj.?na.?nohy|lab.?masszir|talp.?masszir|ayak.?masaj|\u8db3\u90e8\u6309\u6469|\u8db3\u7597\u673a|\u8db3\u7642\u6a5f|\u043c\u0430\u0441\u0441\u0430\u0436\u0435\u0440.?\u0434\u043b\u044f.?\u043d\u043e\u0433/;
 const FM_OFF_RE = /^(off|none|0|aus|arret|apagad[oa]|spent[oa]|uit|av|fra|wylaczon[ya]|vypnut[oa]?|ki|kapali)$/;
-// Low, medium and high in the words of the remote and of the card's languages.
 const FM_STEPS = [
   [/^(l|lo|low|level_?1|faible|bas(se)?|doux|niedrig|baj[oa]|suave|bass[oa]|laag|lav|lag|niski|nizka|alacsony|dusuk|gentle|soft)$/, "fm_low"],
   [/^(m|med|mid|medium|middle|level_?2|moyen(ne)?|mittel|medi[oa]|middel|middels|medel|sredni[a]?|stredni|kozepes|orta|normal)$/, "fm_medium"],
   [/^(h|hi|high|level_?3|fort(e)?|haut|hoch|alt[oa]|fuerte|hoog|hoy|hog|hoj|wysoki|vysoka|magas|yuksek|strong|intense)$/, "fm_high"],
 ];
-// One of its settings: heat on or off, a kneading or an air level, from a
-// switch, a select, a number or a sensor. A button or a script has no state.
 function fmSettingOf(hass, id) {
   const s = id ? stateObj(hass, id) : null;
   const dom = id ? domainOf(id) : "";
@@ -7209,14 +5447,11 @@ function fmSettingOf(hass, id) {
   const steps = opts.filter((o) => !FM_OFF_RE.test(stripAccents(o).trim().toLowerCase().replace(/[\s-]+/g, "_")));
   const i = steps.indexOf(raw);
   const named = FM_STEPS.findIndex(([re]) => re.test(word));
-  // Three steps by their place when the maker has words of its own.
   const step = named >= 0 ? named : i >= 0 && steps.length === 3 ? i : -1;
   const frac = i >= 0 && steps.length ? (i + 1) / steps.length : step >= 0 ? (step + 1) / 3 : .6;
   const label = raw.replace(/[_-]+/g, " ");
   return { id, dom, on: true, frac, step, ...(step >= 0 ? { key: FM_STEPS[step][1] } : { text: label.charAt(0).toUpperCase() + label.slice(1) }) };
 }
-// How long a session lasts, in minutes: its select or number (15 min, 30),
-// else the card's own massage_duration.
 function fmMinutesOf(hass, cfg) {
   const s = cfg.duration_entity ? stateObj(hass, cfg.duration_entity) : null;
   if (s && !["button", "input_button", "script"].includes(domainOf(cfg.duration_entity)) && !HA_OFFLINE_STATES.includes(String(s.state).toLowerCase())) {
@@ -7228,17 +5463,9 @@ function fmMinutesOf(hass, cfg) {
   const f = numberOrNull(cfg.massage_duration);
   return f !== null && f > 0 ? f : null;
 }
-// Workshop tools, a food steamer and a canister vacuum (HACF #260), read
-// from their plug: dark when off, a lit switch when ready, at work above the
-// power threshold. What turns turns, the dust flies, only while it runs.
 const TOOL_LAYOUTS = ["compressor", "drill_press", "table_saw", "miter_saw", "cnc", "lathe", "router_table", "dust_extractor", "sandblaster", "planer", "band_saw", "scroll_saw", "bench_grinder", "belt_grinder", "press", "welder", "plasma_cutter"];
-// The power from which a tool is at work, when the card sets none (HACF
-// #264): a welder or a plasma cutter idles on its fan; the others draw
-// nothing until their motor starts.
 const TOOL_ON_W = { planer: 50, band_saw: 30, scroll_saw: 15, bench_grinder: 30, belt_grinder: 40, press: 50, welder: 150, plasma_cutter: 300 };
-// What a tool at work says, when it is more than running.
 const TOOL_RUN_LABELS = { welder: "tool_welding", plasma_cutter: "tool_cutting", bench_grinder: "tool_grinding", belt_grinder: "tool_grinding", press: "tool_pressing", compressor: "tool_compressing", dust_extractor: "tool_extracting", cnc: "tool_carving", sandblaster: "tool_blasting", steamer: "steamer_steaming", canister_vacuum: "vac_vacuuming" };
-// A tool by its name, loose: the type is already a workshop tool.
 const TOOL_LAYOUT_RES = [
   ["plasma_cutter", /plasma|plazm/],
   ["welder", /weld|soud|schwei(ss|\u00df)|soldad|saldat|lasapp|svets|sveis|svejs|spawar|svarec|svarov|hegeszt|kaynak|(^|[^a-z])(mig|mag|mma|tig|arc)([^a-z0-9]|$)/],
@@ -7258,11 +5485,6 @@ const TOOL_LAYOUT_RES = [
   ["drill_press", /drill|perceuse|bohr|taladro|trapano|boormachine|borr|wiertark|vrtack|furogep|matkap/],
   ["compressor", /compress|kompres|sprezark|compresor/],
 ];
-// A workshop tool by its name, for the card left on auto: strict enough that a
-// heat pump's compressor or a network router stay what they are.
-// A power tool's battery on its charger (HACF #264), by its maker or its
-// name: a battery charger that charges a tool's pack, not a car's. Bosch's
-// C1, C3 and C7 charge car batteries.
 const TOOL_BRANDS = "makita|dewalt|milwaukee|ryobi|hikoki|festool|metabo|parkside|einhell|worx|bosch(?!.?c\\d)";
 const TOOL_CHARGER_RE = new RegExp(`(${TOOL_BRANDS}).{0,14}(charg|lade|carica|cargad|lader)|(charg|lade|carica|cargad)[a-z]{0,10}.{0,3}(${TOOL_BRANDS})|(^|[^a-z])(dc18r|dc18|al18|dcb1\\d\\d|m12.?18)|chargeur.?(d.?|pour.?)?outil|chargeur.?(de.?)?batter\\w*.?(d.?|pour.?)?(outil|perceuse|visseuse)|(power.?)?tool.?(battery.?)?charger|akku.?lade|ladegerat.?(fur.?)?(akku|werkzeug)|werkzeug.?akku|cargador.?(de.?)?(bateria.?)?(de.?|para.?)?herramienta|caricabatteri\\w*.?(per.?)?utensil|accu.?lader.?(voor.?)?gereedschap|gereedschapsaccu`);
 const TOOL_NAME_RE = /planer|jointer|raboteuse|degauchisseuse|abricht|dickenhobel|band.?saw|scie.?a.?ruban|bandsage|scroll.?saw|scie.?a.?chantourner|dekupiersage|hydraulic.?press|shop.?press|presse.?(d.?atelier|hydraulique)|werkstattpresse|welder|welding|poste.?a.?souder|schwei(ss|\u00df)gerat|plasma.?cut|decoupeur.?plasma|plasmaschneid|bench.?grinder|touret|doppelschleif|belt.?grinder|meuleuse.?(a.?bande|stationnaire)|bandschleif|soldadora|sierra.?de.?cinta|cepilladora|esmeriladora|cortadora.?(de.?)?plasma|prensa.?(hidraulica|de.?taller)|saldatrice|sega.?a.?nastro|pialla.?a.?filo|mola.?da.?banco|taglio.?plasma|pressa.?(idraulica|da.?officina)|seghetto.?da.?traforo|lasapparaat|lintzaag|vlakbank|vandiktebank|figuurzaag|werkbankslijper|plasmasnijder|werkplaatspers|bandslijper|air.?compressor|compresseur.?(d.?)?(air|atelier|garage)|luftkompressor|druckluft.?kompressor|compresor.?de.?aire|drill.?press|perceuse.?(a.?)?colonne|saulenbohr|table.?saw|scie.?(sur.?)?table|scie.?(a.?)?onglet|tischkreissage|kappsage|mitre?.?saw|(^|[^a-z])cnc([^a-z]|$)|shapeoko|x.?carve|onefinity|wood.?lathe|tour.?a.?bois|drechselbank|router.?table|table.?de.?defonceuse|frastisch|dust.?(collector|extractor)|aspirateur.?(d.?)?atelier|absauganlage|shop.?vac|sand.?blast|sableuse|cabine.?de.?sablage|sandstrahl/;
@@ -7274,41 +5496,28 @@ function toolLayoutOf(cfg, st) {
   const hit = TOOL_LAYOUT_RES.find(([, re]) => re.test(hay));
   return hit ? hit[0] : "compressor";
 }
-// A water dispenser, chiller and carbonator (#140): a steel box under the
-// sink with its CO2 cylinder and three-way tap, or a standing column.
 const WD_LAYOUTS = ["under_sink", "column"];
-// From its plug: the compressor cools from about 30 W, the carbonator pump
-// adds well over 100 W.
 const WD_COOL_W = 30;
 const WD_CARB_W = 150;
 const WD_NAME_RE = /water.?(dispenser|cooler|chiller)|erogatore|refrigeratore.?(d.?)?acqua|gasatore|frigogasatore|fontaine.?(a.?eau|d.?eau)|distributeur.?(d.?)?eau|refroidisseur.?d.?eau|wasserspender|wassersprudler|sprudler|dispensador.?de.?agua|enfriador.?de.?agua|waterdispenser|waterkoeler|vattenautomat|vattenkylare|dystrybutor.?wody|vodni.?automat|vizadagolo|carbonat|selfizz|glacier.?box/;
-// A Ninja CREAMi or SLUSHi, or any ice cream or slush maker (HACF #217).
 const FT_NAME_RE = /creami|slushi|ice.?cream.?maker|soft.?serve|slush(ie|y)?.?(machine|maker)|sorbeti?ere|turbine.?a.?glace|machine.?a.?(glace|granite)|eismaschine|softeis|heladera|maquina.?de.?helado|gelatiera|ijsmachine|glassmaskin|granizad/;
 const FP_NAME_RE = /thermomix|(^|[^a-z])tm ?(31|5|6|7)([^0-9]|$)|monsieur.?cuisine|robot.?cuiseur|robot.?menager|kuchenmaschine|food.?processor|kitchen.?robot|cook.?expert|i.?companion|cookeo/;
 const RACK_NAME_RE = /^(?!.*(filament|cheveux|hair|tumble|seche.?linge)).*(drying.?rack|clothes.?(rack|horse|airer|dryer.?rack)|(^|[^a-z])airer|etendoir|etendage|sechoir.?(mural|a.?linge)|waschestander|trockengestell|tendedero|stendibiancheria|stendino|droogrek|torkstall|torkstallning|t\u00f8rkestativ|torkestativ|torrestativ|suszarka.?(na.?pranie|scienna))/;
 const VALVE_HANDLE_COLORS = ["red", "blue", "yellow", "black"];
 const VALVE_FLUIDS = ["water", "gas"];
-// How long a valve read from a switch is drawn turning after it changed.
 const VALVE_SWING_MS = 2500;
-// Named as a shut-off valve, never a garden one nor a radiator's.
 const VALVE_NAME_RE = /^(?!.*(swv|irrig|garden|jardin|arros|sprink|thermostat|trv|radiat|heiz|chauff)).*(vc.?x01|valve.?controller|shut.?off|absperr|wasserventil|gasventil|hauptventil|vanne.?(d.?)?(arrivee|coupure|eau|gaz|motoris|principale)|electrovanne|manipulat|(water|gas|main).?valve|valvola|valvula|afsluiter|kulventil|zawor)/;
 const FINGERBOT_COLORS = ["white", "black"];
 const FB_PRESS_MS = 4000;
 const FB_CLICK_MS = 15000;
 const FB_CHARGE_W = 0.5;
-// A finger bot by its name: Fingerbot, Adaprox, SwitchBot's Bot.
 const FINGERBOT_NAME_RE = /finger.?bot|adaprox|switch.?bot.?bot|(^|[._\s])bot([._\s]|$)|button.?push(er)?|knopfdrucker|pousse.?bouton|appuie.?bouton/;
 const GRILL_LAYOUTS = ["timberline", "drum", "cart", "vertical"];
-// The bars that sit under a television (#162).
 const SPEAKER_BARS = ["soundbar", "bose_soundbar", "sonos_ray"];
-// A subwoofer by its name (#164); a soundbar sold with one stays a soundbar.
 const SUB_NAME_RE = /sub.?woofer|(^|[^a-z])woofer|caisson.?(de.?)?(basses?|graves?)|tieft(o|oe)ner|bassbox|melynyomo|altavoz.?de.?graves|diffusore.?(per.?)?bassi|\u4f4e\u97f3\u70ae|\u91cd\u4f4e\u97f3|\u0441\u0430\u0431\u0432\u0443\u0444\u0435\u0440/;
-// The models drawn as a subwoofer on its own: on a plug, on is in operation.
 const SUB_LAYOUTS = ["subwoofer", "sonos_sub", "yamaha_sub", "focal_cub"];
 const isSubName = (hay) => SUB_NAME_RE.test(hay) && !/sound.?bar|barre.?de.?son|klangleiste/.test(hay);
 const SPEAKER_LAYOUTS = ["turntable", "hifi", "dab_radio", "clock_radio", "cd_player", "cassette_deck", "jukebox", "smart", "homepod_mini", "sonos_one", "sonos_era100", "sonos_era300", "sonos_move", "soundbar", "bose_wave", "bose_500", "bose_soundlink", "bose_soundbar", "bookshelf", "subwoofer", "sonos_sub", "yamaha_sub", "focal_cub", "echo_dot", "nest_mini", "voice_pe", "sonos_five", "sonos_play", "sonos_roam", "sonos_ray", "sonos_amp", "sonos_port", "bose_ultra", "bose_portable", "bose_amp", "echo_dot_max", "focal_bird", "focal_od6", "denon_avr", "avr", "wiim_amp", "smart_clock"];
-// Streaming boxes (#97). The app a box is in: its colour and its mark, read
-// from the app's name or its package. A launcher is the home screen.
 const STR_APPS = [
   [/netflix/, "#000000", "#e50914", "N", "netflix"],
   [/youtube.?music/, "#ff0000", "#ffffff", "\u266b", "youtubemusic"],
@@ -7353,8 +5562,6 @@ const STR_APPS = [
   [/orange|tv.?d.?orange/, "#ff7900", "#ffffff", "TV"],
 ];
 const STR_HOME_RE = /launcher|leanback|home.?screen|(^|[^a-z])home([^a-z]|$)|tvlauncher|accueil/;
-// What a package calls itself when no name is given: the known ones by their
-// own name, the others by the last word of the package.
 const STR_APP_NAMES = [[/netflix/, "Netflix"], [/youtube.?music|youtube\.tv\.music/, "YouTube Music"], [/youtube/, "YouTube"], [/disney/, "Disney+"], [/amazonvideo|amazon\.avod|aiv/, "Prime Video"],
   [/com\.apple\.tv/, "Apple TV"], [/plexapp/, "Plex"], [/spotify/, "Spotify"], [/deezer/, "Deezer"], [/twitch/, "Twitch"], [/canal/, "myCANAL"], [/molotov/, "Molotov"], [/francetv|france\.tv/, "france.tv"],
   [/hbo|wbd\.max|\.max\./, "Max"], [/crunchyroll/, "Crunchyroll"], [/xbmc|kodi/, "Kodi"], [/arte/, "ARTE"], [/tf1/, "TF1+"], [/m6|6play/, "M6+"], [/paramount/, "Paramount+"], [/dazn/, "DAZN"]];
@@ -7375,9 +5582,6 @@ function strAppLook(name, known = false) {
   const first = String(name).trim().charAt(0).toUpperCase();
   return { bg: "#455a64", fg: "#ffffff", mark: /[A-Z0-9]/.test(first) ? first : "\u25b6" };
 }
-// A streaming box by its name or its device's model: an Apple TV, a Fire TV,
-// a Chromecast or a Google TV Streamer, a Shield, a Roku, a Xiaomi box, a
-// Freebox player, an operator's set-top box, an Android box or an HDMI stick.
 const STREAMER_LAYOUTS = ["apple_tv", "fire_tv_cube", "fire_tv_stick", "google_tv_streamer", "chromecast", "shield", "shield_pro", "roku", "mi_box", "freebox", "decoder", "bluray", "dvd", "vhs", "box", "stick"];
 const STREAMER_NAME_RE = /blu.?ray|(^|[^a-z])(dvd|vhs|vcr)([^a-z]|$)|magnetoscope|video.?(cassette.?)?recorder|videorecorder|videorekorder|videoregistratore|videograbadora|videogravador|magnetowid|apple.?tv|appletv|chromecast|google.?tv|fire.?tv|fire.?stick|firestick|amazon.{0,3}aft[a-z0-9]+|nvidia.?shield|shield.?(android.?)?tv|(^|[^a-z])shield([^a-z]|$)|(^|[^a-z])roku|mi.?box|xiaomi.?(tv.?)?box|(^|[^a-z])tv.?box|android.?(tv.?)?box|freebox.?(player|pop|mini|delta|revolution|ultra)|free.?player|livebox.?(tv|play)|liveboxtv|orange.?tv|decodeur|decoder|set.?top|(^|[^a-z])stb([^a-z]|$)|bbox.?(tv|miami|4k|player|decodeur)|sfr.?(tv|decodeur)|tivo|sky.?q([^a-z]|$)|magenta.?tv|(^|[^a-z])onn([^a-z]|$)|homatics|formuler|zappiti|dune.?hd|enigma2|osmc|coreelec|libreelec|streaming.?(box|stick|player)/;
 function streamerLayoutOf(cfg, st) {
@@ -7391,21 +5595,15 @@ function streamerLayoutOf(cfg, st) {
   const hit = re.find(([, r]) => r.test(hay));
   return hit ? hit[0] : "box";
 }
-// The colour of an operator's light, or a stick's: Orange, Bouygues, SFR, Roku.
 function streamerBrandOf(cfg, st) {
   const hay = stripAccents(`${cfg.state_entity || ""} ${cfg.name || ""} ${stHay(st)}`).toLowerCase();
   return /livebox|orange/.test(hay) ? "#ff7900" : /bbox|bouygues/.test(hay) ? "#00a6e0" : /sfr/.test(hay) ? "#e2001a" : /roku/.test(hay) ? "#6f2da8" : "";
 }
-// A temperature and humidity sensor by its name or its device's model: Sonoff's
-// disc, square and screens, Aqara's cushion, the Tuya round screen, a stick.
 const THS_LAYOUTS = ["disc", "square", "cushion", "stick", "lcd_stand", "lcd_probe", "lcd_round", "co2_eink", "co2_box", "co2_netatmo", "co2_netatmo_module", "switchbot_co2", "switchbot_pro", "switchbot_meter", "switchbot_plus", "switchbot_outdoor"];
 const THS_NAME_RE = /snzb.?02|wsdcgq|lumi.?(weather|sensor.?ht)|(^|[^a-z0-9])ts0201([^a-z0-9]|$)|zg.?227|(^|[^a-z0-9])th01([^a-z0-9]|$)|temp(erature)?.?(and.?|&.?)?humidity.?sensor|thermo.?hygro/;
 function thsLayoutOf(cfg, st) {
   if (THS_LAYOUTS.includes(cfg.climate_sensor_layout)) return cfg.climate_sensor_layout;
   const hay = stripAccents(`${cfg.state_entity || ""} ${cfg.name || ""} ${stHay(st)}`).toLowerCase();
-  // SwitchBot's meters (#121), by their model: WoTHPc for the Meter Pro CO2,
-  // WoIOSensorTH for the Indoor/Outdoor Meter. The Meter Pro and the Meter
-  // Pro CO2 may report the same model, so a CO2 reading tells them apart.
   if (/switch.?bot|wothp|woiosensor|wosensorth/.test(hay)) {
     const co2 = !!cfg.co2_entity || (st && st.attributes && st.attributes.device_class === "carbon_dioxide");
     if (/woiosensor|indoor.?outdoor|outdoor|exterieur|aussen/.test(hay)) return "switchbot_outdoor";
@@ -7414,8 +5612,6 @@ function thsLayoutOf(cfg, st) {
     if (/plus|wosensorthp/.test(hay)) return "switchbot_plus";
     return "switchbot_meter";
   }
-  // A CO2 monitor (#108): Aranet4, AirGradient, Netatmo's indoor station or
-  // its additional module (the one without a pressure or a noise reading).
   if (/aranet/.test(hay)) return "co2_eink";
   if (/airgradient|air.?gradient/.test(hay)) return "co2_box";
   if (/netatmo|namain|namodule4|smart.?indoor/.test(hay)) return /namodule4|indoor.?module|module.?interieur|additional|zusatz/.test(hay) ? "co2_netatmo_module" : "co2_netatmo";
@@ -7425,7 +5621,6 @@ function thsLayoutOf(cfg, st) {
   const hit = re.find(([, r]) => r.test(hay));
   return hit ? hit[0] : "disc";
 }
-// Its colour, read in Celsius: cold, comfortable, warm, hot.
 const thsColor = (c) => c === null || c === undefined ? "#9aa0a6" : c < 16 ? "#2f8fe0" : c < 26 ? "#43a047" : c < 30 ? "#fb8c00" : "#e53935";
 const MOBILITY_LAYOUTS = ["scooter", "offroad", "ebike", "gyropode", "motorcycle", "charger"];
 const PUMP_LAYOUTS = ["booster", "sump", "circulator", "pond"];
@@ -7473,8 +5668,6 @@ const NT_ONLY_FIELDS = {
   wood_stove: ["water_jacket", "burning_temp", "embers_temp", "temperature_scale", "flow_temperature_entity", "valve_entity", "last_fire_entity", "overheat_temp"],
   meter: ["clamp_2_entity", "clamp_3_entity", "clamp_1_name", "clamp_2_name", "clamp_3_name", "tariff_entity", "high_power", "meter_layout", "today_entity", "total_entity", "export_total_entity", "meter_direction"],
 };
-// Optional readings on the older types: each is a line when its entity is
-// set. A level is a caution when low, an open window or an unlocked ride too.
 const OPT_LINES = {
   oven: [{ field: "meat_probe_entity", key: "opt_meat_probe", icon: "mdi:thermometer-probe", label: "sec_meat_probe", domains: ["sensor"], target: "meat_probe_target_entity", targetLabel: "sec_meat_probe_target" }],
   washer: [
@@ -7510,7 +5703,6 @@ function optLines(hass, cfg, type) {
     const raw = String(s.state).trim().toLowerCase();
     const binary = ["binary_sensor", "switch", "input_boolean"].includes(domainOf(id));
     let value, icon = o.icon, caution = false;
-    // A pilot wire's mode in words, and its menu (HACF #255).
     if (o.pilot) {
       const pm = pilotMenuOf(hass, cfg);
       out.push({ key: o.key, icon, label: t(hass, o.label), entity: id, menu: pm ? "pilot" : "",
@@ -7521,8 +5713,6 @@ function optLines(hass, cfg, type) {
       const open = NT_ON.includes(raw);
       value = t(hass, open ? "mb_open" : "mb_closed"); caution = open; if (!open) icon = "mdi:window-closed-variant";
     } else if (o.lock) {
-      // A binary sensor of class lock is on when unlocked; Bosch's lock_enabled,
-      // with no class on purpose, is on when the lock is on.
       const lockSt = stateObj(hass, id);
       const lockClass = domainOf(id) === "binary_sensor" && (!lockSt || !lockSt.attributes || lockSt.attributes.device_class === "lock" || !lockSt.attributes.device_class && !/lock.?enabled|enabled|active/.test(id));
       const locked = ["locked", "on", "true", "1"].includes(raw) && !lockClass;
@@ -7545,13 +5735,9 @@ function optLines(hass, cfg, type) {
   }
   return out;
 }
-// By name, in the languages the card speaks; "whirlpool" is left out, it is a
-// maker of washing machines too.
-// A shower toilet by its name or its maker's (HACF #264).
 const TOILET_NAME_RE = /washlet|neorest|aqua.?clean|sensowash|shower.?toilet|smart.?toilet|toilet.?seat|(^|[^a-z])bidet|japanese.?toilet|(^|[^a-z])wc.?(lavant|japonais|intelligent|japones)|toilettes?.?(intelligente|lavante|japonaise)|abattant.?(lavant|chauffant)|dusch.?(wc|toilette)|inodoro.?(inteligente|japones)|wc.?giapponese|bidet.?elettronico|douche.?wc|slimme.?wc|(^|[^a-z])toto([^a-z]|$)/;
 const NT_NAME_RES = [
   ["filament_dryer", /filament.?dry|dry.?box|filament.?(trockner|droger)|sech\w*.?(de.?)?(filament|bobine)|space.?pi|sunlu.?(s[124]|fd)|polydryer|filadryer/],
-  // Not its domain alone, humidifier.basement may well dry the basement.
   ["humidifier", /^(?!.*(dehumid|deshumid|entfeucht|deumidif|ontvocht|avfukt|affugt|osuszacz|odvlh)).*(humidifier(?!\.)|humidificateur|luftbefeuchter|humidificador|umidificatore|luchtbevochtiger|luftfuktare|luftfukter|luftfugter|nawilzacz|zvlhcovac|\u52a0\u6e7f)/],
   ["fresh_water_station", /frischwasser|fresh.?water.?(station|module)|freshwater|station.?(d.?)?eau.?(fraiche|chaude)|module.?(d.?)?eau.?chaude|(^|[^a-z])fws([^a-z]|$)/],
   ["storage_tank", /pufferspeicher|(^|[^a-z])puffer|buffer.?tank|ballon.?tampon|thermal.?store|schichtspeicher|serbatoio.?(inerziale|di.?accumulo)|deposito.?de.?inercia|buffertank|zbiornik.?buforowy/],
@@ -7565,7 +5751,6 @@ const NT_NAME_RES = [
   ["heated_blanket", BLANKET_NAME_RE],
   ["bbq_thermometer", BBQ_NAME_RE],
   ["gas_cylinder", GAS_NAME_RE],
-  // A gas fireplace (#130), before the wood stove that also says fireplace.
   ["gas_fireplace", /intellifire|gas.?fire.?place|fire.?place.?gas|heat.?(n|and|&).?glo|mertik|gaskamin|gas.?kamin|chemin\w*.?(au.?)?gaz|foyer.?(au.?)?gaz|insert.?gaz|haard.?gas|gashaard/],
   ["wood_stove", /^(?!.*(pellet|granul)).*((^|[^a-z])kamin|wood.?(stove|burner)|log.?(stove|burner)|poele.?(a.?)?bois|cheminee|holzofen|kachelofen|estufa.?de.?lena|stufa.?a.?legna|houtkachel|braskamin|vedovn|braendeovn|brandeovn|piec.?na.?drewno|fireplace)/],
   ["console", /sim.?racing|racing.?sim|sim.?rig|playseat|next.?level.?racing|trak.?racer|simulateur.?(de.?)?(course|conduite|pilotage)|rennsimulator|simulador.?de.?(carreras|conduccion)|simulatore.?di.?guida|racesimulator|used.?screen.?time|suspend.?software|playstation|(^|[^a-z])ps[1-5]([^a-z0-9]|$)|xbox|nintendo|gamecube|(^|[^a-z])(n64|snes|nes|wii|switch.?lite)([^a-z0-9]|$)|nintendo.?switch.?2|switch.?2.?(console|oled)|mega.?drive|genesis|console|konsole|consola|konsol/],
@@ -7578,8 +5763,6 @@ const NT_NAME_RES = [
   ["valve", VALVE_NAME_RE],
   ["drying_rack", RACK_NAME_RE],
   ["water_dispenser", WD_NAME_RE],
-  // Hi-fi by its name (HACF #263, #264): a jukebox, a record player, a hi-fi
-  // system, a DAB+ or clock radio, a CD player, a cassette deck.
   ["speaker", /(^|[^a-z])juke.?box|rock.?ola|wurlitzer|seeburg|turn.?table|platine.?(vinyle|disque|cd|k7|cassette)|tourne.?disque|plattenspieler|giradischi|tocadiscos|platenspeler|(^|[^a-z])hi.?fi|chaine.?(stereo|audio)|stereoanlage|kompaktanlage|minicadena|equipo.?de.?musica|impianto.?stereo|radio.?reveil|clock.?radio|radiowecker|radio.?despertador|radiosveglia|wekkerradio|klockradio|radiobudzik|(^|[^a-z])dab([^a-z+]|\+|$)|cd.?(player|spieler|speler)|lecteur.?(de.?)?cd|lettore.?cd|reproductor.?de.?cd|tape.?deck|tapedeck|cassette.?deck|kassettendeck|lecteur.?(de.?)?(k7|cassette)/],
   ["speaker", SUB_NAME_RE],
   ["frozen_treat", FT_NAME_RE],
@@ -7598,24 +5781,18 @@ const NT_NAME_RES = [
   ["floor_heating", /plancher.?chauffant|underfloor|floor.?heat|fussbodenheizung|suelo.?radiante|pavimento.?radiante|vloerverwarming|golvvarme|gulvvarme|ogrzewanie.?podlog|podlahov/],
   ["water_pump", /grundfos|wilo|(^|[^a-z])alpha[23]([^a-z]|$)|surpresseur|booster|relevage|(^|[^a-z])sump|pompe.?(a.?eau|de.?puits|immergee)|water.?pump|well.?pump|(^|[^a-z])forage|tauchpumpe|hauswasser|hebeanlage/],
 ];
-// A meter's drawing: the one chosen, else its unit and its name (#68). A
-// Linky stays a Linky; gas and water by their device class or their name;
-// otherwise the European electricity meter it always was.
 const METER_LAYOUTS = ["linky", "box", "dome", "gas", "water", "clamp"];
 function meterLayoutOf(cfg, st) {
   if (METER_LAYOUTS.includes(cfg.meter_layout)) return cfg.meter_layout;
   const a = (st && st.attributes) || {};
   const hay = stripAccents(`${cfg.state_entity || ""} ${cfg.total_entity || ""} ${cfg.name || ""} ${a.friendly_name || ""} ${a[DEVICE_ATTR] || ""}`).toLowerCase();
-  // Current clamps in the panel (HACF #249): a second clamp, or the name.
   if (cfg.clamp_2_entity || cfg.clamp_3_entity || /clamp|pince|(^|[^a-z])tores?([^a-z]|$)/.test(hay)) return "clamp";
   if (/linky|teleinfo|papp|sinsts/.test(hay)) return "linky";
   if (a.device_class === "gas" || /(^|[^a-z])(gas|gaz)([^a-z]|$)|gazpar/.test(hay)) return "gas";
   if (a.device_class === "water" || /water|(^|[^a-z])eau([^a-z]|$)|wasser|agua|acqua|water_meter/.test(hay)) return "water";
-  // An index in kWh is drawn on the drums (#68).
   if (/wh$/i.test(String(a.unit_of_measurement || ""))) return "box";
   return "linky";
 }
-// The new drawings, picked or read from the name, the device class.
 function irrigationLayoutOf(cfg, st) {
   if (IRRIGATION_LAYOUTS.includes(cfg.irrigation_layout)) return cfg.irrigation_layout;
   const hay = stripAccents(`${cfg.state_entity || ""} ${cfg.name || ""} ${stHay(st)}`).toLowerCase();
@@ -7633,26 +5810,19 @@ function litterLayoutOf(cfg, st) {
   const hay = stripAccents(`${cfg.state_entity || ""} ${cfg.name || ""} ${stHay(st)}`).toLowerCase();
   return /petkit|pura|(^|[^a-z])box([^a-z]|$)|caja|scooper/.test(hay) ? "box" : "globe";
 }
-// Whether a detector's state is an alarm: on, or a word that says one, never
-// a clear, an idle or an unavailable.
 function detAlarmOf(raw) {
   return (NT_ON.includes(raw) || /alarm|smoke|detect|leak|wet|fuite|fumee|emergency|warning|mild|heavy|critical|danger/.test(raw)) && !/^(off|ok|clear|dry|normal|idle|test)$|^(no|not|un)[ _-]?|inactive/.test(raw);
 }
-// Its drawing: the one chosen, else its name. SwitchBot's says so, the first
-// Fingerbot is the Adaprox one without Plus; a touch switch is the Plus's.
 function valveLayoutOf(cfg, st) {
   if (VALVE_LAYOUTS.includes(cfg.valve_layout)) return cfg.valve_layout;
   const hay = stripAccents(`${cfg.state_entity || ""} ${cfg.name || ""} ${stHay(st)}`).toLowerCase();
   return /tuya|moes|zemismart|_tz[e3]|manipulat|nous|avatto|girier/.test(hay) && !/aqara|lumi/.test(hay) ? "tuya" : "aqara";
 }
-// What it shuts off: the fluid chosen, gas by its device class or its name,
-// else water.
 function valveFluidOf(cfg, st) {
   if (VALVE_FLUIDS.includes(cfg.valve_fluid)) return cfg.valve_fluid;
   const hay = stripAccents(`${cfg.state_entity || ""} ${cfg.name || ""}`).toLowerCase();
   return (st && st.attributes.device_class === "gas") || /(^|[^a-z])(gas|gaz)([^a-z]|$)/.test(hay) ? "gas" : "water";
 }
-// Its handle: the colour chosen, yellow on a gas valve, else red.
 function valveHandleOf(cfg, st) {
   if (VALVE_HANDLE_COLORS.includes(cfg.valve_handle_color)) return cfg.valve_handle_color;
   return valveFluidOf(cfg, st) === "gas" ? "yellow" : "red";
@@ -7680,20 +5850,12 @@ function stripLayoutOf(cfg, st) {
   if (STRIP_LAYOUTS.includes(cfg.strip_layout)) return cfg.strip_layout;
   const hay = stripAccents(`${cfg.state_entity || ""} ${cfg.name || ""} ${stHay(st)}`).toLowerCase();
   if (/pstrip|s4pl/.test(hay)) return "shelly";
-  // A single smart plug (HACF #263): one socket at most, a plug's name and no
-  // strip's.
   const one = !(Array.isArray(cfg.outlets) && cfg.outlets.length > 1);
   if (one && !STRIP_NAME_RE.test(hay) && PLUG_NAME_RE.test(hay)) return "plug";
   return /shelly/.test(hay) ? "shelly" : "classic";
 }
-// The sockets: the list given, else the state entity alone. A socket without
-// a power entity of its own takes the sensor named after its switch, as
-// Zigbee2MQTT and Shelly name them (switch.x_l1, sensor.x_l1_power).
-// A socket left empty in the list keeps its place, so the next ones stay
-// where they are on the strip.
 function stripOutlets(hass, cfg) {
   const given = (Array.isArray(cfg.outlets) ? cfg.outlets : []).slice(0, STRIP_MAX).map((o) => (typeof o === "string" ? { entity: o } : o || {}));
-  // A single plug on its state entity reads the card's power_entity when given.
   const list = given.some((o) => o.entity) ? given : cfg.state_entity ? [{ entity: cfg.state_entity, ...(cfg.power_entity ? { power_entity: cfg.power_entity } : {}) }] : [];
   return list.map((o) => {
     if (!o.entity) return { empty: true };
@@ -7721,8 +5883,6 @@ function detectorLayoutOf(cfg, st) {
   if (dc === "vibration") return "vibration";
   if (dc === "carbon_monoxide" || dc === "gas") return "co";
   if (dc === "smoke") return "smoke";
-  // A CO alarm next to it makes it the smoke half of a combined alarm, before
-  // a "smoke_co" name could guess a CO alarm.
   if (cfg.co_entity) return "smoke";
   const hay = stripAccents(`${cfg.state_entity || ""} ${cfg.name || ""} ${stHay(st)}`).toLowerCase();
   if (/glass.?break|bris|verre|vitre|glasbruch|glass/.test(hay)) return "glass";
@@ -7732,14 +5892,11 @@ function detectorLayoutOf(cfg, st) {
   if (/(^|[^a-z])co([^a-z0-9]|$)|monox|carbon|(^|[^a-z])gas([^a-z]|$)|(^|[^a-z])gaz([^a-z]|$)/.test(hay)) return "co";
   return "smoke";
 }
-// The door a contact is on: picked, else a sliding or a barn door read in the
-// name; any other door stays the wooden one.
 function doorStyleOf(cfg) {
   if (DOOR_STYLES.includes(cfg.door_style)) return cfg.door_style;
   const hay = stripAccents(`${cfg.state_entity || ""} ${cfg.name || ""}`).toLowerCase();
   if (/galandage|pocket|einschub|inbouwschuif|a.?scomparsa|empotrad/.test(hay)) return "pocket";
   if (/sectional|sectionnel|sektional|sezional|seccional|garage.?door|porte.?de.?garage|garagentor|garagedeur|puerta.?de.?garaje|porta.?da.?garage/.test(hay)) return "garage";
-  // A driveway gate, sliding or swinging.
   if (/portail|(^|[^a-z])gate|einfahrtstor|hoftor|gartentor|(^|[^a-z])tor([^a-z]|$)|cancello|portao|verja|(^|[^a-z])hek([^a-z]|$)|grind|brama|(^|[^a-z])port([^a-z]|$)/.test(hay)) {
     return /sliding|coulissant|schiebe|scorrevole|corredera|deslizante|schuif|skjut|skyve|skyde|przesuw|posuvn/.test(hay) ? "sliding_gate" : "gate";
   }
@@ -7747,12 +5904,10 @@ function doorStyleOf(cfg) {
   if (/sliding|patio|schuif|schiebe|coulissant|baie.?vitree|corredera|scorrevole|skjut|skyve|skyde|przesuw|posuvn|toloajto/.test(hay)) return "sliding_glass";
   return "";
 }
-// The seconds since a contact changed, while its door is still moving; 0 after.
 function doorTransOf(st) {
   const since = st && st.last_changed ? (Date.now() - Date.parse(st.last_changed)) / 1000 : NaN;
   return since >= 0 && since < DOOR_TRANS_S ? Math.max(.001, since) : 0;
 }
-// The window: picked, else read in the name; one sash when nothing says otherwise.
 function windowStyleOf(cfg) {
   if (WINDOW_STYLES.includes(cfg.window_style)) return cfg.window_style;
   const hay = stripAccents(`${cfg.state_entity || ""} ${cfg.name || ""}`).toLowerCase();
@@ -7762,12 +5917,10 @@ function windowStyleOf(cfg) {
   if (/petite|small|klein|pequena|piccola|lucarne|vasistas|(^|[^a-z])wc([^a-z]|$)|toilet/.test(hay)) return "small";
   return "casement";
 }
-// The frame: picked, else anthracite for a garage door and the usual one for the rest.
 function frameColorOf(cfg, style) {
   if (FRAME_COLORS.includes(cfg.frame_color)) return cfg.frame_color;
   return style === "garage" ? "anthracite" : "";
 }
-// Its model: picked, else read from the brand in its name or attributes.
 function detectorModelOf(cfg, st, layout) {
   const list = DETECTOR_MODELS[layout];
   if (!list) return "";
@@ -7784,25 +5937,14 @@ const VOICE_PE_RE = /(^|[^a-z])(home.?assistant.?voice([^a-z]|$)|voice.?(pe([^a-
 function speakerLayoutOf(cfg, st) {
   if (SPEAKER_LAYOUTS.includes(cfg.speaker_layout)) return cfg.speaker_layout;
   const hay = stripAccents(`${cfg.state_entity || ""} ${cfg.name || ""} ${stHay(st)}`).toLowerCase();
-  // A Voice PE first: the room in its name may be a radio's or an arc's.
   if (VOICE_PE_RE.test(hay)) return "voice_pe";
-  // The Wi-Fi ones the device registry names (#95): Bose before its soundbar,
-  // whose name also says Ultra.
-  // Focal and Denon (HACF #172): the Bird on its tripod, the 100 OD6 on its
-  // wall bracket, an AV receiver.
   if (/turn.?table|platine.?(vinyle|disque)|(^|[^a-z])vinyl|tourne.?disque|plattenspieler|giradischi|tocadiscos|platenspeler|gramophone/.test(hay)) return "turntable";
   if (/(^|[^a-z])juke.?box|rock.?ola|wurlitzer|seeburg/.test(hay)) return "jukebox";
-  // A Sonos Sub (its Mini is a cylinder, drawn as any subwoofer) and a
-  // Yamaha NS-SW700 (HACF #272), before any other subwoofer.
   if (/sonos.?sub(?!.?mini)([^a-z]|$)/.test(hay)) return "sonos_sub";
   if (/ns.?sw.?700|yamaha.{0,24}(sub|woofer|caisson)|(sub|woofer|caisson).{0,24}yamaha/.test(hay)) return "yamaha_sub";
-  // A Focal Cub (HACF #280), before Focal's other speakers.
   if (/focal/.test(hay) && /(^|[^a-z])cub(.?evo|.?\d)?([^a-z]|$)/.test(hay)) return "focal_cub";
   if (isSubName(hay) || /sonos.?sub([^a-z]|$)/.test(hay)) return "subwoofer";
   if (/lenovo.?smart.?clock|smart.?clock|lenovo.?clock/.test(hay)) return "smart_clock";
-  // Hi-fi of HACF #264: a cassette deck, a CD player, a clock radio, a DAB+
-  // radio, a micro system. The deck and the player before the system they
-  // may be part of, the clock radio before the radio.
   if (/cassette|tape.?deck|tapedeck|platine.?k7|(^|[^a-z])k7([^a-z]|$)|kassette|casete|cassetta|magnetophon|walkman/.test(hay)) return "cassette_deck";
   if (/cd.?(player|spieler|speler|spelare|spiller|afspiller)|lecteur.?(de.?)?cd|platine.?cd|reproductor.?(de.?)?cd|lettore.?cd|odtwarzacz.?cd|discman|(^|[^a-z])(cd|dcd)([^a-z]|$)/.test(hay)) return "cd_player";
   if (/radio.?reveil|reveil|clock.?radio|alarm.?clock|radiowecker|wecker|despertador|radiosveglia|sveglia|wekkerradio|wekker|klockradio|radiobudzik/.test(hay)) return "clock_radio";
@@ -7810,7 +5952,6 @@ function speakerLayoutOf(cfg, st) {
   if (/(^|[^a-z])dab([^a-z]|$)|dab.?(\+|plus)|digital.?radio|radio.?numerique|web.?radio|internet.?radio|pure.?evoke|(^|[^a-z])evoke([^a-z]|$)|roberts|sangean|tivoli|(^|[^a-z])radio([^a-z]|$)/.test(hay)) return "dab_radio";
   if (/(^|[^a-z])wiim([^a-z]|$)/.test(hay)) return "wiim_amp";
   if (/(^|[^a-z])(denon|marantz)([^a-z]|$)/.test(hay) && !/denon.?home|heos/.test(hay)) return "denon_avr";
-  // Any other AV receiver (#129): its maker, its series, or what it is.
   if (/(^|[^a-z])(avr|yamaha(?!.*(musiccast|soundbar|wx|sr.?b))|onkyo|pioneer|integra|anthem|arcam|rx.?[va]\d|tx.?nr|vsx|str.?d[nh])|avc.?x|receiver|ampli.?(tuner|av|home)|home.?cinema/.test(hay)) return "avr";
   if (/focal/.test(hay) && /od.?\d|outdoor|exterieur|jardin|garden|terrasse/.test(hay)) return "focal_od6";
   if (/(little.?|super.?|power.?)?bird([^a-z]|$)|focal/.test(hay)) return "focal_bird";
@@ -7840,12 +5981,9 @@ function speakerLayoutOf(cfg, st) {
   return "smart";
 }
 const isVoicePe = (cfg, st) => speakerLayoutOf(cfg, st) === "voice_pe";
-// A console's model, by its name: the generation of a PlayStation, which
-// Xbox, which Switch, the retro ones; a brand alone draws its latest.
 function consoleLayoutOf(cfg, st) {
   if (CONSOLE_LAYOUTS.includes(cfg.console_layout)) return cfg.console_layout;
   const hay = stripAccents(`${cfg.state_entity || ""} ${cfg.name || ""} ${stHay(st)}`).toLowerCase();
-  // An arcade cabinet (HACF #198): standing on the floor, or on a table.
   const re = [["racing_sim", /sim.?racing|racing.?sim|sim.?rig|(^|[^a-z])cockpit|playseat|next.?level.?racing|trak.?racer|fanatec|simucube|(^|[^a-z])moza([^a-z]|$)|rennsim|simulateur|simulador|simulatore|racesimulator|racingsimulator|symulator/], ["pincab", /pincab|pinball|flipper|pinup|popper|vpin|visual.?pin/], ["arcade_upright", /upright|borne.?(debout|sur.?pied)|stand.?up.?(arcade|cabinet)|arcade.?cabinet/], ["arcade_bartop", /bartop|arcade|recalbox|batocera|retropie|(^|[^a-z])mame([^a-z]|$)|(^|[^a-z])borne([^a-z]|$)/], ["ps_vita", /vita/], ["ps4_pro", /ps.?4.?pro|playstation.?4.?pro/], ["ps1", /(^|[^a-z])(ps.?1|psx|psone)([^0-9]|$)|playstation.?1([^0-9]|$)/], ["ps2", /ps.?2([^0-9]|$)|playstation.?2/],
     ["ps3", /ps.?3([^0-9]|$)|playstation.?3/], ["ps4", /ps.?4([^0-9]|$)|playstation.?4/], ["ps5", /ps.?5([^0-9]|$)|playstation/],
     ["xbox_series_s", /series.?s([^a-z]|$)|xbox.?s([^a-z]|$)/], ["xbox_series_x", /series.?x|xbox.?x([^a-z]|$)/], ["xbox_360", /360/], ["xbox_one", /xbox.?one/],
@@ -7855,14 +5993,11 @@ function consoleLayoutOf(cfg, st) {
   const hit = re.find(([, r]) => r.test(hay));
   return hit ? hit[0] : "ps5";
 }
-// A line read from any entity, as Home Assistant prints its state.
 function ntLine(hass, cfg, key, icon, labelKey, id) {
   const s = id ? stateObj(hass, id) : null;
   if (!s || String(s.state) === "" || HA_OFFLINE_STATES.includes(String(s.state).toLowerCase())) return null;
   return { key, icon, label: t(hass, labelKey), value: keepTogether(formatInfoValue(s, hass, null, cfg, id)), entity: id };
 }
-// A pellet grill's drawing: the one chosen, else its name. Traeger's lids have
-// no chimney; recteq's stand on a cart; the rest are drums.
 function grillLayoutOf(cfg, st) {
   if (GRILL_LAYOUTS.includes(cfg.grill_layout)) return cfg.grill_layout;
   const hay = stripAccents(`${cfg.state_entity || ""} ${cfg.name || ""} ${stHay(st)}`).toLowerCase();
@@ -7871,7 +6006,6 @@ function grillLayoutOf(cfg, st) {
   if (/traeger|timberline|ironwood|woodridge|westwood|smokefire|searwood/.test(hay)) return "timberline";
   return "drum";
 }
-// An electric ride's drawing: the one chosen, else its name.
 function mobilityLayoutOf(cfg, st) {
   if (MOBILITY_LAYOUTS.includes(cfg.mobility_layout)) return cfg.mobility_layout;
   const hay = stripAccents(`${cfg.state_entity || ""} ${cfg.name || ""} ${stHay(st)}`).toLowerCase();
@@ -7894,8 +6028,6 @@ const TREE_PALETTES = {
   red_green: { balls: ["#c62828", "#2e7d32", "#f9a825", "#b71c1c"], lights: ["#ffe0a3", "#ff5252", "#69f0ae"], tinsel: ["#f9a825", "#e53935"], star: ["#fff59d", "#f9a825", "#f57f17"], pot: ["#d32f2f", "#8e1b1b"], gifts: ["#c62828", "#2e7d32", "#f9a825", "#c62828"], ribbons: ["#ffd54f", "#ffd54f", "#c62828", "#ffffff"] },
 };
 const TREE_PRESENTS = ["auto", "show", "hide"];
-// Presents under the tree on Christmas Eve and Christmas Day, unless asked
-// otherwise.
 function treePresents(cfg) {
   const p = cfg.presents === true ? "show" : cfg.presents === false ? "hide" : TREE_PRESENTS.includes(cfg.presents) ? cfg.presents : "auto";
   if (p !== "auto") return p === "show";
@@ -7911,8 +6043,6 @@ function pumpLayoutOf(cfg, st) {
   if (POND_NAME_RE.test(hay)) return "pond";
   return /circulat|umwalz|circolat|grundfos|alpha|magna|wilo|stratos|yonos|evosta|heizungspumpe/.test(hay) ? "circulator" : "booster";
 }
-// A circulator's maker, for the colour of its head: the one chosen, else its
-// name (#88).
 function circModelOf(cfg, st) {
   if (CIRC_MODELS.includes(cfg.circulator_model)) return cfg.circulator_model;
   const hay = stripAccents(`${cfg.state_entity || ""} ${cfg.power_entity || ""} ${cfg.name || ""} ${stHay(st)}`).toLowerCase();
@@ -7926,9 +6056,6 @@ function floorLayoutOf(cfg) {
 }
 
 const NT_ON = ["on", "true", "1", "yes", "heat", "heating", "open", "running", "pumping", "auto", "home"];
-// Running or not: the state entity's own word, a thermostat's action, and a
-// plug's power above its threshold when there is one. Null when nothing
-// answers.
 function ntRunning(hass, cfg, st, watts, threshold) {
   const raw = st ? String(st.state).trim().toLowerCase() : "";
   const dead = !st || ["unavailable", "unknown", "none", ""].includes(raw);
@@ -7938,11 +6065,9 @@ function ntRunning(hass, cfg, st, watts, threshold) {
     const dom = domainOf(cfg.state_entity);
     if (["climate", "water_heater"].includes(dom)) {
       if (raw === "off") return false;
-      // A water heater says it in its state (Gecko: Heating, Cooling, Idle).
       const act = String((st.attributes || {}).hvac_action || "").toLowerCase() || (dom === "water_heater" && ["heating", "cooling", "idle"].includes(raw) ? raw : "");
       if (act) return act === "heating" || act === "preheating" || act === "cooling";
       if (metered) return watts >= threshold;
-      // No action at all (Tuya, Intex): it runs until the setpoint is reached.
       const cur = numberOrNull((st.attributes || {}).current_temperature), aim = numberOrNull((st.attributes || {}).temperature);
       if (cur !== null && aim !== null && raw === "heat") return cur < aim;
       if (cur !== null && aim !== null && raw === "cool") return cur > aim;
@@ -7956,7 +6081,6 @@ function ntOnOff(hass, id) {
   const s = id ? stateObj(hass, id) : null;
   return !!s && NT_ON.includes(String(s.state).trim().toLowerCase());
 }
-// The temperature: its own entity, or the thermostat's.
 function ntTemp(hass, cfg, st) {
   if (cfg.temperature_entity) {
     const v = tempState(hass, cfg.temperature_entity);
@@ -7967,10 +6091,6 @@ function ntTemp(hass, cfg, st) {
   const unit = (hass && hass.config && hass.config.unit_system && hass.config.unit_system.temperature) || "\u00b0C";
   return { v, text: tempText(hass, cfg, null, v, unit) };
 }
-// What the humidifier integrations differ on (#89). VeSync keeps a number for
-// its mist and a select for its night light; Tuya a select with level_1 to
-// level_n, and a water level in words; SwitchBot empty, low, medium or high,
-// and its mist in the mode; Xiaomi a water tank that is on when it is in place.
 const HUM_OFF_WORDS = ["off", "false", "0", "none", ""];
 function humWordLevel(raw) {
   if (/empty|lack|shortage|no.?water|vide/.test(raw)) return 0;
@@ -7979,7 +6099,6 @@ function humWordLevel(raw) {
   if (/high|strong|turbo|boost|max|full|fort|plein/.test(raw)) return .9;
   return null;
 }
-// A level among a select's or an enum sensor's own options, its rank too.
 function humOptionLevel(s) {
   const raw = String(s.state).trim().toLowerCase();
   const opts = (Array.isArray(s.attributes.options) ? s.attributes.options : []).map((o) => String(o).trim().toLowerCase()).filter((o) => !HUM_OFF_WORDS.includes(o));
@@ -7995,13 +6114,11 @@ function humMistOf(hass, cfg, attrs) {
     const v = numberOrNull(s.state);
     if (v !== null) {
       const max = numberOrNull(s.attributes.max) || 9;
-      // A level reads L5; a motor's 1200 rpm is no level.
       return { frac: v / max, level: max <= 20 ? Math.round(v) : "" };
     }
     const o = humOptionLevel(s);
     if (o) return { frac: o.frac, level: o.rank || "" };
   }
-  // SwitchBot and Xiaomi set their mist with the mode.
   const m = humWordLevel(String(attrs.mode || "").toLowerCase());
   return { frac: m, level: "" };
 }
@@ -8013,21 +6130,14 @@ function humWaterOf(hass, id) {
   const max = numberOrNull(s.attributes.max);
   return Math.max(0, Math.min(1, v / (max || 100)));
 }
-// Xiaomi's water tank is a connectivity sensor, on while it is in place;
-// VeSync's is a problem sensor, on once lifted.
 function humTankOut(hass, id) {
   const s = id ? stateObj(hass, id) : null;
   if (!s || HA_OFFLINE_STATES.includes(String(s.state).toLowerCase())) return false;
   if (["connectivity", "plug", "presence"].includes(s.attributes.device_class)) return String(s.state).toLowerCase() === "off";
   return heatActive(hass, id);
 }
-// A Dyson Humidify+Cool: 358, 358E, 358K or 520 in the device registry, PH01
-// to PH05 in a name (#96).
 const DYSON_HUMIDIFY_RE = /humidify|(^|[^a-z0-9])(358[a-z]?|ph0[1-5]|ph[12])($|[^a-z0-9])/;
-// The other Dyson columns, by the type code of the device registry or the name
-// on the box. Filterless ones first: an AM09 is a Hot+Cool too.
 const DYSON_LAYOUT_RES = [
-  // A Purifier Big+Quiet and a Pure Cool Me are not rings at all (#141).
   ["cone", /big.{0,3}quiet|(^|[^a-z0-9])(664[a-z]?|bp0[2-6])($|[^a-z0-9])/],
   ["dome", /cool.?me|(^|[^a-z0-9])bp01($|[^a-z0-9])/],
   ["ring_tower", /(^|[^a-z0-9])am0?7($|[^a-z0-9])/],
@@ -8035,18 +6145,14 @@ const DYSON_LAYOUT_RES = [
   ["ring_desk", /(^|[^a-z0-9])(469|520|dp0[1-4]|cf1|am0?6)($|[^a-z0-9])|desk/],
   ["ring_heat", /(^|[^a-z0-9])(455|527[a-z]?|hp0[0-9]|hp[12])($|[^a-z0-9])|hot.{0,5}cool/],
 ];
-// The gold drum of the Formaldehyde and De-NOx machines.
 const DYSON_GOLD_RE = /formaldehyde|de.?nox|(^|[^a-z0-9])(358e|438e|527e|ph0?[245]|hp09|hp2|tp09)($|[^a-z0-9])/;
 const PURIFIER_LAYOUTS = ["cylinder", "box", "ring", "ring_heat", "ring_humidify", "ring_desk", "ring_heater", "ring_tower", "cone", "dome"];
-// Which Dyson column a card draws, from its entities and its name.
 function dysonLayoutOf(cfg, name, dom) {
   if (cfg.humidifier_entity || DYSON_HUMIDIFY_RE.test(name)) return "ring_humidify";
   const hit = DYSON_LAYOUT_RES.find(([, re]) => re.test(name));
   if (hit) return hit[0];
   return cfg.heater_entity || dom === "climate" ? "ring_heat" : "ring";
 }
-// When its next deep clean is due, in days: from a timestamp, or from a count
-// of hours, minutes or days. Null when the sensor says nothing.
 function deepCleanDays(hass, id) {
   const s = id ? stateObj(hass, id) : null;
   if (!s || HA_OFFLINE_STATES.includes(String(s.state).toLowerCase())) return null;
@@ -8063,8 +6169,6 @@ function relativeDays(hass, days) {
   const n = Math.max(1, Math.ceil(days));
   try { return new Intl.RelativeTimeFormat(lang(hass), { numeric: "always" }).format(n, "day"); } catch (e) { return `${n} d`; }
 }
-// The humidifier half of a purifier: its entity says whether it humidifies and
-// what it aims at, the tank and the deep clean are entities of their own.
 function purifierHumidifierOf(hass, cfg, tr) {
   const out = { on: false, lines: [], water: null, tankOut: false, low: false };
   const hs = cfg.humidifier_entity ? stateObj(hass, cfg.humidifier_entity) : null;
@@ -8093,9 +6197,6 @@ function purifierHumidifierOf(hass, cfg, tr) {
   }
   return out;
 }
-// A purifier's filters, one or two (a Dyson's HEPA and carbon). A percentage
-// is the life left, or worn out when the entity says usage; hours or days are
-// shown as they come. Each is named by the word in its entity.
 const PF_FILTER_CARBON_RE = /carbon|charbon|charcoal|kohle|carbone|carvao|koolstof|kolfilter|kulfilter|kullfilter|wegl|uhlik|aktivszen|\u70ad|\u0443\u0433\u043e\u043b/;
 function purifierFilterLines(hass, cfg, tr) {
   const ids = [cfg.filter_life_entity, cfg.filter2_life_entity];
@@ -8121,16 +6222,10 @@ function purifierFilterLines(hass, cfg, tr) {
   });
   return lines;
 }
-// A Google Home speaker's alarms and timers (#136), from the sensors of
-// ha-google-home, which sit on a device of their own. An alarm: its time, its
-// days and its label, its icon lit while it is set. A timer: its label or its
-// length, how much is left as a bar and a countdown the card ticks itself.
-// A tap arms the delete, a second one deletes.
 const SPK_LIST_MAX = 4;
 function spkWeekday(hass, d) {
   try { return new Date(Date.UTC(2024, 0, d)).toLocaleDateString(timeLocale(hass), { weekday: "short", timeZone: "UTC" }); } catch (e) { return ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"][d - 1]; }
 }
-// Days 1 (Monday) to 7: every day, a run of three or more as a range, else a list.
 function spkDays(hass, tr, rec) {
   const days = [...new Set((Array.isArray(rec) ? rec : []).map(Number).filter((d) => d >= 1 && d <= 7))].sort((a, b) => a - b);
   if (!days.length) return "";
@@ -8148,7 +6243,6 @@ function spkSeconds(v) {
   const n = Number(v);
   return Number.isFinite(n) ? n : null;
 }
-// A length as the timer was set: 15 min, 1 h 30, 45 s.
 function spkLength(s) {
   if (!(s > 0)) return "";
   const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = Math.round(s % 60);
@@ -8156,7 +6250,6 @@ function spkLength(s) {
   if (m) return sec ? `${m} min ${sec} s` : `${m} min`;
   return `${sec} s`;
 }
-// What is left, ticking: 9:51, 1:02:05.
 function spkCountdown(s) {
   const v = Math.max(0, Math.round(s)), h = Math.floor(v / 3600), m = Math.floor((v % 3600) / 60), sec = v % 60;
   return h ? `${h}:${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}` : `${m}:${String(sec).padStart(2, "0")}`;
@@ -8206,8 +6299,6 @@ function humDisplayOn(hass, id) {
   if (!s || HA_OFFLINE_STATES.includes(String(s.state).toLowerCase())) return true;
   return !HUM_OFF_WORDS.includes(String(s.state).trim().toLowerCase());
 }
-// A humidifier's night light: off, dim or bright, from a select, a light's
-// brightness, a number or a plain switch.
 function humidifierNightOf(hass, cfg) {
   const s = cfg.night_light_entity ? stateObj(hass, cfg.night_light_entity) : null;
   if (!s || HA_OFFLINE_STATES.includes(String(s.state).toLowerCase())) return "off";
@@ -8233,39 +6324,25 @@ function ntValueText(hass, cfg, id) {
   return formatInfoValue(s, hass, null, cfg, id);
 }
 
-// A battery charger on a smart plug (HACF #209), drawn generic: a gauge of
-// four segments that fills one at a time and starts again while it charges,
-// full while it maintains, a green maintenance light, the mode lights chosen
-// (motorcycle, car, AGM, lithium, winter). Beside it what it charges: a
-// battery on its own, a motorcycle (under the seat), a car or a van (hood
-// up). The current runs down the red lead and back up the black.
 const CHARGER_TARGETS = ["battery", "motorcycle", "car", "van", "tool"];
-// What a charger charges: the one chosen, else a power tool's battery when
-// its name or its pack's colour says so, else a battery on its own.
 function chargerTargetOf(cfg, st) {
   if (CHARGER_TARGETS.includes(cfg.charger_target)) return cfg.charger_target;
   const hay = stripAccents(`${cfg.state_entity || ""} ${cfg.name || ""} ${stHay(st)}`).toLowerCase();
   return cfg.battery_color || TOOL_CHARGER_RE.test(hay) ? "tool" : "battery";
 }
 const CHARGER_ON_W = 15;
-// The charger drawn (#188): the one chosen, else a Victron by its name.
 const CHARGER_MODELS = ["standard", "victron"];
 function chargerModelOf(cfg, st) {
   if (CHARGER_MODELS.includes(cfg.charger_model)) return cfg.charger_model;
   return /victron|blue.?smart/.test(stripAccents(`${cfg.state_entity || ""} ${cfg.charge_stage_entity || ""} ${cfg.name || ""} ${stHay(st)}`).toLowerCase()) ? "victron" : "standard";
 }
-// Where a charge is, as Victron's integration words it: charging, full and
-// held there, off or at fault; null when the state is not a stage.
 const CHARGE_STAGES = {
   starting_up: ["charging", "test"], test: ["charging", "test"], bulk: ["charging", "bulk"], battery_safe: ["charging", "bulk"], absorption: ["charging", "absorption"], repeated_absorption: ["charging", "absorption"],
   equalize_manual: ["charging", "absorption"], recondition: ["charging", "recondition"], external_control: ["charging", ""], power_supply: ["charging", "supply"], float: ["full", "float"], storage: ["full", "storage"],
   low_power: ["idle", ""], off: ["off", ""], fault: ["error", ""],
 };
 const chargeStageOf = (raw) => CHARGE_STAGES[String(raw === undefined || raw === null ? "" : raw).trim().toLowerCase().replace(/[\s-]+/g, "_")] || null;
-// The figures on its band, from its name: "12/5" is 12 V and 5 A.
 const chargerRatingOf = (cfg, st) => { const m = /(^|[^\d])(6|12|24)\s*[/|]\s*(\d{1,2})(?!\d)/.exec(`${cfg.name || ""} ${((st || {}).attributes || {}).friendly_name || ""}`); return m ? `${m[2]}V|${m[3]}A` : ""; };
-// The colour of the motorcycle, the car or the van (HACF #249): light, dark
-// and outline. Unset, a red motorcycle, a blue car, a white van.
 const VEHICLE_COLORS = {
   red: ["#ef5350", "#a51e1e", "#7a1414"], blue: ["#64b5f6", "#1565c0", "#0d47a1"], white: ["#f7f9fa", "#b4bcc3", "#7b868f"],
   black: ["#4a5058", "#16191c", "#000000"], grey: ["#c3cad0", "#6f7880", "#4b535a"], green: ["#66bb6a", "#2e7d32", "#1b5e20"],
@@ -8273,22 +6350,9 @@ const VEHICLE_COLORS = {
 };
 const VEHICLE_COLOR_NAMES = Object.keys(VEHICLE_COLORS);
 const CHARGER_MODES = ["moto", "car", "agm", "lithium", "cold"];
-// A puff of smoke: three soft blobs, light grey.
 const ntPuff = (x, y, r, cls, f) => `<g class="${cls}" filter="url(#${f})"><circle cx="${x}" cy="${y}" r="${r}" fill="#cfd8dc" opacity=".8"/><circle cx="${(x + r * .8).toFixed(1)}" cy="${(y - r * .5).toFixed(1)}" r="${(r * .75).toFixed(1)}" fill="#eceff1" opacity=".85"/><circle cx="${(x - r * .7).toFixed(1)}" cy="${(y - r * .3).toFixed(1)}" r="${(r * .6).toFixed(1)}" fill="#b0bec5" opacity=".75"/></g>`;
-// A door and window contact (Sonoff SNZB-04P): the sensor on the frame, its
-// magnet on the door's edge. Open, the door swings in, the magnet leaves the
-// sensor and its light blinks blue.
-// How long a door takes to swing, slide or rise after its contact changed.
 const DOOR_TRANS_S = 1.4;
-// The colours each speaker comes in, the first one its own when none is set:
-// [highlight, body, shade, top, detail]. A colour a model is not sold in
-// falls back to its first.
 const SPK_COLORS = ["white", "black", "silver", "yellow", "orange", "blue"];
-// The colour a speaker is drawn in: speaker_color, else its name, else the
-// card's illustration_color.
-// The second media player of a speaker (HACF #214), or null: its play state
-// and, while it plays or is paused, its track, station and picture. The
-// main entity keeps its source, sound mode and volume.
 const SPK_TRACK_ATTRS = ["media_title", "media_artist", "media_album_name", "media_channel", "media_content_type", "media_content_id", "app_name", "entity_picture"];
 function speakerMediaOf(hass, cfg) {
   const id = cfg && cfg.media_entity;
@@ -8303,9 +6367,6 @@ function speakerMediaOf(hass, cfg) {
   }
   return { playing, paused, track };
 }
-// What a player calls its input, without what only its integration means: a
-// SoundTouch says "LOCAL:" for what is played on the device itself (its CD,
-// its radio, its AUX), and "not capable" for a sound mode it has not.
 const SPK_LOCAL_RE = /^local:?$/i;
 const spkSourceText = (v) => SPK_LOCAL_RE.test(String(v || "").trim()) ? "Local" : String(v || "").trim().replace(/:$/, "");
 const spkSoundText = (v) => /^(not capable|none|unknown|unavailable)$/i.test(String(v || "").trim()) ? "" : String(v || "");
@@ -8321,19 +6382,11 @@ function speakerColorOf(cfg, st) {
   if (cfg.illustration_color === "grey") return "silver";
   return "";
 }
-// A tank humidifier (#89), its body a soft squircle seen from just above: a
-// white base with its display and buttons, a smoked tank tapering upwards with
-// its water, its tube and its night light, the mist rising from the nozzle.
-// What a filament dryer holds: its spools and their colours.
 function fdLook(cfg) {
   const n = parseInt(cfg.spool_count, 10);
   const list = Array.isArray(cfg.spool_colors) ? cfg.spool_colors.filter((c) => /^#[0-9a-f]{3,8}$/i.test(String(c))) : [];
   return { count: FD_COUNTS.includes(n) ? n : 2, colors: list.length ? list : FD_COLORS };
 }
-// CO2 monitors (#108).
-// A CO2 reading has three levels, green, orange and red, from two thresholds
-// the owner can move: 1000 and 1500 ppm by default, the usual "ventilate"
-// and "ventilate now" marks.
 const CO2_COLORS = ["#43a047", "#fb8c00", "#e53935"];
 const CO2_WARN = 1000;
 const CO2_ALERT = 1500;
@@ -8344,22 +6397,13 @@ function co2LevelOf(v, warn, alert) {
   return v <= lo ? 0 : v <= hi ? 1 : 2;
 }
 const cvF = (n) => +n.toFixed(2);
-// Netatmo's indoor station and its additional module, drawn as in
-// ha-netatmo-card: an aluminium cylinder (or sand, mint, graphite), its
-// groove lit with the colour of the air, a translucent white base ring and a
-// white top.
 const NETATMO_COLORS = {
   aluminium: ["#9aa0a4", "#c2c7cb", "#e2e5e7", "#eef0f1", "#e0e3e5", "#cbcfd2", "#b1b6ba", "#ced2d5", "#93999d"],
   sand: ["#897d6e", "#b6a898", "#d3c5b3", "#e0d4c4", "#cfc2b0", "#bdb09e", "#a39684", "#bcb09e", "#83776a"],
   mint: ["#8ca097", "#b6c8bf", "#d6e3dc", "#e3ede7", "#d2dfd8", "#bfd0c8", "#a5b8af", "#bdcec6", "#879b92"],
   graphite: ["#232629", "#3d4145", "#5c6165", "#6f7479", "#5e6367", "#4b4f53", "#36393d", "#4c5054", "#202326"],
 };
-// Window coverings, a pergola and an awning (#109).
-// The cover's own colour (its apron, its slats, its frame) and its fabric's,
-// by name or as #rrggbb.
 const COVER_LAYOUTS = ["shutter", "blind", "zebra", "venetian", "raffstore", "pergola", "awning", "curtain", "bed", "recliner", "desk"];
-// Which way a curtain opens (#135): its fabric gathers to the left, to the
-// right, or to both sides from the middle.
 const CURTAIN_OPENINGS = ["center", "left", "right"];
 const curtainOpeningOf = (cfg) => CURTAIN_OPENINGS.includes(cfg && cfg.curtain_opening) ? cfg.curtain_opening : "center";
 const COVER_COLORS = { white: "#eceff1", grey: "#a7adb3", anthracite: "#4a5056", black: "#2b2b2b", beige: "#d9c7a6", wood: "#b98a57", brown: "#7a5236" };
@@ -8369,14 +6413,10 @@ const cvColor = (v, table) => {
   if (table[s]) return table[s];
   return /^#[0-9a-f]{6}$|^#[0-9a-f]{3}$/.test(s) ? s : "";
 };
-// The cover's drawing: the one chosen, else its name, its device class and
-// whether it tilts.
 function coverLayoutOf(cfg, st) {
   if (COVER_LAYOUTS.includes(cfg.cover_layout)) return cfg.cover_layout;
   const a = (st && st.attributes) || {};
   const hay = stripAccents(`${cfg.state_entity || ""} ${cfg.name || ""} ${stHay(st)}`).toLowerCase();
-  // An adjustable bed, a recliner and a sit-stand desk (HACF #264), unless
-  // the name also says a window: a shutter in the office is not a desk.
   if (!/volet|shutter|blind|store|rideau|curtain|jalousie|roll(l)?aden|persiana|tapparella|rolluik|fenetre|window|fenster|gordijn|tenda|markise|pergola/.test(hay)) {
     if (/(^|[^a-z])bed([^a-z]|$)|adjustable.?bed|lit.?(electrique|relevable|motorise|medical|medicalise|articule|ajustable)|sommier|(pflege|komfort|elektro).?bett|bett.?(motor|verstell)|cama.?(articulada|ajustable|electrica)|letto.?(elettrico|motorizzato|regolabile)|verstelbaar.?bed|stallbar.?sang|regulerbar.?seng|lozko.?(regulowane|elektryczne)|ergomotion|richmat|okin/.test(hay)) return "bed";
     if (/recliner|lift.?chair|fauteuil|(^|[^a-z])relax|fernsehsessel|relaxsessel|sillon|poltrona|relaxstoel|ligstoel|vilstol|fatolj|hvilestol|lenestol|fotel/.test(hay)) return "recliner";
@@ -8393,11 +6433,6 @@ function coverLayoutOf(cfg, st) {
   if (["blind", "shade"].includes(a.device_class) || /blind|shade|store|rollo|estor|tenda|gordijn/.test(hay)) return tilts ? "venetian" : "blind";
   return tilts ? "venetian" : "shutter";
 }
-// Where a finger on the drawing puts the cover (#155), in the drawing's own
-// units: a shutter, a blind and venetian slats follow its height over the
-// window, an awning how far down it reaches, a curtain how far across. Over
-// a photo, the areas drawn on it. A pergola's louvers turn and are not
-// dragged. Null when the finger is not over the window.
 const COVER_DRAG_SPANS = { cov_shutter: [25, 104], cov_blind: [18, 108], cov_zebra: [18, 108], cov_venetian: [22, 104], cov_raffstore: [22, 104], cov_bed: [40, 80], cov_recliner: [80, 40], cov_desk: [28, 68] };
 function coverDragValue(d, x, y) {
   if (!d || !/^cov_/.test(d.kind || "") || d.kind === "cov_pergola") return null;
@@ -8420,31 +6455,16 @@ function coverDragValue(d, x, y) {
   const [top, bot] = box ? [box.y0, box.y1] : COVER_DRAG_SPANS[d.kind] || [25, 104];
   return clamp(100 * (bot - y) / (bot - top));
 }
-// A rack folds and unfolds once after its sensor changed (c.trans = the
-// seconds since), as the valve's quarter turn does: SMIL, begun at 0 and
-// moved on by the card to the time gone by.
 const RACK_TRANS_S = 1.6;
-// Your own photo in place of the drawing (HACF #167): illustration_image is
-// the picture, illustration_image_crop the part of it shown ([x, y, width,
-// height] in % of the photo, cut to the drawing's 8:9 box), and
-// illustration_area the part of the box where the movement plays ([x, y,
-// width, height] in % of the box). A cover's apron, fabric or slats come down
-// in that area to its position, over the window of the photo.
 const PHOTO_TYPES = ["cover", "detector", "washer", "dryer", "screen", "lamp"];
 const PHOTO_ASPECT = 120 / 135;
-// The shape of the box (HACF #268): 8/9, the drawing's, or wider, for a gate
-// or a window taken across: illustration_image_ratio "16/9", "16:9" or 1.78.
-// Its height in the drawing's units, for a width of 120.
 const PHOTO_RATIOS = ["8/9", "1/1", "4/3", "16/9", "5/2"];
 function photoRatioOf(v) {
   const m = String(v === undefined || v === null ? "" : v).trim().match(/^(\d+(?:\.\d+)?)(?:\s*[/:x]\s*(\d+(?:\.\d+)?))?$/);
   const r = m ? Number(m[1]) / Number(m[2] || 1) : PHOTO_ASPECT;
-  // "16:9" read as base 60 by an older YAML reader is 969: not a shape.
   if (!Number.isFinite(r) || r <= 0 || r > 12) return PHOTO_ASPECT;
   return r <= PHOTO_ASPECT + .02 ? PHOTO_ASPECT : Math.min(3.2, r);
 }
-// A photo's own shape as written in the configuration; none when the
-// drawing's does.
 function photoRatioValue(r) {
   const k = photoRatioOf(Math.round(r * 100) / 100);
   return k === PHOTO_ASPECT ? undefined : PHOTO_RATIOS.find((v) => Math.abs(photoRatioOf(v) - k) < .03) || Math.round(k * 100) / 100;
@@ -8454,24 +6474,17 @@ async function photoSize(file) {
 }
 const photoH = (ph) => (ph && ph.h) || 135;
 const PHOTO_AREA = [20, 18, 60, 64];
-// Where the movement plays until it is set: the window, the door, the
-// porthole, the screen, about where they sit on a photo taken from the front.
 const PHOTO_AREAS = { cover: [20, 18, 60, 64], detector: [22, 8, 56, 84], washer: [24, 34, 52, 46], dryer: [24, 34, 52, 46], screen: [6, 28, 88, 42], lamp: [36, 54, 28, 28] };
 const photoAreaFor = (type) => (PHOTO_AREAS[type] || PHOTO_AREA).slice();
-// Where the picture is: a path or address as given, or a picture uploaded to
-// Home Assistant (media-source://image_upload/<id>), served at its own address.
 function photoUrlOf(v) {
   if (v && typeof v === "object") v = v.media_content_id || v.url || "";
   const s = String(v || "").trim();
   const up = s.match(/^media-source:\/\/image_upload\/([A-Za-z0-9_-]+)/);
   if (up) return `/api/image/serve/${up[1]}/original`;
-  // A path (/local/..., relative) or a web address; no other scheme.
   if (/^data:/i.test(s)) return /^data:image\//i.test(s) ? s : "";
   if (/^[a-z][a-z0-9+.-]*:/i.test(s)) return /^https?:\/\//i.test(s) ? s : "";
   return s;
 }
-// [x, y, width, height] in %, as a list or "12, 8, 76, 70", kept inside the
-// box and at least 4 % wide and high; anything else is not one.
 function photoBoxOf(v) {
   const a = Array.isArray(v) ? v : typeof v === "string" ? v.split(/[\s,;]+/).filter(Boolean) : null;
   if (!a || a.length !== 4) return null;
@@ -8481,36 +6494,25 @@ function photoBoxOf(v) {
   w = Math.max(4, Math.min(100 - x, w)); h = Math.max(4, Math.min(100 - y, h));
   return [x, y, w, h];
 }
-// The areas where the movement plays: one, or up to four (a window seen from
-// inside, one per pane, so its middle post stays in front of the shutter), as
-// a list of lists or "x, y, w, h; x, y, w, h".
 const PHOTO_AREAS_MAX = 4;
 function photoAreasOf(v) {
   const nested = Array.isArray(v) && v.length > 0 && v.every((x) => Array.isArray(x) || (typeof x === "string" && /[\s,]/.test(x.trim())));
   const list = typeof v === "string" ? v.split(";") : nested ? v : [v];
   return list.slice(0, PHOTO_AREAS_MAX).map(photoBoxOf).filter(Boolean);
 }
-// Written back as one list, or a list of lists when there are several.
 const photoAreasValue = (areas) => areas.length === 1 ? areas[0] : areas;
 function photoOf(cfg, type) {
   const href = photoUrlOf(cfg && cfg.illustration_image);
   if (!href) return null;
   const areas = photoAreasOf(cfg.illustration_area);
   const ph = { href, crop: photoBoxOf(cfg.illustration_image_crop), areas: areas.length ? areas : [photoAreaFor(type)], h: Math.round(120 / photoRatioOf(cfg.illustration_image_ratio) * 100) / 100 };
-  // A door's or a gate's second photo, taken open (HACF #268); a roller
-  // shutter's too, its apron cut from the first photo (HACF #280).
   if (type === "detector" || type === "cover") ph.open = photoUrlOf(cfg.illustration_image_open);
   return ph;
 }
-// The largest part of a photo of that size that fills the drawing's box, in
-// the middle: the crop at no zoom.
 function photoCoverCrop(nw, nh, aspect = PHOTO_ASPECT) {
   const r = nw > 0 && nh > 0 ? (nw / nh) / aspect : 1;
   return r >= 1 ? [(100 - 100 / r) / 2, 0, 100 / r, 100] : [0, (100 - 100 * r) / 2, 100, 100 * r];
 }
-// A phone photo made lighter before it is sent: 1600 px on its long side at
-// most, in JPEG, turned the way the camera held it. Kept as it is if the
-// browser cannot read it.
 async function photoShrink(file, max = 1600) {
   try {
     const bmp = await createImageBitmap(file);
@@ -8526,10 +6528,7 @@ async function photoShrink(file, max = 1600) {
     return file;
   }
 }
-// The area in the box's own units.
 const ntPhotoArea = (a, H = 135) => ({ x0: cvF(a[0] * 1.2), y0: cvF(-10 + a[1] * H / 100), x1: cvF((a[0] + a[2]) * 1.2), y1: cvF(-10 + (a[1] + a[3]) * H / 100) });
-// A power strip (HACF): each socket on, off or offline, and what it draws;
-// the strip in use while one of them draws something.
 function stripReadOf(hass, cfg, st, lines) {
   const sockets = stripOutlets(hass, cfg).map((o, i) => {
     if (o.empty) return { empty: true, name: `${t(hass, "outlet")} ${i + 1}` };
@@ -8550,12 +6549,9 @@ function stripReadOf(hass, cfg, st, lines) {
   }
   const valueOf = (k) => (k.dead ? t(hass, "ev_offline") : !k.on ? t(hass, "strip_off") : k.w !== null ? `${Math.round(k.w)} W` : t(hass, "strip_on"));
   const usbValue = usb ? (usb.dead ? t(hass, "ev_offline") : t(hass, usb.on ? "strip_usb_on" : "strip_usb_off")) : "";
-  // Standing, each socket's name and state are drawn beside it: no line of
-  // its own under the drawing.
   const layout = stripLayoutOf(cfg, st);
   const plug = layout === "plug";
   const vertical = !plug && cfg.strip_orientation !== "horizontal";
-  // A plug alone: what it draws, a line under the drawing.
   if (plug) {
     const k = sockets.find((x) => !x.empty);
     if (k) lines.push({ key: "strip_1", icon: k.on ? "mdi:power-plug" : "mdi:power-plug-off-outline", label: t(hass, "power"), value: k.w !== null && k.on && !k.dead ? keepTogether(valueOf(k)) : valueOf(k), entity: k.entity, open: true, dim: !k.on });
@@ -8577,46 +6573,27 @@ function stripReadOf(hass, cfg, st, lines) {
   if (live.some((k) => k.on) || (usb && usb.on)) return res("on", "strip_on", NT_COLORS.lit);
   return res("off", "strip_off", NT_COLORS.off);
 }
-// T-molding colours: the edge, its shade, and the colour of the lit buttons.
 const ARC_COLORS = { blue: ["#2f5bd3", "#1a3584"], red: ["#d32f2f", "#7f1414"], green: ["#2fae5c", "#17602f"], yellow: ["#f2c230", "#8a6a0b"], orange: ["#f57c1f", "#8a3f08"], purple: ["#8e4fd6", "#4b2385"], white: ["#e8ecf0", "#9aa3ad"], black: ["#3a3f47", "#16191e"] };
-// The players' buttons and sticks: lit, and at rest.
 const ARC_BUTTONS = { green: ["#38e07b", "#2c9a5c"], blue: ["#4d7dff", "#3258b8"], red: ["#ff4d4d", "#a33a3a"], yellow: ["#ffd35c", "#b08a1e"], orange: ["#ff9a3c", "#a85a1a"], purple: ["#b46bff", "#6c3aa8"], white: ["#f5f7fa", "#9aa3ad"] };
-// Ninja CREAMi and SLUSHi (HACF #217), drawn from each model's photos. Read
-// from the plug: off, ready, the motor (or the compressor) at work, done.
-// FTS holds the phase and the flavour while one drawing is built.
 const FT_LAYOUTS = ["creami", "creami_bar", "creami_deluxe", "creami_xl", "creami_swirl", "creami_scoop_swirl", "slushi", "slushi_duo"];
 const FT_LAYOUT_NAMES = { creami: "CREAMi (NC300)", creami_bar: "CREAMi (NC302)", creami_deluxe: "CREAMi Deluxe", creami_xl: "CREAMi XL", creami_swirl: "CREAMi Swirl", creami_scoop_swirl: "CREAMi Scoop & Swirl", slushi: "SLUSHi", slushi_duo: "SLUSHi Duo" };
-// [light, dark, slush] colour of each flavour.
 const FT_FLAVORS = { vanilla: ["#f7eccd", "#e6d3a1", "#f2e2b3"], strawberry: ["#f8c9d3", "#e1879c", "#ef3d5a"], chocolate: ["#a37557", "#6e4631", "#7b4a2f"], pistachio: ["#dfe9b8", "#a9c06a", "#9cc24a"], mango: ["#ffd48a", "#f4a12d", "#ff9416"], blue_raspberry: ["#bfe3ff", "#5aa7ef", "#2f8cf2"] };
-// When each machine last ran, by its plug: a CREAMi says done for ten minutes
-// after its program, a SLUSHi ready to serve for half an hour after its
-// compressor stops. Seen while the page is open only.
 const FT_LAST_RUN = new Map();
 const FT_DONE_MS = 10 * 60 * 1000;
 const FT_HOLD_MS = 30 * 60 * 1000;
-// A compressor's tank in the colours they are sold in (HACF #264): red for
-// Einhell and Mecafer, blue for Abac and Scheppach, yellow for Kaeser and
-// Stanley, fir green for Bosch and Parkside, grey for Hyundai and Prodiff.
-// [light, body, shade, dark, edge].
 const TANK_COLORS = {
   red: ["#ef5350", "#e53935", "#b71c1c", "#7f1414", "#6d1212"], blue: ["#4f8fd9", "#2f6fc4", "#1d4c8f", "#123463", "#0f2a50"],
   yellow: ["#ffe066", "#f9c80e", "#c99a00", "#8a6a00", "#6e5400"], fir_green: ["#3f9866", "#257a49", "#165a33", "#0e3d22", "#0b311b"],
   grey: ["#c2c8cd", "#a3aab0", "#767d84", "#52585e", "#454b50"], black: ["#5a6168", "#3a3f45", "#24282c", "#15181b", "#0f1113"],
 };
-// A power tool's battery pack in its maker's colour: [light, body, dark].
 const TOOL_PACK_COLORS = {
   teal: ["#4fc3c7", "#1fa3a6", "#0d6e70"], blue: ["#4a86d4", "#1f5aa8", "#123a6e"], green: ["#53b06a", "#2e8b46", "#1b5a2c"], lime: ["#d4e86a", "#b5d334", "#7d9620"],
   yellow: ["#ffd84d", "#f6c200", "#a68200"], red: ["#ef4b55", "#d22630", "#8a1219"], orange: ["#ffa04d", "#f07d1a", "#a5500a"],
 };
-// A canister vacuum's body (HACF #264): red as the Henry, or black, white,
-// grey, blue or yellow. [top, bottom, edge].
 const VACUUM_COLORS = {
   red: ["#d84343", "#8e1f1f", "#5c1414"], black: ["#4a5057", "#1f2327", "#0f1113"], white: ["#ffffff", "#cfd5da", "#9aa3aa"],
   grey: ["#bcc3c9", "#7c848b", "#4f565c"], blue: ["#4f8fd9", "#1d4c8f", "#123463"], yellow: ["#ffd84d", "#d9a400", "#8a6a00"],
 };
-// A BBQ thermometer (#156) and the meat it watches: Weber's iGrill Mini and
-// iGrill 2/3, a MEATER and its block, or a box with a screen. Its light, and
-// each probe's ring, from blue when cold to red at the target.
 function bbqColor(t, aim) {
   if (t === null || t === undefined) return "#78909c";
   if (aim !== null && aim !== undefined && aim > 0) {
@@ -8625,8 +6602,6 @@ function bbqColor(t, aim) {
   }
   return t >= 85 ? "#e53935" : t >= 70 ? "#fb8c00" : t >= 55 ? "#fdd835" : t >= 30 ? "#43a047" : "#42a5f5";
 }
-// What a thermometer says of the cooking in its own words: nothing when it says
-// it has not started ("not cooking", "ready_to_cook", "idle").
 function bbqCookOf(state) {
   const w = String(state === undefined || state === null ? "" : state).toLowerCase().replace(/[^a-z]+/g, " ").trim();
   if (!w || HA_OFFLINE_STATES.includes(w) || /\b(not|no|un\w+|in(active|complete)|idle|standby|stopped|waiting|pending)\b|ready to (cook|start)|(before|pre) ?cook/.test(w)) return null;
@@ -8638,19 +6613,12 @@ function ttAgo(st) {
   const at = st ? Date.parse(st.last_changed) : NaN;
   return Number.isFinite(at) ? Math.max(0, (Date.now() - at) / 1000) : Infinity;
 }
-// The strip's colour, kept while it is lit so that it fades out in it.
 const TT_LAST_COLOR = new Map();
 function ttLightColor(id, rgb) {
   if (!id) return "";
   if (rgb) TT_LAST_COLOR.set(id, "#" + rgb.slice(0, 3).map((x) => Math.max(0, Math.min(255, Math.round(x))).toString(16).padStart(2, "0")).join(""));
   return TT_LAST_COLOR.get(id) || "";
 }
-// The card's colour on a drawing made after a real product: its shell, the
-// greys, blacks and whites it is drawn in, takes the colour, lightest to
-// darkest as before; what has a colour of its own (a screen's glow, a
-// flame, water, a logo) keeps it, and so does a black shadow. A colour
-// written in capitals is kept too: a screen's glass, which no shell colour
-// should light up.
 const NT_TINTS = { white: [.66, 1, 0, 0], grey: [.34, .86, 0, 0], black: [.07, .42, 0, 0], red: [.12, .58, 356, .58] };
 function ntHsl(hex) {
   const h = hex.length === 4 ? hex.replace(/[0-9a-f]/g, (x) => x + x) : hex;
@@ -8680,8 +6648,6 @@ function ntTintRaw(part, svg, T) {
 }
 const NT_COLORS = { off: "var(--disabled-text-color, #9e9e9e)", idle: "var(--secondary-text-color, #727272)", run: "#1e88e5",
   heat: "#f4511e", alarm: "#e53935", lit: "#43a047", high: "#e53935", warn: "#ef6c00", unav: "var(--disabled-text-color, #9e9e9e)" };
-// How a remaining time reads on the robot's power supply: seconds, minutes or
-// hours as its unit says, or a finish time.
 function ntRemaining(hass, id) {
   const s = id ? stateObj(hass, id) : null;
   if (!s) return null;
@@ -8693,10 +6659,7 @@ function ntRemaining(hass, id) {
   const u = String((s.attributes || {}).unit_of_measurement || "min").toLowerCase();
   return u === "s" ? v : u === "h" ? v * 3600 : v * 60;
 }
-// What the pellet grill integrations call their states (#101): Traeger's
-// sleeping to cool_down, a thermostat's heat and off.
 const GRILL_PHASES = { sleeping: "off", sleep: "off", asleep: "off", off: "off", stop: "off", idle: "ready", ready: "ready", standby: "ready", monitor: "ready", paused: "ready", done: "ready", shutdown: "shutdown", shutting_down: "shutdown", igniting: "ignite", ignite: "ignite", startup: "ignite", starting: "ignite", reignite: "ignite", prime: "ignite", preheating: "preheat", preheat: "preheat", cook_manual: "cook", cook_custom: "cook", manual_cook: "cook", custom_cook: "cook", cooking: "cook", cook: "cook", heat: "cook", heating: "cook", at_temperature: "cook", running: "cook", run: "cook", stable: "cook", hold: "cook", feed: "cook", manual: "cook", high: "cook", smoke: "cook", cook_program: "cook", recipe: "cook", cool_down: "cool", cooldown: "cool", cool: "cool", cooling: "cool", fan: "cool", fan_only: "cool", error: "error", fault: "error", offline: "unav" };
-// What another integration may call them: the words above decide first.
 function grillPhaseOf(word) {
   if (GRILL_PHASES[word]) return GRILL_PHASES[word];
   const rules = [[/error|fault|alarm|overheat|fail|flame.?out|no.?flame/, "error"], [/disconnect|offline|not.?connected/, "unav"], [/shut/, "shutdown"], [/cool/, "cool"],
@@ -8705,12 +6668,8 @@ function grillPhaseOf(word) {
   const rule = rules.find(([re]) => re.test(word));
   return rule ? rule[1] : "";
 }
-// Above this a grill on a plug is lighting its igniter (300 to 500 W); it
-// runs its fan and auger on 30 to 50 W.
 const GRILL_IGNITER_W = 150;
-// A probe that is not plugged in reads a fixed value on some controllers.
 const grillProbeOf = (v) => (v !== null && v > 0 && v <= 572 ? v : null);
-// A cook timer's end: a date, a Unix time, a clock, a timer, or the time left.
 function grillTimerLeft(hass, id) {
   const s = id ? stateObj(hass, id) : null;
   if (!s) return null;
@@ -8723,8 +6682,6 @@ function grillTimerLeft(hass, id) {
   if (/^\d+:[0-5]\d(:[0-5]\d)?$/.test(String(s.state).trim())) return remainingSeconds(hass, id, undefined, true);
   return ntRemaining(hass, id);
 }
-// A heated blanket's level (#157): a number, 1 to 10 most often, or a
-// select whose options are its settings; how warm it is, from 0 to 1.
 const BLANKET_OFF_RE = /^(off|none|0|aus|arret|apagad[oa]|spent[oa]|uit|av|fra|wylaczon[ya]|vypnut[oa]?|ki|kapali|\u5173|\u95dc|\u0432\u044b\u043a\u043b.*)$/;
 function blanketLevelOf(hass, id) {
   const s = id ? stateObj(hass, id) : null;
@@ -8745,7 +6702,6 @@ function blanketLevelOf(hass, id) {
   const text = new Intl.NumberFormat(lang(hass), { maximumFractionDigits: 1 }).format(v);
   return { id, dom, v, off: v <= 0 || (lo !== null && lo <= 0 && v <= lo), frac: Math.max(0, Math.min(1, v / top)), text, of: max !== null && max <= 20 ? max : null };
 }
-// One side of a heated blanket: on or off, heating or keeping warm, its level.
 function blanketZoneOf(hass, id, levelId, watts, threshold) {
   const s = id ? stateObj(hass, id) : null;
   const dom = id ? domainOf(id) : "";
@@ -8764,7 +6720,6 @@ function blanketZoneOf(hass, id, levelId, watts, threshold) {
   if (on && heating === null) heating = watts !== null && isFinite(threshold) ? watts >= threshold : true;
   return { known: true, on, heating: on && !!heating, level, climate: dom === "climate" && !dead ? s : null };
 }
-// The wind, read (#172): its force names the state.
 function windReadOf(hass, cfg, st, own) {
   const lines = [], a = (st && st.attributes) || {};
   const alive = (s) => !!s && !HA_OFFLINE_STATES.includes(String(s.state).trim().toLowerCase());
@@ -8795,13 +6750,11 @@ function windReadOf(hass, cfg, st, own) {
   const r = force === null ? own("unav", "ev_offline", NT_COLORS.unav, { ...draw, unav: true }) : own("wind", "wind_speed", windColor(force), draw);
   r.lines = lines;
   if (force === null) return r;
-  // Its number beside its name, with the scale.
   const name = t(hass, "wind_names").split("|")[force];
   return { ...r, label: draw.scale ? `${name} \u00b7 ${keepTogether(`Bft ${force}`)}` : name };
 }
 function bpReadOf(hass, cfg, st, own) {
   const lines = [], kept = cfg.__bp_last || {};
-  // An entity's value, live, or the one it last had.
   const get = (id) => {
     const s = id ? stateObj(hass, id) : null;
     if (s && !bpOffline(s.state)) return { raw: String(s.state).trim(), at: Date.parse(s.last_changed), live: true };
@@ -8821,7 +6774,6 @@ function bpReadOf(hass, cfg, st, own) {
   const pid = cfg.systolic_entity || cfg.state_entity;
   const kpa = /kpa/i.test(unitOf(hass, pid) || ""), unit = kpa ? "kPa" : "mmHg";
   const fig = (v) => (v === null ? "--" : kpa ? (Math.round(v * 10) / 10).toFixed(1) : String(Math.round(v)));
-  // What the monitor is doing: its own status, else a state that is a word.
   const busyOf = (id) => {
     const s = id ? stateObj(hass, id) : null;
     if (!s || bpOffline(s.state)) return false;
@@ -8829,7 +6781,6 @@ function bpReadOf(hass, cfg, st, own) {
     return ["binary_sensor", "switch", "input_boolean"].includes(domainOf(id)) ? w === "on" : BP_BUSY_RE.test(w) && !/measured|complete|finish|done|result|idle|termin|fertig|beendet|not.?meas/.test(w);
   };
   const busy = busyOf(cfg.status_entity) || (!!g0 && g0.live && numberOrNull(g0.raw) === null && !bpPair(g0.raw) && busyOf(cfg.state_entity));
-  // When it was taken: the integration's own time, else its readings' change.
   const ts = cfg.last_measurement_entity ? stateObj(hass, cfg.last_measurement_entity) : null;
   const told = ts && !bpOffline(ts.state) ? bpDate(ts.state) : NaN;
   const when = isFinite(told) ? told : at.length ? Math.max(...at) : NaN;
@@ -8841,7 +6792,6 @@ function bpReadOf(hass, cfg, st, own) {
   const add = (key, icon, label, id, more) => { const l = ntLine(hass, cfg, key, icon, label, id); if (l) lines.push({ ...l, ...more }); };
   add("bp_map", "mdi:heart-half-full", "bp_map", cfg.mean_pressure_entity);
   add("bp_pp", "mdi:heart-flash", "bp_pp", cfg.pulse_pressure_entity);
-  // A time no one could read as a date is shown as it comes.
   if (ts && !bpOffline(ts.state) && !isFinite(told)) add("bp_time", "mdi:clock-outline", "bp_time", cfg.last_measurement_entity);
   add("bp_user", "mdi:account", "bp_user", cfg.user_entity);
   const bv = cfg.battery_entity ? numericState(hass, cfg.battery_entity) : null, bLow = bv !== null && bv <= 20;
@@ -8860,33 +6810,22 @@ function bpReadOf(hass, cfg, st, own) {
   const alive = bpIds(cfg).concat(cfg.status_entity || []).some((id) => { const s = stateObj(hass, id); return s && String(s.state).toLowerCase() !== "unavailable"; });
   return alive ? done("none", "bp_none", NT_COLORS.idle, draw) : done("unav", "ev_offline", NT_COLORS.unav, { ...draw, unav: true });
 }
-// One reading of the new types: the mode, the state line, its colour, the
-// lines under it and what the drawing needs.
 function ntReadOf(type, hass, cfg, st, watts, threshold) {
   if (HEAT_NT.includes(type)) return heatReadOf(type, hass, cfg, st);
   const lines = [];
   const raw = st ? String(st.state).trim().toLowerCase() : "";
   const dead = !st || ["unavailable", "unknown", "none", ""].includes(raw);
   const running = ntRunning(hass, cfg, st, watts, threshold);
-  // A combined smoke and CO alarm's CO sensor, read before the main entity
-  // can call the card offline: a CO alarm shows even when the smoke one is out.
   const detCo = type === "detector" && !!cfg.co_entity && detectorLayoutOf(cfg, st) === "smoke" && detAlarmOf(String((stateObj(hass, cfg.co_entity) || {}).state || "").trim().toLowerCase());
-  // A detector's none is all clear (Shelly Gas), not a missing value.
   const unav = type === "fingerbot" ? !st || raw === "unavailable"
     : !detCo && running === null && !(type === "meter" && !dead) && !(type === "detector" && st && raw === "none");
   const tmp = ntTemp(hass, cfg, st);
   const out = (mode, labelKey, color, draw) => ({ mode, label: t(hass, labelKey), color, lines, draw: { ...draw, unav } });
   if (type === "power_strip") return stripReadOf(hass, cfg, st, lines);
-  // Their own offline state: they may read their probes or their level
-  // with no state entity at all.
   const own = (m, k, col, d) => { const o = out(m, k, col, d); o.draw.unav = !!d.unav; return o; };
   if (type === "instant_water_heater") {
-    // It heats while a tap is open, and only then (energy flow card #1): its
-    // power says so, or its flow, or the entity itself.
     const layout = IWH_LAYOUTS.includes(cfg.instant_heater_layout) ? cfg.instant_heater_layout : "display";
     const flow = cfg.flow_entity ? numericState(hass, cfg.flow_entity) : null;
-    // A three-phase meter (Shelly 3EM) is often the only entity there is: the
-    // power is then the state itself.
     const meterId = cfg.power_entity || (/^[kmM]?W$/.test(String(unitOf(hass, cfg.state_entity) || "").trim()) ? cfg.state_entity : "");
     const w = meterId ? wattsOf(hass, meterId) : null;
     const at = parseFloat(cfg.power_on_threshold), onAt = isFinite(at) && at >= 0 ? at : PLUG_THRESHOLDS.instant_water_heater;
@@ -8903,7 +6842,6 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
     const fl = ntLine(hass, cfg, "iwh_flow", "mdi:waves-arrow-right", "section_water_flow", cfg.flow_entity);
     if (fl) lines.push(fl);
     if (w !== null && !cfg.power_entity) lines.push({ key: "iwh_power", icon: cfg.power_icon || "mdi:flash", label: t(hass, "power"), value: keepTogether(formatInfoValue(st, hass, null, cfg, cfg.state_entity)), entity: cfg.state_entity });
-    // Its screen: the water it gives, or asks for, else its power.
     const [tId, tV] = outV !== null && (heat || setV === null) ? [cfg.temperature_entity, outV] : setV !== null ? [cfg.target_temperature_entity, setV] : ["", null];
     const kw = heat && w !== null ? `${new Intl.NumberFormat(lang(hass), { maximumFractionDigits: w < 9950 ? 1 : 0 }).format(w / 1000)} kW` : "";
     const draw = { kind: `iwh_${layout}`, on: heat, level: heat ? (w !== null ? Math.max(.08, Math.min(1, w / IWH_MAX_W[layout])) : .6) : 0, unav: offline, off: isOff,
@@ -8913,9 +6851,6 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
     return heat ? own("heat", "kettle_heating", NT_COLORS.heat, draw) : own("on", "standby", NT_COLORS.idle, draw);
   }
   if (type === "heated_blanket") {
-    // A heated blanket (#157): one side, or two heated apart, each on or
-    // off with its level; its temperature, when it switches itself off, and
-    // the power it draws, from the card's own power line.
     const layout = blanketLayoutOf(cfg, st), dual = blanketDual(cfg) && layout === "bed";
     const metered = cfg.power_entity && watts !== null ? watts : null;
     const z1 = blanketZoneOf(hass, cfg.state_entity, cfg.heat_level_entity, metered, threshold);
@@ -8934,13 +6869,11 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
       const value = !z.on ? t(hass, "hb_off") : lv ? (lv.of ? `${lv.text} / ${lv.of}` : lv.text) : t(hass, "hb_on");
       lines.push({ key: `hb_level_${i + 1}`, icon: z.on ? "mdi:heating-coil" : "mdi:power-off", label, entity: (lv && lv.id) || (i ? cfg.zone_2_entity : cfg.state_entity), ...(slide ? { slide } : {}), value: keepTogether(value) });
     });
-    // Its temperature, from an entity or its climate; and its target.
     const clim = (z1 && z1.climate) || null;
     const curId = cfg.current_temperature_entity || (clim ? cfg.state_entity : null);
     const cur = cfg.current_temperature_entity ? numericState(hass, cfg.current_temperature_entity) : clim ? numberOrNull(clim.attributes.current_temperature) : null;
     const aim = cfg.target_temperature_entity ? numericState(hass, cfg.target_temperature_entity) : clim ? numberOrNull(clim.attributes.temperature) : null;
     if (cur !== null) lines.push({ key: "hb_temp", icon: "mdi:thermometer", label: t(hass, "temperature"), entity: curId, value: thermoLine(hass, cfg, curId, cur, mode === "off" ? null : aim) });
-    // When it switches itself off: a timer, a time left or a date.
     [[cfg.remaining_time_entity, z1], [cfg.remaining_time_2_entity, z2]].forEach(([id, z], i) => {
       const left = id && (!z || z.on) ? grillTimerLeft(hass, id) : null;
       if (left !== null && left > 0) lines.push({ key: `hb_auto_off_${i + 1}`, icon: "mdi:timer-sand", label: dual ? `${t(hass, "hb_auto_off")} (${t(hass, sides[i])})` : t(hass, "hb_auto_off"), entity: id, value: keepTogether(formatDuration(left, hass)) });
@@ -8957,10 +6890,6 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
   if (type === "wind_sensor") return windReadOf(hass, cfg, st, own);
   if (type === "blood_pressure") return bpReadOf(hass, cfg, st, own);
   if (type === "foot_massager") {
-    // A shiatsu foot massager (#158): on or off from its own switch, a helper
-    // or a plug; its kneading, its air and its heat each from an optional
-    // entity; its time left from a timer or a sensor, or, with a helper
-    // that cannot know, worked out from its duration since it was switched on.
     if (running === null) return own("unav", "ev_offline", NT_COLORS.unav, { kind: "foot", unav: true });
     const on = !!running;
     const knead = fmSettingOf(hass, cfg.intensity_entity), air = fmSettingOf(hass, cfg.air_entity), heat = fmSettingOf(hass, cfg.heat_entity);
@@ -8979,8 +6908,6 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
         if (left !== null && isFinite(end)) fire = end;
       }
     } else if (on && minutes && st) {
-      // A helper switched on with the remote's power key: the session ends
-      // on the massager's own timer, so the card counts it down from then.
       const at = Date.parse(st.last_changed);
       if (isFinite(at)) { left = dur - (Date.now() - at) / 1000; fire = at + dur * 1000; }
     }
@@ -9001,9 +6928,6 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
     return own("off", "fp_off", NT_COLORS.off, draw);
   }
   if (type === "gas_cylinder") {
-    // A propane cylinder on its level sensor (#154): its level in %, the gas
-    // left in kg, either one read and the other worked out from the
-    // cylinder's size; low, then almost empty, against two thresholds.
     const layout = gasLayoutOf(cfg, st), cap = gasCapacityOf(cfg, layout);
     const u = st ? String((st.attributes || {}).unit_of_measurement || "").trim().toLowerCase() : "";
     const sv = dead ? null : numberOrNull(st.state);
@@ -9018,8 +6942,6 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
     const low = heatNum(cfg.gas_low, GAS_LOW), crit = Math.min(low, heatNum(cfg.gas_critical, GAS_CRITICAL));
     const mode = pct === null ? "unav" : pct <= crit ? "critical" : pct <= low ? "low" : "ok";
     const fmt = (v, d) => new Intl.NumberFormat(lang(hass), { maximumFractionDigits: d, minimumFractionDigits: d }).format(v);
-    // The gas left read from an entity reads as Home Assistant prints it, its
-    // display precision included (2.89 kg); worked out, with one decimal and an approximate sign.
     if (kgShown !== null) lines.push(remV !== null ? { ...ntLine(hass, cfg, "gas_remaining", "mdi:weight-kilogram", "gas_remaining", remId), caution: mode === "critical" }
       : { key: "gas_remaining", icon: "mdi:weight-kilogram", label: t(hass, "gas_remaining"), value: keepTogether(`${kg === null ? "\u2248 " : ""}${fmt(kgShown, 1)} kg`), entity: remId || cfg.state_entity, caution: mode === "critical" });
     if (pct !== null && u !== "%") lines.push({ key: "gas_level", icon: "mdi:gauge", label: t(hass, "gas_level"), value: `${Math.round(pct)} %`, entity: cfg.level_entity || cfg.state_entity, caution: mode === "critical" });
@@ -9037,10 +6959,6 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
     return { ...own(mode, word, mode === "critical" ? NT_COLORS.alarm : mode === "low" ? "#fb8c00" : NT_COLORS.lit, draw), label: t(hass, word).replace("{pct}", String(Math.round(pct))) };
   }
   if (type === "bbq_thermometer") {
-    // A BBQ thermometer (#156): up to four probes, each with its target, an
-    // entity's or a number; the grill's own temperature, the time left, the
-    // battery and the Bluetooth signal. Cooking once a probe is warm, done
-    // when one reaches its target.
     const layout = bbqLayoutOf(cfg, st);
     const read = (id) => {
       const s = id ? stateObj(hass, id) : null;
@@ -9063,8 +6981,6 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
     probes.forEach((p) => {
       const name = many ? `${t(hass, "pg_probe")} ${p.i + 1}` : t(hass, "pg_probe");
       const text = (v) => tempText(hass, cfg, p.id, v, unit);
-      // A target in a number or an input_number is set from the card (#156):
-      // a tap on the line opens its slider.
       const tid = cfg[`${keys[p.i]}_target_entity`];
       const slide = cfg.bbq_controls !== false && tid && ["number", "input_number"].includes(domainOf(tid)) && stateObj(hass, tid) ? tid : null;
       lines.push({ key: `bbq_probe_${p.i + 1}`, icon: "mdi:thermometer-probe", label: name, entity: p.id, caution: p.done, ...(slide ? { slide } : {}),
@@ -9072,7 +6988,6 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
     });
     const amb = ntLine(hass, cfg, "bbq_ambient", "mdi:grill", "pg_grill", cfg.ambient_entity);
     if (amb) lines.push(amb);
-    // Multi-zone internal probe temperatures (e.g. Typhur Sync 5-point probe).
     const areaKeys = ["probe_area_1", "probe_area_2", "probe_area_3", "probe_area_4", "probe_area_5"];
     const areaIds = areaKeys.map((k) => cfg[`${k}_entity`]).filter(Boolean);
     const primaryAimC = probes[0] && probes[0].aim !== null ? (fahrenheit ? (probes[0].aim - 32) / 1.8 : probes[0].aim) : null;
@@ -9110,20 +7025,16 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
     const live = probes.filter((p) => p.live);
     const warmC = fahrenheit ? 95 : 35;
     const cook = bbqCookOf((stateObj(hass, cfg.cook_state_entity) || {}).state);
-    // Off the fire and resting, the meat still climbs, often past its target:
-    // the thermometer's own word for it stands over the reading.
     const resting = cook === "resting";
     const done = !resting && (cook === "done" || live.some((p) => p.done));
     const cooking = cook === "cooking" || live.some((p) => p.v >= warmC) || (cfg.ambient_entity && (read(cfg.ambient_entity) || 0) >= (fahrenheit ? 140 : 60));
     const mode = !live.length && !zones.some((z) => z.v !== null) && (!st || dead) ? "unav" : done ? "done" : resting ? "resting" : cooking ? "cooking" : live.length ? "ready" : "idle";
-    // The light shows the probe nearest its target, else the warmest.
     const lead = live.slice().sort((a, b) => (b.aim ? b.v / b.aim : 0) - (a.aim ? a.v / a.aim : 0) || b.v - a.v)[0];
     const ambV = cfg.ambient_entity ? read(cfg.ambient_entity) : null;
     const draw = { kind: "bbq", layout, mode, led: lead ? lead.color : "#78909c", probes: probes.map((p) => ({ color: p.live ? p.color : "#607d8b" })),
       screen: lead ? String(Math.round(lead.v)) + (fahrenheit ? "\u00b0F" : "\u00b0") : "", screenAim: lead && lead.aim ? `\u2192 ${Math.round(lead.aim)}\u00b0` : "",
       ambient: ambV !== null ? String(Math.round(ambV)) + (fahrenheit ? "\u00b0F" : "\u00b0") : "",
       zones: zones.map((z) => ({ v: z.v, color: z.color })), unav: mode === "unav" };
-    // The slider of the target opened, sent when let go.
     const open = cfg.__bbq_slide && lines.find((l) => l.slide === cfg.__bbq_slide);
     const tk = (i) => i === 0 ? "section_probe_target" : `section_probe_${i + 1}_target`;
     const openIdx = open ? Number(open.key.split("_").pop()) - 1 : 0;
@@ -9135,9 +7046,6 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
     return withSlider(own(mode, live.length ? "pg_ready" : "bbq_no_probe", NT_COLORS.idle, draw));
   }
   if (unav) {
-    // A smoke, CO, gas or leak detector out of reach (#171): it no longer
-    // watches anything, so it reads in orange, not in grey like an appliance
-    // switched off. Unknown, at a restart, stays grey.
     const safetyOff = type === "detector" && cfg.offline_alert !== false && SAFETY_DETECTORS.includes(detectorLayoutOf(cfg, st)) && (!st || raw === "unavailable");
     const ml = meterLayoutOf(cfg, st);
     const kinds = { smart_toilet: "toilet", gas_fireplace: "gas_fireplace", pellet_grill: "pellet_grill", filament_dryer: "dryer", humidifier: "humidifier", water_pump: pumpLayoutOf(cfg, st), floor_heating: "floor", spa: "spa", sauna: "sauna", aquarium: "aquarium", meter: ml === "linky" ? "linky" : `meter_${ml}`, christmas_tree: "tree", mobility: `mob_${mobilityLayoutOf(cfg, st)}`,
@@ -9148,10 +7056,6 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
     return safetyOff ? { ...r, safetyOff: true } : r;
   }
   if (type === "smart_toilet") {
-    // A shower toilet (HACF #264): washing and drying in its own words, its
-    // lid open when it says so or when someone stands in front of it, its
-    // seat warming, its night light. On a plug it washes while its water
-    // heater draws.
     const word = raw.replace(/[\s-]+/g, "_");
     const DRY = /dry|sech|trock|seca|asciug|droog|tork/;
     const washing = /wash|spray|rinse|bidet|lavage|douche|nettoy|wasch|lavad|lavaggio|spoel|(^|_)(front|rear|posterior|feminine)(_|$)/.test(word) || (!!cfg.power_entity && !!running && !DRY.test(word));
@@ -9190,13 +7094,10 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
       : (word === "heat" && action === "preheating" ? "preheat" : grillPhaseOf(word)) || (running ? "cook" : "off");
     const active = ["ignite", "preheat", "cook"].includes(phase);
     const unit = (hass && hass.config && hass.config.unit_system && hass.config.unit_system.temperature) || "\u00b0C";
-    // The grill's own thermostat, whichever entity the card was given.
     const thermo = domainOf(cfg.state_entity) === "climate" ? st : domainOf(cfg.temperature_entity) === "climate" ? stateObj(hass, cfg.temperature_entity) : null;
     const aim = cfg.target_temperature_entity ? numericState(hass, cfg.target_temperature_entity) : thermo ? numberOrNull((thermo.attributes || {}).temperature) : null;
     const span = (now, to, text) => (to !== null && to > 0 ? keepTogether(`${Math.round(now)} \u2192 ${text(to)}`) : keepTogether(text(now)));
     if (tmp) lines.push({ key: "pg_grill", icon: "mdi:grill", label: t(hass, "pg_grill"), value: active ? span(tmp.v, aim, (v) => tempText(hass, cfg, null, v, unit)) : keepTogether(tmp.text), entity: cfg.temperature_entity || cfg.state_entity });
-    // A probe that is not plugged in has no reading at all. A climate entity
-    // carries both temperatures; a plain sensor only its own.
     const ps = cfg.probe_entity ? stateObj(hass, cfg.probe_entity) : null;
     const probeClimate = domainOf(cfg.probe_entity) === "climate";
     const pv = dead2(ps) ? null : grillProbeOf(probeClimate ? numberOrNull((ps.attributes || {}).current_temperature) : numberOrNull(ps.state));
@@ -9204,13 +7105,11 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
     const pState = cfg.probe_state_entity && !dead2(stateObj(hass, cfg.probe_state_entity)) ? String(stateObj(hass, cfg.probe_state_entity).state).trim().toLowerCase() : "";
     const fellOut = pState === "fell_out";
     if (pv !== null) lines.push({ key: "pg_probe", icon: "mdi:thermometer-probe", label: t(hass, "pg_probe"), value: fellOut ? t(hass, "pg_probe_out") : span(pv, pAim, (v) => tempText(hass, cfg, probeClimate ? null : cfg.probe_entity, v, unit)), entity: cfg.probe_entity, ...(fellOut ? { warn: true } : {}) });
-    // A second probe, Pit Boss's and Camp Chef's meats.
     const p2 = cfg.probe_2_entity ? stateObj(hass, cfg.probe_2_entity) : null;
     const p2Climate = domainOf(cfg.probe_2_entity) === "climate";
     const p2v = dead2(p2) ? null : grillProbeOf(p2Climate ? numberOrNull((p2.attributes || {}).current_temperature) : numberOrNull(p2.state));
     const p2Aim = p2v === null ? null : cfg.probe_2_target_entity ? numericState(hass, cfg.probe_2_target_entity) : p2Climate ? numberOrNull((p2.attributes || {}).temperature) : null;
     if (p2v !== null) lines.push({ key: "pg_probe2", icon: "mdi:thermometer-probe", label: `${t(hass, "pg_probe")} 2`, value: span(p2v, p2Aim, (v) => tempText(hass, cfg, p2Climate ? null : cfg.probe_2_entity, v, unit)), entity: cfg.probe_2_entity });
-    // A level in %, or a binary sensor that says the hopper is low (Pit Boss, GMG).
     const pelBinary = domainOf(cfg.pellet_level_entity) === "binary_sensor";
     const pelLow = pelBinary && ntOnOff(hass, cfg.pellet_level_entity);
     const pellet = pelBinary ? (pelLow ? 8 : null) : cfg.pellet_level_entity ? numericState(hass, cfg.pellet_level_entity) : null;
@@ -9222,7 +7121,6 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
     if (smokeLine) lines.push(smokeLine);
     const warmLine = ntLine(hass, cfg, "pg_warm", "mdi:heat-wave", "pg_keep_warm", cfg.keep_warm_entity);
     if (warmLine) lines.push(warmLine);
-    // An error counts as none when it reads zero or says so.
     const es = cfg.error_entity ? stateObj(hass, cfg.error_entity) : null;
     const eRaw = dead2(es) ? "" : String(es.state).trim().toLowerCase();
     const error = !!eRaw && !["0", "off", "false", "no", "ok", "normal", "no_error", "no error", "clear"].includes(eRaw);
@@ -9239,15 +7137,12 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
     return out(phase, labelKey, color, draw);
   }
   if (type === "irrigation") {
-    // Watering while its valve or switch is on; waiting otherwise, or held
-    // by the weather when a rain delay is set.
     const layout = irrigationLayoutOf(cfg, st);
     const kind = `irr_${layout}`;
     const zone = ntLine(hass, cfg, "irr_zone", "mdi:sprinkler-variant", "irr_zone", cfg.zone_entity);
     if (zone) lines.push(zone);
     const secs = cfg.remaining_time_entity ? ntRemaining(hass, cfg.remaining_time_entity) : null;
     const left = secs !== null && secs > 0 ? formatDuration(secs, hass) : "";
-    // Netro's watering, OpenSprinkler's running programmes.
     const watering = !!running || (st && ["open", "opening", "watering", "irrigating", "manual", "program", "once_program"].includes(raw));
     const mv = cfg.soil_moisture_entity ? numericState(hass, cfg.soil_moisture_entity) : null;
     const moist = mv === null ? null : Math.max(0, Math.min(1, mv / 100));
@@ -9256,8 +7151,6 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
     const next = ntLine(hass, cfg, "irr_next", "mdi:calendar-clock", "section_next_run", cfg.next_run_entity);
     if (next) lines.push(next);
     const rain = ntOnOff(hass, cfg.rain_delay_entity) || (numberOrNull((stateObj(hass, cfg.rain_delay_entity) || {}).state) > 0);
-    // How far the watering is (#85): from a duration entity, or from the time
-    // since it started and the time left.
     let progress = null;
     if (watering) {
       const total = cfg.watering_duration_entity ? ntRemaining(hass, cfg.watering_duration_entity) : null;
@@ -9275,14 +7168,11 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
     return out("idle", "irr_waiting", NT_COLORS.idle, draw);
   }
   if (type === "litter_box") {
-    // Its status in words or in Litter-Robot's codes, a waste drawer that
-    // fills, and a cat sensor that says when to wait.
     const layout = litterLayoutOf(cfg, st);
     const kind = `lit_${layout}`;
     const dv = cfg.waste_drawer_entity ? numericState(hass, cfg.waste_drawer_entity) : null;
     const drawer = dv === null ? null : Math.max(0, Math.min(1, dv / 100));
     const dl = ntLine(hass, cfg, "lit_drawer", "mdi:delete-variant", "sec_waste_drawer", cfg.waste_drawer_entity);
-    // A contact says full (Tuya's bag_full, PetKit's wastebin), not how full.
     const drawerFull = ntOnOff(hass, domainOf(cfg.waste_drawer_entity) === "binary_sensor" ? cfg.waste_drawer_entity : "");
     if (dl) lines.push({ ...dl, caution: drawerFull || (drawer !== null && drawer >= 0.8) });
     const lv = cfg.litter_level_entity ? numericState(hass, cfg.litter_level_entity) : null;
@@ -9295,8 +7185,6 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
     const code = raw.replace(/\s+/g, "_");
     const cat = ntOnOff(hass, cfg.cat_present_entity) || ["cst", "csi", "cat_detected", "cat_present"].includes(code) || /cat.?(detect|sensor|present|inside|appear)|pet.?using|chat.?(dedans|present)/.test(raw);
     let mode = "ready";
-    // A pause is not a cycle: PetKit's cleaning_paused_system_error is a fault,
-    // and an error is said before the word it stopped on.
     const litterFault = /fault|error|erreur|defaut|fehler|jam|pinch/.test(raw);
     if (!litterFault && !/pause/.test(code) && /(^|_)(ccp|ec|cd|scf)$|clean|cycl|nettoy|reinig|limpi|puliz|reinigung|empty_cycle|dump|empty|level|restor|rak|reset|calibr|odor|(^|_)uv(_|$)|maint/.test(code) && !/complete|ccc/.test(code)) mode = "cleaning";
     else if (["dfs", "sdf", "df2"].includes(code) || /full|plein|voll|lleno|pieno/.test(raw) || drawerFull || (drawer !== null && drawer >= 1)) mode = "full";
@@ -9309,23 +7197,15 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
     return out(mode, map[mode][0], map[mode][1], draw);
   }
   if (type === "fingerbot") {
-    // A finger bot (HACF #163): pressing (its switch flipped on, its button
-    // pressed a moment ago), held down in switch mode, charging on its plug,
-    // its battery running low, or ready.
     const a = (st && st.attributes) || {};
     const layout = fingerbotLayoutOf(cfg, st);
     const dom = domainOf(cfg.state_entity);
     const ms = cfg.bot_mode_entity ? stateObj(hass, cfg.bot_mode_entity) : null;
     const modeRaw = ms && !HA_OFFLINE_STATES.includes(String(ms.state).toLowerCase()) ? String(ms.state).trim().toLowerCase() : "";
-    // SwitchBot says its mode in an attribute, Tuya and Zigbee2MQTT in a select.
     const switchMode = /switch|toggle|interrupt|schalter/.test(modeRaw) || (!modeRaw && a.switch_mode === true);
     const on = NT_ON.includes(raw);
-    // A press shows for a moment: a button's state is the time it was last
-    // pressed, and a switch in click mode drops back by itself, unless it
-    // stays on, when the card settles back after a while.
     const pressedAt = ["button", "input_button"].includes(dom) ? Date.parse(String(st && st.state)) : NaN;
     const pressUntil = switchMode ? 0 : Number.isFinite(pressedAt) ? pressedAt + FB_PRESS_MS : on ? (Date.parse((st && st.last_changed) || "") || Date.now()) + FB_CLICK_MS : 0;
-    // A clock a little ahead never makes a press last longer than it can.
     const pressing = Number.isFinite(pressUntil) && pressUntil > Date.now() && pressUntil - Date.now() <= FB_CLICK_MS + 1000;
     const held = switchMode && on;
     const bv = cfg.battery_entity ? numericState(hass, cfg.battery_entity) : numberOrNull(a.battery_level !== undefined ? a.battery_level : a.battery);
@@ -9362,9 +7242,6 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
     return out("ok", switchMode ? "fb_released" : "fb_ready", NT_COLORS.idle, draw);
   }
   if (type === "gas_fireplace") {
-    // A gas fireplace (#130): its flame from the flame sensor, else from its
-    // switch or thermostat; the fan, the lights and the pilot each on their
-    // own, as IntelliFire runs them.
     const onOf = (e) => { const x = e ? stateObj(hass, e) : null; return x ? NT_ON.includes(String(x.state).toLowerCase()) : null; };
     const fs = onOf(cfg.flame_entity);
     const a = (st && st.attributes) || {};
@@ -9386,8 +7263,6 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
       const unit = ta.temperature_unit || ((hass.config || {}).unit_system || {}).temperature || "\u00b0";
       lines.push({ key: "gf_thermostat", icon: off ? "mdi:thermostat-off" : "mdi:thermostat", label: t(hass, "type_thermostat"), value: off || ta.temperature === undefined ? t(hass, "ac_off") : `${ta.temperature} ${unit}`, entity: cfg.thermostat_entity });
     }
-    // A fireplace with no room sensor reads 0 C, 32 F in HA: IntelliFire
-    // sends 0 when its remote has no probe, so that line is left out.
     const unitOf = (e) => { const x = stateObj(hass, e); return String(((x || {}).attributes || {}).unit_of_measurement || ((hass.config || {}).unit_system || {}).temperature || ""); };
     const noProbe = (v, u) => v !== null && Number.isFinite(v) && (/f/i.test(u) ? Math.abs(v - 32) < 0.05 : Math.abs(v) < 0.05);
     const tl = noProbe(cfg.temperature_entity ? numericState(hass, cfg.temperature_entity) : null, cfg.temperature_entity ? unitOf(cfg.temperature_entity) : "") ? null
@@ -9407,9 +7282,6 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
     return out("off", "ac_off", NT_COLORS.off, draw);
   }
   if (type === "water_dispenser") {
-    // A water dispenser (#140). Its plug says off, standby, cooling (the
-    // compressor) and carbonating (the pump on top); dispensing and refilling
-    // the tank draw too little to show, so they come from their own sensors.
     const on = (id) => { const e = id ? stateObj(hass, id) : null; if (!e) return false; const v = String(e.state).trim().toLowerCase(); const n = numberOrNull(v); return n !== null ? n > 0 : NT_ON.includes(v) || ["dispensing", "running", "open", "filling", "refilling"].includes(v); };
     const sw = ["switch", "input_boolean"].includes(domainOf(cfg.state_entity)) ? raw : "";
     const coolW = numberOrNull(cfg.cooling_threshold) || WD_COOL_W, carbW = numberOrNull(cfg.carbonation_threshold) || WD_CARB_W;
@@ -9423,7 +7295,6 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
     if (tmp && live) lines.push({ key: "wd_temp", icon: "mdi:thermometer-water", label: t(hass, "temperature"), value: keepTogether(tmp.text), entity: cfg.temperature_entity || cfg.state_entity });
     const total = ntLine(hass, cfg, "wd_dispensed", "mdi:cup-water", "wd_dispensed", cfg.water_total_entity);
     if (total) lines.push(total);
-    // Filter, CO2 and maintenance: a percentage left, or a sensor that says it.
     const low = (id, pct) => { const e = id ? stateObj(hass, id) : null; if (!e) return false; const v = String(e.state).trim().toLowerCase(); const n = numberOrNull(v);
       if (domainOf(id) === "binary_sensor") return v === "on";
       return n !== null ? (unitOf(hass, id) === "%" || n <= 100 ? n <= pct : false) : /low|empty|replace|change|due|needed|vide|bas|faible|remplac|leer|niedrig|wechsel|vuot|scarso|bajo|vacio|leeg|tom|pusty/.test(stripAccents(v)); };
@@ -9439,8 +7310,6 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
     return out(mode === "off" ? "off" : ["standby", "on"].includes(mode) ? "on" : "run", labels[mode], colors[mode], draw);
   }
   if (type === "food_processor") {
-    // A kitchen robot read from its plug: off, ready on a live plug, mixing
-    // while its motor draws, cooking once its heater does.
     const heatW = numberOrNull(cfg.heat_threshold) || FP_COOK_W;
     const heat = !!running && watts !== null && watts >= heatW;
     const ready = !running && !!st && NT_ON.includes(raw);
@@ -9450,11 +7319,7 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
     return ready ? out("on", "fp_ready", NT_COLORS.idle, draw) : out("off", "fp_off", NT_COLORS.off, draw);
   }
   if (type === "workshop_tool" || type === "steamer" || type === "canister_vacuum") {
-    // A workshop tool, a food steamer or a canister vacuum on its plug (HACF
-    // #260): off, ready on a live plug, at work above its threshold. A
-    // compressor's tank pressure and a CNC's progress are lines.
     const layout = type === "workshop_tool" ? toolLayoutOf(cfg, st) : type;
-    // Its own threshold when the card sets none (HACF #264).
     const ownW = cfg.power_on_threshold === undefined || cfg.power_on_threshold === "" ? TOOL_ON_W[layout] : undefined;
     const run = ownW ? ntRunning(hass, cfg, st, watts, ownW) : running;
     const ready = !run && !!st && NT_ON.includes(raw);
@@ -9473,10 +7338,6 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
     return ready ? out("on", "fp_ready", NT_COLORS.idle, draw) : out("off", "fp_off", NT_COLORS.off, draw);
   }
   if (type === "frozen_treat") {
-    // A CREAMi or a SLUSHi on its plug: off, ready on a few watts, churning
-    // (freezing, for a SLUSHi) while the motor or the compressor draws, then
-    // done (ready to serve) for a while after it stops. Without a meter the
-    // plug only says on or off.
     const layout = ftLayoutOf(cfg, st), slush = /^slushi/.test(layout);
     const metered = !!cfg.power_entity && watts !== null;
     const plugOn = !!st && NT_ON.includes(raw);
@@ -9491,8 +7352,6 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
     return ph === "idle" ? out("on", "fp_ready", NT_COLORS.idle, draw) : out("off", "fp_off", NT_COLORS.off, draw);
   }
   if (type === "drying_rack") {
-    // A wall drying rack (#124): its contact sensor says unfolded or folded,
-    // its battery is a line.
     const open = ["on", "open", "true", "opening"].includes(raw);
     const bv = cfg.battery_entity ? numericState(hass, cfg.battery_entity) : null;
     const bs = cfg.battery_entity ? stateObj(hass, cfg.battery_entity) : null;
@@ -9505,9 +7364,6 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
     return open ? out("on", "rack_open", NT_COLORS.lit, draw) : out("off", "rack_closed", NT_COLORS.idle, draw);
   }
   if (type === "valve") {
-    // A shut-off valve (#123): open, closed or turning, from a valve, a
-    // switch (Zigbee2MQTT's Aqara T1) or a binary sensor. A leak sensor
-    // going off is the alarm, whatever the valve says.
     const a = (st && st.attributes) || {};
     const moving = raw === "opening" ? "opening" : raw === "closing" ? "closing" : null;
     const pos = numberOrNull(a.current_position);
@@ -9529,12 +7385,8 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
     return open ? out("on", "vlv_open", NT_COLORS.lit, draw) : out("off", "vlv_closed", NT_COLORS.idle, draw);
   }
   if (type === "detector") {
-    // On is an alarm: smoke, CO or water, as its device class or its drawing
-    // says. A low battery is a line, the light turns amber.
     const layout = detectorLayoutOf(cfg, st);
     const kind = `det_${layout}`;
-    // A contact or a vibration is not an alarm: open and shaken are its own
-    // words, in orange; a glass break is.
     const alarm = !dead && (detAlarmOf(raw) || /open|vibrat|tilt|shock|break|shatter/.test(raw)) && !/closed|still|calm/.test(raw);
     const bv = cfg.battery_entity ? numericState(hass, cfg.battery_entity) : null;
     const bs = cfg.battery_entity ? stateObj(hass, cfg.battery_entity) : null;
@@ -9543,21 +7395,14 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
     if (bl) lines.push({ ...bl, value: domainOf(cfg.battery_entity) === "binary_sensor" ? t(hass, low ? "opt_low" : "opt_ok") : bl.value, caution: low });
     const co = ntLine(hass, cfg, "det_co_level", "mdi:molecule-co", "sec_co_level", cfg.co_level_entity);
     if (co) lines.push(co);
-    // A combined smoke and CO alarm (e.g. Nest Protect): its CO sensor is a
-    // line, and either one going off is the alarm. Only on the smoke drawing.
     const ca = layout === "smoke" ? ntLine(hass, cfg, "det_co_alarm", "mdi:molecule-co", "sec_co_alarm", cfg.co_entity) : null;
-    // A binary sensor reads Detected or Clear in the card's language; any
-    // other sensor shows its own value unless it is an alarm.
     if (ca) lines.push({ ...ca, value: detCo ? t(hass, "det_line_detected") : domainOf(cfg.co_entity) === "binary_sensor" ? t(hass, "det_line_clear") : ca.value, caution: detCo });
     const cv = cfg.co_level_entity ? numericState(hass, cfg.co_level_entity) : null;
     const win = layout === "door" && (WINDOW_STYLES.includes(cfg.window_style) || String((st && st.attributes.device_class) || "") === "window"
       || /window|fenetre|fenster|ventana|finestra|janela|(^|[^a-z])raam|okno|fonster|vindu/.test(stripAccents(`${cfg.state_entity || ""} ${cfg.name || ""}`).toLowerCase()));
-    // Its tamper switch (a contact pulled off its frame): a line, and the alarm.
     const ts = cfg.tamper_entity ? stateObj(hass, cfg.tamper_entity) : null;
     const tamper = !!ts && NT_ON.includes(String(ts.state).trim().toLowerCase());
     if (ts) lines.push({ key: "det_tamper", icon: tamper ? "mdi:shield-alert" : "mdi:shield-check", label: t(hass, "det_sec_tamper"), value: t(hass, tamper ? "det_line_detected" : "det_line_clear"), entity: cfg.tamper_entity, caution: tamper });
-    // A door or window contact may come with a vibration sensor and a glass
-    // break sensor (HACF #176): a line each; the leaf trembles, the glass cracks.
     const onOf = (e) => { const x = e ? stateObj(hass, e) : null; return x ? NT_ON.includes(String(x.state).trim().toLowerCase()) : null; };
     const vib = layout === "door" ? onOf(cfg.vibration_entity) : null, gb = layout === "door" ? onOf(cfg.glass_break_entity) : null;
     if (vib !== null) lines.push({ key: "det_vib", icon: "mdi:vibrate", label: t(hass, "layout_det_vibration"), value: t(hass, vib ? "det_line_detected" : "det_line_clear"), entity: cfg.vibration_entity, caution: vib });
@@ -9572,11 +7417,6 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
     return out("ok", "det_ok", NT_COLORS.lit, draw);
   }
   if (type === "climate_sensor") {
-    // The temperature is its state, the humidity and the battery its lines.
-    // A screen shows them on the drawing, a thermometer fills up and changes
-    // colour on the models that have none. A CO2 reading (#108), its state or
-    // a line of its own, makes it a CO2 monitor: green, orange or red against
-    // two thresholds, and the temperature becomes a line.
     const a = (st && st.attributes) || {};
     const co2Main = a.device_class === "carbon_dioxide" || /ppm/i.test(String(a.unit_of_measurement || ""));
     const co2Id = cfg.co2_entity || (co2Main ? cfg.state_entity : null);
@@ -9611,15 +7451,11 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
     return { ...out("ok", "type_climate_sensor", thsColor(celsius), draw), label: keepTogether(formatInfoValue(ts || st, hass, null, cfg, tId || cfg.state_entity)) };
   }
   if (type === "cover") {
-    // A window covering, a pergola or an awning (#109): its position, its
-    // slats' tilt, whether it moves. A pergola's louvers are read from the
-    // tilt, else from the position its integration gives them.
     const a = (st && st.attributes) || {};
     const raw = String((st && st.state) || "").toLowerCase();
     const layout = coverLayoutOf(cfg, st);
     const pos = numberOrNull(a.current_position), tilt = numberOrNull(a.current_tilt_position);
     const moving = raw === "opening" ? "opening" : raw === "closing" ? "closing" : null;
-    // While a finger drags it (#155), the drawing follows the finger.
     const dragged = numberOrNull(cfg.__cover_drag_p);
     const p = dragged !== null ? dragged : pos !== null ? pos : raw === "closed" ? 0 : moving ? 50 : 100;
     const value = layout === "pergola" ? (tilt !== null ? tilt : p) : p;
@@ -9633,10 +7469,6 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
     const draw = { kind: `cov_${layout}`, on: !!moving, p, tilt: layout === "pergola" ? value : tilt !== null ? tilt : layout === "zebra" ? Math.min(100, p * 20) : 60, moving,
       color: cvColor(cfg.cover_color, COVER_COLORS), fabric: cvColor(cfg.fabric_color, FABRIC_COLORS), stripes: cfg.fabric_stripes !== false, opening: curtainOpeningOf(cfg), wall: cfg.cover_wall !== false,
       light: lightOn, lightColor: rgb ? "#" + rgb.slice(0, 3).map((x) => Math.max(0, Math.min(255, Math.round(x))).toString(16).padStart(2, "0")).join("") : "" };
-    // An adjustable bed, a recliner and a sit-stand desk (HACF #264): the
-    // position is how far the bed's head is raised, the chair reclined, the
-    // desk up. A bed's knee from a second cover or number and its massage;
-    // a desk's height from its own sensor, in metres or centimetres.
     if (["bed", "recliner", "desk"].includes(layout)) {
       const live = (id) => { const s = id ? stateObj(hass, id) : null; return s && !HA_OFFLINE_STATES.includes(String(s.state).toLowerCase()) ? s : null; };
       if (layout === "bed") {
@@ -9678,21 +7510,15 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
     return { ...out("on", words[4], NT_COLORS.lit, draw), label: t(hass, words[4]).replace("{pct}", String(Math.round(value))) };
   }
   if (type === "console") {
-    // A console: a media player from PlayStation Network, Xbox or the PS4
-    // integration, PSN's online status, a smart plug, or anything on and off.
-    // Playing while a game runs, on in its menus, resting, or off.
     const kind = `con_${consoleLayoutOf(cfg, st)}`;
     const a = (st && st.attributes) || {};
     const gst = cfg.game_entity ? stateObj(hass, cfg.game_entity) : null;
     const gameOk = gst && !["unknown", "unavailable", "", "none", "off", "null"].includes(String(gst.state).trim().toLowerCase());
-    // Xbox reports its apps as media too: Netflix is not a game.
     const game = gameOk ? String(gst.state) : a.media_title && a.media_content_type !== "app" ? String(a.media_title) : "";
     const metered = cfg.power_entity && watts !== null && isFinite(threshold);
     const rest = !metered && ["standby", "rest", "rest_mode"].includes(raw);
     const on = metered ? watts >= threshold
       : !dead && ["on", "true", "playing", "idle", "paused", "home", "online", "availabletoplay", "busy", "buffering"].includes(raw);
-    // A plug drawing power is a console being played; so is a game running.
-    // An arcade cabinet on a plug is in its menu: only a game says it plays.
     const arcade = /^con_(arcade_|pincab$)/.test(kind);
     const playing = on && (raw === "playing" || !!game || (!arcade && metered && domainOf(cfg.state_entity) !== "media_player"));
     if (on && game) lines.push({ key: "con_game", icon: "mdi:gamepad-variant", label: t(hass, "con_game"), value: game, entity: gameOk ? cfg.game_entity : cfg.state_entity, wrap: true });
@@ -9700,8 +7526,6 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
     if (played) lines.push(played);
     const left = ntLine(hass, cfg, "con_playtime_left", "mdi:timer-sand", "con_playtime_left", cfg.playtime_left_entity);
     if (left) lines.push(left);
-    // The system emulated (Recalbox's System), and the game's picture for the
-    // screen: an image entity, else the game entity's own picture.
     const sys = on ? ntLine(hass, cfg, "con_system", "mdi:controller-classic-outline", "con_system", cfg.system_entity) : null;
     if (sys) lines.push(sys);
     const pic = (id) => { const p = id ? stateObj(hass, id) : null; return p && !["unavailable", "unknown"].includes(String(p.state)) ? String((p.attributes || {}).entity_picture || "") : ""; };
@@ -9713,13 +7537,7 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
     return out("off", "con_off", NT_COLORS.off, draw);
   }
   if (type === "streamer") {
-    // A streaming box (#97): a media player (Apple TV, Android TV, Fire TV,
-    // Cast, Roku, Kodi, an operator's box), its remote, or a plug. Playing,
-    // paused, on its home screen, on standby or off; the app it is in, what
-    // it plays and the time left in the lines.
     const kind = `str_${streamerLayoutOf(cfg, st)}`;
-    // Its media player when the card reads its remote or its plug (HACF
-    // #214): what plays, the app, the volume, and play or pause.
     const sm = cfg.media_entity && cfg.media_entity !== cfg.state_entity && domainOf(cfg.media_entity) === "media_player" ? stateObj(hass, cfg.media_entity) : null;
     const smRaw = sm ? String(sm.state).toLowerCase() : "";
     const smLive = !!sm && !["off", "unavailable", "unknown", "standby"].includes(smRaw);
@@ -9729,7 +7547,6 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
     const player = ["media_player", "remote"].includes(domainOf(cfg.state_entity));
     let mode = dead ? "off" : ["playing", "buffering"].includes(raw) ? "playing" : raw === "paused" ? "paused" : ["standby", "sleep", "sleeping"].includes(raw) ? "standby"
       : ["off", "false", "0", "no"].includes(raw) ? "off" : "home";
-    // A plug says on, standby or off by what it draws, unless a player says more.
     if (metered && !(player && ["playing", "paused", "standby"].includes(mode))) mode = mode === "off" && !player && domainOf(cfg.state_entity) !== "sensor" ? "off" : watts >= threshold ? (mode === "off" ? "home" : mode) : watts > SCREEN_OFF_W ? "standby" : "off";
     if (smRaw === "playing" || smRaw === "buffering") mode = "playing";
     else if (smRaw === "paused") mode = "paused";
@@ -9759,9 +7576,6 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
       if (vol !== null) lines.push({ key: "str_volume", icon: a.is_volume_muted ? "mdi:volume-off" : vol < 0.34 ? "mdi:volume-low" : vol < 0.67 ? "mdi:volume-medium" : "mdi:volume-high", label: t(hass, "spk_volume"),
         value: keepTogether(a.is_volume_muted ? t(hass, "spk_muted") : `${Math.round(vol * 100)} %`), entity: aid });
     }
-    // A source is often the app (Android TV); a title never is.
-    // An app named for itself in a word its package says better: Apple's own
-    // is named "TV" (com.apple.TVWatchList), not a T.
     const look = app ? strAppLook(app, true) || (!appOk && a.app_id ? strAppLook(a.app_id, true) : null) || strAppLook(app) : strAppLook(a.source, true);
     const draw = { kind, on: mode === "playing", st: mode, app: look, muted: !!a.is_volume_muted && live, brand: streamerBrandOf(cfg, st), channel: a.media_channel ? String(a.media_channel) : "" };
     if (mode === "playing") return out("playing", "str_playing", NT_COLORS.run, draw);
@@ -9771,37 +7585,23 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
     return out("off", "str_off", NT_COLORS.off, draw);
   }
   if (type === "speaker") {
-    // A media player: what it plays and how loud, in the lines.
     const layout = speakerLayoutOf(cfg, st);
     const kind = `spk_${layout}`;
-    // A second media player for the same device (HACF #214): a Denon AVR
-    // names its source, sound mode and volume, its HEOS entity what plays.
-    // The second gives the play state and the track while it plays or is
-    // paused, the first keeps the rest.
     const med = speakerMediaOf(hass, cfg);
     const a = med ? { ...((st && st.attributes) || {}), ...med.track } : (st && st.attributes) || {};
     const mediaId = med ? cfg.media_entity : cfg.state_entity;
-    // On a smart plug alone, what it draws says it: playing from its
-    // threshold (3 W by default), idle below, off when it draws nothing or
-    // its plug is off. A media player says more and keeps the say.
     const metered = !!cfg.power_entity && watts !== null && isFinite(threshold) && domainOf(cfg.state_entity) !== "media_player";
     const plugOff = metered && ((dead && !!cfg.state_entity) || ["off", "false", "0", "no"].includes(raw) || watts <= SCREEN_OFF_W);
-    // A subwoofer has nothing to say what it plays (#164): on its plug, or
-    // whatever powers it, on is in operation.
     const subOn = SUB_LAYOUTS.includes(layout) && !metered && domainOf(cfg.state_entity) !== "media_player" && ["on", "true", "1"].includes(raw);
     const playing = metered ? !plugOff && watts >= threshold : raw === "playing" || raw === "buffering" || subOn || (!!med && med.playing);
     const paused = !metered && !playing && (raw === "paused" || (!!med && med.paused));
     const offish = metered ? plugOff : !playing && !paused && (dead || ["off", "standby", "unavailable"].includes(raw));
-    // On its own local input it only says it is on, never that it plays: the
-    // card says as much, and no more.
     const local = !metered && !playing && !paused && raw === "on" && SPK_LOCAL_RE.test(String(a.source || "").trim());
     const soundMode = spkSoundText(a.sound_mode);
     if (!offish && !metered) {
       const same = (x, y) => String(x || "").trim().toLowerCase() === String(y || "").trim().toLowerCase();
       const src = a.app_name || spkSourceText(a.source);
       const channel = a.media_channel ? String(a.media_channel) : "";
-      // A radio without a song names the station as its title, a line input
-      // names itself: neither is a track, so neither is called a title (#96).
       const radio = !!channel || a.media_content_type === "channel" || SPK_RADIO_URI_RE.test(String(a.media_content_id || ""));
       const stationTitle = radio && !!a.media_title && !a.media_artist && (!channel || same(channel, a.media_title));
       const inputTitle = !stationTitle && !!src && same(src, a.media_title);
@@ -9815,24 +7615,17 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
       if (vol !== null) lines.push({ key: "spk_volume", icon: a.is_volume_muted ? "mdi:volume-off" : vol < 0.34 ? "mdi:volume-low" : vol < 0.67 ? "mdi:volume-medium" : "mdi:volume-high", label: t(hass, "spk_volume"),
         value: keepTogether(a.is_volume_muted ? t(hass, "spk_muted") : `${Math.round(vol * 100)} %`), entity: cfg.state_entity });
     }
-    // An AV receiver's sound mode (Denon, Marantz, Yamaha): a line and its display.
     if (!offish && soundMode) lines.push({ key: "spk_sound_mode", icon: "mdi:surround-sound", label: t(hass, "spk_sound_mode"), value: soundMode, entity: cfg.state_entity });
-    // A light with it (HACF #263): a LED strip over a record player, lit in
-    // its own colour, with a line and a button.
     const ls = cfg.light_entity ? stateObj(hass, cfg.light_entity) : null;
     const lightOn = !!ls && ["on", "true"].includes(String(ls.state).toLowerCase());
     const lrgb = ls && Array.isArray(ls.attributes.rgb_color) ? ls.attributes.rgb_color : null;
     if (ls && !HA_OFFLINE_STATES.includes(String(ls.state).toLowerCase())) lines.push({ key: "spk_light", icon: isVoicePe(cfg, st) ? "mdi:circle-double" : lightOn ? "mdi:led-strip-variant" : "mdi:led-strip-variant-off", label: t(hass, "section_light"), value: t(hass, lightOn ? "lamp_on" : "lamp_off"), entity: cfg.light_entity });
-    // A voice satellite's assistant and its microphone switch: its light ring
-    // shows both, whatever its player says: that may be Music Assistant's.
     const sat = cfg.satellite_entity ? stateObj(hass, cfg.satellite_entity) : null;
     const voice = sat ? String(sat.state).toLowerCase() : "";
     const mic = cfg.mic_mute_entity ? stateObj(hass, cfg.mic_mute_entity) : null;
     const micMuted = !!mic && ["on", "true"].includes(String(mic.state).toLowerCase());
     const satLine = ntLine(hass, cfg, "spk_satellite", "mdi:account-voice", "section_satellite", cfg.satellite_entity);
     if (satLine) lines.push(satLine);
-    // Its timers: Home Assistant's timer_list only says how many run, the
-    // satellite's own switch that one rings.
     const ringing = !!cfg.timer_ringing_entity && ntOnOff(hass, cfg.timer_ringing_entity);
     const running = domainOf(cfg.timers_entity || "") === "timer_list" ? numberOrNull((stateObj(hass, cfg.timers_entity) || {}).state) : null;
     if (ringing || running > 0) lines.push({ key: "spk_timers", icon: ringing ? "mdi:timer-alert-outline" : "mdi:timer-outline", label: t(hass, "section_timers"),
@@ -9844,7 +7637,6 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
       title: a.media_title || "", artist: a.media_artist || "", clock: ["smart_clock", "clock_radio", "dab_radio"].includes(layout) ? clockTime(new Date(), hass) : "",
       station: a.media_channel || (a.media_artist ? "" : a.media_title) || "",
       day: layout === "smart_clock" ? (() => { try { return new Date().toLocaleDateString(timeLocale(hass), { weekday: "long", day: "numeric", month: "long" }); } catch (e) { return ""; } })() : "" };
-    // Its Google Home alarms and timers, and the alarm's volume (#136).
     const ga = speakerAlarmsOf(hass, cfg, t);
     lines.push(...ga.lines);
     const res = playing ? out("playing", subOn && !(med && med.playing) ? "screen_on" : "spk_playing", NT_COLORS.run, draw) : paused ? out("paused", "spk_paused", NT_COLORS.idle, draw)
@@ -9852,18 +7644,10 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
     return ga.sliders.length ? { ...res, sliders: ga.sliders } : res;
   }
   if (type === "mobility") {
-    // On its charger (#72): unplugged when the plug is off, charging while
-    // it draws its threshold or more (40 W by default, a charger tapering
-    // off draws less), charged below it. A battery entity gives the level,
-    // and says charged at 100 % whatever the plug says.
     const layout = mobilityLayoutOf(cfg, st), kind = `mob_${layout}`;
-    // A battery charger (HACF #209) draws far less than a ride's charger:
-    // charging from 15 W by default, maintaining below, with the current
-    // still running and its green light on.
     const charger = layout === "charger";
     if (charger && (cfg.power_on_threshold === undefined || cfg.power_on_threshold === "")) threshold = CHARGER_ON_W;
     const target = charger ? chargerTargetOf(cfg, st) : "";
-    // The charge stage, on its own sensor or as the card's state (#188).
     const stageId = !charger || target === "tool" ? "" : cfg.charge_stage_entity || (chargeStageOf(raw) && !["off", "test"].includes(raw) || domainOf(cfg.state_entity) === "sensor" && raw === "off" ? cfg.state_entity : "");
     const stageOf = stageId ? chargeStageOf((stateObj(hass, stageId) || {}).state) : null;
     const extra = charger ? { target, model: chargerModelOf(cfg, st), rating: chargerRatingOf(cfg, st), stage: stageOf ? stageOf[1] : "", pack: TOOL_PACK_COLORS[cfg.battery_color] ? cfg.battery_color : "teal", vcolor: VEHICLE_COLOR_NAMES.includes(cfg.vehicle_color) ? cfg.vehicle_color : "",
@@ -9882,7 +7666,6 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
     const isOff = !dead && ["off", "false", "0", "no", "unplugged"].includes(raw);
     const metered = cfg.power_entity && watts !== null && isFinite(threshold);
     if (isOff) return out("off", stageId === cfg.state_entity && stageId ? "str_off" : "mob_unplugged", NT_COLORS.off, { kind, on: false, st: "off", level, ...extra });
-    // A power tool's charger says its pack is charged, it maintains nothing.
     const done = charger ? out("full", target === "tool" ? "mob_charged" : "mob_care", NT_COLORS.lit, { kind, on: true, st: "full", level, ...extra })
       : out("full", "mob_charged", NT_COLORS.lit, { kind, on: false, st: "full", level });
     if (stageOf && !dead) {
@@ -9893,15 +7676,10 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
     }
     if (level !== null && level >= 100) return done;
     if (metered) return watts >= threshold ? out("charging", "mob_charging", "#fb8c00", { kind, on: true, st: "charging", level, ...extra }) : done;
-    // A level alone says nothing of a charger (Cowboy, MySmartBike): only a
-    // plug that is on means it sits on one.
     if (level !== null && ["switch", "input_boolean"].includes(domainOf(cfg.state_entity))) return out("charging", "mob_charging", "#fb8c00", { kind, on: true, st: "charging", level, ...extra });
     return out("idle", "mob_plugged", NT_COLORS.idle, { kind, on: false, st: "plugged", level, ...extra });
   }
   if (type === "humidifier") {
-    // A tank humidifier (#89): the humidity it reads and the one it aims at,
-    // its mist level, its night light and its screen. A tank lifted off the
-    // base wins, then a tank run dry.
     const a = (st && st.attributes) || {};
     const own = domainOf(cfg.state_entity) === "humidifier";
     const cur = cfg.current_humidity_entity ? numericState(hass, cfg.current_humidity_entity) : numberOrNull(a.current_humidity);
@@ -9928,7 +7706,6 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
     if (wl) lines.push(wl);
     const nl = ntLine(hass, cfg, "hum_night", "mdi:weather-night", "hum_night", cfg.night_light_entity);
     if (nl) lines.push(nl);
-    // What the card can set, while it is on and has its tank.
     const sliders = [];
     if (!off && !lifted) {
       if (settable(cfg.target_humidity_entity)) sliders.push({ entity: cfg.target_humidity_entity, icon: "mdi:water-percent", label: t(hass, "section_target_humidity") });
@@ -9939,7 +7716,6 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
       if (settable(cfg.mist_level_entity)) sliders.push({ entity: cfg.mist_level_entity, icon: "mdi:weather-fog", label: t(hass, "hum_mist") });
     }
     const action = String(a.action || "").toLowerCase();
-    // SwitchBot dries its filter (drying), LG and ecobee rest (off, idle).
     const going = !!running && !off && (!action || action === "humidifying") && mist.frac !== 0;
     const draw = { kind: "humidifier", powered: !off, on: going, mist: mist.frac, level: mist.level, hum: cur,
       night: humidifierNightOf(hass, cfg), display: humDisplayOn(hass, cfg.display_entity), water, empty, lifted };
@@ -9952,10 +7728,6 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
   if (type === "water_pump") {
     const layout = pumpLayoutOf(cfg, st);
     if (layout === "circulator") {
-      // A heating circulator (#88): its power on the display, the impeller
-      // turning at the speed it reports, its head, flow and control mode on
-      // lines. Switched on while every value it reports has gone means the
-      // link to it is down (Bluetooth, Modbus): no data, not off.
       const add = (key, icon, labelKey, id) => { const l = ntLine(hass, cfg, key, icon, labelKey, id); if (l) lines.push(l); };
       add("circ_speed", "mdi:speedometer", "circ_speed", cfg.speed_entity);
       add("circ_head", "mdi:arrow-collapse-up", "circ_head", cfg.head_entity);
@@ -9965,8 +7737,6 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
       const mode = ms && !HA_OFFLINE_STATES.includes(String(ms.state).toLowerCase()) && String(ms.state) !== "" ? String(ms.state) : "";
       add("circ_mode", "mdi:tune-variant", "circ_mode", mode ? cfg.control_mode_entity : null);
       const model = circModelOf(cfg, st);
-      // A circulator draws a few watts at its lowest speed: running from 2 W
-      // unless a threshold is set.
       const own = parseFloat(cfg.power_on_threshold);
       const turning = ntRunning(hass, cfg, st, watts, Number.isFinite(own) ? own : 2);
       const rpm = cfg.speed_entity ? numericState(hass, cfg.speed_entity) : null;
@@ -10001,10 +7771,6 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
     }
     const alarm = layout === "sump" && (ntOnOff(hass, cfg.high_level_entity) || (level !== null && level >= 0.9));
     const on = !!running || alarm;
-    // A pump on a metered plug left on pumps when it draws power, so
-    // the plug cut means it cannot pump at all: off, in red on a sump pump,
-    // the water rising with nothing to take it away. Without a power meter
-    // the switch is the pump's own and off is only waiting.
     const cut = !dead && !!cfg.power_entity && ["off", "false"].includes(raw) && !alarm;
     if (cut) return out("off", "wp_off", layout === "sump" ? NT_COLORS.alarm : NT_COLORS.off, { kind: layout, on: false, alarm: false, level, lcd: "OFF" });
     const lcd = layout === "sump" ? levelText || "" : pressure || (cfg.power_entity && watts !== null ? `${Math.round(watts)} W` : "");
@@ -10026,8 +7792,6 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
     const isOff = !dead && raw === "off" && !(cfg.power_entity && watts !== null && watts >= threshold);
     if (tmp) lines.push({ key: "nt_temp", icon: "mdi:thermometer", label: t(hass, "temperature"), value: keepTogether(tmp.text), entity: cfg.temperature_entity || cfg.state_entity });
     const target = ntTarget(hass, cfg, st);
-    // Heating or cooling (#151): a switch of its own, or the climate entity's
-    // modes, changed from the line.
     if (type === "floor_heating") {
       const cs = cfg.cooling_entity ? stateObj(hass, cfg.cooling_entity) : null;
       const fm = floorHvacMenuOf(hass, cfg);
@@ -10044,8 +7808,6 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
       : { kind: "floor", on: !!running && !isOff, electric: floorLayoutOf(cfg) === "electric", lcd: tmp ? tmp.text : "" };
     if (isOff) return out("off", "ac_off", NT_COLORS.off, { ...draw, on: false });
     if (type === "sauna" && tmp && target !== null && tmp.v >= target - 3) return out("ready", "sauna_ready", NT_COLORS.lit, { ...draw, on: true });
-    // A floor that cools (myVAILLANT, MELCloud), or a heat pump switched to
-    // cooling (#151): cold water runs in its loop.
     const coolSt = cfg.cooling_entity ? stateObj(hass, cfg.cooling_entity) : null;
     const coolMode = coolSt && !HA_OFFLINE_STATES.includes(String(coolSt.state).toLowerCase()) ? NT_ON.includes(String(coolSt.state).toLowerCase()) || /cool|froid|kuehl|kuhl|frio|fredd/.test(stripAccents(String(coolSt.state)).toLowerCase()) : null;
     const cooling = !!running && (coolMode === true || String((st && st.attributes && st.attributes.hvac_action) || "").toLowerCase() === "cooling" || raw === "cool");
@@ -10071,18 +7833,13 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
   if (type === "meter") {
     const layout = meterLayoutOf(cfg, st);
     const v = numberOrNull(st && st.state);
-    // Today's use and the index, on lines and on the meter (#68).
     const today = ntValueText(hass, cfg, cfg.today_entity);
     if (today) lines.push({ key: "meter_today", icon: "mdi:calendar-today", label: t(hass, "today_line"), value: keepTogether(today), entity: cfg.today_entity });
     const indexV = cfg.total_entity ? numericState(hass, cfg.total_entity) : null;
     const tariffSt = cfg.tariff_entity ? stateObj(hass, cfg.tariff_entity) : null;
     const tariff = tariffSt && !["unknown", "unavailable"].includes(String(tariffSt.state)) ? String(tariffSt.state) : "";
     if (tariff) lines.push({ key: "meter_tariff", icon: "mdi:clock-time-four-outline", label: t(hass, "section_tariff"), value: tariff, entity: cfg.tariff_entity });
-    // Which way the power flows (#77): below zero it feeds in, as most smart
-    // meter readers report it, unless the meter is set to one direction; at
-    // zero nothing is used.
     const direction = ["import", "export", "inverted"].includes(cfg.meter_direction) ? cfg.meter_direction : "auto";
-    // GoodWe's active_power counts what goes out as positive.
     const flowOf = (w) => direction === "inverted" ? (Math.abs(w) < 1 ? "none" : w > 0 ? "export" : "import")
       : direction === "export" ? (Math.abs(w) < 1 ? "none" : "export")
       : direction === "import" ? (w < 1 ? "none" : "import")
@@ -10097,8 +7854,6 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
         value: keepTogether(`${netNumber(hass, exportIdx, 3)}${u ? ` ${u}` : ""}`), entity: cfg.export_total_entity });
     };
     if (layout === "clamp") {
-      // Two clamps in the panel (HACF #249): each its power, its name, its
-      // line; the state from what both draw.
       const chOf = (id, nameCfg) => {
         const cs = id ? stateObj(hass, id) : null;
         if (!id || !cs) return null;
@@ -10109,8 +7864,6 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
         const text = cv === null ? t(hass, "ev_offline") : `${Math.abs(cv) < 10 && cv % 1 ? netNumber(hass, Math.abs(cv), 1) : Math.round(Math.abs(cv))} ${u}`;
         return { w, name, text, unav: cv === null, flow: w === null ? "none" : flowOf(w), heavy: w !== null && Math.abs(w) >= highW, entity: id };
       };
-      // One to three clamps: a Shelly EM has two, a Pro 3EM three; more
-      // take a second card.
       const chs = [chOf(cfg.state_entity, cfg.clamp_1_name), chOf(cfg.clamp_2_entity, cfg.clamp_2_name), chOf(cfg.clamp_3_entity, cfg.clamp_3_name)];
       const a = chs[0];
       for (const [ch, key] of chs.map((x, i) => [x, `clamp_${i + 1}`])) if (ch) lines.push({ key, icon: ch.flow === "export" ? "mdi:transmission-tower-export" : "mdi:current-ac", label: ch.name, value: keepTogether(ch.text), entity: ch.entity, caution: ch.heavy });
@@ -10127,7 +7880,6 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
       exportLine();
       if (v === null) return out("unav", "ev_offline", NT_COLORS.unav, { kind: "linky", on: false, unav: true, lcd: "", label: "" });
       const unit = unitOf(hass, cfg.state_entity) || "VA";
-      // An index (linkytic's BASE) is no power; DSMR reports kW.
       const isIndex = /wh$/i.test(unit);
       const kilo = /^k(w|va)$/i.test(unit);
       const w = isIndex ? 0 : kilo ? v * 1000 : v;
@@ -10141,20 +7893,14 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
     }
     const kind = `meter_${layout}`;
     if (v === null) return out("unav", "ev_offline", NT_COLORS.unav, { kind, on: false, unav: true, lcd: "", counter: indexV !== null ? String(indexV) : "", today });
-    // The state is either a rate (W, kW, m3/h, L/min), drawn on the display,
-    // or an index (kWh, m3, L), drawn on the drums and running while it
-    // moved in the last two minutes.
     const unit = unitOf(hass, cfg.state_entity) || "";
     const rate = /^(m?w|kw|va|kva|.*\/(h|min|s))$/i.test(unit.replace(/\s/g, "")) || ["power", "volume_flow_rate", "apparent_power"].includes(String((st.attributes || {}).device_class || ""));
     const moved = st.last_changed ? Date.now() - Date.parse(st.last_changed) < 120000 : false;
     const electric = layout === "box" || layout === "dome";
     const on = rate ? v > 0 : moved;
-    // A rate below zero on an electric meter is power fed in: the display
-    // shows its size, the state says which way it goes.
     const shown = rate && electric ? Math.abs(v) : v;
     const text = `${netNumber(hass, shown, Math.abs(shown) < 10 && shown % 1 ? 2 : Math.abs(shown) < 100 && shown % 1 ? 1 : 0)}${unit ? ` ${unit}` : ""}`;
     const counter = indexV !== null ? String(indexV) : !rate ? String(v) : "";
-    // The live reading on a line of its own, first: the power, or the flow.
     const feeding = rate && electric && flowOf(v) === "export";
     if (rate) {
       lines.unshift({ key: "meter_live", icon: feeding ? "mdi:transmission-tower-export" : electric ? "mdi:flash" : layout === "gas" ? "mdi:fire" : "mdi:water",
@@ -10165,9 +7911,6 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
         value: keepTogether(`${netNumber(hass, indexV, 3)}${unitOf(hass, cfg.total_entity) ? ` ${unitOf(hass, cfg.total_entity)}` : ""}`), entity: cfg.total_entity });
     }
     if (electric) exportLine();
-    // An electric meter read from its index takes its live power from the
-    // power entity when there is one: the display shows it, and high use
-    // is worked out from it (#68).
     let live = rate ? { v, unit } : null;
     if (!live && electric && cfg.power_entity) {
       const p = numericState(hass, cfg.power_entity);
@@ -10178,7 +7921,6 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
     const heavy = watts !== null && Math.abs(watts) >= highW;
     const liveText = live && !rate ? `${netNumber(hass, Math.abs(live.v), Math.abs(live.v) < 10 && live.v % 1 ? 2 : 0)} ${live.unit}` : text;
     const lcd = rate || electric ? liveText : "";
-    // Today's use under the display, unless the display already says it.
     const draw = { kind, on: on || (!!live && live.v !== 0), heavy, still: flow === "none", exp: flow === "export", lcd, counter, today: today && today !== lcd ? today : "" };
     if (electric) {
       if (flow === "none") return out("idle", "meter_idle", NT_COLORS.idle, draw);
@@ -10187,14 +7929,9 @@ function ntReadOf(type, hass, cfg, st, watts, threshold) {
     }
     return on ? out("low", "meter_flowing", NT_COLORS.run, draw) : out("idle", "meter_idle", NT_COLORS.idle, draw);
   }
-  // A Christmas tree.
   const draw = { kind: "tree", on: !!running, palette: TREE_PALETTES[cfg.tree_palette] ? cfg.tree_palette : "multicolor", presents: treePresents(cfg) };
   return running ? out("lit", "tree_on", NT_COLORS.lit, draw) : out("off", "tree_off", NT_COLORS.off, draw);
 }
-// Each new type's switch, unless the card has a power switch of its own; the
-// spa's bubbles have theirs.
-// A BBQ probe's target, a step down and a step up (#156): the one whose
-// slider is open, else the first one set in a number or an input_number.
 function bbqTargetControls(hass, cfg) {
   if (cfg.bbq_controls === false) return [];
   const ids = ["probe", "probe_2", "probe_3", "probe_4"].map((k) => cfg[`${k}_target_entity`]).filter((id) => id && ["number", "input_number"].includes(domainOf(id)));
@@ -10208,10 +7945,6 @@ function bbqTargetControls(hass, cfg) {
   return [{ key: "th_down", entity: id, icon: "mdi:minus", label: t(hass, "th_down"), value: at(cur - step) },
     { key: "th_up", entity: id, icon: "mdi:plus", label: t(hass, "th_up"), value: at(cur + step) }];
 }
-// A foot massager's buttons (#158): its power, and a key for each setting
-// it was given. A select steps to its next option and a number to its next
-// value, round again after the top, as the remote's keys do; a switch
-// toggles; a script or a button (an IR command) is simply run.
 function fmControls(hass, cfg) {
   const out = [];
   const st = stateObj(hass, cfg.state_entity), sdom = domainOf(cfg.state_entity);
@@ -10244,9 +7977,6 @@ function fmControls(hass, cfg) {
   key(cfg.duration_entity, "fm_duration", "mdi:timer-outline");
   return out;
 }
-// A heated blanket's buttons (#157): each side on and off, and its level a
-// step down and a step up, the side whose slider is open, else the first;
-// a climate without a level steps its target.
 function blanketControls(hass, cfg) {
   const out = [];
   const dual = blanketDual(cfg) && blanketLayoutOf(cfg, stateObj(hass, cfg.state_entity)) === "bed";
@@ -10299,26 +8029,19 @@ function ntControls(hass, cfg, type) {
     if (cfg.light_entity && stateObj(hass, cfg.light_entity) && ["light", "switch", "input_boolean"].includes(domainOf(cfg.light_entity))) out.push({ key: "gf_light", entity: cfg.light_entity, icon: "mdi:lightbulb", label: t(hass, "section_light"), on: ntOnOff(hass, cfg.light_entity) });
   }
   if (type === "speaker" && st && ["playing", "paused", "buffering", "idle", "on"].includes(String(st.state).toLowerCase())) {
-    // Play and pause go to the second media player while it plays (#214).
     const med = speakerMediaOf(hass, cfg);
     const playing = ["playing", "buffering"].includes(String(st.state).toLowerCase()) || (!!med && med.playing);
     const target = med && (med.playing || med.paused) ? cfg.media_entity : cfg.state_entity;
-    // A plug has nothing to pause.
     if (domainOf(target) === "media_player") out.push({ key: "play_pause", entity: target, icon: playing ? "mdi:pause" : "mdi:play", label: t(hass, "play_pause"), on: playing, service: "media_play_pause" });
   }
-  // The LED strip over a record player (HACF #263).
   if (type === "speaker" && cfg.light_entity && stateObj(hass, cfg.light_entity) && ["light", "switch", "input_boolean"].includes(domainOf(cfg.light_entity))) out.push({ key: "spk_light", entity: cfg.light_entity, icon: isVoicePe(cfg, st) ? "mdi:circle-double" : "mdi:led-strip-variant", label: t(hass, "section_light"), on: ntOnOff(hass, cfg.light_entity) });
   if (type === "speaker" && cfg.mic_mute_entity && stateObj(hass, cfg.mic_mute_entity)) {
     const muted = ntOnOff(hass, cfg.mic_mute_entity);
     out.push({ key: "spk_mic", entity: cfg.mic_mute_entity, icon: muted ? "mdi:microphone-off" : "mdi:microphone", label: t(hass, "section_mic_mute"), on: muted });
   }
-  // A timer that rings: a tap stops it.
   if (type === "speaker" && cfg.timer_ringing_entity && ntOnOff(hass, cfg.timer_ringing_entity)) {
     out.push({ key: "spk_ring_stop", entity: cfg.timer_ringing_entity, icon: "mdi:alarm-off", label: t(hass, "spk_ringing"), on: true, service: "turn_off" });
   }
-  // A finger bot's press (HACF #163): a press on a button, on in click mode
-  // (it lifts its arm by itself), on and off in switch mode. And the plug
-  // that charges it, when it has one.
   if (type === "fingerbot" && st) {
     const dom = domainOf(cfg.state_entity), raw = String(st.state).toLowerCase();
     const ms = cfg.bot_mode_entity ? String((stateObj(hass, cfg.bot_mode_entity) || {}).state || "").toLowerCase() : "";
@@ -10330,9 +8053,6 @@ function ntControls(hass, cfg, type) {
       out.push({ key: "fb_plug", entity: cfg.plug_entity, icon: "mdi:power-plug-battery", label: t(hass, "fb_charge"), on: ntOnOff(hass, cfg.plug_entity) });
     }
   }
-  // A cover's three buttons (#109): its own services, the tilt ones for a
-  // pergola that only turns its louvers, only those its features list. An
-  // awning opens down and closes up; a pergola opens and closes its louvers.
   if (type === "cover" && st) {
     const a = st.attributes || {}, f = Number(a.supported_features), layout = coverLayoutOf(cfg, st);
     const has = (bit) => !Number.isFinite(f) || f <= 0 || (f & bit) > 0;
@@ -10342,7 +8062,6 @@ function ntControls(hass, cfg, type) {
     const icons = layout === "pergola" ? ["mdi:blinds-open", "mdi:stop", "mdi:blinds"] : layout === "curtain" ? ["mdi:curtains", "mdi:stop", "mdi:curtains-closed"] : layout === "awning" ? ["mdi:arrow-down", "mdi:stop", "mdi:arrow-up"] : ["mdi:arrow-up", "mdi:stop", "mdi:arrow-down"];
     const btn = [{ key: "cov_open", label: t(hass, "cov_open_btn") }, { key: "cov_stop", label: t(hass, "stop") }, { key: "cov_close", label: t(hass, "cov_close_btn") }]
       .map((b, i) => ({ ...b, entity: cfg.state_entity, icon: icons[i], service: sv[i], bit: bits[i] })).filter((b) => has(b.bit));
-    // Retracting first on an awning, so its buttons read up, stop, down.
     out.push(...(layout === "awning" ? btn.slice().reverse() : btn).map(({ bit, ...b }) => b));
     if (cfg.light_entity && stateObj(hass, cfg.light_entity)) out.push({ key: "cov_light", entity: cfg.light_entity, icon: "mdi:lightbulb", label: t(hass, "cov_light"), on: ntOnOff(hass, cfg.light_entity) });
   }
@@ -10353,12 +8072,8 @@ function ntControls(hass, cfg, type) {
   return out;
 }
 
-// The heating parts of #81 to #84: a buffer tank, a fresh water station,
-// solar thermal collectors and a log stove. They read temperatures more than
-// a state, so they are read here, apart from the other new types.
 const HEAT_NT = ["storage_tank", "fresh_water_station", "solar_thermal", "wood_stove"];
 const COLLECTOR_STYLES = ["flat", "tubes"];
-// A source or a consumer of a tank is idle on these, and on a number at 0.
 const HEAT_IDLE = ["off", "false", "0", "no", "idle", "standby", "none", "unknown", "unavailable", "", "aus", "inactive", "closed", "stopped", "paused", "nein",
   "ok", "normal", "no_fault", "no_error", "clear", "good"];
 function heatActive(hass, id) {
@@ -10369,14 +8084,9 @@ function heatActive(hass, id) {
   if (n !== null) return n > 0;
   return !HEAT_IDLE.includes(raw);
 }
-// A temperature in degrees Celsius for the colours, whatever its unit.
 function heatCelsius(hass, id, v) {
   return /f/i.test(temperatureUnit(hass, id)) ? (v - 32) * 5 / 9 : v;
 }
-// The temperatures, in Celsius, between which a tank is empty and full: its
-// own two bounds, in the unit of its probe, or a target that moves with the
-// weather for the full one (#178), which a climate or a water_heater entity
-// carries in an attribute.
 function tankScaleOf(hass, cfg, probe, min, max) {
   const bound = (v, def) => { const n = numberOrNull(v); return n === null ? def : heatCelsius(hass, probe, n); };
   const lo = bound(cfg.charge_min_temp, min);
@@ -10388,13 +8098,11 @@ function heatNum(v, def) {
   const n = numberOrNull(v);
   return n === null ? def : n;
 }
-// A temperature line, as Home Assistant prints it.
 function heatTempLine(hass, cfg, key, icon, labelKey, id) {
   const v = id ? numericState(hass, id) : null;
   if (v === null) return null;
   return { key, icon, label: t(hass, labelKey), value: keepTogether(tempText(hass, cfg, id, v, temperatureUnit(hass, id))), entity: id };
 }
-// The difference between two temperatures, as a line.
 function heatDeltaLine(hass, cfg, key, a, b) {
   const va = a ? numericState(hass, a) : null, vb = b ? numericState(hass, b) : null;
   if (va === null || vb === null) return null;
@@ -10418,15 +8126,11 @@ function heatReadOf(type, hass, cfg, st) {
   };
 
   if (type === "storage_tank") {
-    // One to five temperatures, top to bottom; the state entity alone is a
-    // tank with one probe.
     const ids = entityEntries(cfg.temperature_entities, 5).map((e) => e.entity);
-    // A water_heater or a climate entity carries its reading in an attribute.
     const probes = (ids.length ? ids : [cfg.state_entity]).map((id) => ({ id, v: id ? numericState(hass, id) ?? numberOrNull(((stateObj(hass, id) || {}).attributes || {}).current_temperature) : null })).filter((p) => p.v !== null);
     if (!probes.length) return out("unav", "ev_offline", NT_COLORS.unav, { kind: "tank", temps: [] });
     const cs = probes.map((p) => heatCelsius(hass, p.id, p.v));
     const { lo: loC, hi: hiC } = tankScaleOf(hass, cfg, probes[0].id, 30, 60);
-    // A buffer that only smooths the flow never charges: its state says it (#178).
     const showCharge = cfg.show_charge !== false;
     const own = cfg.charge_entity ? numericState(hass, cfg.charge_entity) : null;
     const charge = own !== null ? Math.max(0, Math.min(100, own))
@@ -10437,7 +8141,6 @@ function heatReadOf(type, hass, cfg, st) {
     if (showCharge) lines.push({ key: "tank_charge", icon: "mdi:battery-heart-variant", label: t(hass, "tank_charge"), value: keepTogether(`${Math.round(charge)} %`), entity: cfg.charge_entity || probes[0].id });
     const vol = heatNum(cfg.tank_volume, null);
     if (vol && vol > 0) {
-      // The heat above the cold temperature: litres x 4.186 kJ per kelvin.
       const meanC = cs.reduce((a, c) => a + c, 0) / cs.length;
       const kwh = Math.max(0, vol * 4.186 * (meanC - loC) / 3600);
       lines.push({ key: "tank_energy", icon: "mdi:lightning-bolt", label: t(hass, "tank_energy"), value: keepTogether(`${netNumber(hass, kwh, kwh < 10 ? 1 : 0)} kWh`), entity: probes[0].id });
@@ -10454,8 +8157,6 @@ function heatReadOf(type, hass, cfg, st) {
   }
 
   if (type === "fresh_water_station") {
-    // Drawing water while the flow is above zero or the tank pump runs; the
-    // flow rate big on its screen, the outlet temperature otherwise.
     const flowNum = st ? numberOrNull(st.state) : null;
     const pumpOn = cfg.pump_entity ? heatActive(hass, cfg.pump_entity) : false;
     if (dead && !cfg.pump_entity) return out("unav", "ev_offline", NT_COLORS.unav, { kind: "fws", lcd: "" });
@@ -10475,8 +8176,6 @@ function heatReadOf(type, hass, cfg, st) {
     const cm = ntLine(hass, cfg, "fws_circ_mode", "mdi:sync", "fws_circ_mode", cfg.circulation_mode_entity);
     if (cm) lines.push(cm);
     faultLine();
-    // The supply is too cold under the setpoint plus a margin, 5 by default:
-    // some stations hold their setpoint with less (#86).
     const cold = setV !== null && supV !== null && supV < setV + Math.max(0, heatNum(cfg.supply_margin, 5));
     const lcd = drawing && flowNum !== null && st ? formatInfoValue(st, hass, null, cfg, cfg.state_entity) : outV !== null ? screenTemp(hass, cfg, cfg.temperature_entity, outV).replace("\u00b0", `\u00b0${/f/i.test(temperatureUnit(hass, cfg.temperature_entity)) ? "F" : "C"}`) : "";
     const draw = { kind: "fws", on: drawing || circ, drawing, circulating: circ, lcd: String(lcd) };
@@ -10488,9 +8187,6 @@ function heatReadOf(type, hass, cfg, st) {
   }
 
   if (type === "solar_thermal") {
-    // The solar pump runs while the collectors load the tank; a shutdown
-    // entity or a collector above the stagnation limit is stagnation, a
-    // collector at or below freezing is frost.
     const style = collectorStyleOf(cfg, st);
     const colV = cfg.collector_temperature_entity ? numericState(hass, cfg.collector_temperature_entity) : null;
     const colC = colV === null ? null : heatCelsius(hass, cfg.collector_temperature_entity, colV);
@@ -10521,8 +8217,6 @@ function heatReadOf(type, hass, cfg, st) {
     return out("standby", "sth_standby", NT_COLORS.idle, draw);
   }
 
-  // A log stove: burning, embers or cold from its temperature and two
-  // thresholds; a status entity that is simply on is a fire.
   const scale = heatNum(cfg.temperature_scale, 1) || 1;
   const stoveDomain = ["climate", "water_heater"].includes(domainOf(cfg.state_entity));
   const stoveAction = stoveDomain && st ? String((st.attributes || {}).hvac_action || "").toLowerCase() : "";
@@ -10546,7 +8240,6 @@ function heatReadOf(type, hass, cfg, st) {
   const overT = heatNum(cfg.overheat_temp, inF ? 194 : 90);
   const over = !!cfg.water_jacket && waterV !== null && waterV >= overT;
   if (cfg.pump_entity) {
-    // A pump left off while the water is hot is worth a glance.
     const hot = !!cfg.water_jacket && waterV !== null && waterV >= Math.min(overT, inF ? 140 : 60) && waterId;
     lines.push({ key: "wood_pump", icon: "mdi:pump", label: t(hass, "wood_pump"), value: t(hass, pumpOn ? "opt_running" : "opt_stopped"), entity: cfg.pump_entity, caution: !pumpOn && !!hot });
   }
@@ -10561,7 +8254,6 @@ function heatReadOf(type, hass, cfg, st) {
   if (room) lines.push(room);
   const last = ntLine(hass, cfg, "wood_last", "mdi:history", "wood_last_fire", cfg.last_fire_entity);
   if (last) lines.push(last);
-  // The dial reads to 400 degrees on a flue, to 100 on water.
   const max = burnT >= 100 ? (/f/i.test(unit) ? 800 : 400) : (/f/i.test(unit) ? 212 : 100);
   const draw = { kind: "wood", on: fire !== "cold", st: fire, flue: v, max, low: embT, water: !!cfg.water_jacket, pump: pumpOn, lcd: "" };
   if (over) return out("overheat", "wood_overheat", NT_COLORS.alarm, draw);
@@ -10569,21 +8261,12 @@ function heatReadOf(type, hass, cfg, st) {
   if (fire === "embers") return out("embers", "wood_embers", "#fb8c00", draw);
   return out("cold", "wood_cold", NT_COLORS.off, draw);
 }
-// Movements the browser's compositor plays alone (#170). A loop that runs a
-// dash (stroke-dashoffset), or any loop written in SMIL, is drawn again by the
-// page 60 times a second; the same movement made of transform and opacity only
-// is not. So once a drawing is in place its loops are handed over, each one
-// read from the drawing itself: what cannot be said that way keeps playing as
-// it was written.
 
-// A SMIL time, in ms; null when it is not a plain one.
 function smilMs(v) {
   const m = /^\s*(-?[\d.]+)\s*(ms|s)?\s*$/.exec(String(v));
   return m ? Number(m[1]) * (m[2] === "ms" ? 1 : 1000) : null;
 }
 const smilList = (v) => String(v || "").split(";").map((x) => x.trim()).filter((x) => x !== "");
-// The keyframes of a SMIL loop, from its attributes (get) and those of what it
-// moves (base): { frames, duration, delay }, or null.
 function smilFrames(get, base, matrix = "") {
   const name = get("attributeName"), type = get("type") || "translate";
   const duration = smilMs(get("dur")), delay = get("begin") ? smilMs(get("begin")) : 0;
@@ -10609,7 +8292,6 @@ function smilFrames(get, base, matrix = "") {
   });
   return props.some((p) => !p) ? null : smilTimed(get, props, duration, delay);
 }
-// What each value of a loop shows, put on its clock.
 function smilTimed(get, props, duration, delay) {
   const mode = get("calcMode") || "linear", step = mode === "discrete", last = props.length - 1;
   if (!["linear", "discrete", "spline"].includes(mode)) return null;
@@ -10618,18 +8300,13 @@ function smilTimed(get, props, duration, delay) {
   if (times.length !== props.length || times[0] !== 0 || times.some((x, i) => !(x >= 0 && x <= 1) || (i && x < times[i - 1]))) return null;
   if (mode === "spline" && eases.length !== last) return null;
   const frames = props.map((p, i) => ({ ...p, offset: times[i], easing: step ? "steps(1, end)" : eases[i] || "linear" }));
-  // A value held to the end of the loop.
   if (times[last] < 1) frames.push({ ...props[last], offset: 1, easing: "linear" });
   return { frames, duration, delay };
 }
-// A shape that grows: drawn at its largest and scaled, a circle or an ellipse
-// from its middle, a bar from its corner. nodes: what moves it, [name, get];
-// { run, set }, the loop and the attributes to draw it with, or null.
 const SMIL_SIZES = { circle: ["r"], ellipse: ["rx", "ry"], rect: ["width", "height", "x", "y"] };
 function smilSize(tag, nodes, base, matrix = "") {
   const first = nodes[0][1], v = {};
   for (const [name, get] of nodes) {
-    // All of them on one clock.
     if (["dur", "begin", "keyTimes", "calcMode", "repeatCount", "keySplines"].some((k) => get(k) !== first(k)) || get("additive")) return null;
     v[name] = get("values") ? smilList(get("values")).map(Number) : [Number(get("from")), Number(get("to"))];
     if (v[name].some((x) => !Number.isFinite(x)) || v[name].length !== Object.values(v)[0].length) return null;
@@ -10646,10 +8323,6 @@ function smilSize(tag, nodes, base, matrix = "") {
   const run = smilTimed(first, props, duration, delay);
   return run && { run, set };
 }
-// A running dash, as copies of the line shifted by a fraction of its pattern
-// and shown one after the other, each fading into the next: { shifts, period,
-// frames }, the offsets of the copies, the time of one pattern and what each
-// copy plays. delta is what the dash runs in duration.
 function dashFrames(dash, from, delta, duration) {
   const d = String(dash || "").split(/[\s,]+/).map(parseFloat).filter((x) => Number.isFinite(x));
   const span = d.reduce((a, x) => a + x, 0) * (d.length % 2 ? 2 : 1);
@@ -10660,7 +8333,6 @@ function dashFrames(dash, from, delta, duration) {
     shifts.push(+(from + way * span * i / n).toFixed(3));
     frames.push(Array.from({ length: 2 * n + 1 }, (_, j) => {
       const far = Math.abs(j / 2 - i), gap = Math.min(far, n - far);
-      // Halfway both copies show, a little over half each: no dip between them.
       return { offset: j / (2 * n), opacity: gap >= 1 ? 0 : gap ? 0.71 : 1 };
     }));
   }
@@ -10668,8 +8340,6 @@ function dashFrames(dash, from, delta, duration) {
 }
 const DASH_TAGS = /^(path|line|polyline|polygon|circle|ellipse|rect)$/;
 const DASH_LOOK = ["fill", "fillOpacity", "stroke", "strokeWidth", "strokeOpacity", "strokeLinecap", "strokeLinejoin", "strokeDasharray", "transform", "transformBox", "transformOrigin"];
-// Puts the copies in the place of the line, which stays with them, hidden, so
-// that what comes after it keeps its rank.
 function runDash(el, run, at, loops) {
   const look = getComputedStyle(el), g = document.createElementNS("http://www.w3.org/2000/svg", "g");
   const keep = {};
@@ -10692,9 +8362,6 @@ function runDash(el, run, at, loops) {
   });
 }
 const SMIL_FIXED = "defs, clipPath, mask, pattern, linearGradient, radialGradient, symbol, marker, filter";
-// Every SMIL loop under root, handed over at once so they stay in step. The
-// animations made go into loops: unlike those of a stylesheet they outlive
-// their element, and would keep the page busy once it is gone.
 function composeSmil(root, loops) {
   if (typeof Element === "undefined" || !Element.prototype.animate || typeof document.timeline === "undefined") return;
   const now = document.timeline.currentTime;
@@ -10722,8 +8389,6 @@ function composeSmil(root, loops) {
       if (run) { dash.remove(); runDash(el, run, t0, loops); }
       return;
     }
-    // One thing at a time writes on transform, and all of the element's loops
-    // go together or stay together.
     const place = ["transform", "x", "y", "cx", "cy"];
     if (new Set(names).size !== names.length) return;
     const sizes = SMIL_SIZES[el.localName] || [], grows = names.some((n) => sizes.includes(n) && n !== "x" && n !== "y");
@@ -10742,16 +8407,13 @@ function composeSmil(root, loops) {
     }
     nodes.forEach((n) => n.remove());
     runs.forEach((run) => {
-      // Before its begin nothing moves yet, as in SMIL.
       const a = el.animate(run.frames, { duration: run.duration, iterations: Infinity });
       a.startTime = t0 + run.delay;
-      // In a part of the drawing that is not shown, held (holdHidden).
       if (shown && !el.getClientRects().length) a.pause();
       else loops.push(a);
     });
   });
 }
-// A dash run by the stylesheet, as it starts.
 function composeDash(ev, loops) {
   const el = ev.target;
   if (holdHidden(ev)) return;
@@ -10766,41 +8428,30 @@ function composeDash(ev, loops) {
   const back = t.direction === "reverse", run = dashFrames(getComputedStyle(el).strokeDasharray, back ? to : from, back ? from - to : to - from, t.duration);
   if (run) runDash(el, run, a.startTime + t.delay, loops);
 }
-// Chrome plays nothing on its own inside an SVG that is zoomed, and the card
-// zooms a drawing that has to be larger or smaller than drawn (beside the text,
-// in a narrow column, illustration_size). An animated SVG is taken out of that
-// zoom and scaled back to the very same place.
 function unzoomSvgs(m) {
   if (!m || typeof m.querySelectorAll !== "function" || typeof getComputedStyle !== "function") return;
   const z = m.currentCSSZoom || parseFloat(getComputedStyle(m).zoom) || 1;
   m.querySelectorAll("svg").forEach((svg) => {
     if (svg.ownerSVGElement || !svg.style || typeof svg.getAnimations !== "function") return;
-    // Measured afresh, the width of the card may have changed.
     if (svg._hacUnzoomed) Object.assign(svg.style, { zoom: "", scale: "", translate: "", transformOrigin: "" });
     svg._hacUnzoomed = false;
     if (Math.abs(z - 1) < 0.001 || svg.getAnimations().length || !svg.getAnimations({ subtree: true }).length) return;
     const look = getComputedStyle(svg);
-    // One that is laid out among others keeps its place there, and one with a
-    // transform of its own keeps it.
     if (look.position !== "absolute" || look.transform !== "none" || look.scale !== "none" || look.translate !== "none") return;
     const was = svg.getBoundingClientRect();
     if (!was.width) return;
     Object.assign(svg.style, { zoom: String(1 / z), scale: String(z), transformOrigin: "0 0" });
     const now = svg.getBoundingClientRect();
-    // Sized by its parent, it would come out another size: left as it was.
     if (Math.abs(now.width - was.width) > 0.5 || Math.abs(now.height - was.height) > 0.5) {
       Object.assign(svg.style, { zoom: "", scale: "", transformOrigin: "" });
       return;
     }
     svg.style.translate = `${+(was.left - now.left).toFixed(3)}px ${+(was.top - now.top).toFixed(3)}px`;
-    // Turned with what holds it, it would land beside its place.
     const there = svg.getBoundingClientRect();
     svg._hacUnzoomed = Math.abs(there.left - was.left) < 0.5 && Math.abs(there.top - was.top) < 0.5;
     if (!svg._hacUnzoomed) Object.assign(svg.style, { zoom: "", scale: "", translate: "", transformOrigin: "" });
   });
 }
-// Chrome also keeps running, on the page's side, what moves in a part of a
-// drawing that is not shown: held there.
 function holdHidden(ev) {
   const el = ev.target, card = ev.currentTarget;
   if (!el || !el.ownerSVGElement || typeof el.getAnimations !== "function" || !card || !card.getClientRects().length) return false;
@@ -10808,30 +8459,19 @@ function holdHidden(ev) {
   el.getAnimations().forEach((a) => a.pause());
   return true;
 }
-// A bathroom scale: its state entity is the weight. Weighed, and when; the
-// goal reached within half a unit; offline when there is no weight to show.
 const SCALE_ONLY_FIELDS = ["weight_goal_entity", "weight_goal", "fat_ratio_entity", "fat_mass_entity", "muscle_mass_entity", "bone_mass_entity"];
 const SCALE_NAME_RE = /withings|renpho|body.?(cardio|comp|scan)|(^|[^a-z])(scale|waage|bascula|bilancia|weegschaal|waga)([^a-z]|$)|pese.?personne|personenwaage|\u4f53\u91cd\u79e4|\u0432\u0435\u0441\u044b/;
 const SCALE_COLORS = { weighed: "#1e88e5", goal: "#43a047", unav: "var(--disabled-text-color, #9e9e9e)" };
 const SCALE_GOAL_MARGIN = 0.5;
-// The screen stays lit for an hour after a weighing.
 const SCALE_FRESH_MS = 3600000;
 
-// A UPS, read the way NUT says it: ups.status holds one code or several,
-// "OL CHRG", "OB DISCHRG LB", and the integration's text sensor says it in
-// words. On mains, on battery, in bypass, or off; a low battery, one to
-// replace and an overload are what it raises.
 const UPS_ONLY_FIELDS = ["runtime_entity", "load_entity", "input_voltage_entity", "nominal_power", "battery_low"];
-// "Onduleur" is a solar inverter as well in French: a UPS only when the name
-// says so (secouru, a UPS maker, its battery).
 const UPS_NAME_RE = /(^|[^a-z])(ups|usv|nobreak|\u0438\u0431\u043f)([^a-z]|$)|back.?ups|smart.?ups|onduleur.{0,24}(secour|ups|apc|eaton|nut|batter|line)|(secour|ups|apc|eaton|nut).{0,24}onduleur|\u4e0d\u95f4\u65ad\u7535\u6e90/;
 const UPS_CODES = ["OL", "OB", "LB", "HB", "RB", "CHRG", "DISCHRG", "BYPASS", "CAL", "OFF", "OVER", "TRIM", "BOOST", "FSD"];
 const UPS_LABELS = { online: "ups_online", battery: "ups_battery", bypass: "ups_bypass", off: "ac_off", unav: "ev_offline",
   low: "ups_low", replace: "ups_replace", overload: "ups_overload" };
 const UPS_COLORS = { online: "#43a047", battery: "#fb8c00", bypass: "#fb8c00", replace: "#fb8c00", low: "#f44336", overload: "#f44336",
   off: "var(--disabled-text-color, #9e9e9e)", unav: "var(--disabled-text-color, #9e9e9e)" };
-// Below 20 % on battery the card says so, whatever NUT's own LB says; below
-// 100 V at the wall there is no mains.
 const UPS_BATTERY_LOW = 20;
 const UPS_MAINS_V = 100;
 
@@ -10839,10 +8479,8 @@ function upsStatusOf(hass, cfg, st) {
   const raw = st ? String(st.state).trim() : "";
   const text = stripAccents(raw.toLowerCase());
   const codes = new Set(raw.toUpperCase().split(/[\s,]+/).filter((c) => UPS_CODES.includes(c)));
-  // NUT's Status sensor spells its flags out, apcupsd writes them in one word.
   if (/low.?batt|batt.?low/.test(text)) codes.add("LB");
   if (/replac|batt.?fault/.test(text)) codes.add("RB");
-  // Eaton's shutdown_imminent and internal_failure, ups-snmp's hardware fault.
   if (!/^no.?(fault|failure)/.test(text) && /(^|[^a-z])(fault|failure)|imminent/.test(text)) codes.add("LB");
   if (/overload/.test(text)) codes.add("OVER");
   let mode;
@@ -10852,13 +8490,11 @@ function upsStatusOf(hass, cfg, st) {
   else if (codes.has("BYPASS")) mode = "bypass";
   else if (codes.has("OL")) mode = "online";
   else if (st) {
-    // aburow's output source, in words: battery, software_bypass, rebooting.
     if (/on.?batt|sur.?batt|batteriebetrieb|discharg|decharg|^battery|^batterie$/.test(text) && !/batt.?low|battery.?(low|fault)/.test(text)) mode = "battery";
     else if (/bypass/.test(text)) mode = "bypass";
     else if (/^(off|arret|shutdown|none)$|^offline|forced.?shutdown|shutting|rebooting|sleeping/.test(text)) mode = "off";
     else mode = "online";
   } else {
-    // No status at all: the voltage at the wall says whether the mains is there.
     const v = cfg.input_voltage_entity ? numericState(hass, cfg.input_voltage_entity) : null;
     const b = cfg.battery_entity ? numericState(hass, cfg.battery_entity) : null;
     mode = v !== null ? (v < UPS_MAINS_V ? "battery" : "online") : b !== null ? "online" : "unav";
@@ -10866,19 +8502,13 @@ function upsStatusOf(hass, cfg, st) {
   return { mode, codes, text };
 }
 
-// What a UPS's screen shows on battery: the time left, short.
 function upsShortTime(secs) {
   const m = Math.round(secs / 60);
   return m >= 60 ? `${Math.floor(m / 60)}h${String(m % 60).padStart(2, "0")}` : `${m}m`;
 }
 
-// The history under the lines: one reading over the last hours, read only
-// once unfolded and kept five minutes. Left to itself, a card plots what says
-// the most about its type, then its meter, then its own state when that is a
-// number. Off by default.
 const HISTORY_HOURS = 24;
 const HISTORY_REFRESH_MS = 5 * 60 * 1000;
-// Ten-minute steps over a day: a gap of unavailability stays visible.
 const HISTORY_BUCKETS = 144;
 const HISTORY_SOURCES = {
   fridge: ["fridge_temperature_entity"],
@@ -10893,23 +8523,17 @@ const HISTORY_SOURCES = {
 
 function historyEntityOf(hass, cfg, type) {
   if (cfg.history_entity) return cfg.history_entity;
-  // A blood pressure monitor's, offline most of the day (#163).
   if (type === "blood_pressure") return cfg.systolic_entity || cfg.state_entity || null;
-  // A washer, a dryer or a dishwasher with an energy meter alone still has
-  // its days to show as bars (#79).
   const field = (HISTORY_SOURCES[type] || []).concat(["power_entity", "temperature_entity", "state_entity"], HISTORY_BAR_TYPES.includes(type) || historyWantsBars(cfg, type) ? ["energy_entity"] : [])
     .find((f) => cfg[f] && numericState(hass, cfg[f]) !== null);
   return field ? cfg[field] : null;
 }
 
-// The longest period offered: a year.
 const HISTORY_MAX_HOURS = 8760;
 function historyHoursOf(cfg) {
   const n = parseFloat(cfg.history_hours);
   return isFinite(n) && n > 0 ? Math.min(HISTORY_MAX_HOURS, Math.max(1, Math.round(n))) : HISTORY_HOURS;
 }
-// Past two days, the card reads Home Assistant's statistics rather than the
-// raw history: they are kept for good and weigh far less.
 const HISTORY_RAW_HOURS = 48;
 
 function historyDefaults(cfg, type) {
@@ -10918,9 +8542,6 @@ function historyDefaults(cfg, type) {
   return !cfg.history_hours || base.includes(own) ? base : [own, ...base.filter((h) => h !== HISTORY_HOURS)].sort((a, b) => a - b);
 }
 
-// A period as it is written: a number is hours, else its unit says it, in the
-// languages the card speaks. A unit nobody knows is no period at all: "1y" was
-// once read as one hour (#190).
 const HISTORY_UNITS = [
   [1, /^(h|hr|hrs|hours?|heures?|std|stunden?|u|uur|uren|ore?|horas?|timer?|timmar|tim|godz|hod)$/],
   [24, /^(d|j|t|g|days?|jours?|tage?|dias?|giorn[oi]|dag(en|e|ar)?|dni|dny)$/],
@@ -10935,13 +8556,8 @@ function historyPeriodHours(v) {
   const unit = m[2] ? HISTORY_UNITS.find(([, re]) => re.test(m[2])) : [1];
   return unit ? parseFloat(m[1].replace(",", ".")) * unit[0] : NaN;
 }
-// And the other way, as the editor writes it.
 const historyPeriodText = (h) => (h === HISTORY_MAX_HOURS ? "1y" : historyInDays(h) ? `${h / 24}d` : `${h}h`);
 
-// The periods offered above the curve, in hours: history_periods when set
-// ("24h, 7d, 30d" or a list of hours), else a day, a week and a month (HACF
-// #138), weeks for a blood pressure (#163); other hours chosen to open on take
-// the day's place.
 function historyPeriodsOf(cfg, type) {
   const raw = Array.isArray(cfg.history_periods) ? cfg.history_periods
     : typeof cfg.history_periods === "string" && cfg.history_periods.trim() ? cfg.history_periods.split(/[,;]+|\s+(?=\d)/)
@@ -10950,14 +8566,11 @@ function historyPeriodsOf(cfg, type) {
   return out.length ? out : [historyHoursOf(cfg)];
 }
 
-// The period the history opens on: history_hours when it is offered, else the
-// first one.
 function historyOpensOn(cfg, type) {
   const periods = historyPeriodsOf(cfg, type);
   return periods.includes(historyHoursOf(cfg)) ? historyHoursOf(cfg) : periods[0];
 }
 
-// A period as the button and the chips say it: in days from two days up.
 const historyInDays = (hours) => hours >= HISTORY_RAW_HOURS && hours % 24 === 0;
 function historyLabel(hass, hours) {
   return historyInDays(hours) ? t(hass, "history_last_days").replace("{d}", String(hours / 24)) : t(hass, "history_last").replace("{h}", String(hours));
@@ -10969,12 +8582,8 @@ function historyChip(hass, hours) {
   return historyInDays(hours) ? t(hass, "history_chip_d").replace("{d}", String(hours / 24)) : t(hass, "history_chip_h").replace("{h}", String(hours));
 }
 
-// A statistic row's start, in milliseconds: a number in recent versions of
-// Home Assistant, a date before.
 const statStart = (r) => (typeof r.start === "number" ? r.start : Date.parse(r.start));
 
-// The curve read from statistics: one step per hour or per day, its mean (the
-// state for a sensor that keeps no mean), the minimum and maximum their own.
 function historyStatValues(rows, from, to, stepMs) {
   const n = Math.max(1, Math.ceil((to - from) / stepMs));
   const values = new Array(n).fill(null);
@@ -10993,26 +8602,16 @@ function historyStatValues(rows, from, to, stepMs) {
   return any ? { values, min: lo, max: hi } : null;
 }
 
-// The starts of the days of a period, at local midnight, oldest first.
 function historyDays(days, now) {
   const d = new Date(now);
   return Array.from({ length: days }, (_, k) => new Date(d.getFullYear(), d.getMonth(), d.getDate() - (days - 1 - k)).getTime());
 }
 const dayIndex = (starts, t) => { let i = -1; for (let k = 0; k < starts.length && starts[k] <= t; k++) i = k; return i; };
-// The types whose long periods are drawn as a bar per day.
 const HISTORY_BAR_TYPES = ["washer", "dryer", "dishwasher"];
-// Those whose bars count the starts too: a fridge's compressor starts all day.
 const HISTORY_START_TYPES = HISTORY_BAR_TYPES.concat(["oven", "microwave", "air_fryer", "cooker", "cooktop", "kettle", "toaster", "coffee", "rice_cooker", "printer_3d", "iron", "hair_dryer", "instant_water_heater"]);
-// A bar per day over long periods (#187): history_style: bars for any type
-// with an energy or a power meter, curve for none; left out, those above.
 const historyWantsBars = (cfg, type) => (cfg.history_style === "bars" ? !!(cfg.energy_entity || cfg.power_entity) : cfg.history_style !== "curve" && HISTORY_BAR_TYPES.includes(type) && !cfg.history_entity);
-// A reading in kilowatt-hours, from what its unit says.
 const toKwh = (v, unit) => (/^mwh$/i.test(unit) ? v * 1000 : /^wh$/i.test(unit) ? v / 1000 : v);
 
-// What a washer, a dryer or a dishwasher did each day: the energy it used,
-// from its energy meter's daily change or its power's hourly means, and the
-// cycles it started, from its state's history or from the hours its plug
-// went past the threshold.
 function historyDayBars(starts, now, src) {
   const days = starts.map((s) => ({ start: s, kwh: null, cycles: null }));
   if (src.energyRows) {
@@ -11034,7 +8633,6 @@ function historyDayBars(starts, now, src) {
       const i = dayIndex(starts, r.start);
       if (i >= 0 && days[i].cycles !== null) days[i].cycles += 1;
     });
-    // The day the history begins in: none seen does not mean none.
     days.forEach((d) => { if (d.start < from && d.cycles === 0) d.cycles = null; });
   } else if (src.powerRows && Number.isFinite(src.threshold)) {
     let was = false;
@@ -11050,14 +8648,10 @@ function historyDayBars(starts, now, src) {
   }
   const kwh = days.some((d) => d.kwh !== null);
   const cycles = days.some((d) => d.cycles !== null);
-  // How many days the starts cover, when the state's history is shorter than
-  // the period: a recorder keeps ten days, its statistics for good (#189).
   const covers = src.runs && days.some((d) => d.cycles === null) ? Math.max(1, Math.round((now - src.covered) / 86400000)) : null;
   return kwh || cycles ? { days, kwh, cycles, covers } : null;
 }
 
-// Past four months a day would be thinner than a pixel: a bar per week, the
-// last one ending today, a first one of a day or two left out (#190).
 function historyWeeks(days) {
   if (days.length <= 120) return days;
   const add = (a, b) => (a === null ? b : b === null ? a : a + b);
@@ -11069,17 +8663,12 @@ function historyWeeks(days) {
   return out;
 }
 
-// Up to a fortnight, a bar has the room to say its day, its reading and its starts.
 const historyBarsNamed = (bars) => bars.days.length <= 14;
-// The bars, one per day; their height is the energy, or the cycles when there
-// is no energy to read. Over a bar, what it measures; under its day, the
-// starts as "2\u00d7", a dash where the history does not go that far (#189).
 function historyBarsHtml(hass, daily) {
   const bars = { ...daily, days: historyWeeks(daily.days) };
   const val = (d) => (bars.kwh ? d.kwh : d.cycles);
   const top = Math.max(0, ...bars.days.map((d) => val(d) || 0));
   const named = historyBarsNamed(bars);
-  // Small readings keep two decimals where a column is wide enough for them.
   const digits = (v) => (v < 1 && bars.days.length <= 7 ? 2 : v < 10 ? 1 : 0);
   const kwhText = (v) => keepTogether(`${netNumber(hass, v, v < 1 ? 2 : v < 10 ? 1 : 0)} kWh`);
   const startsText = (n) => t(hass, n === 1 ? "starts_one" : "starts_other").replace("{n}", String(n));
@@ -11094,7 +8683,6 @@ function historyBarsHtml(hass, daily) {
   }).join("");
   const total = daily.days.reduce((s, d) => s + (d.kwh || 0), 0);
   const count = daily.days.reduce((s, d) => s + (d.cycles || 0), 0);
-  // The starts come from the raw history, often shorter than the energy's.
   const since = bars.covers === 1 ? historyChip(hass, 24) : t(hass, "history_last_days").replace("{d}", String(bars.covers));
   const partly = bars.covers ? ` (${since.charAt(0).toLowerCase() + since.slice(1)})` : "";
   const sum = [bars.kwh ? kwhText(total) : "", bars.cycles ? `${startsText(count)}${partly}` : ""].filter(Boolean).join(" \u00b7 ");
@@ -11105,10 +8693,6 @@ function historyBarsHtml(hass, daily) {
   return `<span class="h-max">${esc(maxText)}</span><div class="h-bars">${cols}</div><span class="h-min">0</span></div>${days}${starts}<div class="h-sum">${esc(`${t(hass, "history_total")} ${sum}`)}</div>`;
 }
 
-// Each step's mean, weighted by how long each reading lasted, from Home
-// Assistant's short history format: a one-minute peak cannot vanish between
-// two samples, and the minimum and maximum are the readings' own. A step that
-// is mostly unavailable is a gap.
 function historyValues(rows, from, to) {
   const pts = (rows || [])
     .map((r) => ({ t: r.lu !== undefined ? r.lu * 1000 : Date.parse(r.last_updated || r.last_changed), v: parseFloat(r.s !== undefined ? r.s : r.state) }))
@@ -11141,15 +8725,11 @@ function historyValues(rows, from, to) {
   return { values, min: lo, max: hi };
 }
 
-// A line and a faint area per run of readings, in a 100 x 32 box stretched to
-// the card's width.
 function historyChart(h) {
   const values = h.values;
   if (!Array.isArray(values)) return null;
   const nums = values.filter((v) => v !== null);
   if (!nums.length || !Number.isFinite(h.min)) return null;
-  // A second curve on the same scale: the diastolic pressure under the
-  // systolic one (#163).
   const second = h.second && Array.isArray(h.second.values) && Number.isFinite(h.second.min) ? h.second : null;
   const lo = second ? Math.min(h.min, second.min) : h.min;
   const hi = second ? Math.max(h.max, second.max) : h.max;
@@ -11176,16 +8756,11 @@ function historyChart(h) {
 const IRON_COLORS = { off: "var(--disabled-text-color, #9e9e9e)", heating: "#ff7043", ready: "#ffa726" };
 const HD_COLORS = { off: "var(--disabled-text-color, #9e9e9e)", cool: "#29b6f6", hot: "#ff7043", on: "#ff7043" };
 
-// How long a toaster says its toast is ready once it has popped up.
 const TOASTER_READY_MS = 5 * 60 * 1000;
 const TOASTER_LABELS = { off: "ac_off", idle: "standby", toasting: "toaster_toasting", done: "toaster_done" };
 const TOASTER_COLORS = { off: "var(--disabled-text-color, #9e9e9e)", idle: "var(--disabled-text-color, #9e9e9e)", toasting: "#ff7043", done: "var(--success-color, #4caf50)" };
-// Same beat for a cycle counting down to a finish time.
 const COUNTDOWN_TICK_MS = 30 * 1000;
 
-// Mixing speed, on the 0-3 scale the blade animation runs at. Thermomix goes
-// to 10 and calls the top one "Turbo"; the exact figure stays on the info line,
-// this is only how fast the drawing turns.
 function mixerSpeed(hass, cfg) {
   if (!cfg.speed_entity) return { level: 0, label: "" };
   const st = stateObj(hass, cfg.speed_entity);
@@ -11195,19 +8770,12 @@ function mixerSpeed(hass, cfg) {
   const raw = String(st.state);
   const v = parseFloat(raw);
   if (!isFinite(v)) {
-    // A word rather than a number: only "off" means stopped, anything else
-    // ("turbo", "knead") is the fastest thing the appliance does.
     const off = /^(off|arret|arr\u00eat|aus|apagado|spento|uit|0)$/i.test(stripAccents(raw));
     return { level: off ? 0 : 3, label: raw };
   }
   return { level: v <= 0 ? 0 : v <= 3 ? 1 : v <= 6 ? 2 : 3, label: raw };
 }
 
-// How many cups are coming. Three shapes reach this from real integrations:
-// a count (Smarter's filter machines go 1 to 12), a boolean (Home Connect's
-// ConsumerProducts.CoffeeMaker.Option.MultipleBeverages), and a beverage name
-// where the plural is in the word (Jura's product select: "2 Espressi").
-// The drawing only ever shows one cup or two, but the line keeps the real value.
 function cupCount(hass, entityId) {
   if (!entityId) return { cups: 1, label: "" };
   const st = stateObj(hass, entityId);
@@ -11219,14 +8787,10 @@ function cupCount(hass, entityId) {
   if (isFinite(n)) return { cups: n >= 2 ? 2 : 1, label: String(Math.round(n)) };
   if (/^(on|true)$/i.test(raw)) return { cups: 2, label: "2" };
   if (/^(off|false)$/i.test(raw)) return { cups: 1, label: "1" };
-  // A beverage name: only a leading count tells us anything reliable.
   const lead = /^\s*(\d+)/.exec(raw);
   return { cups: lead && parseInt(lead[1], 10) >= 2 ? 2 : 1, label: raw };
 }
 
-// Coffee strength, as the number of beans the drawing shows. Home Connect uses
-// a five-step BeanAmount enum, Jura a coffee_strength select; both come through
-// as either a number or a word, so both are mapped onto 1-3.
 function strengthLevel(hass, entityId) {
   if (!entityId) return { level: 3, label: "" };
   const st = stateObj(hass, entityId);
@@ -11242,26 +8806,11 @@ function strengthLevel(hass, entityId) {
   return { level: 2, label: raw };
 }
 
-// The one thing worth reading on a fridge, in order of what it costs to miss.
-// Where the half hour starts. The card is rebuilt every time a dashboard opens,
-// which a phone app does at each launch, so counting from the moment this card
-// first saw 0 W restarted the count at every visit and never reached it. Home
-// Assistant knows when the reading last changed, and a value below the
-// threshold has held at least since then: the real start can only be earlier,
-// so the alarm can come late, never early.
 function changedSinceOf(st) {
   const at = st ? Date.parse(st.last_changed) : NaN;
   return Number.isFinite(at) && at <= Date.now() ? at : Date.now();
 }
 
-// When the last meal was served, from whichever source can prove one happened.
-// A script knows when it last ran, whatever asked it to: the card, an
-// automation, or a HomeKit button, which is how most feeders are really used.
-// A button's state is that same time. The counter moves on every meal the
-// appliance reports, including the ones it serves on its own schedule, and at
-// zero it has only just been reset at midnight. A select or a number cannot
-// prove anything on its own, so it is only ever used to refine a time one of
-// the others already established.
 function feederLastFeed(hass, cfg, portions) {
   const times = [];
   const at = (v) => {
@@ -11281,9 +8830,6 @@ function feederLastFeed(hass, cfg, portions) {
   return Math.max(...times);
 }
 
-// The time as a card line shows it: the clock alone for a meal served today,
-// the date as well for an older one, since "19:02" on its own would read as
-// this evening.
 function feedTime(hass, ts) {
   const d = new Date(ts);
   const now = new Date(Date.now());
@@ -11294,9 +8840,6 @@ function feedTime(hass, ts) {
   return d.toLocaleString(lang(hass), opts);
 }
 
-// With nothing wrong, a power meter can still say what the fridge is doing:
-// above the threshold the compressor runs, below it the fridge rests. Without
-// a meter there is nothing to tell, and "Normal" is all the card can say.
 function fridgeHealth(unplugged, noPower, doorOpen, tempHigh, cooling = null) {
   if (unplugged) return "unplugged";
   if (noPower) return "no_power";
@@ -11307,19 +8850,12 @@ function fridgeHealth(unplugged, noPower, doorOpen, tempHigh, cooling = null) {
   return "fridge_ok";
 }
 
-// Derive a cycle state from a power meter. This is what makes the card usable
-// with nothing but a smart plug: 3 W is standby, 1800 W is running, and the
-// drop back below the threshold is the only "finished" signal such a setup can
-// ever give. "done" is deliberately sticky until the next run, the same
-// way a real appliance integration keeps reporting "finished" until restarted.
 function powerDerivedState(watts, threshold, wasRunning) {
   if (watts === null || !isFinite(threshold)) return null;
   if (watts >= threshold) return "running";
   return wasRunning ? "done" : "idle";
 }
 
-// Cooking zone level: numeric levels (0-9) and word levels ("boost", "P") both
-// happen depending on the integration.
 function zoneState(hass, zone) {
   const out = { on: false, label: "", intensity: 0, residual: false, max: false };
   if (!zone) return out;
@@ -11328,7 +8864,6 @@ function zoneState(hass, zone) {
     const raw = String(st.state).trim();
     const low = raw.toLowerCase();
     if (!["unknown", "unavailable", "none", "", "off", "false"].includes(low)) {
-      // Miele's power steps: plate_step_0 is off, the others go up to 18.
       const step = /^plate_step_(\d+)$/.exec(low);
       const num = step ? Number(step[1]) : parseFloat(raw);
       const top = step ? 18 : 9;
@@ -11362,13 +8897,6 @@ function zoneState(hass, zone) {
   return out;
 }
 
-// Hood fan: a `fan` entity gives a percentage and/or a preset; anything else
-// degrades to plain on/off, which is all a smart plug can tell us.
-// A speed picker that is not a `fan` entity: Home Connect exposes a hood's
-// venting level as a select of opaque options
-// ("Cooking.Common.EnumType.Hood.VentingLevel.FanStage02"), so map the option
-// to a 1-3 scale using the option list when there is one, and the trailing
-// digit otherwise.
 function levelFromChoice(st) {
   const raw = String(st.state);
   const low = raw.toLowerCase();
@@ -11392,10 +8920,6 @@ function levelFromChoice(st) {
   return { level: boost ? 3 : 2, boost, label: null };
 }
 
-// A fan on a plug says how fast it runs only through what it draws: under a
-// third of its top power it is on its first speed, under two thirds on its
-// second, above that on its third. Fans differ, so the owner gives the top
-// power, and may set the two steps by hand when the thirds do not fit.
 function powerSpeedLevel(hass, cfg) {
   if (!cfg.power_entity) return 0;
   const max = parseFloat(cfg.speed_power_max);
@@ -11422,8 +8946,6 @@ function hoodFanState(hass, cfg, norm) {
         out.level = out.percentage === null ? 2 : Math.max(1, Math.min(3, Math.ceil(out.percentage / 33.34)));
       }
     } else if (norm === "idle") {
-      // A select keeps its last venting level after the hood is switched off,
-      // so the appliance's own state has the last word here.
       out.level = 0;
     } else {
       const parsed = levelFromChoice(fst);
@@ -11440,9 +8962,6 @@ function hoodFanState(hass, cfg, norm) {
       }
     }
   } else if (isActiveState(norm)) {
-    // No fan entity: we know it runs, not how fast. Mid speed reads as "on"
-    // without pretending to know a level we don't have, unless the plug's
-    // power says it.
     out.powerLevel = powerSpeedLevel(hass, cfg);
     out.level = out.powerLevel || 2;
   }
@@ -11455,7 +8974,6 @@ function hoodFanState(hass, cfg, norm) {
   return out;
 }
 
-// 1-2 zones sit in a row, 3 and 5-6 in three columns, 4 in a square.
 function zoneColumns(count, layout) {
   if (layout === "2x1") return 2;
   if (layout === "2x2") return 2;
@@ -11465,17 +8983,174 @@ function zoneColumns(count, layout) {
   return 2;
 }
 
-// ---------------------------------------------------------------------------
-// Illustrations
-// ---------------------------------------------------------------------------
 
-// One entry per illustration family. Only the active type's rules are injected,
-// so the class names are free to overlap between families and the style tag
-// rebuilt on every state change stays small.
-// Three presets rather than a free colour: the shell is shaded, so an
-// arbitrary hue fights the highlights baked into every illustration. Black
-// is a charcoal and white is an off-white for the same reason, a true
-// extreme would flatten the body into a silhouette.
+
+const OFFLINE_WORDS = ["unknown", "unavailable", "none", ""];
+function rowPoints(rows) {
+  return (Array.isArray(rows) ? rows : [])
+    .map((r) => ({ t: 1000 * Number(r && (r.lc !== undefined ? r.lc : r.lu)), v: parseFloat(r && r.s) }))
+    .filter((p) => Number.isFinite(p.t) && Number.isFinite(p.v))
+    .sort((a, b) => a.t - b.t);
+}
+
+function counterSteps(rows, from, to) {
+  const pts = rowPoints(rows);
+  const steps = [];
+  let prev = null;
+  pts.forEach((p) => {
+    if (p.t > to) return;
+    if (prev !== null && p.t > from) {
+      if (p.v > prev) steps.push({ t: p.t, v: p.v - prev });
+      else if (p.v < prev * 0.9 && p.v > 0) steps.push({ t: p.t, v: p.v });
+      else if (p.v >= prev * 0.9) return;
+    }
+    prev = p.v;
+  });
+  return steps;
+}
+
+function powerSteps(rows, from, to, wattsPerUnit) {
+  const pts = rowPoints(rows);
+  const steps = [];
+  pts.forEach((p, i) => {
+    const a = Math.max(p.t, from);
+    const b = Math.min(i + 1 < pts.length ? pts[i + 1].t : to, to);
+    if (b > a && p.v > 0) steps.push({ t: a, v: (p.v * (wattsPerUnit || 1) * (b - a)) / 3.6e9 });
+  });
+  return steps;
+}
+
+function priceAt(rows, t, now) {
+  let price = now;
+  let first = true;
+  rowPoints(rows).forEach((p) => {
+    if (p.t <= t || first) price = p.v;
+    first = false;
+  });
+  return price;
+}
+
+const CYCLE_USE_LATE_MS = 5 * 60000;
+function cycleUseOf(res, lc, src) {
+  const r = res || {};
+  const sum = (steps) => steps.reduce((s, x) => s + x.v, 0);
+  const late = lc.end + CYCLE_USE_LATE_MS;
+  let steps = src.energy ? counterSteps(r[src.energy], lc.start, late).map((x) => ({ t: x.t, v: toKwh(x.v, src.energyUnit || "") })) : [];
+  if (!(sum(steps) > 0) && src.power) steps = powerSteps(r[src.power], lc.start, lc.end, src.wattsPerUnit);
+  const kwh = sum(steps);
+  const water = src.water ? sum(counterSteps(r[src.water], lc.start, late)) : 0;
+  return {
+    kwh: kwh > 0 ? kwh : null,
+    cost: kwh > 0 && src.price !== null && src.price !== undefined ? steps.reduce((s, x) => s + x.v * priceAt(src.priceId ? r[src.priceId] : null, x.t, src.price), 0) : null,
+    water: water > 0 ? water : null,
+  };
+}
+
+function doorOpenedSince(rows, end, isOpen) {
+  let held = false;
+  let opened = false;
+  (Array.isArray(rows) ? rows : []).forEach((e) => {
+    const t = 1000 * Number(e && (e.lc !== undefined ? e.lc : e.lu));
+    if (!Number.isFinite(t) || OFFLINE_WORDS.includes(String(e.s).toLowerCase())) return;
+    if (t <= end) held = isOpen(e.s);
+    else if (isOpen(e.s)) opened = true;
+  });
+  return held || opened;
+}
+
+function waterText(hass, v, unit) {
+  const u = String(unit || "L");
+  const m3 = /^m(3|\u00b3)$/i.test(u);
+  const val = m3 ? v * 1000 : v;
+  return `${netNumber(hass, val, val < 10 ? 1 : 0)}\u00a0${m3 ? "L" : u}`;
+}
+const kwhAmount = (hass, v) => `${netNumber(hass, v, v < 1 ? 2 : v < 10 ? 1 : 0)}\u00a0kWh`;
+
+const ESTIMATE_TYPES = ["washer", "dryer", "dishwasher"];
+const PAST_CYCLES_MS = 10 * 24 * 3600000;
+const PAST_GAP_MIN = 10;
+const PAST_MIN_MS = 10 * 60000;
+const STAT_5MIN_MS = 5 * 60000;
+
+function statRuns(rows, threshold, gapMs, now) {
+  const runs = [];
+  let cur = null;
+  (Array.isArray(rows) ? rows : []).slice().sort((a, b) => statStart(a) - statStart(b)).forEach((r) => {
+    const t = statStart(r);
+    if (!Number.isFinite(t) || !(Number(r.max) >= threshold)) return;
+    if (cur && t - cur.end < gapMs) cur.end = t + STAT_5MIN_MS;
+    else runs.push(cur = { start: t, end: t + STAT_5MIN_MS });
+  });
+  return runs.filter((r) => now - r.end >= gapMs).map((r) => ({ start: r.start, end: Math.max(r.start, r.end - STAT_5MIN_MS) }));
+}
+
+function programAt(rows, start) {
+  let word = "";
+  (Array.isArray(rows) ? rows : []).forEach((e) => {
+    const t = 1000 * Number(e && (e.lc !== undefined ? e.lc : e.lu));
+    if (t <= start + 2 * 60000 && !OFFLINE_WORDS.includes(String(e.s).toLowerCase())) word = String(e.s);
+  });
+  return word;
+}
+
+function estimateLeft(runs, ranMs, program) {
+  let list = (runs || []).filter((r) => r.ms >= PAST_MIN_MS).slice(-10);
+  const same = program ? list.filter((r) => r.program === program) : [];
+  if (same.length >= 2) list = same;
+  if (list.length < 2) return null;
+  const longer = list.map((r) => r.ms).filter((ms) => ms > ranMs).sort((a, b) => a - b);
+  if (!longer.length) return { ms: 0, over: true };
+  const mid = longer.length >> 1;
+  const median = longer.length % 2 ? longer[mid] : (longer[mid - 1] + longer[mid]) / 2;
+  return { ms: median - ranMs, over: false };
+}
+
+const USE_PERIODS = ["day", "week", "month"];
+const USE_ICONS = { day: "mdi:lightning-bolt", week: "mdi:calendar-week", month: "mdi:calendar-month" };
+function usePeriodsOf(cfg) {
+  const v = cfg && cfg.energy_periods;
+  const list = Array.isArray(v) ? v : typeof v === "string" ? v.split(",") : [];
+  const asked = list.map((x) => String(x).trim().toLowerCase());
+  return USE_PERIODS.filter((p) => asked.includes(p));
+}
+
+function firstWeekday(hass) {
+  const set = hass && hass.locale && hass.locale.first_weekday;
+  const at = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"].indexOf(set);
+  if (at >= 0) return at;
+  try {
+    const l = new Intl.Locale((hass && hass.locale && hass.locale.language) || (hass && hass.language) || "en");
+    const info = typeof l.getWeekInfo === "function" ? l.getWeekInfo() : l.weekInfo;
+    if (info && info.firstDay) return info.firstDay % 7;
+  } catch (e) { /* Monday, then */ }
+  return 1;
+}
+function usePeriodStart(period, now, weekday) {
+  const d = new Date(now);
+  const day = period === "month" ? 1 : period === "week" ? d.getDate() - ((d.getDay() - weekday + 7) % 7) : d.getDate();
+  return new Date(d.getFullYear(), d.getMonth(), day).getTime();
+}
+
+function periodUse(starts, hours, minutes, prices, price) {
+  const lastHour = hours.reduce((m, r) => Math.max(m, statStart(r)), -Infinity) + 3600000;
+  const rows = hours.map((r) => ({ t: statStart(r), v: r.kwh }))
+    .concat(minutes.filter((r) => statStart(r) >= lastHour).map((r) => ({ t: statStart(r), v: r.kwh })))
+    .filter((r) => Number.isFinite(r.t) && Number.isFinite(r.v));
+  const byHour = new Map((prices || []).filter((r) => Number.isFinite(r.mean)).map((r) => [statStart(r), r.mean]));
+  const out = {};
+  Object.entries(starts).forEach(([p, from]) => {
+    let kwh = 0;
+    let cost = 0;
+    rows.forEach((r) => {
+      if (r.t < from) return;
+      kwh += r.v;
+      const at = byHour.get(Math.floor(r.t / 3600000) * 3600000);
+      cost += r.v * (at !== undefined ? at : price || 0);
+    });
+    out[p] = { kwh, cost: price === null || price === undefined ? null : cost };
+  });
+  return out;
+}
 const BODY_COLORS = {
   white: { body: "#f1f3f4", hi: "#ffffff", lo: "#d8dcde" },
   grey: { body: "#b6bbbf", hi: "#d0d5d8", lo: "#8e9498" },
@@ -11483,11 +9158,6 @@ const BODY_COLORS = {
   red: { body: "#7f2a2e", hi: "#9a383d", lo: "#5a1a1d" },
 };
 
-// illustration_backdrop: a rounded tile behind the drawing, mixed into the
-// card's own background so it stays soft on a dark theme as on a light one.
-// "neutral" takes a touch of the text colour, "state" the state's colour.
-// The tile sits under every piece of the drawing (isolation keeps its
-// z-index inside the box), so a wall or a plate drawn in the scene stays on top.
 function backdropCss(kind, color) {
   if (!kind) return "";
   const bg = "var(--card-background-color, var(--ha-card-background, #fff))";
@@ -11506,13 +9176,6 @@ function illustrationCss(type, color) {
 }
 
 
-// Everything this card renders is concatenated into innerHTML, and much of it
-// comes from the integration rather than the dashboard author: SmartThings,
-// Home Connect, LG and Miele pass program names, phase labels, friendly names
-// and alert keys straight through from a vendor cloud. Unescaped, any of them
-// renders as live markup in the user's session, and inside a quoted attribute
-// a bare double quote is enough to break out. Escape the five characters that
-// matter, everywhere an entity-derived value reaches the template.
 function esc(value) {
   return String(value === undefined || value === null ? "" : value)
     .replace(/&/g, "&amp;")
@@ -11523,27 +9186,17 @@ function esc(value) {
 }
 
 const MOWER_STYLES = ["classic", "navimow"];
-// The classic mower's shell in the colours they are sold in (HACF #264):
-// [body, highlight, shade]. Fir green for Bosch, Parkside and Robomow, lime
-// for Greenworks, orange for Stihl, Husqvarna and Worx, blue for Gardena.
 const MOWER_COLORS = {
   fir_green: ["#1f6e43", "#3f9866", "#103c25"], lime: ["#7cb82f", "#a8d860", "#4b7417"], orange: ["#ee7a26", "#ffa258", "#a24c10"],
   blue: ["#1985c2", "#4fb0e0", "#0e5582"], white: ["#e9edf0", "#ffffff", "#b9c1c8"], grey: ["#9aa1a8", "#c2c8cd", "#646b72"],
   black: ["#3a3f45", "#5a6168", "#1d2024"], red: ["#c62828", "#e35050", "#7f1414"],
 };
-// The mower's style: the one chosen, else its name (Navimow, Segway).
 function mowerStyleOf(cfg, st) {
   if (MOWER_STYLES.includes(cfg.mower_style)) return cfg.mower_style;
   const hay = stripAccents(`${cfg.state_entity || ""} ${cfg.name || ""} ${stHay(st)}`).toLowerCase();
   return /navimow|segway/.test(hay) ? "navimow" : "classic";
 }
-// A cube hood (HACF #288), seen from below: two white glass boxes on either
-// side of a steel band with its buttons, a row of printed dots along their
-// lower edge, under a steel flue with its air grille.
 const HOOD_LAYOUTS = ["pyramid", "cube"];
-// The shelter over a mower's base, seen three-quarters like the mower: a part
-// behind it (the far posts, the shadow, the inside of a shell) and a part in
-// front (the near posts, the roof). The rain stops on the roof.
 const SHELTER_STYLES = ["lean_to", "shell", "garage"];
 const SHELTER_COLORS = {
   white: ["#ffffff", "#e2e6ea", "#c3cad0", "#c9d0d6", "#a3abb2", "#b3bbc2", "#8d959c", "#8a929a", "#aab2b9", "rgba(255,255,255,.9)", "#5f676f"],
@@ -11552,9 +9205,6 @@ const SHELTER_COLORS = {
   green: ["#8fcf8a", "#4f9a4c", "#3a7a38", "#4c8f49", "#33682f", "#41803e", "#2c5a29", "#24491f", "#3d7a3a", "rgba(255,255,255,.5)", "#2c4a2a"],
   orange: ["#ffb067", "#f07f1e", "#c9620f", "#e07314", "#b0560a", "#c8650f", "#9a4a07", "#7f3d05", "#c2600e", "rgba(255,255,255,.55)", "#6b3a12"],
 };
-// Where each part of a toaster sits: [left, top, width, height] and the
-// corners of its top, the slots as [left, top, width], the slices as [class,
-// left, top, width, height], the levers as [left, raised, lowered].
 const TOASTER_LAYOUTS = {
   two: {
     top: [16, 38, 64, 13, "9px 9px 3px 3px"], face: [16, 49, 64, 45],
@@ -11576,13 +9226,10 @@ const TOASTER_LAYOUTS = {
     tray: [30, 88, 36], feet: [10, 78], air: [6, 12, 84, 36],
   },
 };
-// A laptop's keyboard in the deck's perspective: the deck widens towards the
-// front, so each row's keys widen with it and their sides lean like the deck's.
 const LAPTOP_COLORS = {
   silver: ["#c9ced4", "#eef0f2", "#8e959c"], space_grey: ["#7d8187", "#a3a7ac", "#55595e"],
   black: ["#3a3f45", "#575d64", "#202428"], midnight: ["#2e3440", "#4a5263", "#1b1f27"], gold: ["#e3cfae", "#f6ead6", "#b89f78"], rose: ["#e6c3bb", "#f6e1dc", "#b9918a"],
 };
-// The classic one, a PC's, adds its numeric keypad on the right.
 const LAPTOP_STYLES = ["thin", "classic"];
 const LAPTOP_THIN_RE = /macbook|apple|mac ?book/;
 function laptopStyleOf(cfg, st) {
@@ -11590,8 +9237,6 @@ function laptopStyleOf(cfg, st) {
   const name = stripAccents(`${cfg.state_entity || ""} ${stHay(st)}`.toLowerCase());
   return LAPTOP_THIN_RE.test(name) ? "thin" : "classic";
 }
-// Three dishes for the oven, three for the microwave. The card picks one each
-// time the appliance starts, so two ovens rarely cook the same thing.
 const OVEN_DISHES = [
   (h) => `<path d="M40 70 h40 l-3 5 h-34 Z" fill="#4e342e"/><path d="M40 70 h40" stroke="#6d4c41" stroke-width="1"/>
 <ellipse cx="60" cy="65" rx="12" ry="6.4" fill="${h ? "#d9893e" : "#c8a27a"}"/><ellipse cx="57" cy="62.6" rx="6" ry="2.4" fill="#fff" opacity=".22"/>
@@ -11614,25 +9259,18 @@ const MW_DISHES = [
 <ellipse cx="46" cy="60.5" rx="7" ry="1.7" fill="#fafafa"/><ellipse cx="46" cy="60.5" rx="7" ry="1.7" fill="none" stroke="#1565c0" stroke-width=".6"/>`,
 ];
 const COOK_DISHES = { oven: OVEN_DISHES.length, microwave: MW_DISHES.length };
-// The room to a tenth and the setpoint, as a thermostat's line reads them:
-// "19.5 \u00b0C -> 21 \u00b0C", or the room alone when off or at the setpoint.
 function thermoLine(hass, cfg, entity, room, target) {
   const unit = temperatureUnit(hass, entity);
   const f = thermoFace(hass, cfg, room, target);
   const now = `${f.room} ${unit}`;
   return target !== null && Math.abs(room - target) >= 0.05 ? `${keepTogether(now)} \u2192 ${keepTogether(`${f.target} ${unit}`)}` : keepTogether(now);
 }
-// The numbers a thermostat shows: the room to a tenth, the setpoint whole
-// when it is, both with the language's decimal mark.
 function thermoFace(hass, cfg, room, target) {
   const l = lang(hass);
   const fmt = (v, d) => (v === null ? "" : Number(v).toLocaleString(l, { minimumFractionDigits: d, maximumFractionDigits: d }));
   return { room: fmt(room, 1), target: target === null ? "" : fmt(target, Number.isInteger(target) ? 0 : 1) };
 }
 
-// What each drawing is filed under: the laundry types share one, as the new
-// types drawn by ntHtml do. The released card loads each drawing, with its
-// CSS, from a file of its own the first time a card shows it.
 function drawKeyOf(type) {
   if (type === "dishwasher") return "dishwasher";
   if (LAUNDRY_TYPES.includes(type)) return "laundry";
@@ -11665,18 +9303,18 @@ const drawState = {};
 let drawDeps = null;
 function requestDrawing(key) {
   drawState[key] = "loading";
-  import(assetUrl(`ha-appliance-card-draw-${key}.js`))
+  const again = retries[`draw-${key}`];
+  import(assetUrl(`ha-appliance-card-draw-${key}.js`) + (again ? `&try=${again}` : ""))
     .then((m) => {
       if (!drawDeps) drawDeps = { __v: CARD_VERSION, ARC_BUTTONS, ARC_COLORS, BATTERY_LAYOUTS, BBQ_LAYOUTS, BLANKET_COLORS, CABINET_COLORS, CAMERA_LAYOUTS, CANDLE_COLORS, CHARGER_MODES, CO2_ALERT, CO2_COLORS, CO2_WARN, CONVECTOR_LAYOUTS, DIFFUSER_LAYOUTS, DOOR_TRANS_S, EV_FLOW_DEFAULT, FT_FLAVORS, FW_LIGHTS, GAS_COLORS, HRV_LAYOUTS, LAMP_LAYOUTS, LAMP_SPOTS, LAMP_WARM, LAPTOP_COLORS, MAILBOX_LAYOUTS, MAILBOX_MAX_LETTERS, MB3_PAL, MOWER_COLORS, MW_DISHES, NETATMO_COLORS, NET_LAYOUTS, OVEN_DISHES, RACK_TRANS_S, ROBOT_FLOORS, ROBOT_FLOOR_COLORS, ROBOT_LAYOUTS, SCREEN_LAYOUTS, SCREEN_LIT, SCREEN_TABLETS, SHADE_COLORS, SHELTER_COLORS, SOFA_COLORS, SOLAR_LAYOUTS, STAIR_MATERIALS, STAR_LAYOUTS, T, TANK_COLORS, TOASTER_LAYOUTS, TOOL_PACK_COLORS, TREE_PALETTES, TV_LIFT_LAYOUTS, VACUUM_COLORS, VEHICLE_COLORS, co2LevelOf, cvF, esc, hueFinishOf, lampColorOf, ntPhotoArea, ntTint, numberOrNull, photoH, t, thsColor, zoneColumns };
       drawn[key] = m.default(drawDeps);
       drawState[key] = "ready";
-      for (const fn of Array.from(langListeners)) {
-        try { fn(); } catch (e) { /* one card failing must not stop the others */ }
-      }
+      redrawAll();
     })
     .catch((err) => {
       drawState[key] = "failed";
-      console.warn(`HA-APPLIANCE-CARD: the ${key} drawing did not load (${err && err.message})`);
+      if (!retries[`draw-${key}`]) console.warn(`HA-APPLIANCE-CARD: the ${key} drawing did not load (${err && err.message})`);
+      retryLater(drawState, key, `draw-${key}`);
     });
 }
 function drawingOf(key) {
@@ -11690,84 +9328,49 @@ function drawCssOf(key) {
   return null;
 }
 
-// ---------------------------------------------------------------------------
-// Card
-// ---------------------------------------------------------------------------
 
-// What makes a card complete without a state entity: a fridge's probe, a
-// feeder's control, a charger's plug, and so on. The editor asks for a state
-// entity only when nothing else will do (#55).
-// How the lines are laid out: one under the other, in two columns, or as
-// tiles (#154).
 const LINES_LAYOUTS = ["list", "columns", "tiles"];
 function stateFreeSource(config) {
-  // Every type but the fridge is defined by a state entity. A fridge has no
-  // state to report: a temperature probe and a door contact on an ordinary
-  // fridge are a complete configuration, and demanding a state entity would
-  // only push people to point it at something meaningless.
   const fridgeOnly = config && FRIDGE_ONLY_FIELDS.some((f) => config[f]);
   const asFridge = config && (config.appliance_type === "fridge" || fridgeOnly);
   const hasFridgeSource = fridgeOnly ||
     (asFridge && !!(config.door_entity || config.power_entity));
-  // Same for a pet feeder, and for the same reason: most of them report
-  // nothing while they wait. A control to serve with, or a counter of what
-  // was served, is a complete configuration.
   const feederOnly = config && FEEDER_ONLY_FIELDS.some((f) => config[f]);
   const asFeeder = config && (config.appliance_type === "pet_feeder" || feederOnly);
   const hasFeederSource = feederOnly || (asFeeder && !!config.start_entity);
-  // And for a charger with no status to read: the plug says whether a car
-  // is there, the power meter whether it charges.
   const asCharger = config && (config.appliance_type === "ev_charger" || EV_ONLY_FIELDS.some((f) => config[f]));
   const hasChargerSource = asCharger && !!(config.vehicle_entity || config.power_entity);
-  // And for a screen: its plug's meter or one of its players is enough.
   const asScreen = config && (config.appliance_type === "screen" || ((!config.appliance_type || config.appliance_type === "auto") && SCREEN_ONLY_FIELDS.some((f) => config[f])));
   const hasScreenSource = asScreen && !!(config.power_entity || SCREEN_MEDIA_FIELDS.some((f) => config[f]));
-  // And for a pool pump on a smart plug: the meter says whether it filters.
   const asPool = config && (config.appliance_type === "pool_pump" || POOL_ONLY_FIELDS.some((f) => config[f]));
   const hasPoolSource = asPool && !!config.power_entity;
-  // And for panels, whose power is all there is to read, and a battery,
-  // read from its level or its power.
   const asSolar = config && (config.appliance_type === "solar" || SOLAR_ONLY_FIELDS.some((f) => config[f]));
   const hasSolarSource = asSolar && !!config.power_entity;
   const asBattery = config && (config.appliance_type === "home_battery" || BATTERY_ONLY_FIELDS.some((f) => config[f]));
   const hasBatterySource = asBattery && !!(config.battery_entity || config.power_entity || config.charge_power_entity || config.discharge_power_entity);
-  // And for a UPS: its input voltage says whether the mains is there.
   const asUps = config && (config.appliance_type === "ups" || UPS_ONLY_FIELDS.some((f) => config[f]));
   const hasUpsSource = asUps && !!(config.input_voltage_entity || config.battery_entity);
-  // And for a pump, a heater, a tree on a smart plug: the meter says it runs.
   const hasNtSource = !!config && NT_TYPES.includes(config.appliance_type) && config.appliance_type !== "meter" && !!config.power_entity;
-  // And for a power strip, whose sockets are all there is to read: four
-  // plugs gathered as one strip have no entity of their own (HACF #205).
   const asStrip = config && (config.appliance_type === "power_strip" || !config.appliance_type);
   const hasStripSource = asStrip && Array.isArray(config.outlets) && config.outlets.some((o) => (typeof o === "string" ? o : o && o.entity));
-  // A mailbox read from its letter and parcel counters alone (HACF #232).
   const asMailbox = config && (config.appliance_type === "mailbox" || !config.appliance_type);
   const hasMailboxSource = asMailbox && !!(config.mail_count_entity || config.parcel_count_entity || config.mail_present_entity);
-  // A BBQ thermometer read from its probes, a gas cylinder from its level or
-  // the gas left (#154, #156).
   const hasProbeSource = config && config.appliance_type === "bbq_thermometer" && !!(config.probe_entity || config.probe_2_entity);
   const hasGasSource = config && config.appliance_type === "gas_cylinder" && !!(config.level_entity || config.remaining_entity);
-  // A blood pressure monitor read from its pressure alone (#163).
   const hasBpSource = config && config.appliance_type === "blood_pressure" && !!(config.systolic_entity || config.diastolic_entity);
-  // A heated blanket read from its level alone (#157).
   const hasBlanketSource = config && config.appliance_type === "heated_blanket" && !!(config.heat_level_entity || config.zone_2_entity);
   return !!(hasFridgeSource || hasFeederSource || hasChargerSource || hasScreenSource || hasPoolSource
     || hasSolarSource || hasBatterySource || hasUpsSource || hasNtSource || hasStripSource || hasMailboxSource || hasProbeSource || hasGasSource || hasBpSource || hasBlanketSource);
 }
 
-// An entity id, as found in the card's lists.
 const ENTITY_ID_RE = /^[a-z_]+\.[a-z0-9_]+$/;
-// Lists watched on their own, up to the number drawn, or not entities at all.
 const UNWATCHED_LISTS = ["lines_order", "info_entities", "alerts_entities", "corner_entities", "zones"];
 class ApplianceCard extends HTMLElement {
   static getStubConfig(hass) {
-    // A new card starts empty: its editor asks for the entity, then offers
-    // the type it guesses from it.
     return { type: "custom:ha-appliance-card", state_entity: "" };
   }
 
   setConfig(config) {
-    // A new configuration may change what a tap does with the same markup.
     this._lastCardHtml = undefined;
     if (bpUsersOf(config).length) {
       this._bpWhole = config;
@@ -11777,11 +9380,7 @@ class ApplianceCard extends HTMLElement {
       throw new Error("ha-appliance-card: 'state_entity' is required (or, for the types that can do without it, a power_entity, outlets or another source)");
     }
     this._config = config;
-    // The release fetches each drawing on first use: ask for it now, while the
-    // states are still on their way.
     if (config.appliance_type && config.appliance_type !== "auto" && config.compact !== "hide") drawingOf(drawKeyOf(config.appliance_type));
-    // A reconfiguration changes what is drawn without touching any state, so
-    // the next hass must go through whatever the signature says.
     this._lastSignature = undefined;
     this._cycle = null;
     this._prevNormState = null;
@@ -11797,46 +9396,17 @@ class ApplianceCard extends HTMLElement {
     return 3;
   }
 
-  // Sections dashboards size a card from this rather than from getCardSize().
-  // Without it the card is guessed at and usually ends up squeezed, which is
-  // what pushes the info lines into two- and three-line wraps. The height is
-  // derived from the config, since that is what decides how many rows are
-  // actually drawn.
   getGridOptions() {
-    // Sections sizes a card from this. Counting the rows here was always an
-    // approximation: it assumed one visual line per info entity, and at half
-    // width a label like "Vitesse rotation" wraps onto two. The card then grew
-    // past the height it had declared, which a section renders as one card
-    // overlapping the next.
-    //
-    // The content is variable by construction. Info lines wrap on a narrow
-    // column, an alerts banner appears and disappears with the appliance, the
-    // button row comes and goes with the entities configured, and a fridge
-    // gains a line the moment its plug drops out. No row count is right for
-    // all of that, so the card asks for the height it actually takes and lets
-    // the grid measure it. min_rows and max_rows are deliberately absent:
-    // either one would clamp it back to a fixed height.
-    //
-    // Full width by default, because the card pairs an illustration with a
-    // column of labelled lines and half a section is where those labels start
-    // wrapping. It can go down to two columns, as narrow as Home Assistant's
-    // own button card (#159): the drawing then shrinks to the width and the
-    // text wraps. A card set to show its drawing alone (no name, no state, no
-    // lines) asks for a quarter of a section to begin with.
     const c = this._config || {};
     const drawingOnly = !c.compact && c.show_name === false && c.show_state === false && c.show_lines === false;
     return { columns: drawingOnly ? 3 : 12, min_columns: 2, rows: "auto" };
   }
 
-  // The editor is a file of its own in a release, fetched the first time a
-  // card is edited: nobody looking at a dashboard pays for it.
   static async getConfigElement() {
     await loadEditor();
     return document.createElement("ha-appliance-card-editor");
   }
 
-  // Entities this card actually reads: the *_entity config keys, the extra
-  // info lines, and the cooking zones, which nest their own entity keys.
   _watchedEntityIds() {
     const cfg = this._config || {};
     const ids = [];
@@ -11850,7 +9420,6 @@ class ApplianceCard extends HTMLElement {
     for (const e of alertEntitiesList(cfg.alerts_entities)) ids.push(e.entity);
     for (const e of entityEntries(cfg.corner_entities, CORNERS_MAX)) ids.push(e.entity);
     for (const e of entityEntries(cfg.presets, CORNERS_MAX)) ids.push(e.entity);
-    // A part's time left is found, not written: watched all the same.
     if (this._hass) for (const e of entityEntries(cfg.maintenance_entities, UPKEEP_MAX)) {
       const time = this._hass.states[e.entity] && upkeepPair(this._hass, e.entity).time;
       if (time) ids.push(time);
@@ -11859,8 +9428,6 @@ class ApplianceCard extends HTMLElement {
       if (z && z.level_entity) ids.push(z.level_entity);
       if (z && z.residual_heat_entity) ids.push(z.residual_heat_entity);
     }
-    // Every other list of entities: a strip's sockets, a printer's spools, a
-    // tank's probes. A socket switched from the drawing redraws at once.
     const walk = (v, depth) => {
       if (typeof v === "string") { if (ENTITY_ID_RE.test(v)) ids.push(v); return; }
       if (depth > 2 || !v || typeof v !== "object") return;
@@ -11870,13 +9437,6 @@ class ApplianceCard extends HTMLElement {
     return [...new Set(ids)];
   }
 
-  // A fingerprint of everything the rendered output depends on. Only the
-  // attributes the card reads are folded in: an integration that republishes
-  // telemetry every second, as Electrolux does, would otherwise defeat the
-  // whole point. alerts_entity is the exception, since its attributes are its
-  // content.
-  // The part on the bed: the one chosen, or with "random" a new one each
-  // time a job starts, kept until the next (like the oven's dishes).
   _printPart(cfg, job) {
     if (cfg.printed_part !== "random") return PRINT_PARTS.includes(cfg.printed_part) ? cfg.printed_part : "cube";
     if (this._part === undefined || (job && !this._partJob)) {
@@ -11902,33 +9462,19 @@ class ApplianceCard extends HTMLElement {
                   Array.isArray(a.options) ? a.options.join(",") : ""].join("~"));
       if (id === this._config.alerts_entity) parts.push(JSON.stringify(a));
       if (domainOf(id) === "media_player") parts.push([a.app_name, a.source, a.media_title, a.is_volume_muted, a.entity_picture].join("~"));
-      // A light changes colour or brightness without changing state or
-      // last_changed: the bulb is drawn in its colour, so that is a change.
       if (domainOf(id) === "light") parts.push(JSON.stringify([a.brightness, a.color_mode, a.rgb_color, a.hs_color, a.xy_color, a.color_temp_kelvin, a.effect]));
-      // Nor does a cover that stops halfway, a thermostat whose room warms up
-      // or a fan that speeds up (#109): the readings drawn live in attributes.
       const live = LIVE_ATTRS[domainOf(id)];
       if (live) parts.push(JSON.stringify(live.map((k) => a[k])));
     }
-    // While a fridge counts the minutes since its plug went quiet, the minute
-    // is part of what is displayed even though no state carries it. The card
-    // also ticks on its own, but a browser throttles the timers of a hidden
-    // tab, so the count has to be able to catch up on the next update too.
     if (this._belowSince) parts.push("u" + Math.floor((Date.now() - this._belowSince) / 60000));
-    // Same for a countdown to a finish time: the minute left is on screen.
     if (this._countingDown) parts.push("c" + Math.floor(Date.now() / 60000));
     return parts.join("|");
   }
 
   set hass(hass) {
-    // _render rebuilds the subtree through innerHTML, which restarts every CSS
-    // animation at zero. Home Assistant calls this setter on any state change
-    // anywhere in the system, so on a busy instance the drum never gets past a
-    // few degrees. Redraw only when something this card shows has moved.
     const sig = this._stateSignature(hass);
     const first = this._lastSignature === undefined;
     this._hass = hass;
-    // A dragged cover (#155) shows its own position again once it answers.
     const cd = this._covDrag;
     if (cd && cd.until && this._config && (stateObj(hass, this._config.state_entity) || {}).last_updated !== cd.was) {
       this._covDrag = null;
@@ -11939,9 +9485,6 @@ class ApplianceCard extends HTMLElement {
     this._render();
   }
 
-  // A feeder that does not report while it serves (Aqara's C1 over
-  // Zigbee2MQTT) is drawn serving for a moment after it was asked to, or after
-  // its count of the day goes up.
   _feedPulse(redraw) {
     this._feedUntil = Date.now() + FEED_PULSE_MS;
     if (this._feedTimer) clearTimeout(this._feedTimer);
@@ -11952,9 +9495,6 @@ class ApplianceCard extends HTMLElement {
     if (redraw) this._render();
   }
 
-  // How far a delayed start has counted down. The full length is the longest
-  // seen for that start time, kept in the browser, so a reload in the middle
-  // of a countdown does not start the bar again from nothing.
   _delayProgress(entityId, left) {
     const end = Date.now() + left * 1000;
     const key = `ha-appliance-card-delay:${entityId}`;
@@ -11969,15 +9509,11 @@ class ApplianceCard extends HTMLElement {
     return seen.total > 0 ? Math.max(0, Math.min(100, (1 - left / seen.total) * 100)) : null;
   }
 
-  // A mode picked in the menu: a select's option, a fan's preset, or a
-  // media player's source.
   _pickMode(option) {
     const cfg = this._config || {};
     const cap = this._hass ? caps(detectApplianceType(cfg, stateObj(this._hass, cfg.state_entity))) : null;
     const menu = this._hass ? cardMenuOf(this._hass, cfg, cap) : null;
     if (!menu || !menu.options.includes(option)) return this._render();
-    // A speed turns its own entity on and nothing else: the unit's own
-    // automations switch the other speeds off (#78).
     if (menu.dom === "speed") {
       const id = menu.ids[Number(option) - 1];
       if (id) this._hass.callService(domainOf(id), "turn_on", { entity_id: id });
@@ -11989,8 +9525,6 @@ class ApplianceCard extends HTMLElement {
     this._render();
   }
 
-  // A program or a delayed start picked in a line's menu (#79): a select's
-  // option, or a number set to the hours chosen.
   _pickLine(kind, option) {
     const menu = this._lineMenus && this._lineMenus[kind];
     this._lineMenu = null;
@@ -12007,10 +9541,7 @@ class ApplianceCard extends HTMLElement {
     this._render();
   }
 
-  // The colours of a light (#192), open under its line: swatches to tap, then
-  // the hue and the saturation. It stays open, to try one after the other.
   _colorMenuHtml(hass, menu) {
-    // White has no hue: the last one picked is kept, for the saturation.
     const h = menu.hs[1] > 3 || !isFinite(this._colorHue) ? menu.hs[0] : this._colorHue, s = menu.white ? 0 : menu.hs[1];
     const row = (kind, label, max, v) => `<div class="slider-row"><span class="s-label">${esc(label)}</span><input type="range" class="c-range ${kind}" data-color-range="${kind}" min="0" max="${max}" step="1" value="${v}" aria-label="${esc(label)}"></div>`;
     return `<div class="line-menu color-menu" data-color-menu="1" style="--ch:${h}"><div class="c-sws">${menu.swatches.map((w) => { const c = w.rgb.map((v) => Math.round(v)), hex = w.label || `#${c.map((v) => v.toString(16).padStart(2, "0")).join("")}`; return `<span class="c-sw${w.on ? " on" : ""}" role="button" tabindex="0" title="${esc(hex)}" aria-label="${esc(hex)}" aria-pressed="${!!w.on}" data-color-pick="${w.pick}" style="background:rgb(${c.join(",")})"></span>`; }).join("")}</div>${row("hue", t(hass, "lamp_hue"), 360, h)}${row("sat", t(hass, "lamp_saturation"), 100, s)}</div>`;
@@ -12043,7 +9574,6 @@ class ApplianceCard extends HTMLElement {
         const menu = this._lineMenus && this._lineMenus.lp_color;
         if (!menu) return;
         const kept = menu.hs[1] > 3 || !isFinite(this._colorHue) ? menu.hs[0] : this._colorHue;
-        // A hue moved on a white light gives that colour, not white again.
         if (isHue) this._setLampColor(Number(el.value) % 360, menu.white || menu.hs[1] < 10 ? 100 : menu.hs[1]);
         else this._setLampColor(kept, Number(el.value));
       });
@@ -12057,6 +9587,22 @@ class ApplianceCard extends HTMLElement {
     }
   }
 
+  _armTick() {
+    if (this._tickTimer) clearInterval(this._tickTimer);
+    this._tickTimer = null;
+    if (!this._inert && this._hasTick) {
+      this._tickTimer = setInterval(() => {
+        if (!this._root) return;
+        const now = Date.now();
+        this._root.querySelectorAll("[data-fire]").forEach((el) => {
+          const left = (Number(el.getAttribute("data-fire")) - now) / 1000, dur = Number(el.getAttribute("data-dur"));
+          if (el.tagName === "I") el.style.width = `${Math.max(0, Math.min(100, left / dur * 100))}%`;
+          else el.textContent = spkCountdown(left);
+        });
+      }, 1000);
+    }
+  }
+
   _clearCountdownTimer() {
     if (this._countdownTimer) {
       clearInterval(this._countdownTimer);
@@ -12064,41 +9610,31 @@ class ApplianceCard extends HTMLElement {
     }
   }
 
-  // Back on the page with a shot still remembered, the card draws again: the
-  // shot picks up where it was, or gives way to the state if it is over,
-  // rather than the browser playing it again from the start.
   connectedCallback() {
     (this._loops || []).forEach((a) => a.play());
     this._compose();
     this._fillStack(!!(this._config && this._config.fill_height));
-    if (this._evShot && this._hass) this._render();
+    if (this._left && this._hass && this._config) this._render();
+    this._left = false;
     if (!this._onLanguage) this._onLanguage = () => { if (this._hass && this._config) this._render(); };
     onLanguageLoaded(this._onLanguage, true);
-    // A drawing wider than the card shrinks to fit it, and grows back when
-    // the card widens: a phone turned on its side, a column resized.
     if (!this._resizer && typeof ResizeObserver !== "undefined") {
       this._resizer = new ResizeObserver(() => { this._fitDrawing(); this._unzoom(); });
       this._resizer.observe(this);
     }
   }
 
-  // A screen is drawn up to 192 px wide, more than a card gets in a phone's
-  // two columns. The space beside it is measured and the drawing scaled down
-  // to it, never up.
   _fitDrawing() {
     this._fitNarrow();
     const m = this._root && this._root.querySelector ? this._root.querySelector(".machine[data-fit-w]") : null;
     if (!m || typeof m.getAttribute !== "function" || !this.style || typeof this.style.setProperty !== "function") return;
     const need = parseFloat(m.getAttribute("data-fit-w"));
-    // Beside the text, a screen is drawn the size of every other appliance.
     const side = !!(this._card && this._card.classList && this._card.classList.contains("cmp-side"));
     const room = side ? 96 : m.parentElement ? m.parentElement.clientWidth / illustrationSizeOf(this._config && this._config.illustration_size) : 0;
     const fit = need > 0 && room > 0 ? Math.min(1, room / need) : 1;
     this.style.setProperty("--scr-fit", String(Math.round(fit * 1000) / 1000));
   }
 
-  // What the drawing plays goes to the browser's compositor (#170), once the
-  // card is on the page: before that nothing has its size nor its style.
   _compose() {
     if (!this.isConnected || !this._card || !this._config || standsStill(this._config)) return;
     composeSmil(this._card, this._loops);
@@ -12110,11 +9646,6 @@ class ApplianceCard extends HTMLElement {
     unzoomSvgs(this._card.querySelector(".machine"));
   }
 
-  // A card given two or three columns of a section (#159) is narrower than
-  // its drawing: the card tightens its padding and its corner icons, and the
-  // drawing is scaled down to the width there is, never up. A screen fits
-  // itself above, and the drawing beside the text in compact mode is small
-  // already.
   _fitNarrow() {
     const card = this._card;
     if (!card || !card.classList || typeof getComputedStyle !== "function" || !this.style || typeof this.style.setProperty !== "function") return;
@@ -12137,9 +9668,6 @@ class ApplianceCard extends HTMLElement {
     else this.style.setProperty("--pic-zoom", String(Math.round(fit * 1000) / 1000));
   }
 
-  // A vertical stack stretched beside another card keeps its slack for itself
-  // (#182): Home Assistant wraps each card in a hui-card of its content's
-  // height, and "100%" of that is no more. The wrapper is asked to grow.
   _fillStack(on) {
     const slot = this.parentElement;
     const root = slot && slot.localName === "hui-card" && slot.style && slot.getRootNode ? slot.getRootNode() : null;
@@ -12149,6 +9677,7 @@ class ApplianceCard extends HTMLElement {
   }
 
   disconnectedCallback() {
+    this._left = true;
     (this._loops || []).forEach((a) => a.pause());
     clearTimeout(this._covHold);
     this._covDrag = null;
@@ -12173,12 +9702,18 @@ class ApplianceCard extends HTMLElement {
     this._lcRetryTimer = null;
     if (this._lcCloseTimer) clearTimeout(this._lcCloseTimer);
     this._lcCloseTimer = null;
+    if (this._useTimer) clearTimeout(this._useTimer);
+    this._useTimer = null;
+    if (this._reminderTimer) clearInterval(this._reminderTimer);
+    this._reminderTimer = null;
+    if (this._periodTimer) clearInterval(this._periodTimer);
+    this._periodTimer = null;
     this._cancelHold();
+    clearTimeout(this._cardHold);
+    this._cardHold = null;
     this._disarm();
   }
 
-  // Nothing changes on a plug that has stopped drawing, so nothing would
-  // tell the card that the delay is over: it wakes itself up.
   _armOffDelay(ms) {
     if (this._inert) return;
     if (this._offDelayTimer) clearTimeout(this._offDelayTimer);
@@ -12188,10 +9723,6 @@ class ApplianceCard extends HTMLElement {
     }, ms + 500);
   }
 
-  // Nothing need change on a charger once a plug has gone in or out, so
-  // nothing would tell the card that the shot is over: it wakes itself up to
-  // draw the state as it is. Left drawn, the shot would play again whenever
-  // the browser shows the card anew, back from another view.
   _armEvShotEnd(ms) {
     if (this._inert) return;
     if (this._evShotTimer) clearTimeout(this._evShotTimer);
@@ -12201,8 +9732,6 @@ class ApplianceCard extends HTMLElement {
     }, ms + 50);
   }
 
-  // Reads the history for the last cycle that ran to its end: once, again
-  // when a cycle ends before the card's eyes, and at most every half hour.
   _lookUpLastCycle(cfg, type, fromPower, threshold) {
     const hass = this._hass;
     if (this._inert || !hass || typeof hass.callWS !== "function") return;
@@ -12234,25 +9763,146 @@ class ApplianceCard extends HTMLElement {
     Promise.resolve(req).then((res) => {
       if (this._lastCycleKey !== key) return;
       const rows = res && res[entity];
-      const runs = fromPower ? powerRuns(rows, threshold, gapMs, Date.now(), from)
+      const runs = fromPower ? powerRuns(rows, threshold / wattsPerUnit(hass, entity), gapMs, Date.now(), from)
         : stateRuns(rows, (raw) => normFor(type, raw, cfg.state_map), from);
       const lc = lastFinishedRun(runs);
       this._lastCycle = lc;
-      // The recorder writes in batches, so the history read the moment a
-      // cycle ends may not hold its last rows yet: the cycle still looks
-      // open and the one before it is shown (#24). Until the cycle the card
-      // saw end is in the history, it reads it again a little later.
+      this._lastCycleRows = fromPower ? rows : null;
       const seen = this._lcEndSeenAt;
       if (seen && !(lc && lc.end >= seen - gapMs - 5 * 60000)) this._armLastCycleRetry();
       else this._lcEndSeenAt = null;
-      // A cycle that stopped drawing less than power_off_delay ago is not over
-      // yet, so the one before it is shown. A card opened in that window never
-      // sees the end happen, and kept the old cycle until its half-hourly read
-      // (#24). It reads again the moment the delay runs out.
       const last = runs[runs.length - 1];
       this._armLastCycleClose(last && last.closesAt);
       this._render();
     }, () => {});
+  }
+
+  _lookUpCycleUse(cfg, lc, powerRows) {
+    const hass = this._hass;
+    if (!lc || this._inert || !hass || typeof hass.callWS !== "function") return null;
+    const has = (id) => (id && stateObj(hass, id) ? id : null);
+    const use = !!cfg.show_last_cycle;
+    const priceId = use && /^[a-z_]+\.[a-z0-9_]+$/i.test(String(cfg.energy_price || "").trim()) ? has(String(cfg.energy_price).trim()) : null;
+    const src = { energy: use ? has(cfg.energy_entity) : null, power: use ? has(cfg.power_entity) : null, water: use ? has(cfg.cycle_water_entity) : null,
+      priceId, price: energyPriceOf(hass, cfg.energy_price), energyUnit: unitOf(hass, cfg.energy_entity), wattsPerUnit: wattsPerUnit(hass, cfg.power_entity) };
+    const door = cfg.door_reminder ? has(cfg.door_entity) : null;
+    const moved = door ? stateObj(hass, door).last_changed || "" : "";
+    const key = [lc.start, lc.end, src.energy, src.power, src.water, priceId, door, moved].join("|");
+    const now = Date.now();
+    const cur = this._cycleUse;
+    if (cur && cur.key === key && !(cur.at - lc.end < 10 * 60000 && now - cur.at > 3 * 60000)) return cur;
+    if (this._cycleUsePending === key) return cur && cur.key === key ? cur : null;
+    const ids = [...new Set([src.energy, powerRows ? null : src.power, src.water, priceId, door].filter(Boolean))];
+    const done = (res) => {
+      if (this._cycleUsePending !== key) return;
+      this._cycleUsePending = null;
+      const all = powerRows && src.power ? { ...(res || {}), [src.power]: powerRows } : res || {};
+      const isOpen = (raw) => doorStateOpen(raw, cfg) !== !!cfg.door_invert;
+      this._cycleUse = { key, at: Date.now(), ...cycleUseOf(all, lc, src), opened: !!door && doorOpenedSince(all[door], lc.end, isOpen) };
+      if (this._cycleUse.at - lc.end < 10 * 60000 && !this._useTimer) {
+        this._useTimer = setTimeout(() => { this._useTimer = null; this._render(); }, 3 * 60000 + 1000);
+      }
+      this._render();
+    };
+    this._cycleUsePending = key;
+    if (!ids.length) {
+      Promise.resolve({}).then(done);
+      return null;
+    }
+    try {
+      Promise.resolve(hass.callWS({
+        type: "history/history_during_period",
+        start_time: new Date(lc.start).toISOString(),
+        end_time: new Date(door ? now : Math.min(now, lc.end + CYCLE_USE_LATE_MS)).toISOString(),
+        entity_ids: ids,
+        include_start_time_state: true,
+        significant_changes_only: false,
+        minimal_response: true,
+        no_attributes: true,
+      })).then(done, () => done({}));
+    } catch (e) {
+      this._cycleUsePending = null;
+    }
+    return null;
+  }
+
+  _lookUpPastCycles(cfg, type, fromPower, threshold) {
+    const hass = this._hass;
+    if (this._inert || !hass || typeof hass.callWS !== "function") return null;
+    const entity = fromPower ? cfg.power_entity : cfg.state_entity;
+    if (!entity) return null;
+    const gapMs = Math.max(PAST_GAP_MIN, parseFloat(cfg.power_off_delay) || 0) * 60000;
+    const limit = fromPower ? threshold / wattsPerUnit(hass, entity) : NaN;
+    const program = cfg.active_program_entity || cfg.program_entity || "";
+    const key = [entity, type, fromPower ? `${threshold}|${gapMs}` : "", program].join("|");
+    const now = Date.now();
+    const cur = this._pastCycles;
+    if (cur && cur.key === key && !this._pastStale && now - cur.at < 6 * 3600000) return cur.runs;
+    if (this._pastPending === key) return cur && cur.key === key ? cur.runs : null;
+    this._pastPending = key;
+    this._pastStale = false;
+    const from = now - PAST_CYCLES_MS;
+    const ws = (msg) => { try { return Promise.resolve(hass.callWS(msg)).catch(() => null); } catch (e) { return Promise.resolve(null); } };
+    const history = (ids, start) => ws({ type: "history/history_during_period", start_time: new Date(start).toISOString(), end_time: new Date(now).toISOString(),
+      entity_ids: ids, include_start_time_state: true, significant_changes_only: false, minimal_response: true, no_attributes: true });
+    const runs = fromPower
+      ? ws({ type: "recorder/statistics_during_period", start_time: new Date(from).toISOString(), end_time: new Date(now).toISOString(), statistic_ids: [entity], period: "5minute", types: ["max"] })
+        .then((res) => {
+          const rows = res && res[entity];
+          if (Array.isArray(rows) && rows.length) return statRuns(rows, limit, gapMs, now);
+          const start = now - LAST_CYCLE_POWER_MS;
+          return history([entity], start).then((r) => powerRuns(r && r[entity], limit, gapMs, now, start).filter((x) => x.end !== null && !x.cut));
+        })
+      : history([entity], from).then((res) => stateRuns(res && res[entity], (raw) => normFor(type, raw, cfg.state_map), from));
+    Promise.all([runs, program ? history([program], from) : null]).then(([list, prog]) => {
+      if (this._pastPending !== key) return;
+      this._pastPending = null;
+      const words = prog && prog[program];
+      this._pastCycles = { key, at: Date.now(), runs: list.map((r) => ({ start: r.start, ms: r.end - r.start, program: words ? programAt(words, r.start) : "" })) };
+      this._render();
+    });
+    return cur && cur.key === key ? cur.runs : null;
+  }
+
+  _lookUpPeriods(cfg, periods) {
+    const hass = this._hass;
+    if (this._inert || !hass || typeof hass.callWS !== "function") return null;
+    const energy = cfg.energy_entity || "", power = cfg.power_entity || "";
+    if (!energy && !power) return null;
+    const now = Date.now();
+    const starts = {};
+    periods.forEach((p) => { starts[p] = usePeriodStart(p, now, firstWeekday(hass)); });
+    const priceText = String(cfg.energy_price === undefined || cfg.energy_price === null ? "" : cfg.energy_price).trim();
+    const priceId = /^[a-z_]+\.[a-z0-9_]+$/i.test(priceText) ? priceText : "";
+    const key = [energy, power, priceText, JSON.stringify(starts)].join("|");
+    const cur = this._periodUse;
+    if (cur && cur.key === key && now - cur.at < HISTORY_REFRESH_MS) return cur;
+    if (this._periodPending === key) return cur && cur.key === key ? cur : null;
+    this._periodPending = key;
+    const from = Math.min(...Object.values(starts));
+    const ids = [...new Set([energy, power, priceId].filter(Boolean))];
+    const ask = (start, period) => {
+      try {
+        return Promise.resolve(hass.callWS({ type: "recorder/statistics_during_period", start_time: new Date(start).toISOString(), end_time: new Date(now).toISOString(),
+          statistic_ids: ids, period, types: ["change", "mean"], units: { energy: "kWh", power: "W" } })).catch(() => null);
+      } catch (e) {
+        return Promise.resolve(null);
+      }
+    };
+    Promise.all([ask(from, "hour"), ask(Math.max(from, now - 3 * 3600000), "5minute")]).then(([h, m]) => {
+      if (this._periodPending !== key) return;
+      this._periodPending = null;
+      const hours = h || {}, mins = m || {};
+      const counted = (res) => (energy && Array.isArray(res[energy]) ? res[energy].filter((r) => Number.isFinite(r.change)) : []);
+      const useEnergy = counted(hours).length + counted(mins).length > 0;
+      const rows = (res, share) => (useEnergy ? counted(res).map((r) => ({ start: r.start, kwh: Math.max(0, r.change) }))
+        : (Array.isArray(res[power]) ? res[power] : []).filter((r) => Number.isFinite(r.mean)).map((r) => ({ start: r.start, kwh: (Math.max(0, r.mean) * share) / 1000 })));
+      const hr = rows(hours, 1), mn = rows(mins, 1 / 12);
+      this._periodUse = { key, at: Date.now(), entity: useEnergy ? energy : power, of: hr.length + mn.length
+        ? periodUse(starts, hr, mn, priceId ? hours[priceId] : null, energyPriceOf(this._hass, cfg.energy_price)) : null };
+      this._render();
+    });
+    return cur && cur.key === key ? cur : null;
   }
 
   _armLastCycleClose(at) {
@@ -12282,9 +9932,6 @@ class ApplianceCard extends HTMLElement {
     this._render();
   }
 
-  // Reads the state history once per cycle to find where it really began.
-  // Without a recorder, or with the entity excluded from it, the last change
-  // of state stays the best guess.
   _lookUpCycle(cycle, cfg, type) {
     const hass = this._hass;
     if (this._inert) return;
@@ -12306,7 +9953,6 @@ class ApplianceCard extends HTMLElement {
       return;
     }
     Promise.resolve(req).then((res) => {
-      // The cycle may have ended, or the card been reconfigured, meanwhile.
       if (this._cycle !== cycle) return;
       const found = cycleFromHistory(res && res[cfg.state_entity], (raw) => normFor(type, raw, cfg.state_map));
       if (!found || found.start > cycle.start) return;
@@ -12315,8 +9961,6 @@ class ApplianceCard extends HTMLElement {
     }, () => {});
   }
 
-  // A cycle read from a plug, opened in its middle: its meter's history says
-  // when the plug began to draw.
   _lookUpPowerCycle(cycle, cfg, threshold) {
     const hass = this._hass;
     if (this._inert || !hass || typeof hass.callWS !== "function" || !cfg.power_entity) return;
@@ -12340,7 +9984,7 @@ class ApplianceCard extends HTMLElement {
     Promise.resolve(req).then((res) => {
       if (this._cycle !== cycle) return;
       const gapMs = Math.max(0, parseFloat(cfg.power_off_delay) || 0) * 60000;
-      const runs = powerRuns(res && res[cfg.power_entity], threshold, gapMs, Date.now(), from);
+      const runs = powerRuns(res && res[cfg.power_entity], threshold / wattsPerUnit(hass, cfg.power_entity), gapMs, Date.now(), from);
       const last = runs[runs.length - 1];
       if (!last || last.end !== null || last.start > cycle.start) return;
       cycle.start = last.start;
@@ -12348,8 +9992,6 @@ class ApplianceCard extends HTMLElement {
     }, () => {});
   }
 
-  // Today's running time and starts, read from the history of the meter or of
-  // the state since midnight, and kept five minutes.
   _lookUpToday(cfg, type, fromPower, threshold) {
     const hass = this._hass;
     if (this._inert || !hass || typeof hass.callWS !== "function") return;
@@ -12389,10 +10031,6 @@ class ApplianceCard extends HTMLElement {
     }, () => { this._todayPending = null; });
   }
 
-  // Today's runs: the history read, then what the card saw happen since
-  // (HACF #127). The history is kept five minutes and the recorder writes
-  // late, so a lamp switched on a moment ago would otherwise wait for the
-  // next read to be counted, and two quick switches between reads not at all.
   _todayRuns(cfg) {
     const td = this._today;
     if (!td || !td.rows) return null;
@@ -12407,16 +10045,12 @@ class ApplianceCard extends HTMLElement {
       seen.rows = seen.rows.filter((e) => e.lc > last);
     }
     const rows = td.rows.concat(this._todaySeen && this._todaySeen.key === td.key ? this._todaySeen.rows : []);
-    return td.fromPower ? powerRuns(rows, td.threshold, td.gapMs, Date.now(), td.from)
+    return td.fromPower ? powerRuns(rows, td.threshold / wattsPerUnit(this._hass, td.entity), td.gapMs, Date.now(), td.from)
       : stateRunsOpen(rows, (raw) => todayNormFor(td.type, raw, cfg.state_map, /^(climate|water_heater)\./.test(td.entity)), td.from);
   }
 
-  // A blood pressure monitor goes offline between two measurements, its
-  // sensors with it (#163): what they last read comes from Home Assistant's
-  // history, looked up at most every half hour. Nothing is kept in the browser.
   _bpKept(cfg) {
     const hass = this._hass;
-    // Every user's at once: the next tab has nothing left to look up.
     const ids = [...new Set(bpIds(cfg).concat(...bpUsersOf(cfg).map((u) => bpIds(u))))].filter((id) => { const s = stateObj(hass, id); return !s || bpOffline(s.state); }).sort();
     if (!ids.length) return null;
     const key = ids.join("|"), now = Date.now();
@@ -12439,16 +10073,10 @@ class ApplianceCard extends HTMLElement {
     return this._bpFound || null;
   }
 
-  // Unfolded by a tap, or from the start with history_open (#188).
   _historyShown() {
     return this._historyOpen === undefined ? !!(this._config && this._config.history_open) : !!this._historyOpen;
   }
 
-  // Reads the history once the curve is unfolded, then keeps it five
-  // minutes: a dashboard left open does not ask the recorder at every render.
-  // Up to two days the raw history; past that Home Assistant's statistics, or
-  // the raw history again for a sensor that keeps none; a washer's, a dryer's
-  // or a dishwasher's days as bars.
   _lookUpHistory(entity, hours, bars, second) {
     const hass = this._hass;
     if (this._inert || !hass || typeof hass.callWS !== "function" || !entity) return;
@@ -12498,39 +10126,25 @@ class ApplianceCard extends HTMLElement {
     }, () => { this._historyPending = null; });
   }
 
-  // A control is not always a button. A pet feeder dispenses from a select set
-  // to START (Aqara over Zigbee2MQTT) or from a number written with the number
-  // of portions (Tuya), and a card that only knew how to press buttons would
-  // be tied to one brand, which is the one thing this card refuses to be.
   _call(entityId, opts) {
     if (!this._hass || !entityId) return;
-    // A feeder served from the card is serving: draw it at once, without
-    // waiting for a counter that may take ten seconds or never come.
     if (this._isFeeder && this._config && entityId === this._config.start_entity) this._feedPulse(true);
     const domain = domainOf(entityId);
-    // A robot's own controls name their service: start, pause, the way home.
     if (opts && opts.service) return this._hass.callService(domain, opts.service, { entity_id: entityId });
     if (domain === "select" || domain === "input_select") {
       const option = (opts && opts.option) || soleOption(this._hass, entityId);
-      // Without an option there is nothing to pick, and picking the wrong one
-      // would run the wrong programme: open the entity and let the user choose.
       if (!option) return this._moreInfo(entityId);
       return this._hass.callService(domain, "select_option", { entity_id: entityId, option });
     }
-    // A lamp's brightness, from its slider (#181).
     if (domain === "light" && opts && Number(opts.value) > 0) {
       return this._hass.callService("light", "turn_on", { entity_id: entityId, brightness_pct: Number(opts.value) });
     }
-    // A humidifier's setpoint, from its slider (#89).
-    // A button sends no value, which reads as null: its power button is a toggle (#94).
     if (domain === "humidifier" && opts && opts.value !== undefined && opts.value !== null && opts.value !== "") {
       return this._hass.callService("humidifier", "set_humidity", { entity_id: entityId, humidity: Number(opts.value) });
     }
-    // A thermostat's power button names the mode it goes to (HACF #294).
     if (domain === "climate" && opts && opts.option) {
       return this._hass.callService("climate", "set_hvac_mode", { entity_id: entityId, hvac_mode: opts.option });
     }
-    // A thermostat's setpoint, from its buttons (#150).
     if (domain === "climate" && opts && opts.value !== undefined && opts.value !== null && opts.value !== "" && Number.isFinite(Number(opts.value))) {
       return this._hass.callService("climate", "set_temperature", { entity_id: entityId, temperature: Number(opts.value) });
     }
@@ -12541,12 +10155,7 @@ class ApplianceCard extends HTMLElement {
       }
       return this._hass.callService(domain, "set_value", { entity_id: entityId, value: Number(value) });
     }
-    // Plenty of ovens expose their lamp as a binary_sensor: it reports the
-    // light, it does not drive it. Toggling one only writes an error to the
-    // log, so the click opens the entity instead, which is the one useful
-    // thing left to do with a reading.
     if (READ_ONLY_DOMAINS.includes(domain)) return this._moreInfo(entityId);
-    // A lock is opened from its own dialog: a stray tap must never unlock a door.
     if (domain === "lock") return this._moreInfo(entityId);
     if (domain === "button" || domain === "input_button") {
       this._hass.callService(domain, "press", { entity_id: entityId });
@@ -12555,32 +10164,19 @@ class ApplianceCard extends HTMLElement {
     } else if (domain === "script" || domain === "scene") {
       this._hass.callService(domain, "turn_on", { entity_id: entityId });
     } else if (domain === "automation") {
-      // Toggling an automation would switch it off, silently, which is the
-      // opposite of what a button reading "start" is asking for.
       this._hass.callService("automation", "trigger", { entity_id: entityId });
     } else {
       this._hass.callService("homeassistant", "toggle", { entity_id: entityId });
     }
   }
 
-  // How a control answers a finger (#28). "tap", the default, runs it at once.
-  // "hold" runs it only after a long press, so a stray tap or a child's finger
-  // does nothing. "off" never runs it from the card: a tap does nothing and a
-  // long press opens the entity. The press is timed on the card, not on the
-  // button, because a state update redraws the buttons mid-press and the
-  // release would then land on a new one that knows nothing of the old timer.
   _wireControl(el, mode, entityId, run) {
     mode = activationOf(mode);
-    // The phone vibrates when a control acts, as Home Assistant's own
-    // buttons do: the Companion app listens for a haptic event on the window.
     const act = run;
     run = () => {
       haptic("light");
       act();
     };
-    // "confirm": the first tap arms the control, a second one within three
-    // seconds runs it. The armed key outlives a redraw, so a state update
-    // between the two taps does not lose it.
     if (mode === "confirm") {
       const key = [entityId, el.getAttribute("data-service") || "", el.getAttribute("data-option") || "", el.getAttribute("data-value") || ""].join("|");
       if (this._armedKey === key && Date.now() < this._armedUntil) this._showArmed(el);
@@ -12595,9 +10191,6 @@ class ApplianceCard extends HTMLElement {
         haptic("selection");
         this._armedKey = key;
         this._armedUntil = Date.now() + CONFIRM_MS;
-        // The red, armed look is put on after the markup is written, so the
-        // markup alone does not change: the unchanged-redraw shortcut must
-        // not keep the old buttons, on arming and on letting go alike.
         this._armTimer = setTimeout(() => {
           this._disarm();
           this._lastCardHtml = undefined;
@@ -12615,6 +10208,7 @@ class ApplianceCard extends HTMLElement {
       });
       return;
     }
+    if (el.setAttribute) el.setAttribute("data-hold-own", "");
     el.addEventListener("pointerdown", () => {
       this._cancelHold();
       this._holdTimer = setTimeout(() => {
@@ -12624,15 +10218,10 @@ class ApplianceCard extends HTMLElement {
       }, HOLD_MS);
     });
     ["pointerup", "pointerleave", "pointercancel"].forEach((type) => el.addEventListener(type, () => this._cancelHold()));
-    // A long press on a phone would otherwise bring up the copy menu.
     el.addEventListener("contextmenu", (ev) => { if (ev && ev.preventDefault) ev.preventDefault(); });
     el.addEventListener("click", (ev) => { if (ev && ev.stopPropagation) ev.stopPropagation(); });
   }
 
-  // A cover moved with a finger on its drawing (#155): up and down for a
-  // shutter, a blind or slats, down and up for an awning, across for a
-  // curtain. The drawing follows the finger; let go, the cover is sent there.
-  // A tap without moving stays a tap. Only a cover that takes a position.
   _coverDraggable(cfg) {
     if (!cfg || cfg.cover_drag === false || !this._covDraw || !cfg.state_entity) return false;
     const s = stateObj(this._hass, cfg.state_entity);
@@ -12676,13 +10265,11 @@ class ApplianceCard extends HTMLElement {
         window.removeEventListener("pointercancel", end);
         const d = this._covDrag;
         if (!d || !d.active) { this._covDrag = null; return; }
-        // The click that ends a drag opens nothing.
         const eat = (c) => { c.stopPropagation(); c.preventDefault(); };
         window.addEventListener("click", eat, { capture: true, once: true });
         setTimeout(() => window.removeEventListener("click", eat, { capture: true }), 350);
         if (e.type === "pointerup" && d.p !== null) {
           this._hass.callService("cover", "set_cover_position", { entity_id: cfg.state_entity, position: d.p });
-          // Held where the finger left it until the cover answers.
           const was = (stateObj(this._hass, cfg.state_entity) || {}).last_updated;
           d.until = Date.now() + 4000;
           d.was = was;
@@ -12709,8 +10296,6 @@ class ApplianceCard extends HTMLElement {
     el.setAttribute("title", t(this._hass, "confirm_again"));
   }
 
-  // A tap on an alarm or a timer (#136): the first arms it, the second within
-  // three seconds deletes it.
   _tapDelete(key) {
     const del = this._dels && this._dels[key];
     if (!del) return;
@@ -12745,19 +10330,11 @@ class ApplianceCard extends HTMLElement {
     this.dispatchEvent(ev);
   }
 
-  // What a tap on the card does. Home Assistant's own action config, the one
-  // every dashboard already speaks, rather than a wording of the card's: a tap
-  // opens the entity unless the YAML says otherwise (HACF). fire-dom-event is
-  // the one the popup cards are built on: browser_mod listens for ll-custom
-  // and reads the action itself, so the card hands it over whole.
   _tap(cfg, fallback, confirmed) {
     const action = cfg.tap_action || {};
     const kind = action.action || "more-info";
     const entityId = action.entity || cfg.state_entity || fallback;
     if (kind === "none") return;
-    // A tap that acts asks for a second one within three seconds when the
-    // card's controls do, or with Home Assistant's own `confirmation`
-    // (HACF #306): a phone in a pocket must not open a gate.
     const acts = ["toggle", "perform-action", "call-service"].includes(kind);
     if (!confirmed && kind !== "more-info" && (action.confirmation || (acts && activationOf(cfg.controls_activation) === "confirm"))) {
       const key = `tap|${JSON.stringify(action)}`;
@@ -12793,8 +10370,6 @@ class ApplianceCard extends HTMLElement {
       this._hass.callService("homeassistant", "toggle", { entity_id: entityId });
       return;
     }
-    // "call-service" was renamed "perform-action" in 2024.8, and both spellings
-    // are still written in dashboards today.
     if ((kind === "call-service" || kind === "perform-action") && this._hass) {
       const called = action.perform_action || action.service;
       const [domain, service] = String(called || "").split(".");
@@ -12803,9 +10378,40 @@ class ApplianceCard extends HTMLElement {
       }
       return;
     }
-    // Anything else, an action the card does not know or one missing what it
-    // needs, opens the entity: a tap that does nothing at all reads as broken.
     this._moreInfo(entityId);
+  }
+
+  _wireHold() {
+    const card = this._card;
+    const stop = () => { clearTimeout(this._cardHold); this._cardHold = null; };
+    card.addEventListener("pointerdown", (ev) => {
+      stop();
+      this._held = false;
+      const cfg = this._config;
+      const action = holdActionOf(cfg);
+      if (!action || (ev.button !== undefined && ev.button > 0)) return;
+      const el = ev.target && ev.target.closest ? ev.target.closest(HOLD_SKIP) : null;
+      if (el) return;
+      const at = [ev.clientX || 0, ev.clientY || 0];
+      this._holdAt = at;
+      this._cardHold = setTimeout(() => {
+        this._cardHold = null;
+        this._held = true;
+        haptic("medium");
+        this._tap({ ...this._config, tap_action: action }, noStateSourceOf(this._config, detectApplianceType(this._config, stateObj(this._hass, this._config.state_entity))));
+      }, HOLD_MS);
+    });
+    card.addEventListener("pointermove", (ev) => {
+      if (this._cardHold && this._holdAt && Math.hypot((ev.clientX || 0) - this._holdAt[0], (ev.clientY || 0) - this._holdAt[1]) > 10) stop();
+    });
+    ["pointerup", "pointercancel", "pointerleave"].forEach((type) => card.addEventListener(type, stop));
+    card.addEventListener("click", (ev) => {
+      if (!this._held) return;
+      this._held = false;
+      ev.stopPropagation();
+      ev.preventDefault();
+    }, true);
+    card.addEventListener("contextmenu", (ev) => { if (holdActionOf(this._config) && (this._held || this._cardHold)) ev.preventDefault(); });
   }
 
   _render() {
@@ -12820,34 +10426,16 @@ class ApplianceCard extends HTMLElement {
     const applianceType = detectApplianceType(cfg, st);
     const cap = caps(applianceType);
     let norm = normFor(applianceType, rawState, cfg.state_map);
-    // Miele's on is a machine switched on with no programme; its enum says so.
     if (String(rawState).trim().toLowerCase() === "on" && st && Array.isArray(st.attributes.options) && st.attributes.options.includes("in_use") && !(cfg.state_map && "on" in cfg.state_map)) norm = "idle";
 
-    // HomeWhiz says a finished cycle in its message rather than in its state:
-    // the washer goes back to "on" and asks for the laundry back, the dryer and
-    // the dishwasher call the programme complete, and only a while later does
-    // the machine switch itself off (issue #18). Still switched on, it is
-    // finished; switched off, it is off.
     if (rawState === "device_state_on" && cfg.phase_entity) {
       const pst = stateObj(hass, cfg.phase_entity);
       if (pst && homewhizDone(pst.state)) norm = "done";
     }
 
-    // A power threshold, when configured, wins over the state entity: on a
-    // smart-plug setup the state entity is the plug itself, which reads "on"
-    // as soon as the appliance is plugged in and says nothing about whether
-    // it is actually doing anything.
     let powerDerived = false;
-    // In watts whatever the plug counts in: a meter in kW is not 0.5 W.
     const watts = cfg.power_entity ? wattsOf(hass, cfg.power_entity) : null;
     const hasThreshold = cfg.power_on_threshold !== undefined && cfg.power_on_threshold !== "";
-    // Pointing state_entity at the power meter itself can only mean "derive the
-    // state from it"; without a default threshold the card would print a bare
-    // wattage as the appliance's state.
-    // A plug's switch only says the appliance is plugged in: with a meter on
-    // the same plug, what it draws says whether it works, against a threshold
-    // of its own type when none is set (#plug-only). A state from an
-    // integration says more than a meter, and keeps the say.
     const plugState = !!cfg.power_entity && plugSourceOf(cfg, applianceType);
     const threshold = hasThreshold
       ? parseFloat(cfg.power_on_threshold)
@@ -12860,22 +10448,9 @@ class ApplianceCard extends HTMLElement {
         : cfg.power_entity === cfg.state_entity
           ? 10
           : NaN;
-    // A fridge is excluded here on purpose: its compressor cycles all day, so
-    // reading the meter as a cycle state would report "finished" every twenty
-    // minutes. What the meter says on a fridge is whether it is still plugged
-    // in, and that is decided further down with the health summary. A charger
-    // too: its meter only stands in for a status it does not have, together
-    // with the plug, further down.
     if (!cap.fridgeTemp && !cap.evCharger && !cap.screen && !cap.network && !cap.solar && !cap.homeBattery && !cap.ups && cfg.power_entity && isFinite(threshold)) {
       let derived = powerDerivedState(watts, threshold, this._powerWasRunning);
-      // A hood or a hob has nothing to finish: once it draws nothing it is off.
       if (derived === "done" && ["hood", "cooktop"].includes(applianceType)) derived = "idle";
-      // A pause under the threshold is not the end: a dishwasher drying, a
-      // washer soaking. With power_off_delay the card waits that many minutes
-      // below the threshold before it calls the cycle finished.
-      // A dishwasher on a plug dries on the heat it left in the tub, drawing
-      // next to nothing for a while before it is done: the card waits that
-      // long unless told otherwise.
       const offDelayCfg = cfg.power_off_delay === undefined || cfg.power_off_delay === "" ? (applianceType === "dishwasher" ? DW_DRY_MIN : 0) : cfg.power_off_delay;
       const offDelayMs = Math.max(0, parseFloat(offDelayCfg) || 0) * 60000;
       if (derived === "running") this._powerBelowSince = null;
@@ -12888,34 +10463,21 @@ class ApplianceCard extends HTMLElement {
         }
       }
       if (derived) {
-        // Only "running" flips the latch on. "done" must leave it set, or the
-        // next render would fall straight back to "idle" and the finished
-        // cycle would never be shown.
         if (derived === "running") this._powerWasRunning = true;
         else if (derived === "idle") this._powerWasRunning = false;
         norm = derived;
         powerDerived = true;
-        // A coffee machine or a rice cooker done with its work keeps a hot
-        // plate or a warm pot going on a few watts: that is keeping warm,
-        // not finished, until the plug reads nothing at all.
         if (KEEP_WARM_TYPES.includes(applianceType) && derived !== "running" && plugState && watts > KEEP_WARM_W
           && !(st && String(st.state).toLowerCase() === "off")) norm = "keep_warm";
       }
     }
 
-    // A printer whose stage says the job stopped is stopped, whatever its
-    // state or its plug read: an Elegoo keeps its machine state at printing
-    // through a filament pause, and a bed held hot draws enough to look busy.
-    // An entry of state_map for the stage's word says what it is.
     if (applianceType === "printer_3d" && cfg.phase_entity && isActiveState(norm)) {
       const pst = stateObj(hass, cfg.phase_entity);
       const hold = pst ? printerStageHold(pst.state, cfg.state_map) : "";
       if (hold) norm = hold;
     }
 
-    // A delayed start counting down (#56): Home Connect's StartInRelative, or
-    // any countdown in seconds, minutes or as a start time. While it runs the
-    // machine waits, whatever word its state uses for waiting.
     let delaySec = null;
     if (cfg.delay_entity && cap.cycle) {
       const d = remainingSeconds(hass, cfg.delay_entity, cfg.delay_unit, true);
@@ -12924,98 +10486,57 @@ class ApplianceCard extends HTMLElement {
         if (!CONTROL_RUNNING.includes(norm) && !["paused", "error"].includes(norm)) norm = "delayed";
       }
     }
-    // hide_when_off (#79): with its power switch off, an appliance reads Off
-    // whatever its state sensor last said, and shows its state alone.
     const toggleSt = cfg.toggle_entity ? stateObj(hass, cfg.toggle_entity) : null;
     const offHidden = !!cfg.hide_when_off && ((!!toggleSt && String(toggleSt.state).toLowerCase() === "off") || norm === "off");
     if (offHidden) { norm = "idle"; delaySec = null; }
-    // Its power switch off and its own sensors gone with it: an Elegoo on a
-    // plug switched off reads unavailable, and that is an appliance off, not
-    // an unknown state. Read as Off further down, with the plug cut.
     const toggleCut = !offHidden && !!toggleSt && ["switch", "input_boolean"].includes(domainOf(cfg.toggle_entity))
       && String(toggleSt.state).toLowerCase() === "off" && ["unknown", "unavailable", "none", ""].includes(String(rawState).trim().toLowerCase());
     let color = STATE_COLORS[norm] || STATE_COLORS.unknown;
     const rawIsMeaningless = ["unknown", "unavailable", "none", ""].includes(String(rawState).trim().toLowerCase());
-    // When the raw state doesn't match any known vocabulary, show it as-is
-    // instead of a generic "Unknown" label, which is common for custom template
-    // sensors (e.g. power-threshold based presence) whose wording we can't
-    // guess. Falls back to the translated label when there's truly no data.
-    // state_show_raw opts into always showing the raw text (still colored/
-    // animated per the detected category) for setups without a real
-    // appliance integration, where the category label alone loses the
-    // user's own wording.
-    // Never echo the raw state when it came from the power meter: the "raw"
-    // text there is a wattage, which is not a state anyone wants to read.
     let stateLabel = !powerDerived && (cfg.state_show_raw || norm === "unknown") && !rawIsMeaningless
       ? (cfg.state_show_raw ? rawStateText(hass, st, rawState, cfg) : translatedOrClean(hass, st, rawState, cfg))
       : t(hass, norm);
     if (offHidden) stateLabel = t(hass, "ac_off");
 
-    // A card with no state entity is named after its type, and a tap opens
-    // what it reads in its place.
     const name = cfg.name || defaultCardName(hass, cfg.state_entity, st) || cfg.state_entity || t(hass, `type_${applianceType}`);
     const tapFallback = noStateSourceOf(cfg, applianceType);
 
-    // Program
     let programText = null;
+    let programRaw = "";
     if (!offHidden) {
-      // During a cycle the running programme comes first: a selected-programme
-      // entity can go blank once the cycle starts (#92). Between cycles it is
-      // the other way round, so the line shows what the menu will change.
       const ids = betweenCycles(norm) ? [cfg.program_entity, cfg.active_program_entity] : [cfg.active_program_entity, cfg.program_entity];
       for (const id of ids) {
         const pst = id ? stateObj(hass, id) : null;
         if (pst && !["unknown", "unavailable"].includes(pst.state)) {
           programText = cap.printer3d ? printerFileName(pst.state) : programLabel(hass, pst, pst.state, cfg);
+          programRaw = String(pst.state);
           break;
         }
       }
     }
 
-    // Remaining time / progress
     let remSec = null;
     if (cfg.remaining_time_entity && !offHidden) {
-      // remaining_time_hide_when_idle cross-references the already-normalized
-      // machine state so stale completion timestamps (integrations like
-      // Samsung SmartThings keep reporting a past cycle's finish time after
-      // the appliance goes idle) don't show a leftover "remaining time".
-      // A printer keeps its last job's times once it is done with it, so it
-      // hides them outside a job unless told otherwise; a pause is still one.
       const hideIdle = cfg.remaining_time_hide_when_idle !== undefined ? cfg.remaining_time_hide_when_idle : !!cap.printer3d || !!cap.ntDryer;
       if (!hideIdle || isActiveState(norm) || (cap.printer3d && norm === "paused")) {
         remSec = remainingSeconds(hass, cfg.remaining_time_entity, cfg.remaining_time_unit);
       }
     }
 
-    // Progress is the time the cycle has run over that time plus what is
-    // left. The start is when the state turned to running, which Home
-    // Assistant carries with the state, so reopening the page mid-cycle no
-    // longer starts the bar from zero. Pauses are taken out of the time run.
     let progressPct = null;
     const role = cycleRole(norm);
     const nowMs = Date.now();
-    // When the state moved. A state derived from the power meter has no such
-    // moment of its own, and a fixture or a bare state may carry none.
     const since = !powerDerived && st && Number.isFinite(Date.parse(st.last_changed))
       ? Date.parse(st.last_changed)
       : nowMs;
-    // Only a cycle measured against its remaining time needs a start. A
-    // progress entity says it all, and a kettle has no cycle to time.
-    // The elapsed time needs one too (HACF): a plug alone says nothing of the
-    // time left, but it does say since when the machine has been running.
     const elapsedWanted = !!cfg.show_elapsed;
-    // A 3D printer on a plug alone grows its part with the time it has
-    // printed, so it needs the start as well.
     const p3PlugRun = !!cap.printer3d && powerDerived && !cfg.progress_entity && !cfg.remaining_time_entity;
-    const startWanted = elapsedWanted || p3PlugRun;
+    const estimateWanted = !!cfg.estimate_remaining && ESTIMATE_TYPES.includes(applianceType) && remSec === null && !offHidden;
+    const startWanted = elapsedWanted || p3PlugRun || estimateWanted;
     if (role === "out" || ((cfg.progress_entity || !cfg.remaining_time_entity) && !startWanted)) {
       this._cycle = null;
     } else if (!this._cycle) {
-      // A gap opens nothing: the card waits for a state it can read.
       if (role !== "gap") {
-        // Opened in the middle of a cycle, or on a state the card never saw
-        // begin: the last change is only a phase, a pause or a restart away
-        // from the real start, which the state history still holds.
         const seenStart = this._prevNormState !== null && cycleRole(this._prevNormState) === "out";
         this._cycle = { start: since, pausedMs: 0, pausedSince: role === "paused" ? since : null };
         if (!seenStart && !powerDerived) this._lookUpCycle(this._cycle, cfg, applianceType);
@@ -13026,6 +10547,18 @@ class ApplianceCard extends HTMLElement {
     } else if (role === "active" && this._cycle.pausedSince !== null) {
       this._cycle.pausedMs += Math.max(0, since - this._cycle.pausedSince);
       this._cycle.pausedSince = null;
+    }
+    let estimate = null;
+    if (estimateWanted) {
+      const fromPower = powerDerived && isFinite(threshold);
+      const past = this._lookUpPastCycles(cfg, applianceType, fromPower, threshold);
+      if (this._cycle && (role === "active" || role === "paused")) {
+        const c = this._cycle;
+        const ran = Math.max(0, nowMs - c.start - (fromPower ? 0 : c.pausedMs + (c.pausedSince !== null ? nowMs - c.pausedSince : 0)));
+        const typical = parseFloat(cfg.typical_duration) * 60000;
+        estimate = typical > 0 ? { ms: Math.max(0, typical - ran), over: ran >= typical } : estimateLeft(past, ran, programRaw);
+        if (estimate) remSec = Math.max(30, estimate.ms / 1000);
+      }
     }
     if (cfg.progress_entity) {
       const p = numericState(hass, cfg.progress_entity);
@@ -13042,17 +10575,14 @@ class ApplianceCard extends HTMLElement {
     }
     this._prevNormState = norm;
 
-    // A finish time does not change while the minutes run out, so nothing
-    // pushes an update: the card keeps its own beat while it counts down.
     const remTs = cfg.remaining_time_entity ? stateObj(hass, cfg.remaining_time_entity) : null;
     this._countingDown = role === "active" && remSec !== null
-      && !!remTs && remTs.attributes.device_class === "timestamp";
+      && (!!estimate || (!!remTs && remTs.attributes.device_class === "timestamp"));
     this._clearCountdownTimer();
     if (this._countingDown) {
       if (!this._inert) this._countdownTimer = setInterval(() => this._render(), COUNTDOWN_TICK_MS);
     }
 
-    // Door
     let doorOpen = false;
     if (cfg.door_entity) {
       const dst = stateObj(hass, cfg.door_entity);
@@ -13062,20 +10592,11 @@ class ApplianceCard extends HTMLElement {
       }
     }
 
-    // Alerts
     const alerts = cfg.alerts_entity ? activeAlerts(hass, cfg.alerts_entity) : [];
 
-    // Phase is optional. A phase sensor is useful for richer dishwasher
-    // animation, but integrations that do not expose one must render exactly
-    // as before. Unknown vendor phases are intentionally ignored as well.
     const phaseState = cfg.phase_entity ? stateObj(hass, cfg.phase_entity) : null;
     let phase = phaseState ? normalizeDishwasherPhase(phaseState.state, cfg.phase_map) : "";
 
-    // A washer-dryer's drum shows water or hot air, read from the step it is
-    // at: from its own state or, when the state stays at "Running" all the way
-    // through, from a phase entity. The phase entity wins, since a machine
-    // that has one says nothing in its state. Outside a cycle there is no step
-    // to show.
     const washerDryer = applianceType === "washer" && isWasherDryer(cfg, st);
     let laundryPhase = "";
     if (!washerDryer || (!isActiveState(norm) && norm !== "paused")) {
@@ -13083,19 +10604,9 @@ class ApplianceCard extends HTMLElement {
     } else {
       laundryPhase = (phaseState ? laundryPhaseOf(phaseState.state, cfg.phase_map) : "")
         || laundryPhaseOf(rawState, cfg.state_map);
-      // The drum keeps the last step it was told. A cycle that finishes its
-      // drying on an anti-crease or a cool-down names no step at all, and
-      // filling the drum with water again at that point would be a plain lie.
       if (laundryPhase) this._wdDrying = laundryPhase === "drying";
     }
 
-    // The step itself, named on the state line while the machine runs (issue
-    // #18): Washing, Rinsing, Spinning rather than an hour of "Running". It
-    // comes from the same two places. A phase entity's own words are shown
-    // even when the card does not know them, since naming the step is what
-    // such an entity is for; the state names a step only in a word the card
-    // recognises. Paused, finished or delayed say more than any step. Only the
-    // words change: the remaining time and the bar stay the whole cycle's.
     let step = null;
     if (LAUNDRY_TYPES.includes(applianceType) && isActiveState(norm)) {
       step = phaseState ? phaseStepOf(phaseState.state, cfg.phase_map) : null;
@@ -13103,11 +10614,6 @@ class ApplianceCard extends HTMLElement {
         const own = stateStepOf(rawState, cfg.state_map);
         if (own) step = { step: own };
       }
-      // Nothing names the step, but the plug's meter tells it: a washer
-      // heating its water draws a kilowatt or two, its motor spinning the drum
-      // a few hundred watts, and much less while it tumbles the wash; a
-      // dishwasher heats, washes, then dries on next to nothing; a dryer
-      // heats its air, then cools the load with the heater off.
       if (!step && powerDerived && watts !== null && !washerDryer) {
         const num = (v, d) => { const n = parseFloat(v); return isFinite(n) && n > 0 ? n : d; };
         const heatAt = num(cfg.heat_threshold, applianceType === "dryer" ? DRYER_HEAT_W : WASH_HEAT_W);
@@ -13120,14 +10626,12 @@ class ApplianceCard extends HTMLElement {
       if (step && !cfg.state_show_raw) stateLabel = step.step ? t(hass, `step_${step.step}`) : step.text;
     }
 
-    // Extra info chips
     const infoEntities = (cfg.info_entities || [])
       .slice(0, INFO_MAX)
       .map((e) => (typeof e === "string" ? { entity: e } : e))
       .map((e) => ({ ...e, st: stateObj(hass, e.entity) }))
       .filter((e) => e.st && !["unknown", "unavailable"].includes(e.st.state));
 
-    // Connectivity
     let connectivity = null;
     if (cfg.connectivity_entity) {
       const cst = stateObj(hass, cfg.connectivity_entity);
@@ -13138,15 +10642,11 @@ class ApplianceCard extends HTMLElement {
       }
     }
 
-    // ---- Type-specific readings -------------------------------------------
     const extraLines = [];
-    // Sliders under the lines, for a value the card sets itself (an ERV's
-    // speed in Manual, its humidity setpoint).
     const sliders = [];
     let heatBarPct = null;
     let filterPct = null;
 
-    // Oven / microwave: light, heat and what the front display shows.
     let lit = false, lightOff = false;
     if (cap.light && cfg.light_entity) {
       const lst = stateObj(hass, cfg.light_entity);
@@ -13177,8 +10677,6 @@ class ApplianceCard extends HTMLElement {
             : `${Math.round(current !== null ? current : target)} ${unit}`,
         });
       }
-      // While the oven is still climbing, the bar is far more useful as a
-      // preheat gauge than as a cycle progress bar.
       if (heating && current !== null && target !== null && target > 0 && current < target) {
         heatBarPct = Math.max(0, Math.min(100, (current / target) * 100));
       }
@@ -13200,24 +10698,18 @@ class ApplianceCard extends HTMLElement {
     if (["microwave", "coffee", "rice_cooker"].includes(applianceType) && remSec !== null && remSec > 0) {
       displayText = formatClock(remSec);
     }
-    // A washer or a dryer counts in hours and minutes, as theirs do: 0:23.
     if (["washer", "dryer"].includes(applianceType) && remSec !== null && remSec > 0) {
       const min = Math.ceil(remSec / 60);
       displayText = `${Math.floor(min / 60)}:${String(min % 60).padStart(2, "0")}`;
     }
 
-    // Hood: fan speed, light and filter wear.
     let fan = { level: 0, boost: false, percentage: null, preset: null };
     if (cap.fan) {
       fan = hoodFanState(hass, cfg, norm);
-      // Shown even at rest: this line is what opens the speed entity, so
-      // hiding it while the hood is off removes the only way to set it.
       if (!cfg.fan_entity && fan.powerLevel && isActiveState(norm)) {
         extraLines.push({ key: "fan_speed", icon: "mdi:fan", label: t(hass, "fan_speed"), value: `${fan.powerLevel} / 3`, entity: cfg.power_entity });
       }
       if (cfg.fan_entity) {
-        // A speed entity that dropped out while the hood runs is unknown, not
-        // zero; once the hood is off, "off" is the truthful reading.
         const fanLost = !entityUsable(hass, cfg.fan_entity) && norm !== "idle";
         extraLines.push({
           key: "fan_speed",
@@ -13238,8 +10730,6 @@ class ApplianceCard extends HTMLElement {
     }
     if (cap.filter && cfg.filter_life_entity) {
       const f = numericState(hass, cfg.filter_life_entity);
-      // Worn out rather than left (SmartThings' usage), or hours and counts
-      // that are no percentage at all (Electrolux, hOn): shown as they come.
       const fUnit = unitOf(hass, cfg.filter_life_entity) || "";
       const fWorn = /usage|used/i.test(cfg.filter_life_entity);
       const fPct = fUnit === "%" || (!fUnit && /life|remain/i.test(cfg.filter_life_entity));
@@ -13257,7 +10747,6 @@ class ApplianceCard extends HTMLElement {
       }
     }
 
-    // Cooktop: one entry per zone, plus the child lock.
     let zones = [];
     let childLock = false;
     if (cap.zones) {
@@ -13265,10 +10754,6 @@ class ApplianceCard extends HTMLElement {
       if (configured.length) {
         zones = configured.map((z) => ({ ...zoneState(hass, z), title: z.name || "" }));
       } else {
-        // Nothing but an on/off signal: show that it heats without inventing
-        // a level or a zone we have no data for. Home Connect hobs are exactly
-        // this case: they report a global power level but never say which
-        // zone it belongs to.
         const on = isActiveState(norm);
         let intensity = on ? 0.3 : 0;
         if (on && cfg.power_level_entity) {
@@ -13278,9 +10763,6 @@ class ApplianceCard extends HTMLElement {
         zones = Array.from({ length: cfg.zones_count || 4 }, () => ({
           on, label: "", intensity, residual: false, max: false, title: "",
         }));
-        // A hob on a plug: what it draws, spread over as many zones as it
-        // takes at a zone's power each, the level on each from 1 to 9. A zone
-        // just turned off stays hot for a while, and says H.
         if (powerDerived && watts !== null && !cfg.power_level_entity) {
           const zp = parseFloat(cfg.zone_power) > 0 ? parseFloat(cfg.zone_power) : ZONE_POWER_W;
           const n = on ? Math.max(1, Math.min(zones.length, Math.ceil(watts / (zp * 1.4)))) : 0;
@@ -13298,7 +10780,6 @@ class ApplianceCard extends HTMLElement {
           const left = zones.map((z, i) => (z.residual ? ZONE_RESIDUAL_MS - (now - this._zoneHot[i]) : Infinity));
           if (Math.min(...left) < Infinity) this._armOffDelay(Math.min(...left));
           if (n) extraLines.push({ key: "zones", icon: "mdi:circle-slice-8", label: t(hass, "section_zones"), value: `${n} / ${zones.length}` });
-          // A hob is never "finished": off, it is at rest, or still hot.
           if (!n && norm !== "off") {
             norm = "idle";
             const warm = zones.some((z) => z.residual);
@@ -13330,7 +10811,6 @@ class ApplianceCard extends HTMLElement {
       }
       if (cfg.child_lock_entity) {
         const clst = stateObj(hass, cfg.child_lock_entity);
-        // A lock sensor is on while unlocked (hOn).
         const clRaw = clst ? String(clst.state).toLowerCase() : "";
         childLock = !!clst && (domainOf(cfg.child_lock_entity) === "binary_sensor" && (clst.attributes || {}).device_class === "lock" ? clRaw === "off" : ["on", "true", "locked"].includes(clRaw));
         if (childLock) {
@@ -13339,17 +10819,9 @@ class ApplianceCard extends HTMLElement {
       }
     }
 
-    // ---- Fridge -----------------------------------------------------------
-    // Read-only by design: a fridge exposes nothing to press, so the card
-    // reports and never commands. The state line is a health summary instead
-    // of a cycle, because "running" is true of a fridge every hour of its life
-    // and therefore says nothing.
     let fridgeCtx = null;
     if (cap.fridgeTemp) {
       const unit = temperatureUnit(hass, cfg.fridge_temperature_entity || cfg.freezer_temperature_entity);
-      // Configured but silent is not the same as not configured: a Zigbee probe
-      // keeps reporting after the plug is pulled, and one that stops must show
-      // dashes rather than a stale number. Nothing is drawn without an entity.
       const readTemp = (entityId) => {
         if (!entityId) return { value: null, text: undefined };
         const v = tempState(hass, entityId);
@@ -13359,15 +10831,16 @@ class ApplianceCard extends HTMLElement {
       };
       const fridgeT = readTemp(cfg.fridge_temperature_entity);
       const freezerT = readTemp(cfg.freezer_temperature_entity);
-      // A wine cooler keeps 10 to 14 degrees on purpose; past 18 the wine suffers.
       const wine = cfg.fridge_layout === "wine";
-      // A chest or a drawer freezer keeps its food frozen: -12 and up is warm.
       const coldBox = ["chest", "drawers"].includes(cfg.fridge_layout);
       const maxTemp = cfg.fridge_max_temperature === undefined || cfg.fridge_max_temperature === ""
         ? (wine ? 18 : coldBox ? -12 : 8)
         : parseFloat(cfg.fridge_max_temperature);
       const probe = coldBox && freezerT.value !== null ? freezerT : fridgeT;
-      const tempHigh = probe.value !== null && isFinite(maxTemp) && probe.value > maxTemp;
+      const fridgeHigh = probe.value !== null && isFinite(maxTemp) && probe.value > maxTemp;
+      const maxFreezer = coldBox ? NaN : parseFloat(cfg.freezer_max_temperature);
+      const freezerHigh = freezerT.value !== null && isFinite(maxFreezer) && freezerT.value > maxFreezer;
+      const tempHigh = fridgeHigh || freezerHigh;
 
       let freezerDoorOpen = false;
       if (cfg.freezer_door_entity) {
@@ -13378,11 +10851,6 @@ class ApplianceCard extends HTMLElement {
         }
       }
 
-      // Below the threshold is only worth reporting once it has lasted: a plug
-      // emits isolated zeroes while everything is fine.
-      // Only the plug's own switch can say the fridge is unplugged, and it says
-      // so at once. A meter at 0 W only says the fridge draws nothing, which a
-      // compressor pause does too, sometimes for longer than half an hour.
       let unplugged = false;
       if (cfg.plug_entity) {
         const pst = stateObj(hass, cfg.plug_entity);
@@ -13390,9 +10858,6 @@ class ApplianceCard extends HTMLElement {
       }
       const afterMin = parseFloat(cfg.no_power_after);
       const afterMs = Number.isFinite(afterMin) && afterMin > 0 ? afterMin * 60000 : FRIDGE_UNPLUGGED_AFTER_MS;
-      // No power draw has a threshold of its own, 1 W by default: a fridge
-      // resting at 18 W between two cooling runs at 60 W draws plenty, and
-      // the cooling threshold set between the two must not count it as off.
       const noPowerW = parseFloat(cfg.no_power_threshold);
       const noPowerThreshold = Number.isFinite(noPowerW) && noPowerW >= 0 ? noPowerW : 1;
       let noPower = false;
@@ -13404,26 +10869,17 @@ class ApplianceCard extends HTMLElement {
       } else {
         this._belowSince = null;
       }
-      // This line reads the clock, not the state: a plug sitting at 0 W stops
-      // changing, so nothing pushes an update and the count would freeze where
-      // it started. The card keeps its own beat while it is counting, which
-      // also covers the moment the thirty minutes are up.
       this._clearClockTimer();
       if (this._belowSince) {
         if (!this._inert) this._clockTimer = setInterval(() => this._render(), CLOCK_TICK_MS);
       }
 
-      // The power threshold tells cooling from resting.
       const cooling = cfg.power_entity && watts !== null && isFinite(threshold) ? watts >= threshold : null;
       norm = fridgeHealth(unplugged, noPower, doorOpen || freezerDoorOpen, tempHigh, cooling);
       color = STATE_COLORS[norm];
-      // Both words already exist: the air conditioner's "Cooling" and "Standby",
-      // so every language has them.
       stateLabel = t(hass, { fridge_cooling: "ac_cooling", fridge_standby: "ac_idle" }[norm] || norm);
 
       const twoDoors = !!(cfg.door_entity && cfg.freezer_door_entity);
-      // Each door line has its key, so the line order can place it: the
-      // fridge's door, the freezer's, and the one line both make once shut.
       const doorLine = (key, open, openKey) => ({
         key,
         icon: open ? "mdi:door-open" : "mdi:door-closed",
@@ -13433,8 +10889,6 @@ class ApplianceCard extends HTMLElement {
       });
       if (!cfg.door_hide_in_list) {
         if (twoDoors && !doorOpen && !freezerDoorOpen) {
-          // Naming each compartment only to say "closed" twice reads as noise;
-          // one line says the same thing.
           extraLines.push({ key: "doors", icon: "mdi:door-closed", label: t(hass, "doors_closed"), value: "" });
         } else {
           if (cfg.door_entity && (!twoDoors || doorOpen)) {
@@ -13451,7 +10905,7 @@ class ApplianceCard extends HTMLElement {
           icon: "mdi:thermometer",
           label: t(hass, wine ? "temperature" : "fridge_compartment"),
           value: fridgeT.value === null ? "--" : tempText(hass, cfg, cfg.fridge_temperature_entity, fridgeT.value, unit),
-          warn: tempHigh,
+          warn: fridgeHigh && probe === fridgeT,
           entity: cfg.fridge_temperature_entity,
         });
       }
@@ -13461,6 +10915,7 @@ class ApplianceCard extends HTMLElement {
           icon: "mdi:snowflake",
           label: t(hass, "freezer_compartment"),
           value: freezerT.value === null ? "--" : tempText(hass, cfg, cfg.freezer_temperature_entity, freezerT.value, unit),
+          warn: freezerHigh || (fridgeHigh && probe === freezerT),
           entity: cfg.freezer_temperature_entity,
         });
       }
@@ -13481,8 +10936,6 @@ class ApplianceCard extends HTMLElement {
           key: "power",
           icon: cfg.power_icon || "mdi:power-plug",
           label: t(hass, "power"),
-          // While the plug reads low, how long it has been low is the whole
-          // point: it is what separates a compressor pause from an unplugged fridge.
           value: this._belowSince
             ? `${Math.round(watts)} ${unitOf(hass, cfg.power_entity) || "W"} \u00b7 ${t(hass, "since")} ${formatDuration(Math.round(belowMs / 1000), hass)}`
             : `${Math.round(watts)} ${unitOf(hass, cfg.power_entity) || "W"}`,
@@ -13496,8 +10949,8 @@ class ApplianceCard extends HTMLElement {
         layout: cfg.fridge_layout || "freezer_bottom",
         fridgeTemp: fridgeT.text,
         freezerTemp: freezerT.text,
-        fridgeWarn: tempHigh || unplugged,
-        // No current, no light: the cabinet goes dark behind the glass.
+        fridgeWarn: fridgeHigh || unplugged,
+        freezerWarn: freezerHigh,
         dark: unplugged || noPower,
         freezerDoorOpen,
         ice,
@@ -13512,8 +10965,6 @@ class ApplianceCard extends HTMLElement {
       this._belowSince = null;
     }
 
-    // Cooker: the blade turns at the speed the appliance reports, and the
-    // temperature block above already drives the heat and the preheat gauge.
     let mixer = { level: 0, label: "" };
     if (cap.speed && cfg.speed_entity) {
       mixer = mixerSpeed(hass, cfg);
@@ -13526,9 +10977,6 @@ class ApplianceCard extends HTMLElement {
       });
     }
 
-    // Coffee machine: the three consumables are why one goes on a dashboard,
-    // and Home Connect reports each as its own event
-    // (ConsumerProducts.CoffeeMaker.Event.WaterTankEmpty and friends).
     let coffeeCtx = null;
     if (cap.consumables) {
       const flagged = (entityId, onStates) => {
@@ -13538,9 +10986,6 @@ class ApplianceCard extends HTMLElement {
         return onStates.includes(String(cst.state).toLowerCase());
       };
       const ON = ["on", "true", "present", "confirmed"];
-      // The water tank comes in two shapes. Home Connect fires an event, so the
-      // entity is a boolean; a filter machine reports a level, and there the
-      // useful reading is how much is left, not just whether it ran out.
       let waterPct = null;
       let noWater = null;
       if (cfg.water_entity) {
@@ -13552,19 +10997,14 @@ class ApplianceCard extends HTMLElement {
           noWater = flagged(cfg.water_entity, ON);
         }
       }
-      // Philips gives the beans as a level.
       const beansLevel = cfg.beans_entity ? numericState(hass, cfg.beans_entity) : null;
       const noBeans = beansLevel !== null ? beansLevel <= 0 : flagged(cfg.beans_entity, ON);
       const trayFull = flagged(cfg.tray_entity, ON);
       const descale = flagged(cfg.descaling_entity, ON);
-      // Order of what stops you getting a coffee first.
       const need = noWater ? "water_empty"
         : noBeans ? "beans_empty"
           : trayFull ? "tray_full"
             : descale ? "descale" : null;
-      // A consumable never overrides a cycle in progress: while the machine is
-      // actually pouring, that is the more useful thing to read. Home Connect
-      // stops the machine on an empty tank anyway, so the two rarely collide.
       if (need && !["running", "preheating", "paused", "error"].includes(norm)) {
         norm = need;
         color = STATE_COLORS[need];
@@ -13572,8 +11012,6 @@ class ApplianceCard extends HTMLElement {
       }
       for (const [flag, key] of [[noWater, "water_empty"], [noBeans, "beans_empty"],
                                  [trayFull, "tray_full"], [descale, "descale"]]) {
-        // Only what needs doing takes a line. A machine with nothing wrong says
-        // so on its state line already.
         if (flag) extraLines.push({ key, icon: "mdi:alert-circle-outline", label: t(hass, key), value: "", warn: true });
       }
       const cupInfo = cupCount(hass, cfg.cups_entity);
@@ -13614,20 +11052,13 @@ class ApplianceCard extends HTMLElement {
 
     const isOn = (id) => {
       const os = stateObj(hass, id);
-      // ebusd publishes some demands as yes/no rather than on/off.
       return !!os && ["on", "true", "yes", "heating", "active"].includes(String(os.state).toLowerCase());
     };
 
-    // Water heater. A tank never finishes, so a power meter falling back under
-    // its threshold means it is waiting again, not that something is done.
     let tankTemp = null;
     let tankScale = null;
     let tankHeating = false;
     if (cap.tankTemp) {
-      // A water_heater entity reports its mode, never whether it heats: "on" is
-      // Overkiz's standard mode. Only an indicator, a power meter or MELCloud's
-      // status attribute can say the tank is heating; without one, the card
-      // shows the mode and leaves the element cold.
       const tankEntity = /^water_heater\./.test(cfg.state_entity || "");
       const tankStatus = tankEntity && st ? String(st.attributes.status || "").toLowerCase() : "";
       let tankLabel = null;
@@ -13641,7 +11072,6 @@ class ApplianceCard extends HTMLElement {
         } else if (["off", "idle"].includes(String(rawState).trim().toLowerCase())) {
           tankLabel = t(hass, "standby");
         } else if (String(rawState).trim().toLowerCase() === "heating") {
-          // Aquarea says it in its state: heating, idle, off.
           tankHeating = true;
           tankLabel = t(hass, "kettle_heating");
         } else if (!rawIsMeaningless) {
@@ -13657,7 +11087,6 @@ class ApplianceCard extends HTMLElement {
       }
       let wv = cfg.temperature_entity ? numericState(hass, cfg.temperature_entity) : null;
       let wunit = temperatureUnit(hass, cfg.temperature_entity || cfg.state_entity);
-      // A water_heater entity carries its own reading; nothing else to configure.
       if (wv === null && st && /^water_heater\./.test(cfg.state_entity || "")) {
         const a = parseFloat(st.attributes.current_temperature);
         if (Number.isFinite(a)) wv = a;
@@ -13676,30 +11105,19 @@ class ApplianceCard extends HTMLElement {
       }
     }
 
-    // Combi boiler. Two optional indicators say it outright; otherwise the state
-    // entity's words or panel codes do; failing both, a burner that is lit at
-    // least says it is heating something.
     let boilerMode = "";
     let boilerThermo = null;
     let boilerRoom = null;
     if (cap.boilerMode) {
       if (cfg.hot_water_entity || cfg.heating_entity) {
-        // Hot water takes priority on a combi boiler, so it wins a tie.
-        // Both off while the flame is lit (frost protection, or only one of the
-        // two indicators configured) is still a burner at work.
         boilerMode = cfg.hot_water_entity && isOn(cfg.hot_water_entity) ? "hot_water"
           : cfg.heating_entity && isOn(cfg.heating_entity) ? "space_heating"
-          // InComfort's and EMS-ESP's state says it where their contacts do not.
           : (!powerDerived && boilerModeOf(rawState, cfg.state_map)) || (isActiveState(norm) ? "burner" : "idle");
       } else if (!powerDerived) {
         boilerMode = boilerModeOf(rawState, cfg.state_map);
-        // A climate entity (Remeha) says what it does in its action; its state
-        // is the mode it was set to.
         const boilerAction = /^climate\./.test(cfg.state_entity || "") && st ? String(st.attributes.hvac_action || "") : "";
         if (boilerAction) boilerMode = boilerAction === "heating" ? "space_heating" : "idle";
       }
-      // A water_heater's state is a mode the user picked (ViCare's and
-      // Overkiz's "on"), never a lit burner.
       const boilerMoot = !boilerMode && !powerDerived && /^(water_heater|climate)\./.test(cfg.state_entity || "") && String(rawState).trim().toLowerCase() !== "off";
       if (boilerMoot) {
         if (!cfg.state_show_raw && !rawIsMeaningless) stateLabel = modeLabel(hass, st, rawState, cfg);
@@ -13713,15 +11131,12 @@ class ApplianceCard extends HTMLElement {
         color = boilerMode === "hot_water" ? "#ef5350"
           : boilerMode === "idle" || boilerMode === "waiting" ? STATE_COLORS.idle : "#ff7043";
       }
-      // InComfort's faults: flame_detection_fault_e6, no_flame_signal_e4.
       const boilerRawLow = String(rawState === undefined || rawState === null ? "" : rawState).trim().toLowerCase();
       if (!powerDerived && /fault|_e\d+$/.test(boilerRawLow)) {
         boilerMode = "";
         if (!cfg.state_show_raw) stateLabel = translatedOrClean(hass, st, rawState, cfg);
         color = STATE_COLORS.error;
       }
-      // Its room thermostat, on the wall beside it: the room and the setpoint
-      // on a line of their own, and the thermostat drawn.
       const tst = cfg.thermostat_entity ? stateObj(hass, cfg.thermostat_entity) : null;
       if (tst && !["unknown", "unavailable"].includes(tst.state)) {
         const ta = tst.attributes || {};
@@ -13734,7 +11149,6 @@ class ApplianceCard extends HTMLElement {
             : thermostatLayoutOf({ state_entity: cfg.thermostat_entity }, tst) === "glass" ? "glass" : "square" };
       }
       let bv = cfg.temperature_entity ? numericState(hass, cfg.temperature_entity) : null;
-      // InComfort's water_heater entity carries the boiler temperature itself.
       if (bv === null && st && /^water_heater\./.test(cfg.state_entity || "")) {
         const a = parseFloat(st.attributes.current_temperature);
         if (Number.isFinite(a)) bv = a;
@@ -13753,10 +11167,6 @@ class ApplianceCard extends HTMLElement {
       if (boilerRoom) extraLines.push(boilerRoom);
     }
 
-    // 3D printer. The state names the job, a stage entity or the heaters say
-    // what the job is doing: most integrations report "printing" from the
-    // moment the start code begins heating, so a heater still well below its
-    // target at the start of a job is read as preheating.
     let p3 = null;
     if (cap.printer3d) {
       const { mode, phase: statePhase } = printerModeOf(rawState, cfg.state_map);
@@ -13772,7 +11182,6 @@ class ApplianceCard extends HTMLElement {
       const heater = (curEntity, targetEntity) => {
         const cur = curEntity ? numericState(hass, curEntity) : null;
         let target = targetEntity ? numericState(hass, targetEntity) : null;
-        // Creality puts the target in an attribute of the reading.
         if (target === null && curEntity) {
           const a = (stateObj(hass, curEntity) || {}).attributes || {};
           const v = Number(a.target !== undefined ? a.target : a.target_temperature);
@@ -13786,8 +11195,6 @@ class ApplianceCard extends HTMLElement {
       const heaters = [nozzle, bed].filter((h) => h.cur !== null && h.target !== null && h.target > 0);
       const warming = heaters.some((h) => h.cur < h.target - P3_HEAT_MARGIN);
       if (inJob && !pPhase && warming && !(progressPct > 1)) pPhase = "preheating";
-      // The gauge, whether the printer says it heats (Anycubic, Flashforge)
-      // or the card worked it out.
       if ((pPhase === "preheating" || mode === "preheating") && heaters.length) {
         heatBarPct = Math.min(100, ...heaters.map((h) => (h.cur / h.target) * 100));
       }
@@ -13796,15 +11203,10 @@ class ApplianceCard extends HTMLElement {
         if (!cfg.state_show_raw) stateLabel = t(hass, PRINTER_LABELS[shown]);
         color = PRINTER_COLORS[shown] || STATE_COLORS[PRINTER_NORMS[shown]] || STATE_COLORS.running;
       }
-      // A failed job keeps its part on the drawing, in red, at the height it
-      // reached.
       const reached = progressPct;
-      // Only a job has a progress: an idle printer keeps its last one (a
-      // Bambu Lab shows 100 until the next print), which is no longer news.
       if (!(isActiveState(norm) || norm === "paused" || norm === "done")) {
         progressPct = null;
       } else if (norm === "paused" && !(progressPct > 0) && this._p3Pct) {
-        // Moonraker drops its progress to 0 while paused: the print did not.
         progressPct = this._p3Pct;
       }
       if (isActiveState(norm) && progressPct > 0) this._p3Pct = progressPct;
@@ -13819,8 +11221,6 @@ class ApplianceCard extends HTMLElement {
           key,
           icon,
           label,
-          // The target only when there is still a way to go: a bed holding
-          // 60 degrees reads 60 degrees, not 60 to 60.
           value: goal !== null && goal !== now ? `${keepTogether(now)} \u2192 ${keepTogether(goal)}` : keepTogether(now),
           entity: h.entity,
         });
@@ -13844,7 +11244,6 @@ class ApplianceCard extends HTMLElement {
       const job = isActiveState(norm) || norm === "paused" || norm === "error";
       const pStyle = printerStyleOf(cfg, st);
       const ams = printerAmsOf(hass, cfg);
-      // A tray whose state is only its colour (Elegoo) says nothing the drawing does not.
       if (ams && ams.active && !/^#?[0-9a-f]{6}([0-9a-f]{2})?$/i.test(String(stateObj(hass, ams.active.entity)?.state).trim())) {
         const as = stateObj(hass, ams.active.entity);
         extraLines.push({ key: "ams_spool", icon: "mdi:printer-3d-nozzle-outline", label: t(hass, "ams_spool"), value: formatInfoValue(as, hass, null, cfg, ams.active.entity), entity: ams.active.entity });
@@ -13854,10 +11253,6 @@ class ApplianceCard extends HTMLElement {
         if (hs && !HA_OFFLINE_STATES.includes(String(hs.state).toLowerCase())) extraLines.push({ key: "ams_humidity", icon: "mdi:water-percent", label: t(hass, "ac_line_humidity"), value: keepTogether(formatInfoValue(hs, hass, null, cfg, cfg.ams_humidity_entity)), entity: cfg.ams_humidity_entity });
       }
       if (ams && ams.drying) extraLines.push({ key: "ams_drying", icon: "mdi:heat-wave", label: t(hass, "ams_box"), value: t(hass, "fd_drying"), entity: cfg.ams_drying_entity });
-      // On a plug alone the printer says nothing of its progress: the part
-      // grows with the time it has been printing instead, from the start the
-      // meter's history gives, whole in half an hour and then again from the
-      // bed, until the plug drops and it is drawn finished.
       const runHeight = p3PlugRun && isActiveState(norm) && this._cycle
         ? (Math.max(0, Date.now() - this._cycle.start - this._cycle.pausedMs) % P3_RUN_LOOP_MS) / P3_RUN_LOOP_MS
         : null;
@@ -13866,73 +11261,45 @@ class ApplianceCard extends HTMLElement {
         style: pStyle,
         ams,
         part: this._printPart(cfg, job),
-        // The part on the bed grows with the job, and stays whole once done.
         height: norm === "done" ? 1 : norm === "error" ? (reached || 0) / 100 : runHeight !== null ? runHeight : (progressPct || 0) / 100,
         moving: isActiveState(norm) && shown !== "preheating",
         nozzleHot: nozzle.target !== null ? nozzle.target > 0 : isActiveState(norm),
         bedHot: bed.target !== null ? bed.target > 0 : isActiveState(norm),
-        // Out of a job and with nothing on it, the bed rests at the bottom.
         parked: !job && norm !== "done",
       };
     }
 
-    // Heat pump. An indicator that is on says it outright; otherwise the state
-    // entity does. A climate or water_heater entity that says nothing about
-    // what the pump does still shows its mode, without pretending it runs.
     let hpMode = "";
     let hpCircuit = "";
-    // Its own words shown in place of what the power meter would say.
     let hpOwnWords = false;
-    // A pump whose compressor is idle is only pushing water around, so its fan
-    // has no reason to turn.
     let compressorOff = false;
     if (cap.heatPump) {
       const modeEntity = /^(climate|water_heater)\./.test(cfg.state_entity || "");
-      // The compressor answers the one question a flow temperature cannot: is
-      // the machine making heat or cold, or only pushing water around. A
-      // frequency in hertz or a contact, and unknown when it says nothing.
       const compSt = cfg.compressor_entity ? stateObj(hass, cfg.compressor_entity) : null;
-      // A temperature or a pressure says nothing of whether it runs (ViCare's
-      // compressor_inlet_temperature), and a word names its phase.
       const compUnit = cfg.compressor_entity ? unitOf(hass, cfg.compressor_entity).toLowerCase() : "";
       const compKnown = !!compSt && !["unknown", "unavailable"].includes(compSt.state) && !/\u00b0|^c$|^f$|bar|pa$/.test(compUnit);
       const compHz = compKnown ? numericState(hass, cfg.compressor_entity) : null;
       const compOn = compKnown && (compHz !== null ? compHz > 0 : !["off", "false", "no", "ready", "pause", "paused", "idle", "standby", "stopped", "stop"].includes(String(compSt.state).toLowerCase()));
       compressorOff = compKnown && !compOn;
-      // The indicators (issue #17). A contact says its own mode when it is on;
-      // a valve says in words where the water goes, whichever field it sits
-      // in, so a 2-way valve put in the heating field still says Cooling in
-      // summer. The tank comes first, since the 3-way valve takes all the water
-      // for it, then cooling, then heating, which share the 2-way valve.
       const said = new Set();
       for (const [field, own] of [["hot_water_entity", "hot_water"], ["cooling_entity", "cooling"], ["heating_entity", "space_heating"]]) {
         const os = cfg[field] ? stateObj(hass, cfg[field]) : null;
         if (!os) continue;
         const valve = hpValveMode(os.state);
-        // A tank "heating" is a tank taking heat: in the hot water field that
-        // word is the field's own mode, as it always was.
         if (valve && !(own === "hot_water" && valve === "space_heating")) said.add(valve);
         else if (HP_ON_WORDS.includes(String(os.state).trim().toLowerCase())) said.add(own);
       }
       const indicated = ["hot_water", "cooling", "space_heating"].find((m) => said.has(m)) || "";
-      // What the state entity says for itself. With a power meter, a contact
-      // or a wattage is no mode, and is left to the meter.
       const ownRaw = String(rawState).trim().toLowerCase();
       const mapped = !!cfg.state_map && Object.prototype.hasOwnProperty.call(cfg.state_map, String(rawState).trim());
       const speaks = !!st && (!powerDerived || mapped || !(["on", "off"].includes(ownRaw) || numberOrNull(rawState) !== null));
       const own = !speaks ? "" : heatPumpModeOf(rawState, st.attributes, cfg.state_map, modeEntity)
         || (powerDerived && !modeEntity && normFor("heat_pump", rawState, cfg.state_map) === "idle" ? "idle" : "");
-      // A defrost comes first, whoever says it (#178): the valves and the
-      // calls for heat stay where they were while the unit melts its ice.
       const dfSt = cfg.defrost_entity ? stateObj(hass, cfg.defrost_entity) : null;
       const defrosting = own === "defrost" || said.has("defrost")
         || (!!dfSt && (HP_ON_WORDS.includes(String(dfSt.state).trim().toLowerCase()) || heatPumpModeOf(dfSt.state, {}, null, false) === "defrost"));
-      // A valve is a position, not a sign of work: with the compressor at
-      // rest, the pump is on standby whichever way the valves point.
       if (defrosting) { hpMode = "defrost"; hpOwnWords = powerDerived && own === "defrost"; }
       else if (indicated) hpMode = compressorOff ? "idle" : indicated;
-      // A sensor's own words come before its power meter (#178). A climate
-      // entity only knows its zone: the meter says whether the pump works.
       else if (own && !(powerDerived && modeEntity && !mapped && isActiveState(norm) === (own === "idle"))) {
         hpMode = own;
         hpOwnWords = powerDerived;
@@ -13941,10 +11308,7 @@ class ApplianceCard extends HTMLElement {
         if (isActiveState(norm)) hpMode = "running";
         else if (norm === "idle" || norm === "done") hpMode = "idle";
       }
-      // And a compressor at work is a pump at work, whatever the state says.
       if (hpMode === "idle" && compOn) hpMode = "running";
-      // The readings follow the circuit the valves point to, even at rest: on
-      // a summer night the lines are the cooling ones, at zero.
       hpCircuit = indicated || hpMode;
       if (hpMode) {
         const key = { space_heating: "boiler_space_heating", hot_water: "boiler_hot_water", cooling: "hp_cooling",
@@ -13959,13 +11323,9 @@ class ApplianceCard extends HTMLElement {
       }
       const flow = cfg.temperature_entity ? numericState(hass, cfg.temperature_entity) : null;
       if (flow !== null) displayText = screenTemp(hass, cfg, cfg.temperature_entity, flow);
-      // Temperatures follow temperature_decimals like everywhere else on the
-      // card; power, heat and COP keep the entity's own formatting.
       const hpTemp = (entity, key, icon, label) => {
         const v = entity ? numericState(hass, entity) : null;
         if (v === null) return;
-        // A reading never breaks between its number and its unit: the labels
-        // are long, and a narrow card would leave the unit alone below.
         extraLines.push({ key, icon, label, value: keepTogether(tempText(hass, cfg, entity, v, temperatureUnit(hass, entity))), entity });
       };
       const hpLine = (entity, key, icon, label) => {
@@ -13973,8 +11333,6 @@ class ApplianceCard extends HTMLElement {
         if (!ls || ["unknown", "unavailable"].includes(ls.state)) return;
         extraLines.push({ key, icon, label, value: keepTogether(formatInfoValue(ls, hass, null, cfg, entity)), entity });
       };
-      // Flow and return share one line, as the water's own journey: two lines
-      // for one pipe is what makes this card long.
       const ret = cfg.return_temperature_entity ? numericState(hass, cfg.return_temperature_entity) : null;
       if (flow !== null && ret !== null) {
         const fu = temperatureUnit(hass, cfg.temperature_entity);
@@ -13990,11 +11348,6 @@ class ApplianceCard extends HTMLElement {
         hpTemp(cfg.temperature_entity, "flow_temp", "mdi:thermometer", t(hass, "section_flow_temperature"));
         hpTemp(cfg.return_temperature_entity, "return_temp", "mdi:thermometer-low", t(hass, "section_return_temperature"));
       }
-      // The delta is worked out rather than asked for, like the COP: the two
-      // temperatures are already there, and what the emitter takes out of the
-      // water is the number a heat pump is read on. Taken as a distance, since
-      // the return is the warmer one when the pump cools the house.
-      // Two sensors in different units give no difference worth reading.
       const fUnit = temperatureUnit(hass, cfg.temperature_entity);
       if (flow !== null && ret !== null && fUnit === temperatureUnit(hass, cfg.return_temperature_entity)) {
         const d = tempDecimals(cfg);
@@ -14002,42 +11355,32 @@ class ApplianceCard extends HTMLElement {
           key: "delta",
           icon: "mdi:delta",
           label: t(hass, "hp_delta"),
-          // Never in whole degrees: a heat pump works on a couple of them, and
-          // rounding a delta of 4.4 to 4 hides most of what it says.
           value: keepTogether(`${fixedTemp(hass, Math.abs(flow - ret), d === 0 ? 1 : d === null ? 1 : d)} ${deltaUnit(fUnit)}`),
         });
       }
       hpLine(cfg.water_flow_entity, "water_flow", "mdi:water-pump", t(hass, "section_water_flow"));
       hpTemp(cfg.outdoor_temperature_entity, "outdoor_temp", "mdi:sun-thermometer-outline", t(hass, "section_outdoor_temperature"));
-      // HeishaMon measures each circuit apart: what the pump draws and makes
-      // while it heats, while it cools and for the tank. The card reads the
-      // pair of the circuit in use, and the heating pair when there is none.
       const cooling = hpCircuit === "cooling";
       const tankCircuit = hpCircuit === "hot_water";
       const powerId = (cooling && cfg.cooling_power_entity) || (tankCircuit && cfg.hot_water_power_entity) || cfg.power_entity;
       const outputId = (cooling && cfg.cooling_output_entity) || (tankCircuit && cfg.hot_water_output_entity) || cfg.heat_output_entity;
-      // A meter in kWh is energy, not power (#76).
       const coldOut = cooling;
       const energyUnit = (id) => /^[kmg]?wh$/i.test(String(unitOf(hass, id) || "").replace(/\s/g, ""));
       hpLine(powerId, "power", cfg.power_icon || "mdi:flash", t(hass, powerId && energyUnit(powerId) ? "energy_line" : "power"));
       hpLine(outputId, "heat_output", coldOut ? "mdi:snowflake" : "mdi:heat-wave",
         t(hass, coldOut ? "section_cooling_output" : "section_heat_output"));
-      // What the circuit in use has consumed, in kWh, each circuit apart (#76).
       const energyKey = cooling ? "cooling" : tankCircuit ? "hot_water" : "heating";
       hpLine(cfg[`${energyKey}_energy_entity`], "hp_energy", "mdi:lightning-bolt-outline", t(hass, `section_${energyKey}_energy`));
       const pw = powerId ? numericState(hass, powerId) : null;
       if (cfg.cop_entity) {
         hpLine(cfg.cop_entity, "cop", "mdi:gauge", "COP");
       } else if (outputId && pw !== null) {
-        // No COP entity: what comes out over power in, once both are in
-        // watts. Cooling, the same ratio is called an EER.
         const kw = (v, id) => {
           const u = String(unitOf(hass, id) || "").toLowerCase();
           return u === "w" ? v / 1000 : u === "kw" ? v : NaN;
         };
         const made = numericState(hass, outputId);
         const cop = made === null ? NaN : kw(made, outputId) / kw(pw, powerId);
-        // At rest the ratio is infinite, and a meter below zero gives nonsense.
         if (Number.isFinite(cop) && cop > 0) {
           extraLines.push({
             key: "cop",
@@ -14048,8 +11391,6 @@ class ApplianceCard extends HTMLElement {
         }
       }
 
-      // A frequency in hertz reads as it comes, a contact reads in words, and
-      // either way a compressor at rest stops the fan on the drawing.
       if (compKnown) {
         extraLines.push({
           key: "compressor",
@@ -14064,19 +11405,12 @@ class ApplianceCard extends HTMLElement {
       hpLine(cfg.fan_speed_entity, "fan_speed", "mdi:fan", t(hass, "section_fan_speed"));
     }
 
-    // Pellet stove. The phase comes from the stove's status when there is
-    // one, since a climate entity only knows a lit fire from an idle one; a
-    // climate entity put in the state carries the room and the setpoint. An
-    // alarm entity that reports an alarm wins over any phase, since a stove in
-    // alarm has stopped whatever it was doing.
     let stove = null;
     if (cap.pelletStove) {
       const climate = domainOf(cfg.state_entity) === "climate" ? st : null;
       const phaseSt = cfg.phase_entity ? stateObj(hass, cfg.phase_entity) : null;
       let mode = phaseSt ? stoveModeOf(phaseSt.state, cfg.state_map) : "";
       if (!mode) mode = climate ? stoveClimateMode(climate) : !powerDerived ? stoveModeOf(rawState, cfg.state_map) : "";
-      // A plug, or a word the card does not know: lit or not, as the rest of
-      // the card reads it.
       if (!mode) {
         if (isActiveState(norm)) mode = "burning";
         else if (norm === "idle" || norm === "done") mode = "off";
@@ -14086,9 +11420,6 @@ class ApplianceCard extends HTMLElement {
       if (alarm.active) mode = "alarm";
       const said = stripAccents(`${phaseSt ? phaseSt.state : ""} ${climate ? "" : rawState} ${alarm.text}`).toLowerCase();
 
-      // The pellets, as a share of the hopper or as a contact that only says
-      // empty, like a feeder's tank. A level in centimetres or kilograms only
-      // fills the drawing once the hopper's capacity is known.
       const levelSt = cfg.level_entity ? stateObj(hass, cfg.level_entity) : null;
       const levelKnown = !!levelSt && !["unknown", "unavailable"].includes(levelSt.state);
       const levelPct = levelKnown ? numericState(hass, cfg.level_entity) : null;
@@ -14113,8 +11444,6 @@ class ApplianceCard extends HTMLElement {
         color = STOVE_COLORS[mode];
       }
 
-      // The screen: the power stage while the fire burns, the alarm's own
-      // code in alarm, a short word otherwise.
       const stage = cfg.power_level_entity ? numericState(hass, cfg.power_level_entity) : null;
       if ((mode === "burning" || mode === "modulating") && stage !== null) displayText = `P${Math.round(stage)}`;
       else if (mode === "alarm") displayText = stoveAlarmCode(alarm.text) || stoveAlarmCode(said) || STOVE_SCREEN.alarm;
@@ -14133,13 +11462,10 @@ class ApplianceCard extends HTMLElement {
           key: "room_temp",
           icon: "mdi:home-thermometer-outline",
           label: t(hass, "ps_line_room"),
-          // The setpoint while the stove works towards it, as the room
-          // temperature reads it: 20 to 21 degrees.
           value: goal !== null && goal !== now ? `${keepTogether(now)} \u2192 ${keepTogether(goal)}` : keepTogether(now),
           entity: cfg.current_temperature_entity || cfg.state_entity,
         });
       }
-      // The stage out of its range when the entity knows the range, 4 / 5.
       const stageSt = cfg.power_level_entity ? stateObj(hass, cfg.power_level_entity) : null;
       if (stageSt && !["unknown", "unavailable"].includes(stageSt.state)) {
         const top = numberOrNull((stageSt.attributes || {}).max);
@@ -14162,8 +11488,6 @@ class ApplianceCard extends HTMLElement {
           entity: cfg.flue_temperature_entity,
         });
       }
-      // A fan entity says on or off in its state and how fast in its
-      // percentage; a number, a select or a sensor says it in its state.
       const fanSt = cfg.fan_speed_entity ? stateObj(hass, cfg.fan_speed_entity) : null;
       if (fanSt && !["unknown", "unavailable"].includes(fanSt.state)) {
         const pct = domainOf(cfg.fan_speed_entity) === "fan" ? numberOrNull((fanSt.attributes || {}).percentage) : null;
@@ -14175,7 +11499,6 @@ class ApplianceCard extends HTMLElement {
           entity: cfg.fan_speed_entity,
         });
       }
-      // A contact that says nothing is wrong says nothing worth a line.
       if (levelKnown && (levelPct !== null || levelEmpty)) {
         extraLines.push({
           key: "pellet_level",
@@ -14186,7 +11509,6 @@ class ApplianceCard extends HTMLElement {
           warn: levelEmpty,
         });
       }
-      // The alarm in the stove's own words, when it has some.
       if (alarm.active && alarm.text) {
         extraLines.push({
           key: "alarm",
@@ -14201,9 +11523,6 @@ class ApplianceCard extends HTMLElement {
       stove = { mode: mode || "off", fill, empty: noPellets };
     }
 
-    // Pet feeder: read like a fridge, since it is idle almost all the time.
-    // Its state is worked out rather than reported, and what it did today is
-    // the content of the card.
     let feeding = false;
     let feederEmpty = false;
     let feederAlert = false;
@@ -14215,27 +11534,16 @@ class ApplianceCard extends HTMLElement {
     if (cap.petFeeder) {
       const errSt = cfg.error_entity ? stateObj(hass, cfg.error_entity) : null;
       const errText = errSt ? String(errSt.state).toLowerCase() : "";
-      // A feeder names its fault in one of three ways: a contact that turns on,
-      // a word, or a code. Tuya reports a number on which zero is the only good
-      // value, so anything else is a fault however it is spelled.
       const errCode = errText === "" ? NaN : Number(errText);
       const erred = !!errSt && (Number.isFinite(errCode)
         ? errCode !== 0
         : ["on", "true", "error", "problem", "fault"].includes(errText) || /jam|block|stuck|clog|bourrage|abnormal|^fault\d|^e\d+$/.test(errText));
-      // An error that says which error it is, when the feeder names it: an
-      // empty tank is not a fault to look into, it is a bag to go and fetch.
       const errEmpty = !!errSt && /empty|no.?food|lack|out.?of.?food|vide|leer|vacio|vuoto|tom\b|pust|pr(a|\u00e1)zdn/.test(stripAccents(errText));
-      // The level, as a percentage that fills the hopper or as a contact that
-      // only says "empty". Polarity is the usual one: on means there is a
-      // problem, which for a feeder means nothing left to serve.
       const levelPct = cfg.level_entity ? numericState(hass, cfg.level_entity) : null;
       const levelSt = cfg.level_entity ? stateObj(hass, cfg.level_entity) : null;
       const levelEmpty = levelPct !== null
         ? levelPct <= (parseFloat(cfg.level_empty_below) || 0)
         : !!levelSt && ["on", "true", "empty", "low"].includes(String(levelSt.state).toLowerCase());
-      // A feeder with two hoppers has a second level, read the same way and
-      // against the same threshold and capacity: one empty hopper is a bag to
-      // fetch just as much as a single one is.
       const levelBPct = cfg.level_b_entity ? numericState(hass, cfg.level_b_entity) : null;
       const levelBSt = cfg.level_b_entity ? stateObj(hass, cfg.level_b_entity) : null;
       const levelBEmpty = levelBPct !== null
@@ -14243,10 +11551,6 @@ class ApplianceCard extends HTMLElement {
         : !!levelBSt && ["on", "true", "empty", "low"].includes(String(levelBSt.state).toLowerCase());
       feederEmptyA = levelEmpty;
       feederEmptyB = levelBEmpty;
-      // A feeder that reports anything at all reports a pulse while it serves.
-      // One that reports nothing still counts: a count of the day that goes
-      // up is a meal just served. Only a rise between two numbers counts, so
-      // the reset at midnight and the return after a restart do not.
       this._isFeeder = true;
       const counts = [cfg.portions_today_entity, cfg.weight_today_entity].map((id) => (id ? numericState(hass, id) : null));
       const seen = this._feedSeen;
@@ -14254,8 +11558,6 @@ class ApplianceCard extends HTMLElement {
       this._feedSeen = counts;
       feeding = (!!st && ["on", "true", "dispensing", "feeding", "running"].includes(String(rawState).toLowerCase()))
         || Date.now() < (this._feedUntil || 0);
-      // Gone offline (#105): its state unavailable, or every entity it was
-      // given at once. Its last level and its last fault are stale then.
       const fdIds = [cfg.state_entity, cfg.level_entity, cfg.level_b_entity, cfg.error_entity, cfg.portions_today_entity, cfg.weight_today_entity].filter(Boolean);
       const fdGone = (id) => {
         const fs = stateObj(hass, id);
@@ -14269,18 +11571,11 @@ class ApplianceCard extends HTMLElement {
         : erred ? "error"
         : feeding ? "feeder_feeding" : "feeder_ready";
       feederEmpty = norm === "feeder_empty";
-      // Empty or jammed, the cat is equally unimpressed.
       feederAlert = feederEmpty || norm === "error";
-      // The screen shows what the real ones show: the time. While it serves it
-      // shows the portion being served, when the card knows the serving size.
       const serving = cfg.serving_size_entity ? numericState(hass, cfg.serving_size_entity) : null;
       feederScreen = feederOffline ? "" : feeding && serving !== null ? `P ${Math.round(serving)}` : feederClock(hass);
-      // A clock has to tick on its own: nothing in the states changes when a
-      // minute goes by.
       this._clearClockTimer();
       if (compactModeOf(cfg.compact) !== "hide" && !this._inert) this._clockTimer = setInterval(() => this._render(), CLOCK_TICK_MS);
-      // The first hopper's line keeps its warning unless only the second one
-      // is empty.
       const aEmpty = feederEmpty && !(levelBEmpty && !levelEmpty);
       if (levelSt && !["unknown", "unavailable"].includes(levelSt.state)) {
         extraLines.push({
@@ -14303,10 +11598,6 @@ class ApplianceCard extends HTMLElement {
         });
       }
       color = feederOffline ? FT_COLORS.offline : STATE_COLORS[norm];
-      // The heap is drawn from a percentage. A tank counted in grams or in
-      // litres only says how full it is once its capacity is known, so without
-      // that capacity the drawing stays at its resting height rather than
-      // reading 729 g as a brimming hopper.
       const levelMax = parseFloat(cfg.level_max);
       const levelUnit = cfg.level_entity ? unitOf(hass, cfg.level_entity) : null;
       if (levelPct !== null) {
@@ -14320,11 +11611,6 @@ class ApplianceCard extends HTMLElement {
           : !levelBUnit || levelBUnit === "%" ? levelBPct : null;
         if (filledB !== null) feederFillB = Math.max(0, Math.min(100, filledB));
       }
-      // "Ready" is what a feeder is nearly all day long, so saying it says
-      // nothing. At rest the line tells how full the tank is when that is
-      // known and stays empty otherwise; serving, empty and a fault keep their
-      // own words. With two hoppers it is the lower one that counts, being
-      // the one to refill first.
       const restFill = cfg.feeder_layout !== "dual_split" || feederFillB === null ? feederFill
         : feederFill === null ? feederFillB : Math.min(feederFill, feederFillB);
       if (!cfg.state_show_raw) {
@@ -14339,9 +11625,6 @@ class ApplianceCard extends HTMLElement {
       const portions = cfg.portions_today_entity ? numericState(hass, cfg.portions_today_entity) : null;
       const weight = cfg.weight_today_entity ? numericState(hass, cfg.weight_today_entity) : null;
       const perPortion = cfg.portion_weight_entity ? numericState(hass, cfg.portion_weight_entity) : null;
-      // Grams are worked out when the feeder does not count them itself, from
-      // its own portion weight: how much a portion weighs is a setting, from
-      // one gram to twenty, and never something to assume.
       const grams = weight !== null ? weight
         : portions !== null && perPortion !== null ? portions * perPortion : null;
       const gramUnit = (weight !== null ? unitOf(hass, cfg.weight_today_entity) : unitOf(hass, cfg.portion_weight_entity)) || "g";
@@ -14373,15 +11656,12 @@ class ApplianceCard extends HTMLElement {
       };
       feederLine(cfg.serving_size_entity, "serving_size", "mdi:bowl-mix-outline", t(hass, "section_serving_size"));
       feederLine(cfg.portion_weight_entity, "portion_weight", "mdi:weight-gram", t(hass, "section_portion_weight"));
-      // The schedule is a sentence rather than a number, so it wraps.
       const schedSt = cfg.schedule_entity ? stateObj(hass, cfg.schedule_entity) : null;
       if (schedSt && !["unknown", "unavailable"].includes(schedSt.state)) {
         extraLines.push({ key: "schedule", icon: "mdi:calendar-clock", label: t(hass, "section_feeder_schedule"), value: schedSt.state, entity: cfg.schedule_entity, wrap: true });
       }
     }
 
-    // Kettle: no timer, no program. The drawing carries the state, and the
-    // water temperature is the only reading it can show.
     if (cap.kettleTemp) {
       if (norm === "running" || norm === "idle") {
         if (!cfg.state_show_raw) {
@@ -14405,10 +11685,6 @@ class ApplianceCard extends HTMLElement {
       }
     }
 
-    // Air conditioner. A climate entity says it all: the mode it is set to,
-    // what it is actually doing in hvac_action, the room and the setpoint, the
-    // fan and the vanes. The entities of the editor are for what it keeps
-    // apart: Panasonic's vanes and nanoe, an outdoor sensor, a defrost flag.
     let ac = null;
     if (cap.airConditioner) {
       const climate = domainOf(cfg.state_entity) === "climate" ? st : null;
@@ -14423,8 +11699,6 @@ class ApplianceCard extends HTMLElement {
         set = acSetModeOf(rawState);
         mode = set ? acModeOf(set, attrs.hvac_action) : "";
       }
-      // A plug, or a word the card does not know: running or not, as the
-      // rest of the card reads it.
       if (!mode) {
         if (isActiveState(norm)) mode = "run";
         else if (norm === "idle" || norm === "done" || powerDerived) mode = "off";
@@ -14437,9 +11711,6 @@ class ApplianceCard extends HTMLElement {
         color = AC_COLORS[mode];
       }
 
-      // The vanes, from their own selects when the integration keeps them
-      // there, from the climate entity's swing modes otherwise. Daikin says
-      // both axes in one swing mode: Vertical, Horizontal or 3D.
       const vaneRaw = (field, attr) => {
         const vs = cfg[field] ? stateObj(hass, cfg[field]) : null;
         return vs ? vs.state : attrs[attr];
@@ -14449,15 +11720,11 @@ class ApplianceCard extends HTMLElement {
       let hvane = acVanePos(vaneRaw("vane_horizontal_entity", "swing_horizontal_mode"), "h");
       if (!cfg.vane_horizontal_entity && attrs.swing_horizontal_mode === undefined && /3d|both|horizontal/.test(swingRaw)) hvane = "swing";
 
-      // The fan: a fan entity's percentage, a select's option, or the climate
-      // entity's fan mode.
       const fanSt = cfg.fan_speed_entity ? stateObj(hass, cfg.fan_speed_entity) : null;
       const fanPct = fanSt && domainOf(cfg.fan_speed_entity) === "fan" ? numberOrNull((fanSt.attributes || {}).percentage) : null;
       const fanRaw = fanSt ? fanSt.state : attrs.fan_mode;
       const speed = acFanSpeedOf(fanRaw, fanPct, attrs.fan_modes);
 
-      // The lights: the purifier, and the preset or the fan saying eco,
-      // quiet or boost.
       const leds = [];
       const purSt = cfg.purifier_entity ? stateObj(hass, cfg.purifier_entity) : null;
       if (purSt && !["off", "false", "unknown", "unavailable", "none", ""].includes(String(purSt.state).toLowerCase())) leds.push("ion");
@@ -14466,8 +11733,6 @@ class ApplianceCard extends HTMLElement {
       if (preset === "quiet" || (!preset && speed === "quiet")) leds.push("quiet");
       if (preset === "boost") leds.push("boost");
 
-      // The screen: the mode's symbol and the setpoint, as the unit shows
-      // them. A fan has no setpoint to show.
       const target = cfg.target_temperature_entity ? numericState(hass, cfg.target_temperature_entity) : numberOrNull(attrs.temperature);
       const icon = set || (mode === "idle" || mode === "defrost" || mode === "preheat" ? "" : ["cool", "heat", "dry", "fan", "auto"].includes(mode) ? mode : "");
       const screen = mode !== "off" && icon !== "fan" && target !== null ? acScreenTemp(target) : "";
@@ -14488,7 +11753,6 @@ class ApplianceCard extends HTMLElement {
           entity: roomId,
         });
       }
-      // The humidity, and while it dries, the humidity it aims at.
       const hum = numberOrNull(attrs.current_humidity);
       if (hum !== null) {
         const aim = mode !== "off" && set === "dry" ? numberOrNull(attrs.humidity) : null;
@@ -14533,10 +11797,6 @@ class ApplianceCard extends HTMLElement {
       };
     }
 
-    // Dehumidifier, space heater and towel warmer. Each reads its own entity
-    // and falls back on the plug it sits on: at work above the threshold, and
-    // at rest while the plug is switched on but the thermostat or the
-    // hygrostat has nothing to do.
     const plugMode = (working, resting) => {
       if (isActiveState(norm)) return working;
       const sw = st && ["switch", "input_boolean"].includes(domainOf(cfg.state_entity)) ? String(st.state).toLowerCase() : "";
@@ -14546,8 +11806,6 @@ class ApplianceCard extends HTMLElement {
       if (powerDerived || !st || !cfg.state_map || !Object.prototype.hasOwnProperty.call(cfg.state_map, rawState)) return "";
       return modes.includes(cfg.state_map[rawState]) ? cfg.state_map[rawState] : "";
     };
-    // The room and the setpoint on one line, as for the stove and the air
-    // conditioner.
     const roomLine = (attrs, showTarget) => {
       const room = cfg.current_temperature_entity ? numericState(hass, cfg.current_temperature_entity) : numberOrNull(attrs.current_temperature);
       const target = cfg.target_temperature_entity ? numericState(hass, cfg.target_temperature_entity) : numberOrNull(attrs.temperature);
@@ -14565,10 +11823,6 @@ class ApplianceCard extends HTMLElement {
       });
       return target;
     };
-    // A preset or a mode worth naming on its own line, in Home Assistant's
-    // words for it.
-    // The pilot wire's mode, picked from its line (HACF #255), when the card
-    // reads it from its state entity: a pilot_mode_entity has its own line.
     const pilotLine = () => {
       const pm = cfg.pilot_mode_entity ? null : pilotMenuOf(hass, cfg);
       if (pm) extraLines.push({ key: "pilot", icon: "mdi:sine-wave", label: t(hass, "sec_pilot_mode"), entity: pm.entity, menu: "pilot",
@@ -14580,10 +11834,6 @@ class ApplianceCard extends HTMLElement {
       extraLines.push({ key: "mode", icon: "mdi:tune-variant", label: t(hass, "line_mode"), value: attrLabel(hass, ent, attr, v, cfg), entity: cfg.state_entity });
     };
 
-    // Dehumidifier. A humidifier entity says whether it is on and, in its
-    // action, whether it is drying or has reached the humidity asked; its mode
-    // says when it dries the laundry. A climate entity (ESPHome's midea_dehum)
-    // says the same in hvac_action and preset_mode. A full tank stops it, and wins.
     let dh = null;
     if (cap.dehumidifier) {
       const climate = domainOf(cfg.state_entity) === "climate";
@@ -14594,7 +11844,6 @@ class ApplianceCard extends HTMLElement {
       if (!mode && !powerDerived && hum) mode = dehumidifierModeOf(hum, climate);
       if (!mode) mode = plugMode("drying", "idle");
       if (mode === "drying" && DH_LAUNDRY_RE.test(stripAccents(String(attrs[modeAttr] || "")).toLowerCase())) mode = "laundry";
-      // The tank: a level in percent, or a contact on when it is full.
       const tankSt = cfg.tank_entity ? stateObj(hass, cfg.tank_entity) : null;
       const tankKnown = !!tankSt && !["unknown", "unavailable"].includes(tankSt.state);
       const tankPct = tankKnown ? numericState(hass, cfg.tank_entity) : null;
@@ -14642,14 +11891,8 @@ class ApplianceCard extends HTMLElement {
       };
     }
 
-    // Space heater, a fan heater or an oil-filled radiator. A climate entity
-    // says in hvac_action whether it heats or has reached the setpoint.
     let heater = null;
     if (cap.spaceHeater && CONVECTOR_LAYOUTS.includes(heaterLayoutOf(cfg, st))) {
-      // A wall convector on a pilot wire (a Shelly, a NodOn, a Heatzy): its
-      // mode in the select of the wire, in the state entity's select or in a
-      // climate entity's preset, read as the towel warmer reads it; whether
-      // it heats from its meter, its hvac_action, or else from the mode.
       const climate = domainOf(cfg.state_entity) === "climate" ? st : null;
       const attrs = (climate && climate.attributes) || {};
       const pilot = cfg.pilot_mode_entity ? stateObj(hass, cfg.pilot_mode_entity) : null;
@@ -14693,9 +11936,6 @@ class ApplianceCard extends HTMLElement {
       };
     }
 
-    // A thermostat or a radiator valve: what it does, its preset, an open
-    // window; the room and the setpoint on one line, and how far a valve
-    // has opened.
     let thermo = null;
     if (cap.thermostat) {
       const climate = domainOf(cfg.state_entity) === "climate" ? st : null;
@@ -14717,8 +11957,6 @@ class ApplianceCard extends HTMLElement {
       if (opening !== null && mode !== "off") {
         extraLines.push({ key: "valve", icon: "mdi:valve", label: t(hass, "th_line_valve"), value: keepTogether(`${Math.round(opening)} %`), entity: cfg.state_entity });
       }
-      // Its presets, picked from their line (#150); without a list, only an
-      // unusual one is said.
       const thPresets = climate && mode !== "off" ? presetMenuOf(hass, cfg.state_entity, "th_preset") : null;
       if (thPresets) {
         extraLines.push({ key: "mode", icon: "mdi:tune-variant", label: t(hass, "line_mode"), entity: cfg.state_entity, menu: "th_preset",
@@ -14728,9 +11966,6 @@ class ApplianceCard extends HTMLElement {
         gauge: cfg.thermostat_gauge === true, lo: numberOrNull(attrs.min_temp), hi: numberOrNull(attrs.max_temp) };
     }
 
-    // Towel warmer. Its mode is the pilot wire's: in the climate entity's
-    // preset (Heatzy, Atlantic), in a select as the state (NodOn), or read as
-    // comfort from a plug that is on.
     let towel = null;
     if (cap.towelWarmer) {
       const climate = domainOf(cfg.state_entity) === "climate" ? st : null;
@@ -14755,28 +11990,19 @@ class ApplianceCard extends HTMLElement {
       };
     }
 
-    // Pet fountain. The water runs or it does not, from a switch or the plug the
-    // fountain sits on; then the water left, the filter and the pump, each of
-    // which takes the state line over while it needs a hand.
     let fountain = null;
     if (cap.petFountain) {
       let mode = mappedMode(FT_MODES);
-      // The pump may be read apart from the power (Petkit's pump running,
-      // Xiaomi's watering status): the water runs only while both say so.
       const pumpSt = cfg.pump_running_entity ? stateObj(hass, cfg.pump_running_entity) : null;
       const pumpRuns = pumpSt && !["unknown", "unavailable"].includes(pumpSt.state) ? ftFlowOf(pumpSt.state) : null;
       const base = mode && mode !== "filter" && mode !== "pump" && mode !== "low" ? mode
         : powerDerived ? (isActiveState(norm) ? "flowing" : "off")
         : ftFlowOf(rawState) && pumpRuns !== false ? "flowing" : "off";
-      // Days or a percentage, due at or below a threshold: three days by
-      // default, or ten percent for a counter kept in percent.
       const wear = (id) => {
         const ws = id ? stateObj(hass, id) : null;
         if (!ws || ["unknown", "unavailable"].includes(ws.state)) return null;
         const lim = parseFloat(cfg.filter_due_below);
         const unit = String(unitOf(hass, id) || "").trim().toLowerCase();
-        // A date (the next flush) gives the days left until it; it is read
-        // first, since a number would take its year for a count.
         if ((ws.attributes && ws.attributes.device_class === "timestamp") || /^\d{4}-\d{2}-\d{2}/.test(String(ws.state))) {
           const at = Date.parse(ws.state);
           if (!Number.isFinite(at)) return null;
@@ -14793,8 +12019,6 @@ class ApplianceCard extends HTMLElement {
       const pump = wear(cfg.pump_clean_entity);
       const wSt = cfg.water_level_entity ? stateObj(hass, cfg.water_level_entity) : null;
       const wKnown = !!wSt && !["unknown", "unavailable"].includes(wSt.state);
-      // A number is a percentage only when it says so: a level from 1 to 4
-      // or millilitres would otherwise always read as low.
       const wNum = wKnown ? numericState(hass, cfg.water_level_entity) : null;
       const wUnitRaw = wNum !== null ? String(unitOf(hass, cfg.water_level_entity) || "").trim() : "";
       const wPct = wNum !== null && wUnitRaw === "%" ? wNum : null;
@@ -14807,8 +12031,6 @@ class ApplianceCard extends HTMLElement {
       else if (!mode || mode === base) mode = low ? "low" : filter && filter.due ? "filter" : pump && pump.due ? "pump" : base;
       if (!cfg.state_show_raw) stateLabel = t(hass, FT_LABELS[mode]);
       color = FT_COLORS[mode];
-      // A word says the level ("medium") and earns its line; a contact only
-      // speaks up when the water runs low.
       const wWord = wKnown && wNum === null && !["on", "off", "true", "false"].includes(String(wSt.state).trim().toLowerCase());
       if (wKnown && (wNum !== null || low || wWord)) {
         extraLines.push({
@@ -14822,7 +12044,6 @@ class ApplianceCard extends HTMLElement {
           value: keepTogether(formatInfoValue(stateObj(hass, cfg.filter_life_entity), hass, null, cfg, cfg.filter_life_entity)),
           entity: cfg.filter_life_entity, caution: filter.due });
       }
-      // When the pump last ran (#58): running now, or the time it stopped.
       if (pumpSt && pumpRuns !== null && cfg.pump_running_entity) {
         const ts = Date.parse(pumpSt.last_changed);
         if (pumpRuns || Number.isFinite(ts)) {
@@ -14846,9 +12067,6 @@ class ApplianceCard extends HTMLElement {
       };
     }
 
-    // Air fryer. Its own words first, then the shared state, and last the
-    // sensors that know better than the state: a basket pulled out, and the
-    // reminder to shake it.
     let fryer = null;
     if (cap.airFryer) {
       const mappedRaw = !!(st && cfg.state_map && Object.prototype.hasOwnProperty.call(cfg.state_map, rawState));
@@ -14870,7 +12088,6 @@ class ApplianceCard extends HTMLElement {
         : ["cooking", "shake", "paused", "basket_out", "delayed"].includes(mode) ? clock || temp
         : "";
 
-      // The second basket of a dual fryer, when it reports on its own.
       const layout = ["window", "dual"].includes(cfg.fryer_layout) ? cfg.fryer_layout : "basket";
       let mode2 = mode;
       if (layout === "dual" && cfg.basket2_state_entity) {
@@ -14887,22 +12104,11 @@ class ApplianceCard extends HTMLElement {
           });
         }
       }
-      // With basket 1 at rest, the screen of a dual fryer shows basket 2.
       const lead = layout === "dual" && mode === "off" ? mode2 : mode;
-      // Its time left is basket 1's, so only the temperature carries over.
       const leadScreen = lead === mode ? screen : lead === "done" ? "" : temp;
       fryer = { mode, mode2, layout, icon: FRYER_ICONS[lead] || "", screen: leadScreen };
     }
 
-    // EV charger. The status says what the charger does, in its own words or
-    // through state_map. Two entities may say more, and only where they cannot
-    // be wrong: an error entity reporting an error makes it an error, whatever
-    // else is known, and a plug with no car makes a recognised status a
-    // charger with no vehicle, unless that status is an error or offline.
-    // Without a status entity, the plug and the power meter say it between
-    // them, the way a smart plug says a washing machine runs: no car, then
-    // charging above the threshold, then plugged in. A plug's contact, the
-    // meter or a switch put in the state is not a status either.
     let ev = null;
     if (cap.evCharger) {
       const plugAsState = !cfg.vehicle_entity && !!st && domainOf(cfg.state_entity) === "binary_sensor"
@@ -14914,10 +12120,6 @@ class ApplianceCard extends HTMLElement {
         ? parseFloat(cfg.power_on_threshold) : EV_POWER_THRESHOLD;
       const w = cfg.power_entity ? wattsOf(hass, cfg.power_entity) : null;
       const flowing = w === null ? null : w >= evThreshold;
-      // The energy going the other way, from the car: on a meter of its own
-      // (OCPP's Power.Active.Export) above the threshold, or below zero on a
-      // meter that counts it that way (a Quasar over Modbus). A meter that
-      // counts both ways alike says nothing of the direction; the status does.
       const back = cfg.discharge_power_entity ? wattsOf(hass, cfg.discharge_power_entity) : null;
       const feeding = (back !== null && back >= evThreshold) || (w !== null && w <= -evThreshold);
       const fromPlug = !cfg.state_entity || plugAsState
@@ -14933,41 +12135,28 @@ class ApplianceCard extends HTMLElement {
         else if (flowing === null) mode = "offline";
       } else {
         mode = evModeOf(rawState, cfg.state_map);
-        // A car that stopped taking energy after taking some has its charge,
-        // once both the session and the meter can be read. An entry of
-        // state_map says what the state is, and is not second-guessed.
         const key = String(rawState).trim();
         const mapped = !!cfg.state_map && Object.prototype.hasOwnProperty.call(cfg.state_map, key);
         if (mode === "paused" && !mapped && EV_SUSPENDED_BY_CAR.includes(evKey(key))) {
           const energy = cfg.session_energy_entity ? numericState(hass, cfg.session_energy_entity) : null;
           if (energy !== null && energy > 0 && flowing === false) mode = "done";
         }
-        // A car giving energy back discharges, whatever the status calls it:
-        // OCPP has no word for it and reports a charge.
         if (feeding && EV_CAR_STATES.includes(mode)) mode = "discharging";
         if (plugged === false && mode && mode !== "error" && mode !== "offline") mode = "no_vehicle";
-        // Tesla's ready is a car plugged in, which only its contact can tell
-        // from a Wallbox's ready, a box with no car at it.
         if (plugged === true && !mode && evKey(key) === "ready") mode = "connected";
       }
       if (fault.active) mode = "error";
-      // The entity's own words on request, while it has some.
       const showRaw = cfg.state_show_raw && !fromPlug && !!st && !HA_OFFLINE_STATES.includes(String(rawState).trim());
       if (mode) {
         if (!showRaw) stateLabel = t(hass, `ev_${mode}`);
         color = EV_COLORS[mode];
         norm = EV_NORMS[mode];
       } else if (fromPlug) {
-        // A meter at rest and no plug to ask: not charging, which is all that
-        // can be said. Never the wattage as a state.
         stateLabel = t(hass, "idle");
         color = STATE_COLORS.idle;
         norm = "idle";
       }
 
-      // The power, the session's energy and the current limit, as Home
-      // Assistant prints them: a charger counts in kilowatts and kilowatt
-      // hours, and the decimals are what makes them worth reading.
       const evLine = (entity, key, icon, label) => {
         const s = entity ? stateObj(hass, entity) : null;
         if (!s || HA_OFFLINE_STATES.includes(s.state)) return;
@@ -14977,7 +12166,6 @@ class ApplianceCard extends HTMLElement {
       evLine(cfg.discharge_power_entity, "discharge_power", "mdi:battery-arrow-up-outline", t(hass, "ev_line_discharge"));
       evLine(cfg.session_energy_entity, "session_energy", "mdi:battery-charging", t(hass, "ev_line_session"));
       evLine(cfg.current_limit_entity, "current_limit", "mdi:current-ac", t(hass, "ev_line_limit"));
-      // The error in the charger's words, when it has some.
       if (fault.active && fault.text) {
         extraLines.push({
           key: "error",
@@ -14989,20 +12177,8 @@ class ApplianceCard extends HTMLElement {
           wrap: true,
         });
       }
-      // A car at the plug, as far as the card can tell: every state that has
-      // one, and an error the plug says has one too. The drawing takes the
-      // plug out of its holster for it.
       ev = { mode: mode || norm, plugged: EV_CAR_STATES.includes(mode) || (mode === "error" && plugged === true) };
-      // The energy runs along the cable at the pace of the power, the power
-      // given back when the car discharges on a meter of its own.
       ev.flow = evFlowSeconds(back !== null && back >= evThreshold ? back : w);
-      // A plug that moved, or a charge that ended, while the card was open is
-      // played once: the plug going into the car or back to its holster, the
-      // light flashing at the end of a charge. Only from a state that says
-      // so: a card that opens, or a charger coming back online, shows the
-      // state as it is, not a change nobody saw happen. The shot lasts while
-      // what it shows holds, so a charge starting right after the plug went
-      // in does not cut it short, and the card redraws itself once it is over.
       const prev = this._evPrev;
       const now = Date.now();
       if (prev) {
@@ -15026,17 +12202,9 @@ class ApplianceCard extends HTMLElement {
       }
     }
 
-    // An iron, read from the plug it is on: heating or off, and the state line
-    // says so in its own words, since "running" says nothing of an iron.
     let leftOn = false;
     let iron = null;
     if (cap.iron) {
-      // Its thermostat cuts in and out all the while it is on: at temperature
-      // the plug reads nothing, and the iron is hot and ready rather than off.
-      // So the plug's switch says whether it is on, the meter whether it is
-      // heating, and how hard: the more it draws, the more steam. Ready only
-      // follows a heat seen since the switch went on, since a plug left on
-      // with the iron switched off on its own body reads nothing either.
       const sw = st && ["switch", "input_boolean"].includes(domainOf(cfg.state_entity)) ? String(st.state).toLowerCase() : "";
       const onAt = isFinite(threshold) ? threshold : 10;
       let mode;
@@ -15052,12 +12220,6 @@ class ApplianceCard extends HTMLElement {
       if (!cfg.state_show_raw) stateLabel = t(hass, IRON_LABELS[mode]);
       color = IRON_COLORS[mode];
       iron = { mode, level };
-      // Left on: the one thing an owner puts a plug on an iron for. The card
-      // counts the minutes itself, because a plug left on stops changing and
-      // nothing would push the update that crosses the threshold. The count
-      // starts when the state entity last changed, which on a switch is the
-      // moment it was switched on; a meter moving with every watt only dates
-      // from when the card first saw it heating.
       const afterMin = parseFloat(cfg.left_on_after);
       if (Number.isFinite(afterMin) && afterMin > 0 && mode !== "off") {
         if (!this._onSince) this._onSince = changedSinceOf(st);
@@ -15066,8 +12228,6 @@ class ApplianceCard extends HTMLElement {
         this._onSince = null;
       }
       this._clearClockTimer();
-      // Once it has fired there is nothing left to count: the next change of
-      // state is the one that clears it, and that one arrives on its own.
       if (this._onSince && !leftOn && !this._inert) {
         this._clockTimer = setInterval(() => this._render(), CLOCK_TICK_MS);
       }
@@ -15077,11 +12237,6 @@ class ApplianceCard extends HTMLElement {
       }
     }
 
-    // Air purifier and fan. The fan entity says on or off, its speed, its
-    // preset, whether it oscillates and which way it blows; a select names the
-    // mode of the purifiers that have no fan entity (LG, Haier, Midea), and a
-    // plug only says whether it runs. Night mode may be a switch of its own,
-    // and heat a thermostat of its own.
     const airState = () => {
       const a = (st && st.attributes) || {};
       const dom = domainOf(cfg.state_entity);
@@ -15090,7 +12245,6 @@ class ApplianceCard extends HTMLElement {
       const presetRaw = isSelect ? rawState : a.preset_mode;
       const preset = airPresetOf(presetRaw);
       const offline = !powerDerived && (!st || ["unavailable", "unknown"].includes(raw));
-      // LG's purifier keeps its mode in a select and its power in a switch.
       const toggleSt = cfg.toggle_entity ? stateObj(hass, cfg.toggle_entity) : null;
       const on = powerDerived ? isActiveState(norm)
         : toggleSt && String(toggleSt.state).toLowerCase() === "off" ? false
@@ -15100,7 +12254,6 @@ class ApplianceCard extends HTMLElement {
       const nightSt = cfg.night_mode_entity ? stateObj(hass, cfg.night_mode_entity) : null;
       const night = preset === "night" || (!!nightSt && ["on", "true"].includes(String(nightSt.state).toLowerCase()));
       const heaterSt = cfg.heater_entity ? stateObj(hass, cfg.heater_entity) : null;
-      // A Dyson Hot+Cool may be its climate entity: heating is then its own.
       const action = String(a.hvac_action || "").toLowerCase();
       let heat = preset === "heat" || (dom === "climate" && (action ? ["heating", "preheating"].includes(action) : raw === "heat"));
       if (heaterSt) {
@@ -15115,8 +12268,6 @@ class ApplianceCard extends HTMLElement {
       if (mapped) mode = mapped;
       const pct = numberOrNull(a.percentage);
       let level = airLevelOf(pct, mode === "night" ? "night" : preset, presetRaw);
-      // Nothing says the speed but the plug: its power does, when told how
-      // much the fan draws at the top.
       const byPower = pct === null && !presetSpeedOf(presetRaw) && !["night", "turbo"].includes(preset) ? powerSpeedLevel(hass, cfg) : 0;
       if (byPower) level = byPower;
       if (["run", "night", "heat"].includes(mode)) {
@@ -15125,9 +12276,6 @@ class ApplianceCard extends HTMLElement {
         } else if (byPower) {
           extraLines.push({ key: "speed", icon: "mdi:fan", label: t(hass, "section_fan_speed"), value: `${byPower} / 3`, entity: cfg.power_entity });
         }
-        // The preset gets a line of its own only when the state line does not
-        // already say it: not for the night, the heat, auto or the natural wind,
-        // nor for manual.
         if (!isSelect && !["night", "heat", "auto", "natural"].includes(preset)
           && !/^(manual|normal|none|direct|customize)$/i.test(String(presetRaw || ""))) modeLine(st, "preset_mode");
       }
@@ -15140,8 +12288,6 @@ class ApplianceCard extends HTMLElement {
     let purifier = null;
     if (cap.airPurifier) {
       const s = airState();
-      // The quality of the air: its four steps on the gauge, and a line that
-      // names the step and gives the reading.
       const aqSt = cfg.air_quality_entity ? stateObj(hass, cfg.air_quality_entity) : null;
       const aq = aqLevelOf(aqSt, cfg.air_quality_entity);
       if (aqSt && !["unknown", "unavailable"].includes(aqSt.state)) {
@@ -15156,19 +12302,14 @@ class ApplianceCard extends HTMLElement {
       }
       const hum = purifierHumidifierOf(hass, cfg, t);
       extraLines.push(...hum.lines);
-      // Its filters: one, or two like a Dyson's HEPA and carbon, each named
-      // by the word in its entity (Ludoc, HACF).
       extraLines.push(...purifierFilterLines(hass, cfg, t));
       const humidifying = hum.on && ["run", "night"].includes(s.mode);
-      // In Auto with clean air a Dyson stops its fan and stays on (#141).
       const idle = ["run", "night"].includes(s.mode) && String(s.a.fan_state || "").toUpperCase() === "OFF";
       if (!cfg.state_show_raw) stateLabel = t(hass, airLabel(s.mode, idle ? "pf_idle" : humidifying ? "pf_humidifying" : s.preset === "auto" ? "pf_auto" : "pf_purifying"));
-      // Its sleep timer, in minutes, 0 when off.
       const sleep = numberOrNull(s.a.sleep_timer);
       if (sleep > 0 && ["run", "night", "heat"].includes(s.mode)) {
         extraLines.push({ key: "pf_sleep", icon: "mdi:timer-sand", label: t(hass, "pf_sleep"), value: keepTogether(formatDuration(sleep * 60, hass)), entity: cfg.state_entity });
       }
-      // How wide it oscillates: the loop turns further on a wider span.
       const span = numberOrNull(s.a.oscillation_span) ?? (numberOrNull(s.a.angle_high) !== null && numberOrNull(s.a.angle_low) !== null ? s.a.angle_high - s.a.angle_low : null);
       color = humidifying && s.mode === "run" ? "#29b6f6" : AIR_COLORS[s.mode];
       const name = `${cfg.state_entity || ""} ${stHay(st)}`.toLowerCase();
@@ -15190,9 +12331,6 @@ class ApplianceCard extends HTMLElement {
       const name = `${cfg.state_entity || ""} ${stHay(st)}`.toLowerCase();
       const layout = ["stand", "table", "ceiling"].includes(cfg.fan_layout) ? cfg.fan_layout : FAN_CEILING_RE.test(stripAccents(name)) ? "ceiling" : "stand";
       const ceiling = layout === "ceiling";
-      // Summer draws the air up, winter sends it down. Most integrations call
-      // winter reverse, Dreo puts it in a preset, and a brand that does it the
-      // other way round has its own box to tick.
       const reverse = String(s.a.direction || "").toLowerCase() === "reverse" || /^reverse$/i.test(String(s.presetRaw || ""));
       const winter = ceiling && reverse !== !!cfg.fan_direction_inverted;
       const natural = s.preset === "natural" && s.mode === "run";
@@ -15204,17 +12342,12 @@ class ApplianceCard extends HTMLElement {
       fanCtx = {
         mode: s.mode, level: s.level, spd: s.spd, warm: s.warm, natural, winter, layout,
         rot: ((s.mode === "night" ? 1.6 : ROTOR_SPEEDS[s.level]) * slow).toFixed(2),
-        // An entity that says whether it oscillates is believed; a fan on a
-        // plug cannot say, so the box says it for it.
         osc: !ceiling && (typeof s.a.oscillating === "boolean" ? s.a.oscillating : !!cfg.oscillating),
         lamp: !!lightSt, lit: !!lightSt && ["on", "true"].includes(String(lightSt.state).toLowerCase()),
         wood: ceiling && !!cfg.wood_blades,
       };
     }
 
-    // A toaster, read from its plug. Toasting above the threshold, then the
-    // slices are up: ready for a few minutes, after which it waits again,
-    // since nobody leaves their toast in the toaster for the afternoon.
     let toaster = null;
     if (cap.toaster) {
       const sw = st && ["switch", "input_boolean"].includes(domainOf(cfg.state_entity)) ? String(st.state).toLowerCase() : "";
@@ -15232,9 +12365,6 @@ class ApplianceCard extends HTMLElement {
       toaster = { mode, layout: TOASTER_LAYOUTS[cfg.toaster_layout] ? cfg.toaster_layout : "two" };
     }
 
-    // A hair dryer, read from its plug: nothing is off, the fan alone is cool
-    // air, the heater on is hot air, and the air comes out harder on high.
-    // Without a meter, its switch only says whether it is on.
     let hairDryer = null;
     if (cap.hairDryer) {
       const sw = st && ["switch", "input_boolean"].includes(domainOf(cfg.state_entity)) ? String(st.state).toLowerCase() : "";
@@ -15249,9 +12379,6 @@ class ApplianceCard extends HTMLElement {
       const hdLayout = ["pistol", "ring", "straightener"].includes(cfg.hair_dryer_layout) ? cfg.hair_dryer_layout
         : STRAIGHTENER_RE.test(stripAccents(`${cfg.state_entity || ""} ${cfg.name || ""} ${(st && st.attributes.friendly_name) || ""}`).toLowerCase()) ? "straightener" : "pistol";
       if (hdLayout === "straightener") {
-        // A straightener (#139): heating until its plates are hot enough,
-        // then ready; without a temperature, only on. How long it has been on
-        // is a line, worth a glance after half an hour.
         const temp = cfg.temperature_entity ? tempState(hass, cfg.temperature_entity) : null;
         const readyCfg = parseFloat(cfg.straightener_ready_temperature);
         const readyAt = isFinite(readyCfg) && readyCfg > 0 ? readyCfg : ST_READY_C;
@@ -15275,9 +12402,6 @@ class ApplianceCard extends HTMLElement {
       }
     }
 
-    // A screen, read from its plug first: nothing at all is off, a trickle up
-    // to the threshold is standby, above it the screen is on. Its players then
-    // say what it shows; without a meter, they say whether it is on at all.
     let screen = null;
     if (cap.screen) {
       const ids = [domainOf(cfg.state_entity) === "media_player" ? cfg.state_entity : null]
@@ -15286,13 +12410,9 @@ class ApplianceCard extends HTMLElement {
       const rank = (p) => MEDIA_RANK[String(p.state).toLowerCase()] || 0;
       const active = players.reduce((best, p) => (rank(p) > (best ? rank(best) : 0) ? p : best), null);
       const ms = active ? String(active.state).toLowerCase() : "";
-      // A light too: Kiosk Satellite gives a tablet's screen as one, its
-      // brightness and all.
       const sw = st && ["switch", "input_boolean", "binary_sensor", "light"].includes(domainOf(cfg.state_entity)) ? String(st.state).toLowerCase() : "";
       const limit = hasThreshold && isFinite(threshold) ? threshold : SCREEN_STANDBY_W;
       let power = null;
-      // A ping or any on/off sensor says the screen itself answers; a plug
-      // only says it has power, so a box on standby then has the last word.
       const alive = sw === "on" && domainOf(cfg.state_entity) === "binary_sensor";
       if (sw === "off") power = "off";
       else if (watts !== null) power = watts <= SCREEN_OFF_W ? "off" : watts <= limit ? "standby" : "on";
@@ -15305,16 +12425,12 @@ class ApplianceCard extends HTMLElement {
       let mode = power || "off";
       if (power === "on") {
         if (cfg.lock_entity && screenLocked(stateObj(hass, cfg.lock_entity), cfg.lock_entity)) mode = "locked";
-        // A tablet's screensaver keeps its screen on: the clock it shows is
-        // what the card draws.
         else if (tablet && camOn(hass, cfg.screensaver_entity)) mode = "saver";
         else if (ms === "playing" || ms === "buffering") mode = "playing";
         else if (ms === "paused") mode = "paused";
-        // A tablet on, and its browser at rest, shows its dashboard.
         else if (tablet) mode = "dashboard";
         else if (ms === "idle") mode = "home";
       }
-      // A new picture each time the screen comes on, unless one was chosen.
       const lit = SCREEN_LIT.includes(mode);
       const pool = tablet ? SCREEN_TAB_IMAGES : layout === "computer" || layout === "laptop" ? SCREEN_PC_IMAGES : SCREEN_TV_IMAGES;
       if (SCREEN_IMAGES.includes(cfg.screen_image)) this._screenImage = cfg.screen_image;
@@ -15323,16 +12439,11 @@ class ApplianceCard extends HTMLElement {
       }
       this._screenLit = lit;
       const a = (active && active.attributes) || {};
-      // What a player is playing has its cover, which says it better than
-      // any picture of the card's.
-      // And a tablet's own screenshot, as a camera or an image entity,
-      // shows what its dashboard really looks like.
       const shot = tablet && mode === "dashboard" && cfg.screenshot_entity ? stateObj(hass, cfg.screenshot_entity) : null;
       const shotPic = shot && !["unavailable", "unknown"].includes(String(shot.state).toLowerCase()) && shot.attributes.entity_picture
         ? String(shot.attributes.entity_picture) : "";
       const pic = (mode === "playing" || mode === "paused") && a.entity_picture ? String(a.entity_picture) : shotPic;
       const cover = pic && this._hass && typeof this._hass.hassUrl === "function" ? this._hass.hassUrl(pic) : pic;
-      // A laptop runs on its battery and charges on its cable, as a tablet.
       const laptop = layout === "laptop";
       const charging = (tablet || laptop) && screenCharging(hass, cfg.charging_entity);
       if (power !== null && !cfg.state_show_raw) {
@@ -15340,9 +12451,6 @@ class ApplianceCard extends HTMLElement {
         if (charging) stateLabel += ` \u00b7 ${t(hass, "tab_charging")}`;
       }
       if (power !== null) color = SCREEN_COLORS[mode];
-      // Nothing it reads answers: the plug, the meter and the players are all
-      // unavailable. That is a screen out of reach, not one whose state is
-      // unknown.
       else if (rawIsMeaningless && watts === null && players.every((p) => ["unavailable", "unknown"].includes(String(p.state).toLowerCase()))) {
         stateLabel = t(hass, "ev_offline");
         color = SCREEN_COLORS.off;
@@ -15370,11 +12478,8 @@ class ApplianceCard extends HTMLElement {
           extraLines.push({ key: "tab_brightness", icon: "mdi:brightness-6", label: t(hass, "lamp_line_brightness"), value: keepTogether(`${bright} %`), entity: cfg.brightness_entity });
         }
       }
-      // The screensaver's clock moves on with the time.
       this._clearClockTimer();
       if ((mode === "saver" || (layout === "mirror" && lit)) && !this._inert) this._clockTimer = setInterval(() => this._render(), CLOCK_TICK_MS);
-      // A computer whose tower and screens hang on two plugs (HACF): the tower
-      // has its own entity, a switch, a ping or a meter, and its own light.
       let tower = null;
       if (layout === "computer" && cfg.tower_entity) {
         const ts = stateObj(hass, cfg.tower_entity);
@@ -15391,9 +12496,6 @@ class ApplianceCard extends HTMLElement {
           }
         }
       }
-      // A projector's motorised screen (HACF #264), a cover: down when
-      // closed, as a blind is, rolled up in its case when open. The picture
-      // only lands on what of it is down.
       let pscreen = null;
       const ps = layout === "projector" && cfg.screen_entity ? stateObj(hass, cfg.screen_entity) : null;
       if (ps && !HA_OFFLINE_STATES.includes(String(ps.state).toLowerCase())) {
@@ -15406,9 +12508,6 @@ class ApplianceCard extends HTMLElement {
         extraLines.push({ key: "proj_screen", icon: pp >= 100 && !pmove ? "mdi:projector-screen-off-outline" : "mdi:projector-screen-outline", label: t(hass, "proj_screen"),
           value: keepTogether(t(hass, pkey).replace("{pct}", String(Math.round(100 - pp)))), entity: cfg.screen_entity });
       }
-      // A television in its motorised lift cabinet (HACF #264), a cover: the
-      // TV rises out of the cabinet as far as the cover is open, hidden in it
-      // when closed, and shows what it plays on what of it is out.
       let lift = null;
       const ls = TV_LIFT_LAYOUTS.includes(layout) && cfg.lift_entity ? stateObj(hass, cfg.lift_entity) : null;
       if (ls && !HA_OFFLINE_STATES.includes(String(ls.state).toLowerCase())) {
@@ -15428,23 +12527,16 @@ class ApplianceCard extends HTMLElement {
         tower,
         mode, layout, image: this._screenImage || pool[0], cover, muted, tablet, laptop, charging, battery,
         laptopStyle: laptop ? laptopStyleOf(cfg, stateObj(hass, cfg.state_entity)) : "",
-        // A classic laptop is black unless a colour is chosen, its own or the card's.
         color: cfg.laptop_color || (laptop && !cfg.illustration_color && laptopStyleOf(cfg, stateObj(hass, cfg.state_entity)) === "classic" ? "black" : ""),
         seen: tablet && camOn(hass, cfg.motion_entity),
         clock: mode === "saver" || (layout === "mirror" && lit) ? feederClock(hass) : "",
         date: mode === "saver" || (layout === "mirror" && lit) ? new Date(Date.now()).toLocaleDateString(lang(hass), { weekday: layout === "mirror" ? "long" : "short", day: "numeric", month: layout === "mirror" ? "long" : "short" })[layout === "mirror" ? "toString" : "toUpperCase"]() : "",
-        // A smart mirror's weather (HACF #264), from a weather entity.
         weather: layout === "mirror" ? mirrorWeatherOf(hass, cfg.weather_entity) : null,
       };
     }
 
-    // A network device, read from whatever it reports: off or online from its
-    // state, busy from its traffic, its disks or its processor, in alert from
-    // a problem, a failed disk or a temperature too high.
     let network = null;
     if (cap.network) {
-      // The device itself, found without its disks: a disk on a device of its
-      // own is read from that device, not taken for the NAS.
       const anchor = anchorEntity(hass, { ...cfg, ...Object.fromEntries(NET_DISKS.map((i) => [`disk${i}_entity`, undefined])) });
       const anchorReg = anchor && hass.entities ? hass.entities[anchor] : null;
       const anchorDevice = anchorReg ? anchorReg.device_id : null;
@@ -15459,7 +12551,6 @@ class ApplianceCard extends HTMLElement {
       const bays = netBaysOf(cfg);
       const ids = NET_DISKS.map((i) => cfg[`disk${i}_entity`]);
       const anyDisk = ids.some(Boolean);
-      // Without any disk given, the bays only blink with the device's activity.
       const disks = ids.map((id) => (id ? netDiskState(hass, id, anchorDevice) : anyDisk ? "empty" : "gen"))
         .slice(0, layout === "nas" ? bays : 4);
       let mode;
@@ -15468,8 +12559,6 @@ class ApplianceCard extends HTMLElement {
       else if ((!st || rawIsMeaningless) && !reading) mode = "unav";
       else mode = "on";
       let warn = false;
-      // A router whose internet link is down is in alert, whatever its own
-      // state says; its Wi-Fi switched off stops the waves.
       const offWord = (id) => { const s = stateObj(hass, id); return !!s && NET_OFF_STATES.includes(String(s.state).trim().toLowerCase()); };
       const noWan = layout === "router" && mode !== "off" && mode !== "unav" && !!cfg.wan_entity && offWord(cfg.wan_entity);
       const wifiOff = layout === "router" && !!cfg.wifi_entity && offWord(cfg.wifi_entity);
@@ -15524,13 +12613,10 @@ class ApplianceCard extends HTMLElement {
             value: keepTogether(`${netNumber(hass, temp, 1)} ${unit}`), entity: cfg.temperature_entity });
         }
       }
-      // A Raspberry Pi's own fan, in turns a minute.
       if (live && layout === "raspberry" && fan !== null) {
         extraLines.push({ key: "net_fan", icon: "mdi:fan", label: t(hass, "type_fan"),
           value: formatInfoValue(stateObj(hass, cfg.fan_speed_entity), hass, null, cfg, cfg.fan_speed_entity), entity: cfg.fan_speed_entity });
       }
-      // The ports lit: as many as are up, or in proportion when the switch has
-      // more than are drawn; all of them when nothing counts them.
       const drawn = netPortsOf(cfg);
       let lit = 0;
       if (live) {
@@ -15538,8 +12624,6 @@ class ApplianceCard extends HTMLElement {
         else if (isFinite(total) && total > drawn) lit = Math.round((ports * drawn) / total);
         else lit = Math.min(drawn, Math.max(0, Math.round(ports)));
       }
-      // A firmware or system update (#142, OMV's #143) and a router's guest
-      // Wi-Fi.
       const upd = cfg.update_entity ? stateObj(hass, cfg.update_entity) : null;
       const update = !!upd && String(upd.state).toLowerCase() === "on";
       if (live && update) {
@@ -15557,14 +12641,9 @@ class ApplianceCard extends HTMLElement {
         style: layout === "router" ? routerStyleOf(cfg, st) : layout === "raspberry" ? raspberryStyleOf(cfg, st) : null, noWan, update: live && update, guest: live && guest };
     }
 
-    // A pool pump: off, filtering, injecting chlorine, backwashing, running
-    // against the frost, in error. Its lines give the water, the air, the pH,
-    // the RedOx, the time filtered today, the pressure and the pump's mode.
     let pool = null;
     let poolWintered = false;
     if (cap.poolPump) {
-      // Wintered, a pump at rest (or unplugged, its water drained) reads
-      // Winter storage; one running for the frost keeps saying so.
       const wintered = poolWinter(hass, cfg);
       const poolBasin = cfg.pool_layout === "basin";
       const pumpMode = poolModeOf(hass, cfg, st, watts);
@@ -15582,7 +12661,6 @@ class ApplianceCard extends HTMLElement {
       const can = cfg.chlorine_level_entity ? numericState(hass, cfg.chlorine_level_entity) : null;
       if (mode !== "unav") {
         const reading = (key, field, icon, label, digits, fallbackUnit) => {
-          // Pentair's water temperature is on its climate entity alone.
           if (domainOf(cfg[field] || "") === "climate") {
             const v = tempState(hass, cfg[field]);
             if (v !== null) extraLines.push({ key, icon, label, entity: cfg[field], value: keepTogether(tempText(hass, cfg, cfg[field], v, temperatureUnit(hass, cfg[field]))) });
@@ -15590,7 +12668,6 @@ class ApplianceCard extends HTMLElement {
           }
           const e = numericEntity(hass, cfg[field]);
           if (!e) return;
-          // pH has no unit, whatever the integration writes after it.
           const unit = key === "pool_ph" ? "" : e.attributes.unit_of_measurement || fallbackUnit;
           extraLines.push({ key, icon, label, entity: cfg[field],
             value: keepTogether(`${netNumber(hass, Number(e.state), digits)}${unit ? ` ${unit}` : ""}`) });
@@ -15599,9 +12676,6 @@ class ApplianceCard extends HTMLElement {
         reading("pool_air", "air_temperature_entity", "mdi:thermometer", t(hass, "pool_line_air"), 1, "\u00b0C");
         reading("pool_ph", "ph_entity", "mdi:ph", "pH", 2, "");
         reading("pool_redox", "redox_entity", "mdi:lightning-bolt-outline", "RedOx", 0, "mV");
-        // pH and RedOx against their range (HACF #217): green inside, red
-        // outside, once the basin is drawn or a range is given, and the
-        // setpoint after the value.
         const ranged = poolBasin || ["ph_min", "ph_max", "redox_min", "redox_max"].some((k) => cfg[k] !== undefined);
         [["pool_ph", "ph_entity", "ph_target_entity", "ph_min", "ph_max", POOL_PH_RANGE, 2], ["pool_redox", "redox_entity", "redox_target_entity", "redox_min", "redox_max", POOL_REDOX_RANGE, 0]].forEach(([key, field, target, lo, hi, def, digits]) => {
           const line = extraLines.find((l) => l.key === key);
@@ -15611,10 +12685,8 @@ class ApplianceCard extends HTMLElement {
           if (ranged && v !== null) { if (v >= min && v <= max) line.good = true; else line.bad = true; }
           const aim = cfg[target] ? numericState(hass, cfg[target]) : null;
           if (aim !== null) line.value = keepTogether(`${line.value} \u2192 ${netNumber(hass, aim, digits)}`);
-          // With a setpoint, the line opens it so it can be changed (HACF #224).
           if (aim !== null && entityUsable(hass, cfg[target])) line.entity = cfg[target];
         });
-        // The UV index, coloured on the WHO scale (HACF #226).
         const uv = cfg.uv_entity ? numericState(hass, cfg.uv_entity) : null;
         if (uv !== null) {
           let after = -1;
@@ -15628,12 +12700,10 @@ class ApplianceCard extends HTMLElement {
             value: wintered && cfg.winter_active !== true ? t(hass, "pool_cover_tarp") : c.moving ? t(hass, c.moving === "opening" ? "pool_cover_opening" : "pool_cover_closing") : c.pos >= 100 ? t(hass, "pool_cover_closed") : c.pos <= 0 ? t(hass, "pool_cover_open") : keepTogether(t(hass, "pool_cover_part").replace("{p}", String(Math.round(100 - c.pos)))) });
         }
         if (poolBasin && cfg.shower_entity && stateObj(hass, cfg.shower_entity)) {
-          // The shower switches from its line (HACF #224), in winter too (HACF #226).
           const showerOn = poolOn(hass, cfg.shower_entity);
           extraLines.push({ key: "pool_shower", icon: "mdi:shower-head", label: t(hass, "pool_line_shower"), entity: cfg.shower_entity, value: t(hass, showerOn ? "pool_shower_on" : "pool_shower_off"),
             toggle: entityUsable(hass, cfg.shower_entity) && ["switch", "input_boolean", "valve", "light"].includes(domainOf(cfg.shower_entity)) ? cfg.shower_entity : "", lit: showerOn });
         }
-        // The pool's heat pump (HACF #237), on or off from its line.
         const hpSt = poolBasin && cfg.pool_heat_pump_entity ? stateObj(hass, cfg.pool_heat_pump_entity) : null;
         if (hpSt && !HA_OFFLINE_STATES.includes(String(hpSt.state).toLowerCase())) {
           const hp = poolHeatPumpOf(hass, cfg.pool_heat_pump_entity);
@@ -15662,8 +12732,6 @@ class ApplianceCard extends HTMLElement {
           extraLines.push({ key: "pool_mode", icon: "mdi:tune-variant", label: t(hass, "pool_line_mode"), value: text, entity: cfg.pool_mode_entity });
         }
       }
-      // The gauge reads the pressure when it is known, else where the mode
-      // puts it.
       const needle = pressure !== null && mode !== "unav"
         ? Math.round(-120 + Math.max(0, Math.min(1, pressure / POOL_GAUGE_MAX_BAR)) * 240) : null;
       pool = { mode, chlorine, dosing, lit, needle, can, winter: wintered };
@@ -15678,8 +12746,6 @@ class ApplianceCard extends HTMLElement {
       }
     }
 
-    // Solar panels: they produce, produce little, rest at night or are in
-    // error. Their lines give the power and the energy of the day.
     let solar = null;
     if (cap.solar) {
       const r = solarReadOf(hass, cfg, st);
@@ -15699,9 +12765,6 @@ class ApplianceCard extends HTMLElement {
       solar = { mode: r.mode, sky: r.sky, layout: cfg.solar_layout };
     }
 
-    // A home battery: it charges, discharges, rests, is full or low, or is in
-    // error. Its lines give its level, its power, the time to full or until
-    // the reserve, and the reserve itself.
     let battery = null;
     if (cap.homeBattery) {
       const b = batteryReadOf(hass, cfg, st);
@@ -15741,7 +12804,6 @@ class ApplianceCard extends HTMLElement {
       battery = { mode: b.mode, layout: batteryLayoutOf(cfg, st), level: b.level, reserve: b.reserve, low: b.low };
     }
 
-    // A diffuser: its mist and its light.
     let diffuser = null;
     if (cap.diffuser) {
       const d = diffuserReadOf(hass, cfg, st, norm, powerDerived);
@@ -15750,15 +12812,10 @@ class ApplianceCard extends HTMLElement {
       diffuser = { ...d, layout: diffuserLayoutOf(cfg, st), palette: cfg.illustration_color };
     }
 
-    // Heat recovery ventilation: the mode, its speed, its airflow and its
-    // filter as lines, the four temperatures on the drawing.
     let hrv = null;
     let hrvFilterPct = null;
     let hrvFilterBarText = "";
     if (cap.hrv) {
-      // A unit that changes mode on its own (an ERV in smart mode, #54)
-      // reports the mode it is in apart from the one set: the drawing and
-      // the state follow the active one, the menu keeps the one set.
       const act = cfg.active_mode_entity ? stateObj(hass, cfg.active_mode_entity) : null;
       const actOk = act && st && !["unknown", "unavailable", ""].includes(String(act.state).trim().toLowerCase());
       const h = hrvReadOf(hass, cfg, actOk ? { ...st, state: act.state } : st, norm, powerDerived);
@@ -15769,15 +12826,10 @@ class ApplianceCard extends HTMLElement {
       }
       color = HRV_COLORS[h.mode];
       const live = !["off", "unav"].includes(h.mode);
-      // The mode of a select is what the state line says (Smart, Manual, Turbo
-      // on a Broan) while the unit simply runs in it; a defrost, a bypass, a
-      // filter due or an intermittent pause still says itself.
       const anyMenu = hrvModeOptions(hass, cfg);
       const menu = anyMenu && anyMenu.dom !== "speed" ? anyMenu : null;
       if (menu && live && menu.dom !== "fan" && !cfg.state_show_raw && ["run", "boost", "away", "rec", "hum", "inter"].includes(h.mode) && !h.paused
         && (h.mode !== "hum" || /humid|feucht/i.test(stripAccents(String((actOk ? act.state : menu.current) || ""))))) {
-        // With an active mode, the state says the mode it runs in and a line
-        // the one set, when they differ.
         stateLabel = actOk ? hrvModeLabel(hass, act, act.state) : hrvModeLabel(hass, st, menu.current);
         if (actOk && stripAccents(String(act.state)).trim().toLowerCase() !== stripAccents(String(menu.current || "")).trim().toLowerCase()) {
           extraLines.push({ key: "hrv_mode", icon: "mdi:tune-variant", label: t(hass, "hrv_mode"), value: keepTogether(hrvModeLabel(hass, st, menu.current)), entity: cfg.state_entity });
@@ -15790,13 +12842,10 @@ class ApplianceCard extends HTMLElement {
         return v === null ? "" : `${netNumber(hass, v, 0)} ${unitOf(hass, id) || "m\u00b3/h"}`;
       };
       const rpmText = (v, id) => `${netNumber(hass, v, 0)} ${unitOf(hass, id) || "rpm"}`;
-      // The air each fan moves, written by it on the drawing too.
       if (live) {
         h.flowS = esc(flowText(cfg.airflow_entity));
         h.flowE = esc(flowText(cfg.exhaust_airflow_entity));
       }
-      // A slider for what the mode leaves to set by hand: the speed in Manual,
-      // the humidity setpoint under humidity control, when it is a number.
       const settable = (id) => !!id && ["number", "input_number"].includes(domainOf(id)) && !!stateObj(hass, id);
       if (live && settable(cfg.fan_speed_entity) && (/manu/.test(stripAccents(String((st && st.state) || "")).toLowerCase()) || (menu && /manu/i.test(String(menu.current || ""))))) {
         sliders.push({ entity: cfg.fan_speed_entity, icon: "mdi:fan", label: t(hass, "section_fan_speed") });
@@ -15807,14 +12856,10 @@ class ApplianceCard extends HTMLElement {
       if (live) {
         const speedSlider = !!cfg.fan_speed_entity && ["number", "input_number"].includes(domainOf(cfg.fan_speed_entity))
           && (/manu/.test(stripAccents(String((st && st.state) || "")).toLowerCase()) || (menu && /manu/i.test(String(menu.current || ""))));
-        // A speed set by hand (a Broan's number, #54) only matters in Manual,
-        // where its slider shows: in the other modes the unit runs its own.
         const handSet = settable(cfg.fan_speed_entity) && !!menu && numberOrNull(((st && st.attributes) || {}).percentage) === null;
         if (h.pct !== null && h.pct > 0 && !speedSlider && !handSet) {
           extraLines.push({ key: "hrv_speed", icon: "mdi:fan", label: t(hass, "section_fan_speed"), value: keepTogether(`${Math.round(h.pct)} %`), entity: cfg.fan_speed_entity || cfg.state_entity });
         }
-        // Each fan on a line of its own when it reports its speed, with the
-        // air it moves; otherwise the airflow alone.
         if (h.sRpm !== null) {
           const f = flowText(cfg.airflow_entity);
           extraLines.push({ key: "hrv_supply", icon: "mdi:fan", label: t(hass, "hrv_supply_fan"), value: keepTogether(`${rpmText(h.sRpm, cfg.supply_fan_entity)}${f ? ` \u00b7 ${f}` : ""}`), entity: cfg.supply_fan_entity });
@@ -15828,8 +12873,6 @@ class ApplianceCard extends HTMLElement {
           extraLines.push({ key: "hrv_exhaust_airflow", icon: "mdi:weather-windy", label: t(hass, "section_exhaust_airflow"), value: keepTogether(flowText(cfg.exhaust_airflow_entity)), entity: cfg.exhaust_airflow_entity });
         }
       }
-      // The humidity and its setpoint: on a line, and on the drawing while
-      // humidity control runs the unit.
       const hum = cfg.current_humidity_entity ? numericState(hass, cfg.current_humidity_entity) : null;
       const target = cfg.target_humidity_entity ? numericState(hass, cfg.target_humidity_entity) : null;
       if (hum !== null || target !== null) {
@@ -15838,13 +12881,10 @@ class ApplianceCard extends HTMLElement {
       }
       h.humText = [hum, target].filter((x) => x !== null).map((x) => netNumber(hass, x, 0)).join(" \u2192 ") + (hum !== null || target !== null ? " %" : "");
       h.humBadge = h.mode === "hum";
-      // The filter's life as a bar: its percentage, or its days out of
-      // filter_life_full (90 by default, a filter changed each season).
       if (h.filterValue !== null && h.filterValue !== undefined) {
         const full = parseFloat(cfg.filter_life_full);
         hrvFilterPct = Math.max(0, Math.min(100, h.filterDays ? (h.filterValue / (isFinite(full) && full > 0 ? full : 90)) * 100 : h.filterValue));
       }
-      // The bar says the days left itself, so no line repeats them (#54).
       if (hrvFilterPct !== null && h.filterDays) hrvFilterBarText = h.filterText;
       if (h.filterText && (hrvFilterPct === null || progressPct !== null)) {
         extraLines.push({ key: "hrv_filter", icon: "mdi:air-filter", label: t(hass, "filter"), value: keepTogether(h.filterText), entity: cfg.filter_life_entity, caution: h.filterDue });
@@ -15853,8 +12893,6 @@ class ApplianceCard extends HTMLElement {
         const v = id ? numericState(hass, id) : null;
         return v === null ? "" : `${netNumber(hass, v, 0)}\u00b0`;
       };
-      // The zone dampers of an extract unit in the basement (#87), each on a
-      // line with its state.
       const hrvLayout = hrvLayoutOf(cfg, st);
       const zoneEntries = hrvLayout === "single_basement" ? entityEntries(cfg.zone_valves, 4) : [];
       const zones = zoneEntries.map((e) => ({ open: hrvZoneOpen(hass, e.entity), at: e.at }));
@@ -15869,8 +12907,6 @@ class ApplianceCard extends HTMLElement {
         n: { o: t(hass, "hrv_t_outdoor"), s: t(hass, "hrv_t_supply"), e: t(hass, "hrv_t_extract"), x: t(hass, "hrv_t_exhaust"), out: t(hass, "hrv_outside"), room: t(hass, "hrv_room") } };
     }
 
-    // A camera: what it does, and lines for its battery, its signal, the last
-    // motion and its night vision.
     let camera = null;
     if (cap.camera) {
       const { mode, night, what, spot, track, pan, tilt, bell } = cameraReadOf(hass, cfg, st);
@@ -15900,7 +12936,6 @@ class ApplianceCard extends HTMLElement {
           extraLines.push({ key: "cam_ring", icon: "mdi:doorbell", label: t(hass, "cam_line_last_ring"),
             value: keepTogether(feedTime(hass, ringAt)), entity: bell });
         }
-        // An event's ring has no end of its own: the card ends it.
         if (this._ringTimer) { clearTimeout(this._ringTimer); this._ringTimer = null; }
         if (mode === "ring" && domainOf(bell) === "event") {
           this._ringTimer = setTimeout(() => { this._ringTimer = null; this._render(); }, Math.max(0, CAM_RING_MS - (Date.now() - ringAt)) + 50);
@@ -15918,12 +12953,8 @@ class ApplianceCard extends HTMLElement {
       camera = { mode, night, spot, track, pan, tilt, layout: cameraLayoutOf(cfg, st), dark: cfg.illustration_color === "black" };
     }
 
-    // A mailbox: empty, with mail in it, or a door open. Lines for the count,
-    // the last mail and each door. A letter is drawn arriving when the count
-    // goes up, a door swinging when it opens, never on the first drawing.
     let mailbox = null;
     if (cap.mailbox) {
-      // Its counters stand in for a state entity it does not have (HACF #232).
       const m = mailboxReadOf(hass, cfg, st || stateObj(hass, cfg.mail_count_entity || cfg.parcel_count_entity || cfg.mail_present_entity));
       if (!cfg.state_show_raw || m.mode === "unav") {
         stateLabel = m.mode === "mail" && m.parcels > 0
@@ -15941,7 +12972,6 @@ class ApplianceCard extends HTMLElement {
       this._mbPrev = m;
       const since = (at, ms) => (at && now - at < ms ? now - at : null);
       const arrive = m.present ? since(this._mbArriveAt, MAILBOX_ARRIVE_MS) : null;
-      // Parcels alone draw no letter.
       const drawn = m.present && !(m.parcels > 0 && !m.count) ? Math.min(MAILBOX_MAX_LETTERS, m.count || 1) : 0;
       if (m.mode !== "unav") {
         if (m.count !== null) {
@@ -15971,13 +13001,10 @@ class ApplianceCard extends HTMLElement {
         swingF: m.front && since(this._mbSwingF, MAILBOX_SWING_MS) !== null, swingB: m.back && since(this._mbSwingB, MAILBOX_SWING_MS) !== null,
         layout: mailboxLayoutOf(cfg), side: MAILBOX_SIDES.includes(cfg.mailbox_front) ? cfg.mailbox_front : "left", color: cfg.mailbox_color,
         street: t(hass, "mb_street"), house: t(hass, "mb_house") };
-      // The arrival is drawn once: the card goes back to the still pile after it.
       if (this._mbTimer) { clearTimeout(this._mbTimer); this._mbTimer = null; }
       if (arrive !== null) this._mbTimer = setTimeout(() => { this._mbTimer = null; this._render(); }, MAILBOX_ARRIVE_MS - arrive + 50);
     }
 
-    // A lamp: on or off, and lines for its brightness, its colour
-    // temperature and its effect.
     let lampDraw = null;
     if (cap.lamp) {
       const l = lampReadOf(hass, cfg, st);
@@ -16002,7 +13029,6 @@ class ApplianceCard extends HTMLElement {
         const m = lpMenus[kind];
         if (m) extraLines.push({ key: kind, icon, label: t(hass, label), value: ["unknown", ""].includes(m.current) ? t(hass, "delay_none") : lineMenuLabel(hass, cfg, m, m.current), entity: m.entity, menu: kind });
       }
-      // A floodlight's motion sensor (HACF #171): a line, and its dome lights red.
       const mst = cfg.motion_entity ? stateObj(hass, cfg.motion_entity) : null;
       const motion = !!mst && ["on", "true", "1", "detected", "home"].includes(String(mst.state).trim().toLowerCase());
       if (mst) extraLines.push({ key: "lamp_motion", icon: motion ? "mdi:motion-sensor" : "mdi:motion-sensor-off", label: t(hass, "section_motion"), value: t(hass, motion ? "det_line_detected" : "det_line_clear"), entity: cfg.motion_entity, caution: motion });
@@ -16012,22 +13038,16 @@ class ApplianceCard extends HTMLElement {
         cabinetDoors: cabinetDoorsOf(cfg), cabinetLight: cabinetLightOf(cfg), cabinetColor: cabinetColorOf(cfg) };
     }
 
-    // The HACF drawings: a pump, underfloor heating, a spa, a sauna, an
-    // aquarium, a meter, a Christmas tree.
     let ntDraw = null;
     let safetyOff = false;
     if (NT_TYPES.includes(applianceType)) {
-      // A cover dragged on its drawing (#155) is drawn where the finger is.
       const dragP = applianceType === "cover" && this._covDrag ? this._covDrag.p : null;
-      // A BBQ probe's target slider opened from its line (#156).
       let ntCfg = ["bbq_thermometer", "heated_blanket"].includes(applianceType) && this._lineSlide ? { ...cfg, __bbq_slide: this._lineSlide } : cfg;
       const bpLast = applianceType === "blood_pressure" ? this._bpKept(cfg) : null;
       if (bpLast) ntCfg = { ...ntCfg, __bp_last: bpLast };
       const r = ntReadOf(applianceType, hass, dragP !== null && dragP !== undefined ? { ...ntCfg, __cover_drag_p: dragP } : ntCfg, st, watts, isFinite(threshold) ? threshold : 10);
       if (!cfg.state_show_raw || r.mode === "unav") stateLabel = r.label;
       color = r.color;
-      // A tank whose own state is a word (#178): shown raw, its colour goes
-      // with it, and without a charge the word is the state.
       if (applianceType === "storage_tank" && r.mode !== "unav" && st && !rawIsMeaningless && numberOrNull(rawState) === null && !/^(water_heater|climate)\./.test(cfg.state_entity || "")
         && (cfg.state_show_raw || cfg.show_charge === false)) {
         color = norm === "running" ? NT_COLORS.heat : STATE_COLORS[norm] || STATE_COLORS.unknown;
@@ -16036,7 +13056,6 @@ class ApplianceCard extends HTMLElement {
       }
       extraLines.push(...r.lines);
       ntDraw = r.draw;
-      // The wind's arrow turns from where it stood, by the shorter way (#172).
       if (r.draw && r.draw.wind && r.draw.deg !== null) {
         const w = this._windTurn, deg = r.draw.deg;
         if (!w || w.to !== deg) this._windTurn = { from: w ? w.to : deg, to: deg, at: w ? Date.now() : 0 };
@@ -16044,13 +13063,9 @@ class ApplianceCard extends HTMLElement {
         if (Date.now() - turn.at < WIND_TURN_MS) ntDraw = { ...r.draw, from: deg - ((((deg - turn.from) % 360) + 540) % 360 - 180) };
       }
       safetyOff = !!r.safetyOff;
-      // A finger bot's press shows for a moment, then the card settles back.
       clearTimeout(this._fbTimer);
       if (r.draw && r.draw.pressUntil && !this._inert) this._fbTimer = setTimeout(() => { this._lastCardHtml = undefined; this._render(); }, Math.min(FB_CLICK_MS, Math.max(0, r.draw.pressUntil - Date.now())) + 50);
       if (r.sliders) sliders.push(...r.sliders);
-      // A ride without a battery entity, unplugged, keeps the charge the
-      // card last saw: full once it was charged, kept in the browser so a
-      // reload does not empty the gauge.
       if (applianceType === "mobility" && (r.draw.level === null || r.draw.level === undefined)) {
         const key = `ha-appliance-card-mob:${cfg.state_entity || ""}`;
         if (r.draw.st === "full" || r.draw.st === "charging") {
@@ -16066,29 +13081,19 @@ class ApplianceCard extends HTMLElement {
       }
     }
 
-    // Put away for the winter: a spa under its cover, the watering drained, a
-    // grill under its cover. It reads so, whatever its state says.
     if (ntDraw && ["irrigation", "spa", "pellet_grill"].includes(applianceType) && seasonWinter(hass, cfg)) {
       ntDraw = { ...ntDraw, winter: true, on: false, ...(applianceType === "pellet_grill" ? { st: "off" } : {}) };
       if (!cfg.state_show_raw) stateLabel = t(hass, "robot_winter");
       color = "#4fa3d8";
     }
-    // The card's colour on the drawings made after a real product (a
-    // Christmas tree's colour is its lights').
     if (ntDraw && BODY_COLORS[cfg.illustration_color] && applianceType !== "christmas_tree" && !(applianceType === "speaker" && cfg.speaker_color)) ntDraw = { ...ntDraw, tint: cfg.illustration_color };
-    // A body in the colour it is sold in (HACF #264): a compressor's tank, a
-    // canister vacuum, a Thermomix.
     const ownColor = { workshop_tool: cfg.tank_color, canister_vacuum: cfg.vacuum_color, food_processor: cfg.thermomix_color }[applianceType];
     if (ntDraw && ownColor) ntDraw = { ...ntDraw, bodyColor: ownColor };
-    // Your own photo in place of the drawing (HACF #167), the movement over it.
     if (ntDraw && PHOTO_TYPES.includes(applianceType)) {
       const photo = photoOf(cfg, applianceType);
       if (photo) ntDraw = { ...ntDraw, photo, tint: "" };
     }
     this._covDraw = applianceType === "cover" ? ntDraw : null;
-    // A smart plug switched off: the appliance on it is off, whatever it
-    // says at rest (a washer's Idle, a heater's Standby, a printer's
-    // Offline). A fridge, a ride or a pump says it in words of its own.
     if (((plugState && ["switch", "input_boolean"].includes(domainOf(cfg.state_entity)) && st && String(st.state).toLowerCase() === "off") || toggleCut)
       && !cfg.state_show_raw && !["fridge", "mobility", "water_pump"].includes(applianceType) && !poolWintered && !(ntDraw && ntDraw.winter)) {
       stateLabel = t(hass, ["printer_3d", "coffee", "air_fryer", "hood", "cooktop", "litter_box"].includes(applianceType) ? "p3_off" : "ac_off");
@@ -16096,12 +13101,9 @@ class ApplianceCard extends HTMLElement {
 
     extraLines.push(...optLines(hass, cfg, applianceType));
 
-    // A bathroom scale: its state entity is the weight, shown on its screen.
-    // The goal, the fat, the muscles and the bones are lines.
     let scale = null;
     if (cap.scale) {
       const w0 = st && !rawIsMeaningless ? numericState(hass, cfg.state_entity) : null;
-      // Tuya's scale counts in grams.
       const inGrams = !!st && st.attributes.unit_of_measurement === "g";
       const w = w0 !== null && inGrams ? w0 / 1000 : w0;
       const unit = inGrams ? "kg" : (st && st.attributes.unit_of_measurement) || "kg";
@@ -16143,10 +13145,6 @@ class ApplianceCard extends HTMLElement {
         fresh: mode !== "unav" && isFinite(when) && Date.now() - when < SCALE_FRESH_MS };
     }
 
-    // A UPS: on mains, on battery, in bypass or off, from its NUT status or
-    // its words; a low battery, an overload or a battery to replace say so
-    // first. Its lines give the battery, the time left on it, the load and
-    // the voltage at the wall.
     let ups = null;
     if (cap.ups) {
       const { mode, codes, text } = upsStatusOf(hass, cfg, st);
@@ -16165,14 +13163,12 @@ class ApplianceCard extends HTMLElement {
         if (charging && shown === "online") stateLabel += ` \u00b7 ${t(hass, "ups_charging")}`;
       }
       color = UPS_COLORS[shown];
-      // NUT gives the runtime in seconds, others in minutes or hours.
       const rt = numericEntity(hass, cfg.runtime_entity);
       let secs = null;
       if (rt) {
         const u = String(rt.attributes.unit_of_measurement || "s").toLowerCase();
         secs = Math.max(0, Number(rt.state)) * (u === "h" ? 3600 : u === "min" ? 60 : 1);
       }
-      // The load in watts when its nominal power is known and no meter says it.
       const nominal = parseFloat(cfg.nominal_power);
       const loadW = load !== null && !cfg.power_entity && isFinite(nominal) && nominal > 0 ? (load * nominal) / 100 : null;
       if (live) {
@@ -16195,55 +13191,35 @@ class ApplianceCard extends HTMLElement {
             value: keepTogether(`${netNumber(hass, vin, 0)} V`), entity: cfg.input_voltage_entity });
         }
       }
-      // The screen: the charge, or the time left while on battery.
       const lcd = !live ? (mode === "off" ? "OFF" : "--")
         : mode === "battery" && secs !== null ? upsShortTime(secs) : pct !== null ? `${Math.round(pct)}%` : "--";
       const segs = pct === null ? 0 : Math.max(pct > 0 ? 1 : 0, Math.ceil(Math.min(100, Math.max(0, pct)) / 20));
       const level = pct === null ? "ok" : pct <= lowAt ? "low" : pct <= 40 ? "mid" : "ok";
-      // The energy flows faster as the load grows.
       const pace = Math.round((1.6 - Math.max(0, Math.min(1, load !== null ? load / 100 : 0.3)) * 1.2) * 100) / 100;
       ups = { mode, alert: overload || low || replace, charging, segs, lcd, level, pace };
     }
 
-    // A robot, from its own state and its status: the work, the way home, a
-    // pause, the station busy with the bin or the mop, rain on a mower's
-    // lawn. On the base it is charging until its battery is full, docked
-    // after that.
     let robot = null;
     if (cap.robot) {
       const layout = robotLayoutOf(cfg, st);
       const stick = layout === "stick" || layout === "floor_washer";
       let mode = stick ? stickModeOf(hass, cfg, st, layout) : robotModeOf(hass, cfg, st, layout);
       const battery = robotBattery(hass, cfg, st);
-      // A stick vacuum's plug says it charges: only its own battery can say
-      // it is full.
       if (mode === "charging" && (stick ? battery !== null && battery >= 100 : battery === null || battery >= 100)) mode = "docked";
-      // Put away for the winter, it reads so whatever its integration says,
-      // often nothing at all once it is unplugged (#80).
       if (["mower", "pool"].includes(layout) && robotWinter(hass, cfg)) mode = "winter";
-      // Asked for the entity's own words, the detailed status has more of them
-      // than the vacuum: Returning to wash, Station cleaning. Charged on its
-      // base, the robot still reads Docked (#175).
       const own = cfg.state_show_raw && !["unav", "winter"].includes(mode) && cfg.robot_status_entity && !numericEntity(hass, cfg.robot_status_entity)
         && entityUsable(hass, cfg.robot_status_entity) ? stateObj(hass, cfg.robot_status_entity) : null;
       if (own) stateLabel = mode === "docked" ? t(hass, "robot_docked") : translatedOrClean(hass, own, own.state, cfg);
       if (!cfg.state_show_raw || mode === "unav") {
         const washer = layout === "floor_washer" ? { washing: "fw_self_cleaning", drying: "fw_drying", full: "fw_dirty_full", empty: "fw_clean_empty" } : {};
         const said = layout === "floor_washer" && mode === "idle" && !!st;
-        // At rest with its battery half empty, it is not charged (#193).
         const rest = layout === "floor_washer" && mode === "docked" && battery !== null && battery < 95 && /^(idle|ready|standby)$/i.test(String((st || {}).state));
         stateLabel = said ? translatedOrClean(hass, st, st.state, cfg) : rest ? t(hass, "robot_idle") : t(hass, mode === "cleaning" ? ROBOT_WORK_LABELS[layout] : stick && mode === "docked" ? "stick_charged" : washer[mode] || ROBOT_LABELS[mode]);
       }
       color = ROBOT_COLORS[mode];
-      // What the robot asks for (#104): the station's bag full, its water
-      // empty, the dirty water full, its battery low. Said whatever the robot
-      // does, which goes on working; an error of its own says more. A vacuum
-      // alone has no water to run out of.
       let notice = !stick && layout !== "pool" && !["error", "unav", "winter", "off"].includes(mode) ? robotNoticeOf(hass, cfg, st) : "";
       if (layout === "mower" && notice !== "battery") notice = "";
       if (notice === "water" && mode === "empty") notice = "";
-      // A floor washer's own trouble has its drawing (#193); on its charger, a
-      // low battery is being seen to.
       let fault = layout === "floor_washer" && mode !== "unav" ? washerFault(hass, cfg, st) : "";
       if (fault === "battery" && mode === "charging") fault = "";
       if (fault === "battery") {
@@ -16254,9 +13230,6 @@ class ApplianceCard extends HTMLElement {
       if (notice && !cfg.state_show_raw) stateLabel = t(hass, ROBOT_NOTICE_LABELS[notice]);
       if (notice) color = notice === "battery" ? ROBOT_COLORS.empty : ROBOT_COLORS.full;
       const water = robotWaterPct(hass, cfg);
-      // The station's two water tanks, on the lines and on its front (#69).
-      // A tank the robot says is empty or full shows it, even without its
-      // own sensor.
       const tankOn = ["vacuum", "mop", "combo"].includes(layout);
       const cleanTank = tankOn ? robotTank(hass, cfg.robot_clean_tank_entity) : null;
       const dirtyTank = tankOn ? robotTank(hass, cfg.robot_dirty_tank_entity) : null;
@@ -16276,18 +13249,14 @@ class ApplianceCard extends HTMLElement {
           const cm = stateObj(hass, cfg.robot_clean_mode_entity);
           extraLines.push({ key: "robot_clean_mode", icon: "mdi:broom", label: t(hass, "section_robot_clean_mode"), value: formatInfoValue(cm, hass, null, cfg, cfg.robot_clean_mode_entity), entity: cfg.robot_clean_mode_entity });
         }
-        // The job in hand (#175), when there is one.
         const task = robotTask(hass, cfg);
         if (task) extraLines.push({ key: "robot_task", icon: "mdi:clipboard-text-outline", label: t(hass, "section_robot_task"),
           value: translatedOrClean(hass, task, task.state, cfg), entity: cfg.robot_task_entity });
-        // The room it is in (#175), while it is off its base.
         const room = ROBOT_AT_BASE.includes(mode) ? null : stateObj(hass, cfg.robot_room_entity);
         if (room && !["unknown", "unavailable", "none", ""].includes(String(room.state).toLowerCase())) {
           extraLines.push({ key: "robot_room", icon: "mdi:floor-plan", label: t(hass, "section_robot_room"),
             value: formatInfoValue(room, hass, null, cfg, cfg.robot_room_entity), entity: cfg.robot_room_entity });
         }
-        // The station's detergent (#175): its level, or what the integration
-        // says of it (Dreame: installed, disabled, low), flagged when low.
         const det = stateObj(hass, cfg.robot_detergent_entity);
         if (det && !["unknown", "unavailable", ""].includes(String(det.state))) {
           const dn = numericEntity(hass, cfg.robot_detergent_entity);
@@ -16295,7 +13264,6 @@ class ApplianceCard extends HTMLElement {
           extraLines.push({ key: "robot_detergent", icon: "mdi:bottle-tonic-outline", label: t(hass, "section_robot_detergent"),
             value: formatInfoValue(det, hass, null, cfg, cfg.robot_detergent_entity), entity: cfg.robot_detergent_entity, ...(low ? { warn: true } : {}) });
         }
-        // The pads drying on the station (#175): the time left as a line.
         if (mode === "drying" && cfg.robot_drying_left_entity) {
           const secs = ntRemaining(hass, cfg.robot_drying_left_entity);
           if (secs !== null && secs > 0) extraLines.push({ key: "robot_drying_left", icon: "mdi:timer-sand", label: t(hass, "section_robot_drying_left"),
@@ -16304,15 +13272,12 @@ class ApplianceCard extends HTMLElement {
         for (const [key, tk, id] of [["robot_clean_tank", cleanTank, cfg.robot_clean_tank_entity], ["robot_dirty_tank", dirtyTank, cfg.robot_dirty_tank_entity]]) {
           if (!tk) continue;
           const clean = key === "robot_clean_tank";
-          // Low on clean water, or the dirty one nearly full: worth a look.
           const warn = tk.pct !== null ? (clean ? tk.pct <= 15 : tk.pct >= 85) : tk.raised;
           extraLines.push({ key, icon: clean ? "mdi:water" : "mdi:water-opacity", label: t(hass, `section_${key}`),
             value: tk.pct !== null ? keepTogether(`${Math.round(tk.pct)} %`) : tk.out ? translatedOrClean(hass, stateObj(hass, id), stateObj(hass, id).state, cfg) : t(hass, tk.raised ? (clean ? "mb_empty" : "bat_full") : "fridge_ok"),
             entity: id, ...(warn ? { warn: true } : {}) });
         }
       }
-      // An error says which one when an entity words it: the error entity's
-      // text first, then the status, never a bare on or a number.
       if (mode === "error") {
         const id = [cfg.robot_error_entity, cfg.robot_status_entity].find((e) => {
           const s = stateObj(hass, e);
@@ -16326,13 +13291,9 @@ class ApplianceCard extends HTMLElement {
           try {
             if (typeof hass.formatEntityState === "function") text = hass.formatEntityState(s) || text;
           } catch (e) { /* the raw word, then */ }
-          // The state above already says Error: the line keeps its icon and
-          // the text alone, which gets the whole width (#69).
           extraLines.push({ key: "robot_error", icon: "mdi:alert-circle-outline", label: t(hass, "error"), value: text, entity: id, warn: true, bare: true });
         }
       }
-      // A pool robot's time left, on its power supply on the deck; the line
-      // under the state already says it.
       let poolTime = "";
       if (layout === "pool" && cfg.remaining_time_entity) {
         const secs = ntRemaining(hass, cfg.remaining_time_entity);
@@ -16341,29 +13302,52 @@ class ApplianceCard extends HTMLElement {
       robot = { layout, mode, fault, lean: layout === "floor_washer" && ["cleaning", "error", "full", "empty"].includes(mode) && washerInUse(cfg, st), light: layout === "floor_washer" ? washerLightOf(cfg, st) : "", steam: layout === "floor_washer" && washerSteam(hass, cfg), dark: layout === "floor_washer" && isRoborock(cfg, st), water: notice === "water" && ["mop", "combo"].includes(layout) ? 0 : water, cleanMode, battery, poolTime, floor: cfg.robot_floor, floorColor: cfg.robot_floor_color, base: ["base", "dock"].includes(cfg.robot_station), dock: cfg.robot_station === "dock", shelter: cfg.robot_shelter ? (SHELTER_STYLES.includes(cfg.robot_shelter_style) ? cfg.robot_shelter_style : "lean_to") : "",
         shelterColor: cfg.robot_shelter_color, mowerStyle: mowerStyleOf(cfg, st), mowerColor: cfg.mower_color,
         box: cfg.robot_station === "box", tower: cfg.robot_station === "tower", roborock: cfg.robot_station === "roborock", boxColor: cfg.robot_station_color, camera: !!cfg.robot_camera, turret: cfg.robot_style === "turret", vials: cfg.robot_tanks === "side", cleanTank: drawClean, dirtyTank: drawDirty, bag, notice, boost: ROBOT_BOOST_RE.test(String((robotTask(hass, cfg) || {}).state || "").toLowerCase()),
-        // The laser turret some robots lower into their body (#175): off is down.
         ldsIn: !!cfg.robot_lds_entity && String((stateObj(hass, cfg.robot_lds_entity) || {}).state).toLowerCase() === "off" };
-      // The cleaning's progress comes from progress_entity like a cycle's;
-      // while the mop dries, the bar shows the drying instead (#175).
       if (mode === "drying" && cfg.robot_drying_progress_entity) {
         const dp = numericState(hass, cfg.robot_drying_progress_entity);
         if (dp !== null) progressPct = Math.max(0, Math.min(100, dp));
       }
     }
 
-    // The last cycle, on request: how long it ran and when it ended. Shown
-    // between cycles only, where the time left has nothing to say.
     const lcRole = cycleRole(norm);
     if (this._lcPrevRole && this._lcPrevRole !== "out" && lcRole === "out") {
       this._lastCycleStale = true;
+      this._pastStale = true;
       this._lcEndSeenAt = Date.now();
       this._lcRetries = 0;
     }
     this._lcPrevRole = lcRole;
-    if (cfg.show_last_cycle) {
+    if (this._reminderTimer) {
+      clearInterval(this._reminderTimer);
+      this._reminderTimer = null;
+    }
+    const reminderMin = cfg.door_reminder === true ? 0 : parseFloat(cfg.door_reminder);
+    const reminderOn = !!cfg.door_reminder && reminderMin >= 0 && !!cfg.door_entity && ESTIMATE_TYPES.includes(applianceType);
+    if (cfg.show_last_cycle || reminderOn) {
       this._lookUpLastCycle(cfg, applianceType, powerDerived, threshold);
       const lc = this._lastCycle;
-      if (lc && lcRole === "out") {
+      const use = lc && lcRole === "out" ? this._lookUpCycleUse(cfg, lc, powerDerived ? this._lastCycleRows : null) : null;
+      if (reminderOn && lc && doorOpen) this._doorSeenFor = lc.end;
+      if (reminderOn && lc && use && lcRole === "out" && !offHidden) {
+        const ago = Date.now() - lc.end;
+        const doorSt = stateObj(hass, cfg.door_entity);
+        const known = !!doorSt && !OFFLINE_WORDS.includes(String(doorSt.state).toLowerCase());
+        if (known && !doorOpen && !use.opened && this._doorSeenFor !== lc.end) {
+          if (ago >= reminderMin * 60000) {
+            extraLines.push({
+              key: "door_reminder",
+              icon: "mdi:bell-ring-outline",
+              label: t(hass, "door_reminder_line").replace("{t}", keepTogether(formatDuration(Math.max(60, ago / 1000), hass))),
+              value: "",
+              caution: true,
+              wrap: true,
+              entity: cfg.door_entity,
+            });
+          }
+          if (!this._inert) this._reminderTimer = setInterval(() => this._render(), COUNTDOWN_TICK_MS);
+        }
+      }
+      if (cfg.show_last_cycle && lc && lcRole === "out") {
         extraLines.push({
           key: "last_cycle",
           icon: "mdi:history",
@@ -16371,11 +13355,20 @@ class ApplianceCard extends HTMLElement {
           value: `${keepTogether(formatDuration((lc.end - lc.start) / 1000, hass))} \u00b7 ${keepTogether(feedTime(hass, lc.end))}`,
           entity: powerDerived ? cfg.power_entity : cfg.state_entity,
         });
+        const used = use ? [use.kwh !== null ? kwhAmount(hass, use.kwh) : "", use.cost !== null ? keepTogether(formatMoney(hass, use.cost)) : "",
+          use.water !== null ? waterText(hass, use.water, unitOf(hass, cfg.cycle_water_entity)) : ""].filter(Boolean) : [];
+        if (used.length) {
+          extraLines.push({
+            key: "last_cycle_use",
+            icon: "mdi:leaf",
+            label: t(hass, "last_cycle_use"),
+            value: used.join("\u00a0\u00b7 "),
+            entity: cfg.energy_entity || cfg.power_entity || cfg.cycle_water_entity,
+          });
+        }
       }
     }
 
-    // The time the cycle has run so far, on request (HACF): with a plug alone
-    // there is no time left to show, but there is a start.
     if (this._elapsedTimer) {
       clearInterval(this._elapsedTimer);
       this._elapsedTimer = null;
@@ -16395,8 +13388,6 @@ class ApplianceCard extends HTMLElement {
       if (!this._inert) this._elapsedTimer = setInterval(() => this._render(), COUNTDOWN_TICK_MS);
     }
 
-    // Today's running time and starts, on request: a pump, a heater, a water
-    // heater, any appliance whose day is told by how long it ran.
     if (cfg.show_today && !cap.solar && !cap.homeBattery) {
       const fromPower = !!cfg.power_entity && (powerDerived || !cfg.state_entity) && isFinite(threshold);
       this._lookUpToday(cfg, applianceType, fromPower, isFinite(threshold) ? threshold : 10);
@@ -16415,9 +13406,6 @@ class ApplianceCard extends HTMLElement {
       }
     }
 
-    // Power draw is worth showing on any type once the entity is there. A
-    // charger prints its own, in kilowatts.
-    // A plug alone already prints its power on its own line.
     const plugLine = ntDraw && ntDraw.kind === "strip_plug" && extraLines.some((l) => l.key === "strip_1");
     if (!cap.fridgeTemp && !cap.heatPump && !cap.evCharger && !cap.solar && !cap.homeBattery && cfg.power_entity && watts !== null && !plugLine) {
       extraLines.push({
@@ -16429,9 +13417,28 @@ class ApplianceCard extends HTMLElement {
       });
     }
 
-    // What it used, and what that cost at the price given: a number for a
-    // fixed tariff, an entity for one that changes (HACF).
-    if (!cap.solar && !cap.homeBattery && cfg.energy_entity && entityUsable(hass, cfg.energy_entity)) {
+    const usePeriods = cap.solar || cap.homeBattery ? [] : usePeriodsOf(cfg);
+    if (this._periodTimer) {
+      clearInterval(this._periodTimer);
+      this._periodTimer = null;
+    }
+    if (usePeriods.length) {
+      const pu = this._lookUpPeriods(cfg, usePeriods);
+      if (pu && pu.of) {
+        usePeriods.forEach((p) => {
+          const u = pu.of[p];
+          extraLines.push({
+            key: `use_${p}`,
+            icon: USE_ICONS[p],
+            label: t(hass, `use_${p}`),
+            value: [kwhAmount(hass, u.kwh), u.cost !== null ? keepTogether(formatMoney(hass, u.cost)) : ""].filter(Boolean).join("\u00a0\u00b7 "),
+            entity: pu.entity,
+          });
+        });
+      }
+      if (!this._inert) this._periodTimer = setInterval(() => this._render(), HISTORY_REFRESH_MS + 1000);
+    }
+    if (!usePeriods.length && !cap.solar && !cap.homeBattery && cfg.energy_entity && entityUsable(hass, cfg.energy_entity)) {
       extraLines.push({
         key: "energy",
         icon: "mdi:lightning-bolt",
@@ -16446,16 +13453,11 @@ class ApplianceCard extends HTMLElement {
       }
     }
 
-    // A new dish each time the oven or the microwave starts, so two of them
-    // on a dashboard rarely cook the same thing.
     if (COOK_DISHES[applianceType]) {
       const cooking = isActiveState(norm);
       if (this._dish === undefined || (cooking && !this._dishOn)) this._dish = Math.floor(Math.random() * COOK_DISHES[applianceType]);
       this._dishOn = cooking;
     }
-    // The card's colour on the drawings made after real products that do not
-    // follow it of themselves: printers, Nest and ecobee, a hob, a scale,
-    // the wall tablets (the others take it through their body colour).
     const tintable = BODY_COLORS[cfg.illustration_color] && ((applianceType === "printer_3d" && !!cfg.printer_style)
       || (applianceType === "thermostat" && ["th_round", "th_glass"].includes(thermostatLayoutOf(cfg, st)))
       || ["cooktop", "scale"].includes(applianceType) || (applianceType === "screen" && SCREEN_TABLETS.includes(screenLayoutOf(cfg, st))));
@@ -16484,10 +13486,7 @@ class ApplianceCard extends HTMLElement {
       anyZoneOn: zones.some((z) => z.on),
       childLock,
       phase: applianceType === "dishwasher" ? phase : "",
-      // The drum of a washer-dryer: water while it washes, clothes tumbling in
-      // hot air while it dries.
       drying: !!this._wdDrying,
-      // Spinning: the water is out and the load whirls against the drum.
       spinCycle: applianceType === "washer" && !!step && step.step === "spinning",
       feeding,
       feederEmpty,
@@ -16517,7 +13516,6 @@ class ApplianceCard extends HTMLElement {
       camera,
       lampDraw,
       ntDraw,
-      // Your own photo for a type drawn in HTML: a washer's porthole, a screen.
       photo: PHOTO_TYPES.includes(applianceType) && !NT_TYPES.includes(applianceType) ? photoOf(cfg, applianceType) : null,
       mailbox,
       diffuser,
@@ -16546,10 +13544,7 @@ class ApplianceCard extends HTMLElement {
       ev,
     };
 
-    // A plain on/off control, for the types that have no cycle to start or
-    // stop: a hood or a cooktop could report its state but never change it.
     let toggleOn = false;
-    // On a plug, its switch is the power button unless another is set.
     const plugToggle = !cfg.toggle_entity && plugState && ["switch", "input_boolean"].includes(domainOf(cfg.state_entity));
     const toggleEntity = cfg.toggle_entity || (plugToggle ? cfg.state_entity : undefined);
     if (toggleEntity) {
@@ -16558,13 +13553,8 @@ class ApplianceCard extends HTMLElement {
         : ["on", "true", "open"].includes(String(tst.state).toLowerCase()));
     }
 
-    // A two-speed unit's power button when it is the speed switch: it shows
-    // the speed it is at, not a power sign (HACF #150).
     const speedToggle = !!cap.hrv && !!cfg.toggle_entity && cfg.toggle_entity === cfg.high_speed_entity;
 
-    // A cover's presets (cover_buttons): one button each, left out when
-    // the entity is gone or unavailable, as the action buttons are. It shows
-    // its number in the list, like a desk's keypad, unless it has an icon.
     const presetList = applianceType === "cover" && cfg.show_controls !== false && coverButtonsOf(cfg) !== "arrows"
       ? entityEntries(cfg.presets, CORNERS_MAX).map((c, i) => ({ ...c, n: i + 1 })).filter((c) => {
         const pst = stateObj(hass, c.entity);
@@ -16572,7 +13562,6 @@ class ApplianceCard extends HTMLElement {
       }) : [];
     const hideArrows = coverButtonsOf(cfg) === "presets" && presetList.length > 0;
 
-    // Action buttons
     const actions = [
       { key: "toggle", entity: toggleEntity, icon: speedToggle ? (toggleOn ? "mdi:fan-speed-2" : "mdi:fan-speed-1") : "mdi:power",
         label: speedToggle ? t(hass, toggleOn ? "hrv_high_speed" : "hrv_low_speed") : t(hass, "toggle"), on: toggleOn, plugDefault: plugToggle },
@@ -16592,51 +13581,27 @@ class ApplianceCard extends HTMLElement {
       ...(NT_TYPES.includes(applianceType) ? ntControls(hass, ["bbq_thermometer", "heated_blanket"].includes(applianceType) && this._lineSlide ? { ...cfg, __bbq_slide: this._lineSlide } : cfg, applianceType) : []),
     ]
       .map((a) => (a.key && a.key !== "toggle" ? { ...a, option: cfg[`${a.key}_option`] ?? a.option, value: cfg[`${a.key}_value`] ?? a.value } : a))
-      // A button's icon can be swapped for another, `start_icon` and its
-      // siblings: what a press does is the owner's business, and mdi:play
-      // reads as "run a programme" where a feeder only drops a portion. The
-      // editor does not offer it, since a menu long enough to hold every
-      // icon of the card would be a menu nobody reads.
       .map((a) => (a.key && cfg[`${a.key}_icon`] ? { ...a, icon: cfg[`${a.key}_icon`] } : a))
       .map((a) => (a.key === "toggle" && a.on && cfg.toggle_icon_on ? { ...a, icon: cfg.toggle_icon_on } : a))
-      // A toggle that only tunes a running appliance, a VMC's speed switch next
-      // to a separate motor switch, has no use once the motor is off (HACF
-      // #157). Never when the toggle is the state itself: that is how it turns
-      // back on.
       .filter((a) => {
         if (a.key !== "toggle" || !cfg.toggle_hide_when_off || !cfg.state_entity || a.entity === cfg.state_entity) return true;
         const st = stateObj(hass, cfg.state_entity);
         return !(st && String(st.state).toLowerCase() === "off");
       })
-      // A fridge offers no cycle to drive, only its plug: the switch shows
-      // when one is set, and nothing else does.
-      // A type that already offers its state's switch keeps its own button.
       .filter((a, i, all) => !(a.plugDefault && all.some((b, j) => j !== i && b.entity === a.entity)))
       .filter((a) => a.entity && (!cap.readOnly || ["toggle", "th_down", "th_up", "th_power"].includes(a.key)))
-      // A button whose entity is gone or unavailable cannot do anything, so
-      // it is left out unless asked for (issue #48). A button's "unknown"
-      // only says it was never pressed.
       .filter((a) => {
         if (cfg.show_unavailable_controls) return true;
         const ast = stateObj(hass, a.entity);
         return !!ast && String(ast.state).toLowerCase() !== "unavailable";
       })
       .filter((a) => controlFitsState(a.key, norm, cap, cfg, toggleOn))
-      // The speed button means nothing while the motor is off (HACF #157). It
-      // is never the power button here: the motor is state_entity.
       .filter((a) => !(a.key === "toggle" && speedToggle && ["off", "false"].includes(String(rawState).toLowerCase())))
-      // show_controls: false leaves every button out, for a card switched by
-      // touching its drawing (HACF #186).
       .filter(() => cfg.show_controls !== false)
       .filter((a) => !(hideArrows && ["cov_open", "cov_stop", "cov_close"].includes(a.key)));
 
     const spinning = isActiveState(norm);
 
-    // How long the current animation has been running. A redraw restarts every
-    // CSS animation at zero, so the elapsed time is handed to the stylesheet as
-    // a negative delay and the cycle picks up where it left off. The key is
-    // every flag that drives an animation: when one of them changes, the
-    // appliance is doing something else and the cycle genuinely starts over.
     const animKey = [
       illustrationCtx.spinning, illustrationCtx.heating, illustrationCtx.lit, illustrationCtx.lightOff,
       illustrationCtx.ice, illustrationCtx.noWater, illustrationCtx.speed,
@@ -17100,7 +14065,6 @@ class ApplianceCard extends HTMLElement {
 
     const stripNamePrefix = (friendlyName, entityId) => stripDeviceName(hass, friendlyName, entityId, name);
 
-    // The program and the delayed start, picked in the card between cycles (#79).
     const programMenu = offHidden ? null : programMenuOf(hass, cfg, cap, norm);
     const delayMenu = offHidden ? null : delayMenuOf(hass, cfg, cap, norm);
     this._lineMenus = { program: programMenu, delay: delayMenu, hum_mode: applianceType === "humidifier" ? humidifierModeMenuOf(hass, cfg) : null, hum_mist: applianceType === "humidifier" ? humidifierMistMenuOf(hass, cfg) : null, shortcut: offHidden ? null : shortcutMenuOf(hass, cfg, cap), gf_flame: applianceType === "gas_fireplace" ? gasFlameMenuOf(hass, cfg) : null,
@@ -17119,20 +14083,21 @@ class ApplianceCard extends HTMLElement {
     }
     if (remSec !== null) {
       const remRounded = Math.round(remSec / 60);
-      // Opt-in: the end time on a line of its own keeps both readings on one
-      // row down to a much narrower card than the combined value manages.
-      if (remRounded > 0 && cfg.remaining_time_split) {
+      const about = estimate ? "\u2248\u00a0" : "";
+      if (estimate && estimate.over) {
+        lines.push({ key: "remaining", icon: "mdi:timer-outline", label: t(hass, "section_remaining"), value: t(hass, "almost_done") });
+      } else if (remRounded > 0 && cfg.remaining_time_split) {
         lines.push({
           key: "remaining",
           icon: "mdi:timer-outline",
           label: t(hass, "section_remaining"),
-          value: keepTogether(formatDuration(remSec, hass)),
+          value: about + keepTogether(formatDuration(remSec, hass)),
         });
         lines.push({
           key: "ready_at",
           icon: "mdi:clock-end",
           label: t(hass, "section_ready_at"),
-          value: keepTogether(formatEta(remSec, hass)),
+          value: about + keepTogether(formatEta(remSec, hass)),
         });
       } else {
         lines.push({
@@ -17140,7 +14105,7 @@ class ApplianceCard extends HTMLElement {
           icon: "mdi:timer-outline",
           label: t(hass, "section_remaining"),
           value: remRounded > 0
-            ? `${keepTogether(formatDuration(remSec, hass))}\u00a0\u00b7 ${keepTogether(`${t(hass, "ready_at")} ${formatEta(remSec, hass)}`)}`
+            ? `${about}${keepTogether(formatDuration(remSec, hass))}\u00a0\u00b7 ${keepTogether(`${t(hass, "ready_at")} ${formatEta(remSec, hass)}`)}`
             : t(hass, "time_done"),
         });
       }
@@ -17164,13 +14129,7 @@ class ApplianceCard extends HTMLElement {
       });
     }
     lines.push(...extraLines);
-    // Lines you added come after the ones the card knows how to read on its
-    // own: the appliance first, then whatever else you wanted next to it. They
-    // carry their entity like every other line, so a tap opens its dialog,
-    // which is how a tank or a filter gets reset from the card.
     infoEntities.forEach((e) => {
-      // On, its icon lights up in the theme's colour, as Home Assistant's own
-      // cards do; color_on and color_off pick the colours, icon and value (#174).
       const onOff = infoOnOff(e.st);
       const on = onOff === "on", off = onOff === "off";
       const tint = on ? lineColor(e.color_on) : off ? lineColor(e.color_off) : "";
@@ -17190,16 +14149,8 @@ class ApplianceCard extends HTMLElement {
       lines.push({ key: "robot_shortcut", icon: "mdi:gesture-tap-button", label: t(hass, "robot_shortcut"), value: sm.current ? lineMenuLabel(hass, cfg, sm, sm.current) : t(hass, "robot_shortcut_pick"), menu: "shortcut" });
     }
 
-    // The order you chose, then everything else where the card puts it. A list
-    // naming one line pins that line to the top without having to describe the
-    // rest, a line that is not showing today is simply skipped, and an empty
-    // list is the card's own order. Sorting is stable, so what you left out
-    // keeps the order it had.
     const order = (Array.isArray(cfg.lines_order) ? cfg.lines_order : []).filter(Boolean);
     if (order.length) {
-      // A fridge's two doors make one line while both are shut and two once
-      // one opens: either stands in for the other, so a door that opens
-      // stays where the line was put.
       const aliases = { doors: ["door", "freezer_door"], door: ["doors"], freezer_door: ["doors"] };
       const rank = (l) => {
         const keys = l.key ? [l.key].concat(aliases[l.key] || []) : [];
@@ -17211,22 +14162,14 @@ class ApplianceCard extends HTMLElement {
         .sort((a, b) => rank(a.line) - rank(b.line) || a.at - b.at)
         .map((x) => x.line);
     }
-    // What the editor reads to offer an order: the lines actually drawn, in
-    // the card's own language, rather than a second list to keep in step with
-    // this one.
     const hidden = Array.isArray(cfg.hidden_lines) ? cfg.hidden_lines : [];
     this._drawnLines = lines.filter((l) => l.key).map((l) => ({ key: l.key, label: l.label, hidden: hidden.includes(l.key) }));
-    // hidden_lines: a line you never want to see (HACF #127), still offered
-    // in the editor so it can be shown again.
     if (hidden.length) lines = lines.filter((l) => !l.key || !hidden.includes(l.key));
     if (offHidden) lines = [];
-    // The history: a discreet button under the lines unfolds the curve.
     let historyHtml = "";
     const historyEntity = cfg.show_history ? historyEntityOf(hass, cfg, applianceType) : null;
     if (historyEntity) {
-      // A blood pressure is followed over weeks, its two figures together (#163).
       const bpHist = applianceType === "blood_pressure";
-      // The wind and its gusts likewise (#172).
       const windHist = applianceType === "wind_sensor" && !cfg.history_entity && cfg.gust_entity && cfg.gust_entity !== historyEntity ? cfg.gust_entity : "";
       const hSecond = windHist || (bpHist && !cfg.history_entity && cfg.diastolic_entity && cfg.diastolic_entity !== historyEntity ? cfg.diastolic_entity : "");
       const periods = historyPeriodsOf(cfg, applianceType);
@@ -17234,15 +14177,13 @@ class ApplianceCard extends HTMLElement {
       const open = this._historyShown();
       let body = "";
       if (open) {
-        // A washer's, a dryer's or a dishwasher's week or month, as a bar per
-        // day: a power curve says nothing at that scale (HACF #138).
         const unitOf = (id) => { const o = id && stateObj(hass, id); return (o && o.attributes.unit_of_measurement) || ""; };
         const counted = HISTORY_START_TYPES.includes(applianceType);
         const bars = historyWantsBars(cfg, applianceType) && historyInDays(hours) && hours > HISTORY_RAW_HOURS ? {
           energy: cfg.energy_entity || null, energyUnit: unitOf(cfg.energy_entity),
           power: cfg.power_entity || null, powerUnit: unitOf(cfg.power_entity),
           state: counted && cfg.state_entity && !powerDerived ? cfg.state_entity : null, stateMap: cfg.state_map || null,
-          type: applianceType, threshold: !counted ? null : isFinite(threshold) ? threshold : 10,
+          type: applianceType, threshold: !counted ? null : (isFinite(threshold) ? threshold : 10) / wattsPerUnit(hass, cfg.power_entity),
         } : null;
         this._lookUpHistory(historyEntity, hours, bars, hSecond);
         const hkey = `${historyEntity}|${hours}|${bars ? JSON.stringify(bars) : ""}${hSecond ? `|${hSecond}` : ""}`;
@@ -17259,19 +14200,14 @@ class ApplianceCard extends HTMLElement {
       }
       historyHtml = `<div class="history-toggle" data-history-toggle="1" aria-expanded="${open}"><ha-icon icon="mdi:chart-line"></ha-icon><span>${esc(historyLabel(hass, hours))}</span><ha-icon class="caret" icon="mdi:chevron-${open ? "up" : "down"}"></ha-icon></div>${body}`;
     }
-    // A line's menu, open under the lines: every option, the current one ticked.
     const lineMenu = this._lineMenu ? this._lineMenus[this._lineMenu] : null;
     const lineMenuHtml = lineMenu && lines.some((l) => l.menu === this._lineMenu)
       ? lineMenu.kind === "lp_color" ? this._colorMenuHtml(hass, lineMenu) : `<div class="line-menu" role="listbox">${lineMenu.options.map((o) => `<div class="mode-row${o === lineMenu.current ? " sel" : ""}" role="option" aria-selected="${o === lineMenu.current}" data-line-option="${esc(o)}"><span>${esc(lineMenuLabel(hass, cfg, lineMenu, o))}</span>${o === lineMenu.current ? `<ha-icon icon="mdi:check"></ha-icon>` : ""}</div>`).join("")}</div>`
       : "";
-    // show_lines: false leaves the lines out, for a card that shows its
-    // drawing alone in a narrow column (#159).
     const linesHtml = lines.length && cfg.show_lines !== false
       ? `<div class="info-lines${infoEntities.length > INFO_COMPACT_ABOVE ? " compact" : ""}${cfg.values_right ? " right" : ""}${LINES_LAYOUTS.includes(cfg.lines_layout) && cfg.lines_layout !== "list" ? ` ${cfg.lines_layout}` : ""}">${lines
           .map((l) => ({ ...l, open: !l.menu && !l.slide && !l.del && !l.toggle && !!l.entity && entityUsable(hass, l.entity) }))
           .map((l) => {
-            // A line that deletes (#136): a first tap arms it, red, a second
-            // one within three seconds deletes.
             const delKey = l.del ? `del|${l.del.entity}|${Object.values(l.del.id).join("|")}` : "";
             if (delKey) this._dels[delKey] = l.del;
             const armed = !!delKey && this._armedKey === delKey && Date.now() < this._armedUntil;
@@ -17297,17 +14233,11 @@ class ApplianceCard extends HTMLElement {
       }).join("")}</div>`
       : "";
 
-    // Bar priority: preheating beats cycle progress (it's the live information
-    // while an oven climbs), and a hood has no cycle so its bar is the filter.
     let barPct = offHidden ? null : progressPct;
-    // A watering's progress (#85).
     if (!offHidden && ntDraw && ntDraw.progress !== undefined && ntDraw.progress !== null) barPct = ntDraw.progress;
     let barColor = color;
-    // A filter's life on the bar says so, with its icon and its percentage
-    // (#54): a bar alone reads as a cycle's progress.
     let barLabel = "";
     let barText = "";
-    // The countdown of a delayed start, as a bar that fills up to the start.
     const delayPct = delaySec !== null && norm === "delayed" ? this._delayProgress(cfg.delay_entity, delaySec) : null;
     if (delayPct !== null && progressPct === null) barPct = delayPct;
     if (heatBarPct !== null) {
@@ -17324,9 +14254,7 @@ class ApplianceCard extends HTMLElement {
       barText = hrvFilterBarText;
     }
 
-    // hide_when_off also drops an empty bar between cycles (#79).
     if (cfg.hide_when_off && barPct === 0 && !isActiveState(norm) && norm !== "paused") barPct = null;
-    // The drawing alone (#159): show_lines: false takes the bar away too.
     const barHtml = barPct !== null && cfg.show_lines !== false
       ? `
         <div class="bar-row${barLabel ? " labelled" : ""}"${barLabel ? ` title="${esc(barLabel)}"` : ""}>${barLabel ? `<ha-icon icon="mdi:air-filter"></ha-icon><span class="bar-lbl">${esc(barLabel)}</span>` : ""}
@@ -17334,10 +14262,6 @@ class ApplianceCard extends HTMLElement {
         </div>`
       : "";
 
-    // Every alert, the alerts entity's attributes and the alert entities
-    // alike, each a tap away from the entity where it gets acknowledged. One
-    // shows under its own name; several gather behind their count, which
-    // opens them.
     const alertItems = alerts.map((key) => ({ entity: cfg.alerts_entity, label: key, icon: "mdi:alert-circle" }))
       .concat(raisedAlerts(hass, cfg.alerts_entities).map((a) => ({
         entity: a.entity,
@@ -17357,11 +14281,7 @@ class ApplianceCard extends HTMLElement {
         : ""}</div>`;
     }
 
-    // The parts to look after (#180), behind one button that shows the most
-    // worn; open, each with its ring, what is left and its reset.
     const upkeep = offHidden || cfg.show_lines === false ? [] : upkeepItems(hass, cfg);
-    // Folded with the lines of a compact card, it takes no height: a part to
-    // see to leaves a red badge beside the name, that opens the list.
     if (this._linesOpen === undefined) this._linesOpen = linesOpenStored(cfg);
     const upkeepFolds = compact === "side" && cfg.compact_lines === "toggle" && upkeep.length > 0;
     const upkeepFolded = upkeepFolds && !this._linesOpen;
@@ -17376,8 +14296,6 @@ class ApplianceCard extends HTMLElement {
         : ""}</div>`;
     }
 
-    // The mode menu, open under the buttons: every mode the unit offers, the
-    // current one ticked.
     const menuAction = actions.find((a) => a.menu);
     if (!menuAction) this._modeMenuOpen = false;
     const modeMenu = menuAction && this._modeMenuOpen ? cardMenuOf(hass, cfg, cap) : null;
@@ -17404,14 +14322,10 @@ class ApplianceCard extends HTMLElement {
       ? `<div class="conn-badge ${connectivity ? "" : "disconnected"}${safetyOff ? " safety" : ""}"><ha-icon icon="${connectivity ? "mdi:wifi" : "mdi:wifi-off"}"></ha-icon></div>`
       : safetyOff ? `<div class="conn-badge disconnected safety" title="${esc(t(hass, "ev_offline"))}"><ha-icon icon="mdi:access-point-network-off"></ha-icon></div>` : "";
 
-    // show_light_button: false hides the light badge; the light still shows on the drawing.
     const lightBadgeHtml = cap.light && cfg.light_entity && cfg.show_light_button !== false
       ? `<div class="light-badge ${lit ? "on" : ""}" data-entity="${esc(cfg.light_entity)}" title="${esc(t(hass, "light"))}" aria-label="${esc(t(hass, "light"))}"><ha-icon icon="${esc(lit ? cfg.light_icon_on || cfg.light_icon || "mdi:lightbulb-on" : cfg.light_icon || "mdi:lightbulb-outline")}"></ha-icon></div>`
       : "";
 
-    // The door, in a corner rather than in the lines when asked (issue #41):
-    // on the left, or on the right when the light has the left. Green shut,
-    // orange open, and a tap opens its dialog.
     const doorSide = cap.door && !cap.fridgeTemp && cfg.door_entity && cfg.door_corner && stateObj(hass, cfg.door_entity)
       ? (lightBadgeHtml ? "right" : "left") : "";
     const doorLabel = t(hass, doorOpen ? "door_open" : "door_closed");
@@ -17419,10 +14333,6 @@ class ApplianceCard extends HTMLElement {
       ? `<div class="door-badge ${doorSide}${doorOpen ? " open" : ""}" style="top:${doorSide === "right" && connBadgeHtml ? 40 : 10}px" data-more="${esc(cfg.door_entity)}" title="${esc(doorLabel)}" aria-label="${esc(doorLabel)}"><ha-icon icon="${doorOpen ? "mdi:door-open" : "mdi:door-closed"}"></ha-icon></div>`
       : "";
 
-    // A robot's battery, in a corner rather than in the lines when asked
-    // (#49): an icon that fills and its percentage, orange when it runs low.
-    // A wall tablet always has it there (#62), as its battery is all a
-    // glance at it needs.
     const batt = robot ? (cfg.battery_corner && robot.mode !== "unav" ? { pct: robot.battery, charging: robot.mode === "charging" } : null)
       : screen && (screen.tablet || screen.laptop) ? { pct: screen.battery, charging: screen.charging } : null;
     const battSide = batt && batt.pct !== null
@@ -17431,8 +14341,6 @@ class ApplianceCard extends HTMLElement {
       ? `<div class="batt-badge ${battSide}${batt.pct <= 20 ? " low" : ""}" style="top:${battSide === "right" && connBadgeHtml ? 40 : 10}px" data-more="${esc(cfg.battery_entity || cfg.state_entity)}" title="${esc(t(hass, "section_battery"))}" aria-label="${esc(t(hass, "section_battery"))}"><ha-icon icon="${robotBatteryIcon(batt.pct, batt.charging)}"></ha-icon><span>${Math.round(batt.pct)} %</span></div>`
       : "";
 
-    // The appliance's own camera, a printer's or a robot's: an icon on the
-    // right, under the connection, and a tap opens its live view.
     const camSt = cfg.camera_entity ? stateObj(hass, cfg.camera_entity) : null;
     const camOff = !!camSt && HA_OFFLINE_STATES.includes(String(camSt.state).toLowerCase());
     const camLive = !!camSt && ["streaming", "recording"].includes(String(camSt.state).toLowerCase());
@@ -17442,9 +14350,6 @@ class ApplianceCard extends HTMLElement {
       ? `<div class="cam-badge${camOff ? " off" : camLive ? " on" : ""}" style="top:${camTop}px" data-more="${esc(cfg.camera_entity)}" title="${esc(camLabel)}" aria-label="${esc(camLabel)}"><ha-icon icon="${camOff ? "mdi:video-off-outline" : "mdi:video-outline"}"></ha-icon></div>`
       : "";
 
-    // The switches the user wants at hand: the first on the left, the second
-    // on the right, each under what already sits in its corner. The icon says
-    // what each one does and whether it holds.
     const cornerList = entityEntries(cfg.corner_entities, CORNERS_MAX)
       .filter((c) => stateObj(hass, c.entity))
       .map((c, i) => {
@@ -17452,7 +14357,6 @@ class ApplianceCard extends HTMLElement {
         const on = cornerOn(cst);
         const icon = cornerIcon(hass, c);
         const label = c.label || stripNamePrefix(cst.attributes.friendly_name, c.entity);
-        // Left, right, then a second pair under the first (#125).
         const side = i % 2 ? "right" : "left";
         const top = (side === "left" ? (lightBadgeHtml || doorSide === "left" || battSide === "left" ? 36 : 6)
           : (connBadgeHtml ? 36 : 6) + (doorSide === "right" || battSide === "right" ? 30 : 0) + (camBadgeHtml ? 30 : 0)) + (i >= 2 ? 30 : 0);
@@ -17460,11 +14364,6 @@ class ApplianceCard extends HTMLElement {
       });
     const cornersHtml = cornerList.join("");
 
-    // A theme reaches this card through its ha-card, and card_mod styles that
-    // element too. Rebuilding the whole shadow root would hand them a new one
-    // on every state change, and the card would sit there unthemed until the
-    // page was reloaded (issue #21). The shell is therefore built once and
-    // only its contents are redrawn.
     if (!this._card) {
       this._styleEl = document.createElement("style");
       this._card = document.createElement("ha-card");
@@ -17472,10 +14371,8 @@ class ApplianceCard extends HTMLElement {
       this._root.appendChild(this._card);
       this._loops = [];
       this._card.addEventListener("animationstart", (ev) => composeDash(ev, this._loops));
+      this._wireHold();
     }
-    // A finished cycle can flash until someone has seen it: the door opening
-    // says so, and so does a tap on the badge. Read again after a reload: the
-    // door having moved since the cycle ended counts as seen.
     const doneAlert = !!cfg.done_alert && norm === "done";
     if (!doneAlert) this._doneSeen = false;
     else if (doorOpen) this._doneSeen = true;
@@ -17488,14 +14385,11 @@ class ApplianceCard extends HTMLElement {
       ? `<div class="done-badge" data-done-seen="1" title="${esc(t(hass, "done_seen"))}" aria-label="${esc(t(hass, "done_seen"))}"><ha-icon icon="mdi:check-bold"></ha-icon></div>`
       : "";
     if (doneBadge && iconHtml && compact !== "hide") iconHtml = iconHtml.replace(/<\/div>\s*$/, `${doneBadge}</div>`);
-    // How long the state has held, on request (#134): read from the state
-    // entity's last change, so a state the card derives from a plug has none.
     if (this._durationTimer) {
       clearInterval(this._durationTimer);
       this._durationTimer = null;
     }
     let stateLine = stateLabel;
-    // A safety detector offline says for how long, asked or not (#171).
     const offSince = safetyOff && stateObj(hass, cfg.state_entity) ? Date.parse(stateObj(hass, cfg.state_entity).last_changed) : NaN;
     if (Number.isFinite(offSince) && stateLabel) {
       stateLine = `${stateLabel} \u00b7 ${keepTogether(stateDurationText(Date.now() - offSince, hass))}`;
@@ -17508,30 +14402,22 @@ class ApplianceCard extends HTMLElement {
         if (!this._inert) this._durationTimer = setInterval(() => this._render(), COUNTDOWN_TICK_MS);
       }
     }
-    // One monitor, several users (#183): a tab each, under its state.
     const bpUsers = applianceType === "blood_pressure" ? bpUsersOf(cfg) : [];
     const usersHtml = bpUsers.length > 1 ? `<div class="bp-users" role="tablist">${bpUsers.map((u, i) => {
       const sel = bpUserId(u) === cfg.__bp_user;
       return `<button type="button" class="bp-user${sel ? " on" : ""}" role="tab" aria-selected="${sel}" data-bp-user="${esc(bpUserId(u))}">${esc(String(u.name || "").trim() || `${t(hass, "bp_user")} ${i + 1}`)}</button>`;
     }).join("")}</div>` : "";
-    // The card itself waits for its second tap: said in red, where its state is.
     const tapAsks = String(this._armedKey || "").startsWith("tap|") && Date.now() < this._armedUntil;
     const titleHtml = `${cfg.show_name === false ? "" : `<div class="name">${esc(name)}</div>`}
           ${tapAsks ? `<div class="state-line tap-asks">${esc(t(hass, "confirm_again"))}</div>` : stateLabel && cfg.show_state !== false ? `<div class="state-line">${esc(stateLine)}</div>` : ""}`;
-    // A compact card has no row of its own for its buttons: they join the
-    // corner switches, the light and the connection on the name's line.
     const inlineOf = (row) => row.replace(/^<div class="actions-row[^"]*">/, "").replace(/<\/div>$/, "");
-    // Arrows and presets together are too many for that line: one line each.
     const buttonsInline = actionsHtml && presetsHtml
       ? `<div class="cmp-btns"><div>${inlineOf(actionsHtml)}</div><div>${inlineOf(presetsHtml)}</div></div>`
       : inlineOf(actionsHtml || presetsHtml);
-    // A tap on the drawing alone (HACF #125): a lamp lit by touching it, while
-    // the rest of the card keeps its own tap.
     const picTap = illustrationTapOf(cfg);
     const leftIcons = lightBadgeHtml + (doorSide === "left" ? doorBadgeHtml : "") + (battSide === "left" ? battBadgeHtml : "") + (cornerList[0] || "");
     const rightIcons = (compact === "hide" ? doneBadge : "") + (cornerList[1] || "") + (doorSide === "right" ? doorBadgeHtml : "") + (battSide === "right" ? battBadgeHtml : "") + camBadgeHtml + connBadgeHtml
       + (compact ? buttonsInline : "");
-    // Classes rather than a className: a theme or card_mod may add its own.
     if (this._card.classList) {
       this._card.classList.toggle("cmp", !!compact);
       this._card.classList.toggle("has-presets", !!presetsHtml);
@@ -17542,11 +14428,6 @@ class ApplianceCard extends HTMLElement {
       this._card.classList.toggle("safety-off", safetyOff);
       this._card.classList.toggle("clear", !!cfg.transparent);
     }
-    // Side: the drawing, the name and the buttons on one row, and the lines
-    // under them the whole width of the card, a narrow card wrapping nothing.
-    // Its lines, on a compact card set to: under the row as ever, beside the
-    // drawing under the name, or hidden behind a chevron that shows them
-    // beside it, a choice each browser keeps for itself.
     const linesMode = ["beside", "toggle"].includes(cfg.compact_lines) ? cfg.compact_lines : "below";
     const linesBeside = !!linesHtml && (linesMode === "beside" || (linesMode === "toggle" && this._linesOpen));
     const linesBelow = linesMode === "below" ? linesHtml : "";
@@ -17592,9 +14473,6 @@ class ApplianceCard extends HTMLElement {
         <div class="fill-gap"></div>
         ${actionsHtml}${presetsHtml}
     `;
-    // Nothing on the card moved (a state it reads changed to what it showed,
-    // a sensor it does not draw ticked): its subtree is left as it is, and so
-    // are its animations, which a rewrite would restart.
     if (this.style && typeof this.style.setProperty === "function") {
       if (cfg.fill_height) this.style.setProperty("height", "100%");
       else this.style.removeProperty("height");
@@ -17603,6 +14481,7 @@ class ApplianceCard extends HTMLElement {
     const cssKey = css.replace(/--anim-offset: [^;]*;/, "");
     if (cardHtml === this._lastCardHtml && cssKey === this._lastCssKey) {
       this._fridgeSwing(applianceType === "fridge" && compact !== "hide" ? illustrationCtx : null);
+      if (this._hasTick && !this._tickTimer) this._armTick();
       return;
     }
     this._lastCardHtml = cardHtml;
@@ -17617,9 +14496,6 @@ class ApplianceCard extends HTMLElement {
     const header = this._root.getElementById("header");
     if (header) header.addEventListener("click", () => this._tap(cfg, tapFallback));
     this._root.querySelectorAll("[data-tap]").forEach((el) => el.addEventListener("click", () => this._tap(cfg, tapFallback)));
-    // A drawing that switches the appliance asks for the same touch as its
-    // buttons (HACF #127): a tap, two taps or a long press, as the card's
-    // controls are set to.
     this._root.querySelectorAll("[data-pic-tap]").forEach((el) => {
       const pic = illustrationTapOf(cfg);
       const run = (confirmed) => this._tap({ ...cfg, tap_action: pic }, tapFallback, confirmed);
@@ -17649,11 +14525,6 @@ class ApplianceCard extends HTMLElement {
       this._modeMenuOpen = false;
       this._pickMode(el.getAttribute("data-mode-option"));
     }));
-    // A turn that plays once (a valve read from a switch) starts where it is
-    // by now: its drawing's clock is moved on by the time gone by since the
-    // change. (Chrome drops a begin set in the past, so the clock moves.)
-    // animations: false also stops what the drawings move on their own (SMIL):
-    // far enough on their clock for what plays once to have ended.
     const still = standsStill(cfg);
     if (still) setTimeout(() => {
       this._card.querySelectorAll("svg").forEach((svg) => {
@@ -17670,7 +14541,6 @@ class ApplianceCard extends HTMLElement {
       }, 0);
     });
     this._root.querySelectorAll(".action-btn, .light-badge").forEach((el) => {
-      // The mode button opens its menu rather than calling anything.
       if (el.getAttribute("data-menu")) {
         el.addEventListener("click", (ev) => {
           ev.stopPropagation();
@@ -17686,39 +14556,21 @@ class ApplianceCard extends HTMLElement {
         value: el.getAttribute("data-value"),
       }));
     });
-    // A Google Home alarm or timer (#136): the first tap arms its delete, a
-    // second one within three seconds asks the speaker to drop it.
     this._root.querySelectorAll(".info-line[data-del]").forEach((el) => {
       el.addEventListener("click", (ev) => {
         ev.stopPropagation();
         this._tapDelete(el.getAttribute("data-del"));
       });
     });
-    // A timer's countdown and bar move every second without a redraw.
-    if (this._tickTimer) clearInterval(this._tickTimer);
-    this._tickTimer = null;
-    if (!this._inert && this._hasTick) {
-      this._tickTimer = setInterval(() => {
-        if (!this._root) return;
-        const now = Date.now();
-        this._root.querySelectorAll("[data-fire]").forEach((el) => {
-          const left = (Number(el.getAttribute("data-fire")) - now) / 1000, dur = Number(el.getAttribute("data-dur"));
-          if (el.tagName === "I") el.style.width = `${Math.max(0, Math.min(100, left / dur * 100))}%`;
-          else el.textContent = spkCountdown(left);
-        });
-      }, 1000);
-    }
+    this._armTick();
     this._root.querySelectorAll(".info-line[data-more], .alert-row[data-more], .up-row[data-more], .alerts-pill[data-more], .door-badge[data-more], .batt-badge[data-more], .cam-badge[data-more]").forEach((el) => {
       el.addEventListener("click", (ev) => {
         ev.stopPropagation();
         this._moreInfo(el.getAttribute("data-more"));
       });
     });
-    // A lock is opened rather than unlocked: a stray tap on a dashboard must
-    // never unlock anything.
     this._root.querySelectorAll("[data-corner]").forEach((el) => {
       const id = el.getAttribute("data-corner");
-      // A pressed button has no state to show it went: the icon springs (#125).
       this._wireControl(el, cfg.controls_activation, id, () => {
         if (domainOf(id) === "lock") return this._moreInfo(id);
         if (CORNER_PRESS.includes(domainOf(id))) {
@@ -17728,7 +14580,6 @@ class ApplianceCard extends HTMLElement {
         return this._call(id);
       });
     });
-    // The presets: pressed like a corner button, and from the keyboard.
     this._root.querySelectorAll("[data-preset]").forEach((el) => {
       const id = el.getAttribute("data-preset");
       this._wireControl(el, cfg.controls_activation, id, () => {
@@ -17740,7 +14591,6 @@ class ApplianceCard extends HTMLElement {
       });
       el.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); el.click(); } });
     });
-    // A probe line opens or closes the slider of its target (#156).
     this._root.querySelectorAll("[data-line-slide]").forEach((el) => el.addEventListener("click", (ev) => {
       ev.stopPropagation();
       const id = el.getAttribute("data-line-slide");
@@ -17748,12 +14598,10 @@ class ApplianceCard extends HTMLElement {
       this._lastCardHtml = undefined;
       this._render();
     }));
-    // A line that switches its entity (the pool's shower, HACF #224).
     this._root.querySelectorAll("[data-line-toggle]").forEach((el) => {
       const id = el.getAttribute("data-line-toggle");
       this._wireControl(el, cfg.controls_activation, id, () => this._call(id));
     });
-    // A power strip's sockets, each switched where it is drawn.
     this._root.querySelectorAll("[data-outlet]").forEach((el) => {
       const id = el.getAttribute("data-outlet");
       this._wireControl(el, cfg.controls_activation, id, () => this._call(id));
@@ -17763,7 +14611,6 @@ class ApplianceCard extends HTMLElement {
       el.addEventListener("click", flip);
       el.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); flip(ev); } });
     });
-    // A counter reset by mistake cannot be put back: two taps at least.
     this._root.querySelectorAll("[data-upkeep-reset]").forEach((el) => {
       const id = el.getAttribute("data-upkeep-reset"), mode = activationOf(cfg.controls_activation);
       this._wireControl(el, mode === "tap" ? "confirm" : mode, id, () => this._call(id));
@@ -17775,8 +14622,6 @@ class ApplianceCard extends HTMLElement {
         this._render();
       });
     });
-    // A slider shows its value as it moves and sets it when let go; a tap on
-    // it never reaches the card's own tap.
     this._root.querySelectorAll("input[data-slider]").forEach((el) => {
       const out = el.parentNode && el.parentNode.querySelector ? el.parentNode.querySelector(".s-val") : null;
       const unit = el.getAttribute("data-unit") || "";
@@ -17819,14 +14664,9 @@ class ApplianceCard extends HTMLElement {
     this._fridgeSwing(applianceType === "fridge" && compact !== "hide" ? illustrationCtx : null);
   }
 
-  // The open mode menu sits under its button, or above it when the page has
-  // no room below, kept inside the window. Whatever ancestor turns fixed into
-  // relative (a transform, a container), the offset it adds is measured and
-  // taken back.
   _placeModeMenu() {
     const menu = this._root && this._root.querySelector ? this._root.querySelector(".mode-menu") : null;
     const btn = menu ? this._root.querySelector("[data-menu]") : null;
-    // A click anywhere else, or the page scrolling under it, closes it.
     if (typeof window !== "undefined" && window.addEventListener) {
       if (this._menuAway) {
         window.removeEventListener("click", this._menuAway);
@@ -17848,8 +14688,6 @@ class ApplianceCard extends HTMLElement {
       }
     }
     if (!menu || !btn || typeof menu.getBoundingClientRect !== "function" || typeof window === "undefined" || !window.innerHeight) return;
-    // In the top layer, over every other card of the dashboard (#54): a card
-    // below, glass or not, can no longer paint over the list.
     if (typeof menu.showPopover === "function") {
       try {
         menu.setAttribute("popover", "manual");
@@ -17870,10 +14708,6 @@ class ApplianceCard extends HTMLElement {
     menu.style.maxHeight = `${Math.max(120, Math.max(below, above))}px`;
   }
 
-  // A fridge door opening or closing turns on its hinge rather than jumping:
-  // for a moment after the change the drawing is redrawn frame by frame, each
-  // door that moved going from shut to open or back. Nothing moves on the
-  // first drawing, nor for someone who asked for less motion.
   _fridgeSwing(ctx) {
     const now = ctx ? (ctx.coldBox ? { f: !!(ctx.doorOpen || ctx.freezerDoorOpen), z: false } : { f: !!ctx.doorOpen, z: !!ctx.freezerDoorOpen }) : null;
     const prev = this._frDoors;
@@ -17897,15 +14731,12 @@ class ApplianceCard extends HTMLElement {
   }
 }
 
-// The editor is fetched on demand in a release. This stand-in is all a
-// source build needs, the editor being defined further down; tools/build.mjs
-// swaps it for the loader.
 let editorLoading = null;
 function loadEditor() {
   if (customElements.get("ha-appliance-card-editor")) return Promise.resolve();
   if (!editorLoading) {
     editorLoading = import(assetUrl("ha-appliance-card-editor.js"))
-      .then((m) => m.default({ __v: CARD_VERSION, t, onLanguageLoaded, LANGUAGE_NAMES, localizedHass, activationOf, TH_LAYOUTS, thermostatLayoutOf, EV_POWER_THRESHOLD, stateObj, numberOrNull, parseValueMap, stringifyValueMap, alertsArray, entityEntries, coverButtonsOf, LIST_OTHER, LIST_ALL, ENTITY_LISTS, listCandidates, defaultCardName, stripDeviceName, domainOf, INFO_MAX, autoSuggest, APPLIANCE_TYPES, STATE_DOMAINS, SCREEN_ONLY_FIELDS, PRINT_PARTS, illustrationSizeOf, illustrationBackdropOf, fontScaleOf, compactModeOf, TYPE_GROUPS, caps, detectApplianceType, SCREEN_STANDBY_W, SCREEN_LAYOUTS, TV_LIFT_LAYOUTS, SCREEN_IMAGES, screenLayoutOf, screenIsTablet, HD_HEAT_W, PLUG_THRESHOLDS, ZONE_POWER_W, PLUG_SOURCE_TYPES, plugSourceOf, DW_DRY_MIN, WASH_HEAT_W, WASH_SPIN_W, DRYER_HEAT_W, ST_READY_C, NET_LAYOUTS, SWITCH_PORTS, NET_BAYS, NET_BUSY_MBIT, NET_TEMP_ALERT, ROUTER_STYLES, RASPBERRY_STYLES, netLayoutOf, ROBOT_LAYOUTS, ROBOT_STATIONS, ROBOT_BOX_COLORS, ROBOT_TOWER_COLORS, ROBOT_ROBOROCK_COLORS, ROBOT_STYLES, ROBOT_TANKS, ROBOT_FLOORS, ROBOT_FLOOR_COLORS, ROBOT_SERVICES, STICK_AWAY_W, FW_LIGHTS, robotLayoutOf, PRINTER_STYLES, printerStyleOf, POOL_PRESSURE_ALERT, WINTER_TYPES, SOLAR_LAYOUTS, BATTERY_LAYOUTS, BATTERY_MODEL_NAMES, BATTERY_IDLE_W, DIFFUSER_LAYOUTS, illustrationTapOf, UNIT_FILTERS, fieldUnits, unitFilterAccepts, HRV_LAYOUTS, hrvLayoutOf, CAMERA_LAYOUTS, cameraLayoutOf, MAILBOX_LAYOUTS, MAILBOX_SIDES, mailboxLayoutOf, MAILBOX_COLORS_3D, SOFA_COLOR_NAMES, SHADE_COLORS, CABINET_COLOR_NAMES, CABINET_LIGHTS, CABINET_DOORS, cabinetLightOf, cabinetDoorsOf, cabinetColorOf, LAMP_LAYOUTS, HUE_NAMES, HUE_FINISHES, STAR_LAYOUTS, hueFinishOf, LAMP_SPOTS, LAMP_SPOT_ROWS, CANDLE_COLORS, CURTAIN_COLORS, lampColorOf, lampLayoutOf, STAIR_MATERIAL_NAMES, FD_COUNTS, CONSOLE_LAYOUTS, IRRIGATION_LAYOUTS, TAP_MODELS, TAP_WALLS, LITTER_LAYOUTS, DETECTOR_LAYOUTS, SAFETY_DETECTORS, DETECTOR_MODELS, DOOR_STYLES, gateLeavesOf, gateSideOf, PHOTO_CONTACT_SIDES, PHOTO_CORNERS, photoContactOf, photoVibrationOf, WINDOW_STYLES, FRAME_COLORS, FINGERBOT_LAYOUTS, VALVE_LAYOUTS, RACK_LAYOUTS, STRIP_LAYOUTS, STRIP_ORIENTATIONS, STRIP_MAX, FP_LAYOUTS, FP_COOK_W, IWH_LAYOUTS, GAS_LAYOUTS, GAS_COLORS, GAS_LOW, GAS_CRITICAL, gasLayoutOf, BBQ_LAYOUTS, bbqLayoutOf, BLANKET_LAYOUTS, BLANKET_COLORS, blanketLayoutOf, blanketDual, WIND_LAYOUTS, BP_LAYOUTS, BP_USERS_MAX, BP_USER_FIELDS, bpPair, TOOL_LAYOUTS, toolLayoutOf, WD_LAYOUTS, WD_COOL_W, WD_CARB_W, VALVE_HANDLE_COLORS, VALVE_FLUIDS, FINGERBOT_COLORS, GRILL_LAYOUTS, SPEAKER_BARS, SPEAKER_LAYOUTS, STREAMER_LAYOUTS, THS_LAYOUTS, thsLayoutOf, MOBILITY_LAYOUTS, PUMP_LAYOUTS, CIRC_MODELS, FLOOR_LAYOUTS, NT_ONLY_FIELDS, OPT_LINES, METER_LAYOUTS, meterLayoutOf, irrigationLayoutOf, fpLayoutOf, stripLayoutOf, detectorLayoutOf, doorStyleOf, speakerLayoutOf, isVoicePe, consoleLayoutOf, mobilityLayoutOf, TREE_PALETTES, TREE_PRESENTS, pumpLayoutOf, CHARGER_TARGETS, chargerTargetOf, CHARGER_MODELS, chargerModelOf, VEHICLE_COLOR_NAMES, CHARGER_MODES, SPK_COLORS, CO2_WARN, CO2_ALERT, NETATMO_COLORS, COVER_LAYOUTS, CURTAIN_OPENINGS, curtainOpeningOf, COVER_COLORS, FABRIC_COLORS, coverLayoutOf, PHOTO_TYPES, PHOTO_RATIOS, photoRatioOf, photoRatioValue, photoSize, photoAreaFor, photoUrlOf, photoBoxOf, PHOTO_AREAS_MAX, photoAreasOf, photoAreasValue, photoCoverCrop, photoShrink, ARC_COLORS, ARC_BUTTONS, FT_LAYOUTS, FT_LAYOUT_NAMES, FT_FLAVORS, TANK_COLORS, TOOL_PACK_COLORS, VACUUM_COLORS, COLLECTOR_STYLES, UPS_BATTERY_LOW, HISTORY_MAX_HOURS, historyHoursOf, historyPeriodHours, historyPeriodText, historyPeriodsOf, historyOpensOn, historyChip, BODY_COLORS, esc, MOWER_STYLES, MOWER_COLORS, mowerStyleOf, HOOD_LAYOUTS, SHELTER_STYLES, SHELTER_COLORS, LAPTOP_COLORS, LAPTOP_STYLES, drawn, LINES_LAYOUTS, stateFreeSource }))
+      .then((m) => m.default({ __v: CARD_VERSION, t, onLanguageLoaded, LANGUAGE_NAMES, localizedHass, activationOf, TH_LAYOUTS, thermostatLayoutOf, EV_POWER_THRESHOLD, stateObj, numberOrNull, parseValueMap, stringifyValueMap, alertsArray, entityEntries, coverButtonsOf, LIST_OTHER, LIST_ALL, ENTITY_LISTS, listCandidates, defaultCardName, stripDeviceName, domainOf, INFO_MAX, autoSuggest, APPLIANCE_TYPES, STATE_DOMAINS, SCREEN_ONLY_FIELDS, PRINT_PARTS, illustrationSizeOf, illustrationBackdropOf, fontScaleOf, compactModeOf, TYPE_GROUPS, caps, detectApplianceType, SCREEN_STANDBY_W, SCREEN_LAYOUTS, TV_LIFT_LAYOUTS, SCREEN_IMAGES, screenLayoutOf, screenIsTablet, HD_HEAT_W, PLUG_THRESHOLDS, ZONE_POWER_W, PLUG_SOURCE_TYPES, plugSourceOf, DW_DRY_MIN, WASH_HEAT_W, WASH_SPIN_W, DRYER_HEAT_W, ST_READY_C, NET_LAYOUTS, SWITCH_PORTS, NET_BAYS, NET_BUSY_MBIT, NET_TEMP_ALERT, ROUTER_STYLES, RASPBERRY_STYLES, netLayoutOf, ROBOT_LAYOUTS, ROBOT_STATIONS, ROBOT_BOX_COLORS, ROBOT_TOWER_COLORS, ROBOT_ROBOROCK_COLORS, ROBOT_STYLES, ROBOT_TANKS, ROBOT_FLOORS, ROBOT_FLOOR_COLORS, ROBOT_SERVICES, STICK_AWAY_W, FW_LIGHTS, robotLayoutOf, PRINTER_STYLES, printerStyleOf, POOL_PRESSURE_ALERT, WINTER_TYPES, SOLAR_LAYOUTS, BATTERY_LAYOUTS, BATTERY_MODEL_NAMES, BATTERY_IDLE_W, DIFFUSER_LAYOUTS, illustrationTapOf, holdActionOf, UNIT_FILTERS, fieldUnits, unitFilterAccepts, HRV_LAYOUTS, hrvLayoutOf, CAMERA_LAYOUTS, cameraLayoutOf, MAILBOX_LAYOUTS, MAILBOX_SIDES, mailboxLayoutOf, MAILBOX_COLORS_3D, SOFA_COLOR_NAMES, SHADE_COLORS, CABINET_COLOR_NAMES, CABINET_LIGHTS, CABINET_DOORS, cabinetLightOf, cabinetDoorsOf, cabinetColorOf, LAMP_LAYOUTS, HUE_NAMES, HUE_FINISHES, STAR_LAYOUTS, hueFinishOf, LAMP_SPOTS, LAMP_SPOT_ROWS, CANDLE_COLORS, CURTAIN_COLORS, lampColorOf, lampLayoutOf, STAIR_MATERIAL_NAMES, FD_COUNTS, CONSOLE_LAYOUTS, IRRIGATION_LAYOUTS, TAP_MODELS, TAP_WALLS, LITTER_LAYOUTS, DETECTOR_LAYOUTS, SAFETY_DETECTORS, DETECTOR_MODELS, DOOR_STYLES, gateLeavesOf, gateSideOf, PHOTO_CONTACT_SIDES, PHOTO_CORNERS, photoContactOf, photoVibrationOf, WINDOW_STYLES, FRAME_COLORS, FINGERBOT_LAYOUTS, VALVE_LAYOUTS, RACK_LAYOUTS, STRIP_LAYOUTS, STRIP_ORIENTATIONS, STRIP_MAX, FP_LAYOUTS, FP_COOK_W, IWH_LAYOUTS, GAS_LAYOUTS, GAS_COLORS, GAS_LOW, GAS_CRITICAL, gasLayoutOf, BBQ_LAYOUTS, bbqLayoutOf, BLANKET_LAYOUTS, BLANKET_COLORS, blanketLayoutOf, blanketDual, WIND_LAYOUTS, BP_LAYOUTS, BP_USERS_MAX, BP_USER_FIELDS, bpPair, TOOL_LAYOUTS, toolLayoutOf, WD_LAYOUTS, WD_COOL_W, WD_CARB_W, VALVE_HANDLE_COLORS, VALVE_FLUIDS, FINGERBOT_COLORS, GRILL_LAYOUTS, SPEAKER_BARS, SPEAKER_LAYOUTS, STREAMER_LAYOUTS, THS_LAYOUTS, thsLayoutOf, MOBILITY_LAYOUTS, PUMP_LAYOUTS, CIRC_MODELS, FLOOR_LAYOUTS, NT_ONLY_FIELDS, OPT_LINES, METER_LAYOUTS, meterLayoutOf, irrigationLayoutOf, fpLayoutOf, stripLayoutOf, detectorLayoutOf, doorStyleOf, speakerLayoutOf, isVoicePe, consoleLayoutOf, mobilityLayoutOf, TREE_PALETTES, TREE_PRESENTS, pumpLayoutOf, CHARGER_TARGETS, chargerTargetOf, CHARGER_MODELS, chargerModelOf, VEHICLE_COLOR_NAMES, CHARGER_MODES, SPK_COLORS, CO2_WARN, CO2_ALERT, NETATMO_COLORS, COVER_LAYOUTS, CURTAIN_OPENINGS, curtainOpeningOf, COVER_COLORS, FABRIC_COLORS, coverLayoutOf, PHOTO_TYPES, PHOTO_RATIOS, photoRatioOf, photoRatioValue, photoSize, photoAreaFor, photoUrlOf, photoBoxOf, PHOTO_AREAS_MAX, photoAreasOf, photoAreasValue, photoCoverCrop, photoShrink, ARC_COLORS, ARC_BUTTONS, FT_LAYOUTS, FT_LAYOUT_NAMES, FT_FLAVORS, TANK_COLORS, TOOL_PACK_COLORS, VACUUM_COLORS, COLLECTOR_STYLES, UPS_BATTERY_LOW, HISTORY_MAX_HOURS, historyHoursOf, historyPeriodHours, historyPeriodText, historyPeriodsOf, historyOpensOn, historyChip, ESTIMATE_TYPES, USE_PERIODS, usePeriodsOf, BODY_COLORS, esc, MOWER_STYLES, MOWER_COLORS, mowerStyleOf, HOOD_LAYOUTS, SHELTER_STYLES, SHELTER_COLORS, LAPTOP_COLORS, LAPTOP_STYLES, drawn, LINES_LAYOUTS, stateFreeSource }))
       .catch((err) => {
         editorLoading = null;
         throw err;

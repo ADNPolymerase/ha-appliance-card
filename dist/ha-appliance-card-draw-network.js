@@ -1,17 +1,11 @@
 // Built by tools/build.mjs from the files of src/: edit those, not this file.
-// The network drawing and its CSS, loaded by the card the first time it shows one.
 export default function defineDrawing(deps) {
-// A page still running the card of an earlier release: an arrow to reload.
-if (!deps || deps.__v !== "5.52.3") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
+if (!deps || deps.__v !== "5.53.0") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
 let { ARC_BUTTONS, ARC_COLORS, BATTERY_LAYOUTS, BBQ_LAYOUTS, BLANKET_COLORS, CABINET_COLORS, CAMERA_LAYOUTS, CANDLE_COLORS, CHARGER_MODES, CO2_ALERT, CO2_COLORS, CO2_WARN, CONVECTOR_LAYOUTS, DIFFUSER_LAYOUTS, DOOR_TRANS_S, EV_FLOW_DEFAULT, FT_FLAVORS, FW_LIGHTS, GAS_COLORS, HRV_LAYOUTS, LAMP_LAYOUTS, LAMP_SPOTS, LAMP_WARM, LAPTOP_COLORS, MAILBOX_LAYOUTS, MAILBOX_MAX_LETTERS, MB3_PAL, MOWER_COLORS, MW_DISHES, NETATMO_COLORS, NET_LAYOUTS, OVEN_DISHES, RACK_TRANS_S, ROBOT_FLOORS, ROBOT_FLOOR_COLORS, ROBOT_LAYOUTS, SCREEN_LAYOUTS, SCREEN_LIT, SCREEN_TABLETS, SHADE_COLORS, SHELTER_COLORS, SOFA_COLORS, SOLAR_LAYOUTS, STAIR_MATERIALS, STAR_LAYOUTS, T, TANK_COLORS, TOASTER_LAYOUTS, TOOL_PACK_COLORS, TREE_PALETTES, TV_LIFT_LAYOUTS, VACUUM_COLORS, VEHICLE_COLORS, co2LevelOf, cvF, esc, hueFinishOf, lampColorOf, ntPhotoArea, ntTint, numberOrNull, photoH, t, thsColor, zoneColumns } = deps;
-// The LEDs of one device do not blink in step.
 function ntDelay(i, step, mod) {
   return `animation-delay: calc(-${((i * step) % mod).toFixed(2)}s + var(--anim-offset, 0s))`;
 }
 
-// A switch: its ports in one or two rows, the first `lit` of them up. A real
-// one numbers them odd on top and even below, with the LEDs of the bottom row
-// under its ports.
 function ntSwitch(n, lit) {
   const rows = n <= 8 ? 1 : 2, per = n / rows, x0 = 14, span = 79, pitch = span / per;
   const pw = +(pitch * 0.78).toFixed(2), ph = n >= 32 ? 5 : 6, lw = Math.max(1, +(pw * 0.32).toFixed(2));
@@ -31,11 +25,7 @@ function ntSwitch(n, lit) {
           <div class="nt-floor" style="left:6px;width:84px;top:${top + h}px"></div>`;
 }
 
-// A NAS seen from the front, the way Synology draws theirs: the LEDs down the
-// left, one per bay, then the bays. An empty bay has no tray and its LED stays
-// dark.
 function ntNas(bays, disks) {
-  // Eight bays make a wide, lower box with slimmer trays, like a DS1821+.
   const big = bays > 4, tw = big ? 8.5 : 13, gap = big ? 1.2 : 2, strip = 11, h = big ? 64 : 74;
   const w = +(strip + bays * tw + (bays - 1) * gap + (big ? 4 : 6)).toFixed(1), step = big ? 4.3 : 6;
   const x = Math.round((96 - w) / 2), y = 104 - h - 4;
@@ -56,8 +46,6 @@ function ntNas(bays, disks) {
   return `${html}<div class="nt-floor" style="left:${x + 4}px;width:${w - 8}px;top:${y + h}px"></div>`;
 }
 
-// A server tower: four drive bays, a fan behind its grille and the power
-// button.
 function ntServer(disks, fanOff) {
   let html = `<div class="nt-body" style="left:28px;top:6px;width:40px;height:98px"></div>
           <div class="nt-vent" style="left:33px;top:11px;width:30px;height:12px"></div>`;
@@ -74,10 +62,6 @@ function ntServer(disks, fanOff) {
           <div class="nt-floor" style="left:24px;width:48px;bottom:0"></div>`;
 }
 
-// A mini PC (#129), Beelink style: a low blue box in three-quarter view, its
-// top finely perforated, two USB ports, a jack and the red power button on a
-// black panel, vents along its side. Busy, its light flickers and warm air
-// leaves the vents.
 function ntMiniPc() {
   const vents = Array.from({ length: 6 }, (_, i) => `<path d="M${72 + i * 2.6} ${57 - i * 1.3} V${74 - i * 1.3}" stroke="#141a2a" stroke-width="1.1" stroke-linecap="round"/>`).join("");
   const heat = [0, 1, 2].map((i) => `<path class="nt-heat" d="M${76 + i * 5} ${50 - i * 2} q-2 -4 0 -8 q2 -4 0 -8" stroke="#ffb74d" stroke-width="1" fill="none" stroke-linecap="round" style="animation-delay:${(i * .4).toFixed(1)}s"/>`).join("");
@@ -103,19 +87,13 @@ function ntMiniPc() {
 </svg>`;
 }
 
-// A Raspberry Pi (four of them), in millimetres of the real one: x runs along
-// the board to the network and USB ports, y across it, z up. The corner of the
-// network port is the nearest.
 const rpAt = (len, fx, fy) => (x, y, z = 0) => [+(fx - (len - x) * .68 + y * .58).toFixed(2), +(fy - (len - x) * .3 - y * .36 - z * .74).toFixed(2)];
 const rpPoly = (at, pts, fill, more = "") => `<polygon points="${pts.map((p) => at(...p).join(" ")).join(" ")}" fill="${fill}" stroke="${fill}" stroke-width=".25" stroke-linejoin="round"${more}/>`;
-// A box: its top, its long side in front on the left, its end on the right.
 const rpBox = (at, x, y, z, w, d, h, top, left, right) => rpPoly(at, [[x, y, z], [x + w, y, z], [x + w, y, z + h], [x, y, z + h]], left)
   + rpPoly(at, [[x + w, y, z], [x + w, y + d, z], [x + w, y + d, z + h], [x + w, y, z + h]], right)
   + rpPoly(at, [[x, y, z + h], [x + w, y, z + h], [x + w, y + d, z + h], [x, y + d, z + h]], top);
-// What lies flat at the height z, drawn in millimetres.
 const rpFlat = (at, z, inner) => { const [ox, oy] = at(0, 0, z); return `<g transform="matrix(.68 .3 .58 -.36 ${ox} ${oy})">${inner}</g>`; };
 const rpFan = (cx, cy, r, stop, blade) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#15181b"/><g transform="translate(${cx} ${cy})"><g class="rp-fan${stop ? " stop" : ""}">${Array.from({ length: 9 }, (_, i) => `<path d="M0 0 L${r * .86} ${-r * .2} A${r * .9} ${r * .9} 0 0 1 ${r * .88} ${r * .2} Z" fill="${blade}" transform="rotate(${i * 40})"/>`).join("")}</g><circle r="${r * .42}" fill="#2a2e33"/><circle r="${r * .2}" fill="#4a5157"/></g>`;
-// The network port and the two pairs of USB, on the end of the board at x.
 const rpPorts = (at, x, usb) => {
   const face = (y0, y1, z0, z1, fill) => rpPoly(at, [[x, y0, z0], [x, y1, z0], [x, y1, z1], [x, y0, z1]], fill);
   const pair = (y, tongue) => [2.4, 10].map((z) => face(y, y + 13, z, z + 6, "#17191c") + face(y + 1.6, y + 11.4, z + 2.6, z + 4.4, tongue)).join("");
@@ -131,7 +109,6 @@ function rpBoard(five, fanOff) {
   const pins = Array.from({ length: 20 }, (_, i) => { const a = at(9 + i * 2.54, 52.2, 3), b = at(9 + i * 2.54, 52.2, 9.5); return `<path d="M${a[0]} ${a[1]} L${b[0]} ${b[1]}" stroke="#d9bd6a" stroke-width=".55"/>`; }).join("");
   const holes = [[3.5, 3.5], [61.5, 3.5], [3.5, 52.5], [61.5, 52.5]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3" fill="#e9d27a"/><circle cx="${x}" cy="${y}" r="1.5" fill="#0c3a24"/>`).join("");
   const chip = (x, y, w, d, fill) => `<rect x="${x}" y="${y}" width="${w}" height="${d}" fill="${fill}"/>`;
-  // The cooler of a Pi 5: a row of fins, then the blower.
   const cooler = () => {
     const fins = Array.from({ length: 7 }, (_, i) => box(10 + i * 3.3, 8, 3.4, 1.7, 40, 9, ["#eef1f3", "#9ba3aa", "#b9c0c6"])).join("");
     return box(8, 7, 2, 53, 42, 1.4, ["#d4d9dd", "#8d959c", "#a8b0b6"]) + fins + box(34, 11, 3.4, 27, 32, 8.4, ["#c9cfd4", "#2a2e33", "#3a4046"])
@@ -150,8 +127,6 @@ ${rpPorts(at, 88, five ? "#2f74d8" : "#e8eaec")}
 ${edge}${five ? hole(8, 6.4, 1.6) + hole(23.6, 4.6, 1.5) + hole(36.8, 4.6, 1.5) : hole(7.6, 6, 1.4) + hole(26, 12, 3.8)}
 ${rpLight(at(2.4, 9, 1.8), 1.1)}${rpHeat(38, 34)}`;
 }
-// The official case, its lid off: the red tray, the white frame that dips on
-// the side, and the clear plate that holds the fan.
 function rpCase(fanOff) {
   const L = 94, W = 64, H = 26, at = rpAt(L, 63, 90);
   const p = (x, y, z) => at(x, y, z).join(" ");
@@ -165,7 +140,6 @@ ${slot(9)}${slot(25)}${slot(39)}
 ${rpFlat(at, H, `<rect x="9" y="7" width="62" height="50" rx="2" fill="#a30f3d"/><rect x="11" y="9" width="58" height="46" rx="1.5" fill="#1b6a45"/><rect x="11" y="9" width="58" height="46" rx="1.5" fill="#c9d3d6" opacity=".72"/><path d="M13 53 L40 11 M22 53 L46 14" stroke="#fff" stroke-width="2.4" opacity=".35"/><rect x="20" y="15" width="36" height="34" rx="4" fill="#dfe6e8" opacity=".55"/>${rpFan(38, 32, 15, fanOff, "#4a5157")}${rpBerry(63, 18, .9, "#8d9aa0", "#8d9aa0")}`)}
 <g transform="translate(0 -3.2)">${rpPorts(at, L, "#2f74d8")}</g>${rpLight(at(3.6, 0, 11.6), 1.1)}${rpHeat(38, 26)}`;
 }
-// A plain black box, a fan in its lid.
 function rpBlack(fanOff) {
   const L = 94, W = 64, H = 30, at = rpAt(L, 63, 90);
   const p = (x, y, z) => at(x, y, z).join(" ");
@@ -182,11 +156,8 @@ ${slot(8, 9)}${slot(24, 7)}${slot(37, 7)}${[54, 59, 64, 69, 74, 79].map(vent).jo
 ${rpFlat(at, H, `<circle cx="47" cy="32" r="23" fill="#17191c"/>${rpFan(47, 32, 21, fanOff, "#4d555c")}${ring(22.4)}${ring(15.5)}<path d="M31 16 L63 48 M63 16 L31 48" stroke="#6d757c" stroke-width="1.1"/>${screw(25, 10)}${screw(69, 10)}${screw(25, 54)}${screw(69, 54)}`)}
 <g transform="translate(0 -1.6)">${rpPorts(at, L, "#2f74d8")}</g>${rpLight(at(3.6, 0, 9), 1.1)}${rpHeat(47, 25)}`;
 }
-// An Argon ONE, from its photo: every port on one side, the slopes and vents
-// of its lid.
 function rpArgon() {
   const P = (pts, fill, more = "") => `<polygon points="${pts}" fill="${fill}" stroke="${fill}" stroke-width="1" stroke-linejoin="round"${more}/>`;
-  // Along the side of the ports: u from the near corner, v up.
   const side = (u0, u1, v0, v1, fill) => { const q = (u, v) => `${(245 + u * 2.52).toFixed(1)} ${(377 - u * 1.46 - v * .84).toFixed(1)}`; return P(`${q(u0, v0)} ${q(u1, v0)} ${q(u1, v1)} ${q(u0, v1)}`, fill); };
   const vents = (x, y, dx, dy, lx, ly) => Array.from({ length: 6 }, (_, i) => `<path d="M${x + i * dx} ${y + i * dy} l${lx} ${ly}" stroke="#0b0c0e" stroke-width="5" stroke-linecap="round"/>`).join("");
   const teeth = Array.from({ length: 26 }, (_, i) => { const u = 3 + i * 3.7; return side(u, u + 1.7, 80, 88, "#0b0c0e"); }).join("");
@@ -209,8 +180,6 @@ ${style === "black" ? `<g transform="translate(5.8 6.5) scale(.88)">${rpBlack(fa
 </svg>`;
 }
 
-// A rack behind its glass door: fans on top, a patch panel, a switch, a NAS
-// and a server.
 function ntRack(fanOff) {
   const fan = fanOff ? " stop" : "";
   const ports = [1, 1, 1, 0, 1, 1].map((up, i) => `<div class="nt-port${up ? " up" : ""}" style="left:${30 + i * 7}px;top:41.5px;width:5.5px;height:5px">`
@@ -237,10 +206,6 @@ function ntRack(fanOff) {
           <div class="nt-floor" style="left:10px;width:76px;bottom:0"></div>`;
 }
 
-// A router or an ISP's box, flat on the shelf with its antennas up: the power,
-// internet and Wi-Fi lights, then one per LAN port. The Wi-Fi waves rise from
-// it while it is up, faster when it is busy, and not at all with its Wi-Fi off.
-// A lost internet link puts it in alert, every light red.
 function ntRouter() {
   const waves = [[42, 52, 12], [36, 46, 24], [30, 40, 36]].map(([top, l, w], i) =>
     `<div class="nt-wave" style="left:${48 - w / 2}px;top:${top}px;width:${w}px;height:${w}px;${ntDelay(i, 0.3, 2.4)}"></div>`).join("");
@@ -258,8 +223,6 @@ function ntRouter() {
           <div class="nt-floor" style="left:8px;width:80px;top:94px"></div>`;
 }
 
-// A FRITZ!Box (#142), white with its red accents, its five lights labelled
-// Power, Internet, WLAN, Fon and Info. flat: the models lying down.
 function ntFritz(flat) {
   const labels = ["Power", "Internet", "WLAN", "Fon", "Info"];
   const keys = ["pw", "inet", "wl", "fon", "info"];
@@ -281,8 +244,6 @@ function ntFritz(flat) {
 ${leds}
 </svg>`;
   }
-  // The 7583 and its kin: a white slab wider than tall, standing on a thin red
-  // foot that curls up at its right end, the lights in a column top right.
   const leds = keys.map((k, i) => `<rect class="fz-led fz-${k}" x="75" y="${45 + i * 4.6}" width="3.4" height="1.5" rx=".7"/><text x="73" y="${46.3 + i * 4.6}" font-size="2.5" font-family="Arial, sans-serif" fill="#8a9097" text-anchor="end">${labels[i]}</text>`).join("");
   return `${waves(8)}<svg class="nt-svg" viewBox="0 0 96 108" width="96" height="108" style="position:absolute;left:0;top:0;overflow:visible">${defs}
 <ellipse cx="49" cy="96" rx="38" ry="2.4" fill="#000" opacity=".18"/>

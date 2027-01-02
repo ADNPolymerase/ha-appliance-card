@@ -966,6 +966,12 @@ function wattsOf(hass, entityId) {
   const unit = written.toLowerCase();
   return unit === "kw" ? v * 1000 : unit === "mw" ? v * 1e6 : v;
 }
+// How many watts one unit of a meter is: its history holds the readings as it
+// wrote them, and a threshold in watts has to be put in the same unit.
+function wattsPerUnit(hass, entityId) {
+  const written = String(unitOf(hass, entityId)).trim();
+  return written === "mW" ? 0.001 : { kw: 1000, mw: 1e6 }[written.toLowerCase()] || 1;
+}
 // The threshold a charger's power has to pass to be charging, when none is
 // given: well above what a box draws at rest, well under the 1.4 kW of the
 // slowest charge.

@@ -1,12 +1,7 @@
 // Built by tools/build.mjs from the files of src/: edit those, not this file.
-// The camera drawing and its CSS, loaded by the card the first time it shows one.
 export default function defineDrawing(deps) {
-// A page still running the card of an earlier release: an arrow to reload.
-if (!deps || deps.__v !== "5.52.3") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
+if (!deps || deps.__v !== "5.53.0") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
 let { ARC_BUTTONS, ARC_COLORS, BATTERY_LAYOUTS, BBQ_LAYOUTS, BLANKET_COLORS, CABINET_COLORS, CAMERA_LAYOUTS, CANDLE_COLORS, CHARGER_MODES, CO2_ALERT, CO2_COLORS, CO2_WARN, CONVECTOR_LAYOUTS, DIFFUSER_LAYOUTS, DOOR_TRANS_S, EV_FLOW_DEFAULT, FT_FLAVORS, FW_LIGHTS, GAS_COLORS, HRV_LAYOUTS, LAMP_LAYOUTS, LAMP_SPOTS, LAMP_WARM, LAPTOP_COLORS, MAILBOX_LAYOUTS, MAILBOX_MAX_LETTERS, MB3_PAL, MOWER_COLORS, MW_DISHES, NETATMO_COLORS, NET_LAYOUTS, OVEN_DISHES, RACK_TRANS_S, ROBOT_FLOORS, ROBOT_FLOOR_COLORS, ROBOT_LAYOUTS, SCREEN_LAYOUTS, SCREEN_LIT, SCREEN_TABLETS, SHADE_COLORS, SHELTER_COLORS, SOFA_COLORS, SOLAR_LAYOUTS, STAIR_MATERIALS, STAR_LAYOUTS, T, TANK_COLORS, TOASTER_LAYOUTS, TOOL_PACK_COLORS, TREE_PALETTES, TV_LIFT_LAYOUTS, VACUUM_COLORS, VEHICLE_COLORS, co2LevelOf, cvF, esc, hueFinishOf, lampColorOf, ntPhotoArea, ntTint, numberOrNull, photoH, t, thsColor, zoneColumns } = deps;
-// The camera, drawn in its colour: the lens, its glint, the blue of a live
-// view, an infrared ring that glows red at night, the status light, the REC
-// tag and the waves of a motion.
 const CAM_DEFS = `<defs>
 <linearGradient id="cam-g-sh" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--ac-body-hi,#fff)"/><stop offset=".55" style="stop-color:var(--ac-body,#eef1f4)"/><stop offset="1" style="stop-color:var(--ac-body-lo,#c9d0d7)"/></linearGradient>
 <linearGradient id="cam-g-shv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--ac-body-hi,#fff)"/><stop offset="1" style="stop-color:var(--ac-body-lo,#c9d0d7)"/></linearGradient>
@@ -39,10 +34,7 @@ function camLens(x, y, r, irR) {
 }
 const camWaves = (x, y) => `<g class="cam-waves" transform="translate(${x} ${y})"><path d="M6 -7 Q11 0 6 7"/><path d="M12 -12 Q20 0 12 12"/><path d="M18 -17 Q29 0 18 17"/></g>`;
 const CAM_REC = `<g class="cam-rec"><rect x="4" y="4" width="25" height="11" rx="3" fill="#000" opacity=".55"/><circle cx="9.5" cy="9.5" r="2.4" fill="#ff3b30"/><text x="13.5" y="12.4" font-size="7.5" font-family="Arial, sans-serif" font-weight="700" fill="#fff">REC</text></g>`;
-// A soft shadow on the floor or on the wall, blurred rather than a hard ellipse.
 const camShadow = (cx, cy, rx, ry, op = .24) => `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#000" opacity="${op}" filter="url(#cam-f-soft)"/>`;
-// A door station's metal plate, with its top (the speaker, or a camera),
-// the name card, the call button in its ring of light and the badge reader.
 const icPlate = (top) => `${camShadow(62, 60, 26, 56, .14)}
 <rect x="36" y="4" width="48" height="108" rx="6" fill="url(#cam-g-shv)" ${CAM_EDGE} stroke-width=".7"/>
 <rect x="38.4" y="7" width="2.6" height="102" rx="1.3" fill="#fff" opacity=".45"/>
@@ -60,8 +52,6 @@ ${top}
 <path d="M56.6 99.6 a3.4 3.4 0 0 1 6.8 0 M54.6 99.6 a5.4 5.4 0 0 1 10.8 0" stroke="#7b8590" stroke-width=".8" fill="none" stroke-linecap="round"/><circle cx="60" cy="99.6" r="1" fill="#7b8590"/>
 <g class="cam-bell"><path d="M90 67 Q95 75 90 83" style="--dx:4px"/><path d="M96 63 Q103 75 96 87" style="--dx:5px"/><path d="M30 67 Q25 75 30 83" style="--dx:-4px"/><path d="M24 63 Q17 75 24 87" style="--dx:-5px"/></g>`;
 const CAMERA_SVGS = {
-  // A pan-and-tilt camera, after the Tapo C200 or the Ezviz C6: a round head
-  // with a black face on a neck and a round foot. Tilted down for privacy.
   indoor: () => `${camShadow(60, 113, 27, 3.6)}
 <path d="M35 99 V106 A25 5.6 0 0 0 85 106 V99 Z" fill="url(#cam-g-cyl)" ${CAM_EDGE} stroke-width=".5"/>
 <ellipse cx="60" cy="99" rx="25" ry="5.6" fill="url(#cam-g-shv)" ${CAM_EDGE} stroke-width=".5"/>
@@ -77,8 +67,6 @@ ${camLens(60, 45, 7.4, 12.6)}<circle cx="47.6" cy="36.4" r="1.2" fill="#2b3946"/
 <g class="cam-off"><path d="M41 69 Q60 80 79 69 Q74 76.5 60 77.5 Q46 76.5 41 69 Z" fill="#0d1115"/><path d="M33 40 Q60 33 87 40" fill="none" ${CAM_EDGE} stroke-width=".7"/><circle cx="60" cy="24" r="1.4" fill="rgba(0,0,0,.18)"/></g>
 <path d="M38 24 Q46 16 58 15.5" stroke="#fff" stroke-width="2.4" opacity=".55" fill="none" stroke-linecap="round"/>
 ${camWaves(86, 46)}${CAM_REC}`,
-  // The Netatmo indoor camera: a tube of brushed aluminium, a black window
-  // at the top with the lens, a light under it.
   tube: () => `${camShadow(60, 108.5, 20, 3.6, .3)}
 <path d="M43 16 V104 A17 5 0 0 0 77 104 V16 Z" fill="url(#cam-g-al)"/>
 <ellipse cx="60" cy="16" rx="17" ry="5" class="cam-al-top"/><ellipse cx="60" cy="16" rx="15.5" ry="4.2" fill="url(#cam-g-al)" opacity=".8"/>
@@ -89,10 +77,6 @@ ${camWaves(86, 46)}${CAM_REC}`,
 <circle class="cam-led" cx="60" cy="54" r="1.4"/>
 <path d="M49 68 V100 M53 68 V102 M67 68 V102 M71 68 V100" stroke="#fff" stroke-width=".5" opacity=".25"/>
 ${camWaves(74, 38)}${CAM_REC}`,
-  // A wall camera, after the Arlo Essential and Pro: a white box with
-  // rounded corners, seen three-quarters, its black glass front standing
-  // upright with the lens at the top, on a white wall bracket whose stem
-  // holds it from below by a ball joint.
   outdoor: () => `${camShadow(17, 92, 7, 16, .18)}
 <rect x="9" y="74" width="15" height="36" rx="5" fill="url(#cam-g-shv)" ${CAM_EDGE} stroke-width=".6"/>
 <rect x="11" y="76" width="2.6" height="32" rx="1.3" fill="#fff" opacity=".55"/>
@@ -117,8 +101,6 @@ ${camShadow(64, 78, 26, 3, .18)}
 <ellipse cx="58" cy="78.5" rx="5" ry="2.4" fill="#000" opacity=".12"/>
 <circle cx="58" cy="79" r="4.6" fill="url(#cam-g-sph)" ${CAM_EDGE} stroke-width=".6"/>
 ${camWaves(96, 46)}${CAM_REC}`,
-  // A ceiling dome: the ceiling drawn as a plane fading at its ends, the
-  // white base, and the smoked glass with the camera ball behind it.
   dome: () => `<rect x="-8" y="-8" width="136" height="26" fill="url(#cam-g-ceil)"/>
 <rect x="-8" y="18" width="136" height="3" fill="url(#cam-g-ceiledge)"/>
 ${camShadow(60, 21, 56, 3.5, .22)}
@@ -135,10 +117,6 @@ ${camShadow(60, 21, 56, 3.5, .22)}
 <path d="M24 39 A36 37 0 0 0 96 39" fill="none" ${CAM_EDGE} stroke-width=".7"/>
 <circle class="cam-led" cx="40" cy="50" r="1.3"/>
 </g>${camWaves(86, 96)}<g transform="translate(0 92)">${CAM_REC}</g>`,
-  // A dual-lens tracking camera, after the Reolink TrackMix: the wall plate
-  // on top, the fixed white head, and under it the black globe that turns.
-  // Its window holds the two light sensors, the wide and the telephoto
-  // lenses side by side, and the two spotlights. On a motion the globe pans.
   trackmix: (c) => `${camShadow(62, 112, 24, 3, .2)}
 <rect x="42" y="3" width="36" height="17" rx="2.5" fill="url(#cam-g-shv)" ${CAM_EDGE} stroke-width=".6"/>
 <path d="M45 5.5 H75" stroke="#fff" stroke-width="1.2" opacity=".7" stroke-linecap="round"/>
@@ -158,8 +136,6 @@ ${camShadow(60, 21, 56, 3.5, .22)}
 <g transform="translate(${c && c.pan !== null && c.pan !== undefined ? ((c.pan - .5) * 14).toFixed(1) : 0} ${c && c.tilt !== null && c.tilt !== undefined ? ((c.tilt - .5) * 8).toFixed(1) : 0})"><path class="cam-spotcone cam-tmx-beam" d="M49 86 L71 86 L102 124 L18 124 Z" fill="url(#cam-g-cone)"/></g>
 <circle class="cam-led" cx="82" cy="58" r="1.2"/>
 ${camWaves(92, 76)}${CAM_REC}`,
-  // A video doorbell on its wall: the lens at the top, the motion sensor, and
-  // the button in its ring of light, which beats when someone rings.
   doorbell: () => `${camShadow(62, 62, 22, 58, .14)}
 <rect x="40" y="2" width="40" height="114" rx="17" fill="url(#cam-g-shv)" ${CAM_EDGE} stroke-width=".7"/>
 <path d="M47 8 H73" stroke="#fff" stroke-width="2" opacity=".6" stroke-linecap="round"/>
@@ -178,21 +154,11 @@ ${camWaves(92, 76)}${CAM_REC}`,
 <path d="M60 91.4 q-3.4 0 -3.4 3.6 v2.2 l-1.2 1.6 h9.2 l-1.2 -1.6 v-2.2 q0 -3.6 -3.4 -3.6 Z M58.8 99.6 a1.2 1.2 0 0 0 2.4 0" fill="#7b8590"/>
 <g class="cam-bell"><path d="M84 88 Q89 96 84 104" style="--dx:4px"/><path d="M90 84 Q97 96 90 108" style="--dx:5px"/><path d="M36 88 Q31 96 36 104" style="--dx:-4px"/><path d="M30 84 Q23 96 30 108" style="--dx:-5px"/></g>
 ${camWaves(80, 40)}${CAM_REC}`,
-  // An audio door station, after Comelit, Urmet or BTicino: a metal plate
-  // on the wall, the speaker's holes at the top, the name card, the call
-  // button in its ring of light, which beats when someone rings, and the
-  // badge reader under it (#148).
   intercom: () => icPlate(`${[16, 21, 26, 31].map((y, r) => [50, 55, 60, 65, 70].map((x) => `<circle cx="${x + (r % 2 ? 2.5 : 0)}" cy="${y}" r="1.15" fill="#1c2127"/>`).join("")).join("")}`),
-  // The same plate with a camera at the top, behind its black glass, and the
-  // speaker's slots under it (Comelit, BTicino Linea, Hikvision).
   intercom_video: () => icPlate(`<rect x="45" y="10" width="30" height="26" rx="5" fill="url(#cam-g-dbglass)"/>
 <g class="cam-on">${camLens(60, 21, 5.2, 8.6)}</g>
 <g class="cam-off"><circle cx="60" cy="21" r="6" fill="#2a3037"/><circle cx="60" cy="21" r="3.8" fill="#1c2127"/></g>
 <path d="M52 32 H68" stroke="#3a4148" stroke-width="1.1" stroke-linecap="round"/>`),
-  // The handset inside, on the hall wall (Urmet Mini Note, Legrand, Aiphone):
-  // its base, the handset in its cradle on its curly cord (its holes face the
-  // base, as it hangs), the door key and the light key. It shakes in its
-  // cradle while it rings.
   intercom_handset: (c) => `${camShadow(62, 60, 24, 56, .14)}
 <rect x="38" y="6" width="44" height="104" rx="9" fill="url(#cam-g-shv)" ${CAM_EDGE} stroke-width=".7"/>
 <rect x="40.6" y="9" width="2.4" height="98" rx="1.2" fill="#fff" opacity=".45"/>
@@ -205,9 +171,6 @@ ${camWaves(80, 40)}${CAM_REC}`,
 <rect x="68" y="30" width="10" height="10" rx="2" fill="#e7ebee" ${CAM_EDGE} stroke-width=".5"/><path d="M71 35 a2 2 0 1 1 4 0 a2 2 0 1 1 -4 0 M75 35 H77" stroke="#7b8590" stroke-width=".9" fill="none"/>
 <rect x="68" y="44" width="10" height="10" rx="2" fill="#e7ebee" ${CAM_EDGE} stroke-width=".5"/><path d="M73 46.6 q-2.2 0 -2.2 2.2 q0 1.3 1 2 v1 h2.4 v-1 q1 -.7 1 -2 q0 -2.2 -2.2 -2.2 Z" fill="#7b8590"/>
 <g class="cam-bell"><path d="M88 52 Q93 60 88 68" style="--dx:4px"/><path d="M94 48 Q101 60 94 72" style="--dx:5px"/><path d="M32 52 Q27 60 32 68" style="--dx:-4px"/><path d="M26 48 Q19 60 26 72" style="--dx:-5px"/></g>`,
-  // The video monitor inside (Comelit Mini, BTicino Classe 300, Aiphone): a
-  // flat screen on the wall, dark at rest, lit with the visitor while it
-  // rings, and its keys down the side.
   intercom_monitor: () => `${camShadow(62, 60, 50, 36, .14)}
 <rect x="12" y="24" width="96" height="70" rx="7" fill="url(#cam-g-shv)" ${CAM_EDGE} stroke-width=".7"/>
 <path d="M17 26.4 H103" stroke="#fff" stroke-width="1.2" opacity=".6" stroke-linecap="round"/>
@@ -225,7 +188,6 @@ ${[44, 56, 68, 80].map((y, k) => `<circle cx="95" cy="${y}" r="4" fill="#e7ebee"
 function cameraHtml(cls, c) {
   const layout = CAMERA_LAYOUTS.includes(c.layout) ? c.layout : "indoor";
   const flags = ["cam", `cam-l-${layout}`, `cam-m-${c.mode || "unav"}`, c.night ? "cam-night" : "", c.dark ? "cam-dark" : "", c.spot ? "cam-spot" : "", c.track ? "cam-track" : ""].filter(Boolean).join(" ");
-  // A siren calls on both sides of the camera, in red.
   const siren = `<g class="cam-siren-fx"><path d="M14 30 Q6 44 14 58"/><path d="M8 24 Q-3 44 8 64"/><path d="M106 30 Q114 44 106 58"/><path d="M112 24 Q123 44 112 64"/></g>`;
   return `
         <div class="machine ${cls} ${flags}"><svg class="cam-svg" viewBox="0 -8 120 135">${CAM_DEFS}${CAMERA_SVGS[layout](c)}${siren}</svg></div>`;

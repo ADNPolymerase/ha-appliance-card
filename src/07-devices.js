@@ -1340,6 +1340,16 @@ function illustrationTapOf(cfg) {
   if (!a || a === "default") return null;
   return typeof a === "string" ? { action: a } : typeof a === "object" && a.action && a.action !== "default" ? a : null;
 }
+// A long press on the card, written like the drawing's tap: a word or an action.
+function holdActionOf(cfg) {
+  const a = cfg && cfg.hold_action;
+  if (!a || a === "none" || a === "default") return null;
+  const action = typeof a === "string" ? { action: a } : a;
+  return action && typeof action === "object" && action.action && action.action !== "none" ? action : null;
+}
+// What keeps its own press: buttons, sliders, menus, lines that open something,
+// a drawing whose own touch is a long press.
+const HOLD_SKIP = "button, input, select, a, [role='button'], [role='option'], [role='tab'], .action-btn, .light-badge, .corner-btn, .info-line.clickable, .alerts-wrap, .sliders, .history-toggle, .h-periods, .history, [data-preset], [data-hold-own]";
 // Between cycles, the machine waits for its settings (#79): nothing to pick
 // while it runs, is paused or counts down to a delayed start.
 const betweenCycles = (norm) => !isActiveState(norm) && !["paused", "delayed"].includes(norm);

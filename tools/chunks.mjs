@@ -12,7 +12,7 @@ const REGEX_AFTER = new Set(['(', ',', '=', ':', '[', '!', '&', '|', '?', '{', '
 const REGEX_AFTER_WORDS = new Set(['return', 'typeof', 'case', 'in', 'of', 'new', 'delete', 'void', 'throw', 'else', 'do', 'yield', 'await']);
 
 /** For each line, whether it starts outside any string, comment and bracket. */
-function topLevelLines(src) {
+function topLevelLines(src, onComment) {
   const atTop = [];
   // Stack of contexts: '{' '(' '[' brackets, '`' a template, '${' a template's expression.
   const stack = [];
@@ -38,11 +38,14 @@ function topLevelLines(src) {
     if (c === '\n') { mark(); i++; continue; }
     if (c === ' ' || c === '\t' || c === '\r') { i++; continue; }
     if (c === '/' && src[i + 1] === '/') {
+      const from = i;
       while (i < n && src[i] !== '\n') i++;
+      if (onComment) onComment(from, i);
       continue;
     }
     if (c === '/' && src[i + 1] === '*') {
       const end = src.indexOf('*/', i + 2);
+      if (onComment) onComment(i, end + 2);
       for (let k = i; k < end; k++) if (src[k] === '\n') mark();
       i = end + 2;
       continue;
@@ -100,6 +103,24 @@ function topLevelLines(src) {
   }
   if (stack.length) throw new Error(`source ends inside ${stack.join('')}`);
   return atTop;
+}
+
+/**
+ * The code without the comments that fill their lines. The ones at the end of
+ * a line of code stay, and so does anything inside a string or a template.
+ */
+export function withoutComments(src) {
+  const cuts = [];
+  topLevelLines(src, (from, to) => {
+    const start = src.lastIndexOf('\n', from - 1) + 1;
+    const end = src.indexOf('\n', to);
+    const stop = end < 0 ? src.length : end + 1;
+    if (/^[ \t]*$/.test(src.slice(start, from)) && /^\s*$/.test(src.slice(to, stop))) cuts.push([start, stop]);
+  });
+  let out = '';
+  let at = 0;
+  for (const [a, b] of cuts) { out += src.slice(at, a); at = b; }
+  return (out + src.slice(at)).replace(/^\n+/, '');
 }
 
 const DECL = /^(?:export\s+)?(?:const|let|var|class|function\*?|async\s+function)\s+([A-Za-z_$][\w$]*)/;

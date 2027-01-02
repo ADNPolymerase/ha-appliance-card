@@ -1,14 +1,10 @@
 // Built by tools/build.mjs from the files of src/: edit those, not this file.
-// The oven drawing and its CSS, loaded by the card the first time it shows one.
 export default function defineDrawing(deps) {
-// A page still running the card of an earlier release: an arrow to reload.
-if (!deps || deps.__v !== "5.52.3") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
+if (!deps || deps.__v !== "5.53.0") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
 let { ARC_BUTTONS, ARC_COLORS, BATTERY_LAYOUTS, BBQ_LAYOUTS, BLANKET_COLORS, CABINET_COLORS, CAMERA_LAYOUTS, CANDLE_COLORS, CHARGER_MODES, CO2_ALERT, CO2_COLORS, CO2_WARN, CONVECTOR_LAYOUTS, DIFFUSER_LAYOUTS, DOOR_TRANS_S, EV_FLOW_DEFAULT, FT_FLAVORS, FW_LIGHTS, GAS_COLORS, HRV_LAYOUTS, LAMP_LAYOUTS, LAMP_SPOTS, LAMP_WARM, LAPTOP_COLORS, MAILBOX_LAYOUTS, MAILBOX_MAX_LETTERS, MB3_PAL, MOWER_COLORS, MW_DISHES, NETATMO_COLORS, NET_LAYOUTS, OVEN_DISHES, RACK_TRANS_S, ROBOT_FLOORS, ROBOT_FLOOR_COLORS, ROBOT_LAYOUTS, SCREEN_LAYOUTS, SCREEN_LIT, SCREEN_TABLETS, SHADE_COLORS, SHELTER_COLORS, SOFA_COLORS, SOLAR_LAYOUTS, STAIR_MATERIALS, STAR_LAYOUTS, T, TANK_COLORS, TOASTER_LAYOUTS, TOOL_PACK_COLORS, TREE_PALETTES, TV_LIFT_LAYOUTS, VACUUM_COLORS, VEHICLE_COLORS, co2LevelOf, cvF, esc, hueFinishOf, lampColorOf, ntPhotoArea, ntTint, numberOrNull, photoH, t, thsColor, zoneColumns } = deps;
 const NT_FONT = `font-family="Roboto, 'Segoe UI', Helvetica, Arial, sans-serif"`;
-// The text of a display fits its width: a long reading is drawn smaller.
 const ntFit = (text, width, fs) => Math.min(fs, (width - 3) / Math.max(1, String(text || "").length * .6));
 
-// Shared by the washer, the dryer, the oven and the microwave.
 const AP_CSS = `
         svg.ap-svg { position: absolute; left: 0; top: 0; width: 96px; height: 108px; overflow: visible; }
         .ap-steam path { opacity: 0; transform-box: fill-box; transform-origin: center bottom; }
@@ -16,13 +12,9 @@ const AP_CSS = `
         @keyframes ap-steam { 0% { transform: translateY(0) scaleX(1); opacity: 0; } 30% { opacity: 0.6; } 100% { transform: translateY(-14px) scaleX(1.6); opacity: 0; } }
 `;
 
-// Washer, dryer, oven and microwave, drawn after real ones. They take the
-// appliance colour through --ac-body, white by default for the laundry and a
-// light frame for the cooking ones.
 let apN = 0;
 const apId = () => `ap${++apN}`;
 const apSoft = (cx, cy, rx, ry, op = .22) => { const id = apId(); return `<filter id="${id}" x="-30%" y="-80%" width="160%" height="260%"><feGaussianBlur stdDeviation="2.2"/></filter><ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#000" opacity="${op}" filter="url(#${id})"/>`; };
-// A small screen, its text fitted to its width.
 const apLcd = (x, y, w, h, text, fs, cls = "ap-lcd") => {
   const size = ntFit(text, w, fs);
   return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="1.4" fill="#10161d"/><rect x="${x + .6}" y="${y + .6}" width="${w - 1.2}" height="${(h * .38).toFixed(2)}" rx="1" fill="#fff" opacity=".06"/>`
@@ -31,11 +23,6 @@ const apLcd = (x, y, w, h, text, fs, cls = "ap-lcd") => {
 const apChrome = (id) => `<linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f7f9fb"/><stop offset=".35" stop-color="#9aa4ae"/><stop offset=".6" stop-color="#eef1f4"/><stop offset="1" stop-color="#7d8792"/></linearGradient>`;
 const apSteam = (xs, y, w) => `<g class="ap-steam">${xs.map((x, i) => `<path class="apd${i + 1}" d="M${x} ${y} q${w} -2.5 0 -5 q-${w} -2.5 0 -5" stroke="#fff3e0" stroke-width="1.6" fill="none" stroke-linecap="round"/>`).join("")}</g>`;
 
-// A built-in oven, after the Bosch Serie 8: a black glass door with a window
-// on the cavity, the racks and a dish inside, the steel band with the screen
-// and two knobs, framed in the appliance colour. Heating, the cavity glows
-// and the top element pulses; its light alone lights it warm white. Opened,
-// the door lies down in front of it.
 function ovenSvg(d) {
   apN = 0;
   const g = apId(), cav = apId(), ch = apId(), hot = apId(), clip = apId();

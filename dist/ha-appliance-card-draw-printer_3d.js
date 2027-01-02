@@ -1,13 +1,8 @@
 // Built by tools/build.mjs from the files of src/: edit those, not this file.
-// The printer_3d drawing and its CSS, loaded by the card the first time it shows one.
 export default function defineDrawing(deps) {
-// A page still running the card of an earlier release: an arrow to reload.
-if (!deps || deps.__v !== "5.52.3") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
+if (!deps || deps.__v !== "5.53.0") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
 let { ARC_BUTTONS, ARC_COLORS, BATTERY_LAYOUTS, BBQ_LAYOUTS, BLANKET_COLORS, CABINET_COLORS, CAMERA_LAYOUTS, CANDLE_COLORS, CHARGER_MODES, CO2_ALERT, CO2_COLORS, CO2_WARN, CONVECTOR_LAYOUTS, DIFFUSER_LAYOUTS, DOOR_TRANS_S, EV_FLOW_DEFAULT, FT_FLAVORS, FW_LIGHTS, GAS_COLORS, HRV_LAYOUTS, LAMP_LAYOUTS, LAMP_SPOTS, LAMP_WARM, LAPTOP_COLORS, MAILBOX_LAYOUTS, MAILBOX_MAX_LETTERS, MB3_PAL, MOWER_COLORS, MW_DISHES, NETATMO_COLORS, NET_LAYOUTS, OVEN_DISHES, RACK_TRANS_S, ROBOT_FLOORS, ROBOT_FLOOR_COLORS, ROBOT_LAYOUTS, SCREEN_LAYOUTS, SCREEN_LIT, SCREEN_TABLETS, SHADE_COLORS, SHELTER_COLORS, SOFA_COLORS, SOLAR_LAYOUTS, STAIR_MATERIALS, STAR_LAYOUTS, T, TANK_COLORS, TOASTER_LAYOUTS, TOOL_PACK_COLORS, TREE_PALETTES, TV_LIFT_LAYOUTS, VACUUM_COLORS, VEHICLE_COLORS, co2LevelOf, cvF, esc, hueFinishOf, lampColorOf, ntPhotoArea, ntTint, numberOrNull, photoH, t, thsColor, zoneColumns } = deps;
-// Height of a finished part on the drawing, in pixels.
 const P3_PART_MAX = 40;
-// The printers drawn after real ones (#93). All in one 120 x 135 box, 0.8 px to
-// the unit, with the part drawn whole and clipped to what is printed so far.
 const P3R_DEFS = `<defs>
 <linearGradient id="p3r-dk" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3a3e44"/><stop offset="1" stop-color="#17191c"/></linearGradient>
 <linearGradient id="p3r-dk2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2d31"/><stop offset="1" stop-color="#101214"/></linearGradient>
@@ -19,9 +14,6 @@ const P3R_DEFS = `<defs>
 <linearGradient id="p3r-lt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff4d6" stop-opacity=".5"/><stop offset="1" stop-color="#fff4d6" stop-opacity="0"/></linearGradient>
 <linearGradient id="p3r-sp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".4"/><stop offset=".35" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#000" stop-opacity=".45"/></linearGradient>
 </defs>`;
-// The other parts a printer can show, each an outline in a 34 x 40 box
-// standing on its bottom edge: the Benchy tugboat, a little figure, a sitting
-// cat, a spiral vase, a chess knight and a rocket.
 const P3_SHAPES = {
   benchy: "M1 25 L12 27 V15 Q12 13 14 13 H21 V5 H26 V13 H27 Q29 13 29 15 V28 L33 28 L31 36 Q30 40 26 40 H8 Q4 40 3 36 Z",
   figure: "M17 1 A8.5 8.5 0 1 1 16.99 1 Z M10 19 H24 Q29 19 30 24 L32 32 H28 L27 27 V40 H7 V27 L6 32 H2 L4 24 Q5 19 10 19 Z",
@@ -51,9 +43,6 @@ function p3rBed(cx, y, w, under) {
 function p3rHead(cx, y, c1, c2) {
   return `<g class="p3r-hd"><rect x="${cx - 8}" y="${y - 5}" width="16" height="13" rx="2.2" fill="${c1}"/><rect x="${cx - 6}" y="${y - 3}" width="12" height="7.6" rx="1.4" fill="${c2}"/><g class="p3r-fan"><rect x="${cx - .4}" y="${y - 2.4}" width=".8" height="6.4" fill="#888"/><rect x="${cx - 3.2}" y="${y + .4}" width="6.4" height=".8" fill="#888"/></g><path class="p3r-nz" d="M${cx - 2} ${y + 8} H${cx + 2} L${cx} ${y + 11.4} Z"/></g>`;
 }
-// The tube that feeds the head: from the printer's filament inlet, fixed on
-// its roof, down to the head. The head slides 16 px each way, so the tube is
-// sheared from its inlet and its lower end follows the head.
 function p3rTube(p, ix, iy, hx, hy) {
   const dy = hy - iy;
   if (dy < 4) return "";
@@ -62,7 +51,6 @@ function p3rTube(p, ix, iy, hx, hy) {
   const col = p.ams && p.ams.active ? `<path d="${d}" fill="none" stroke="${esc(p.ams.active.color)}" stroke-width=".6"/>` : "";
   return `<g transform="translate(${ix} ${iy})"><g class="p3r-tube" style="--p3r-k:${k};--p3r-nk:-${k}"><path d="${d}" fill="none" stroke="#9aa3ab" stroke-width="1.7" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#eef1f3" stroke-width="1.1" stroke-linecap="round"/>${col}</g></g><rect x="${ix - 2.6}" y="${iy - 1.6}" width="5.2" height="3.2" rx=".9" fill="#3a4046"/>`;
 }
-// Enclosed: the head stays up and the bed drops as the part grows.
 function p3rEnclosed(p, h, o) {
   const { wx, wy, ww, wh, wr } = o;
   const cx = wx + ww / 2, gy = wy + 14, by = p.parked ? wy + wh - 16 : gy + 11.4 + h;
@@ -77,7 +65,6 @@ function p3rEnclosed(p, h, o) {
     <rect class="p3r-dark" x="${wx}" y="${wy}" width="${ww}" height="${wh}" rx="${wr}"/>
     <rect x="${wx}" y="${wy}" width="${ww}" height="${wh}" rx="${wr}" fill="url(#p3r-gl)" stroke="#000" stroke-opacity=".5" stroke-width=".6"/><path d="M${wx + 6} ${wy + wh - 5} L${wx + 30} ${wy + 5} H${wx + 40} L${wx + 16} ${wy + wh - 5} Z" fill="#fff" opacity=".05"/>${o.front}`;
 }
-// Open: the bed goes back and forth, and the gantry climbs with the part.
 function p3rOpen(p, h, o) {
   const cx = 60, bt = 84, gy = p.parked ? 34 : bt - h - 14, lx = o.lx, ty = o.ty, rx = 120 - lx - 7;
   const up = (x) => `<rect x="${x}" y="${ty}" width="7" height="${106 - ty}" fill="${o.up}"/>${o.slots ? `<rect x="${x + 3}" y="${ty}" width="1" height="${106 - ty}" fill="#000" opacity=".4"/>` : ""}`;
@@ -101,12 +88,10 @@ const P3R_DRAW = {
     topbar: `<rect x="15" y="9" width="90" height="6" rx="3" fill="#2b2e33"/><rect x="15" y="9" width="90" height="1.4" rx=".7" fill="#fff" opacity=".12"/>`,
     front: `<path d="M10 97 Q10 93 14 93 H106 Q110 93 110 97 V110 Q110 113 106 113 H14 Q10 113 10 110 Z" fill="url(#p3r-wh)" stroke="#aeb4b9" stroke-width=".5"/><rect x="26" y="96" width="68" height="3" rx="1.5" fill="#000" opacity=".08"/><rect x="15" y="100" width="21" height="10" rx="1.2" fill="#0c0e10"/><rect x="16.5" y="101.5" width="18" height="7" fill="#113322"/>${p3rText(17.5, 106.8, 5, "#4ade80", d)}<circle cx="41" cy="105" r="2.6" fill="#e4e7ea" stroke="#9aa1a8" stroke-width=".5"/>` }),
   elegoo_n: (p, h, d) => p3rOpen(p, h, { iy: 12, ix: 60, lx: 17, ty: 14, up: "#1c1e21", bar: "#26292d", slots: true, hc1: "#1f2226", hc2: "#3f444a",
-    // Its spool sits on top, unless a filament box feeds it.
     back: p.ams ? "" : `<rect x="51" y="-1" width="18" height="11" fill="#1e88e5"/><rect x="51" y="-1" width="18" height="11" fill="url(#p3r-sp)"/><rect x="49.5" y="-3" width="2.6" height="15" rx="1.2" fill="#2b2e33"/><rect x="67.9" y="-3" width="2.6" height="15" rx="1.2" fill="#2b2e33"/><rect x="56" y="10" width="8" height="2" fill="#2b2e33"/>`,
     topbar: `<rect x="15" y="11" width="90" height="5.2" fill="#1c1e21"/><rect x="15" y="13" width="90" height=".9" fill="#000" opacity=".5"/><rect x="15" y="11" width="90" height=".8" fill="#fff" opacity=".12"/>`,
     front: `<rect x="10" y="97" width="100" height="16" rx="1.6" fill="url(#p3r-dk2)" stroke="#fff" stroke-opacity=".14" stroke-width=".5"/><rect x="24" y="102" width="30" height=".8" fill="#000" opacity=".7"/><rect x="24" y="105" width="30" height=".8" fill="#000" opacity=".7"/><rect x="24" y="108" width="30" height=".8" fill="#000" opacity=".7"/><g transform="rotate(-3 87 106)"><rect x="72" y="96" width="30" height="20" rx="1.6" fill="#05070a" stroke="#4b5057" stroke-width=".5"/><rect x="74" y="98" width="26" height="16" fill="#0d2238"/><rect x="76" y="100.5" width="6" height="10" rx="1" fill="#1e88e5"/>${p3rText(84, 107.5, 5.6, "#90caf9", d)}</g><rect x="13" y="113" width="10" height="2.4" fill="#0d0e10"/><rect x="97" y="113" width="10" height="2.4" fill="#0d0e10"/>` }),
 };
-// Where a printer's body sits in the 96 x 108 px of the drawing, for its box.
 const P3_BODY = {
   classic_enclosed: { left: 6, right: 90, top: 2, bottom: 103 },
   classic_open: { left: 12, right: 84, top: 6, bottom: 105 },
@@ -121,8 +106,6 @@ function p3Spool(cx, cy, r, s, ccw) {
   const rings = [.82, .66, .5].map((k) => `<circle cx="${cx}" cy="${cy}" r="${r * k}" fill="none" stroke="#000" stroke-opacity=".13" stroke-width="${Math.max(.4, r * .03)}"/>`).join("");
   return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#2a2e33"/><circle cx="${cx}" cy="${cy}" r="${r * .91}" fill="${esc(s.color)}"/>${rings}<circle cx="${cx}" cy="${cy}" r="${r * .34}" fill="#eef0f2" stroke="#9aa1a8" stroke-width=".4"/><g class="${s.on ? `p3a-turn${ccw ? " p3a-ccw" : ""}` : ""}">${spokes}<circle cx="${cx}" cy="${cy}" r="${r * .3}" fill="none"/></g><circle cx="${cx}" cy="${cy}" r="${r * .09}" fill="#5a6168"/>${s.on ? `<circle class="p3a-on" cx="${cx}" cy="${cy + r + 1.9}" r="1.1"/>` : ""}`;
 }
-// A filament box (#93): on top of the printer, or beside it with a tube that
-// rises beside the body, passes over its roof and comes down into a coupler.
 function p3AmsParts(p, body) {
   const a = p.ams;
   if (!a) return { style: "", svg: "" };
@@ -140,9 +123,6 @@ function p3AmsParts(p, body) {
   } else {
     const cols = n === 1 ? 1 : 2, rows = Math.ceil(n / cols), w = cols * 24 + 4, h = rows * 24 + 8, r = 10.6;
     const x = body.right + 6, y = body.bottom - h;
-    // Elegoo's CANVAS numbers its trays round the box: 1 and 2 down the left,
-    // 3 and 4 back up the right (1 4 over 2 3), the left spools unwinding
-    // anticlockwise and the right ones clockwise.
     const at = (i) => (cols === 2 && n > 2 ? (i < rows ? [0, i] : [1, n - 1 - i]) : [i % cols, Math.floor(i / cols)]);
     const slots = a.slots.map((s, i) => { const [c, rw] = at(i); return p3Spool(x + 14 + c * 24, y + 14 + rw * 24, r, s, cols === 2 && c === 0); }).join("");
     const sx = x + w / 2, cy = body.top - 24;
@@ -158,8 +138,6 @@ function p3AmsParts(p, body) {
 return {
 draw: (cls, ctx) => {
     const p = ctx.p3 || { layout: "enclosed", height: 0 };
-    // The part grows with the job. On an enclosed printer the bed drops as it
-    // grows, the head staying at the top; on an open frame the gantry climbs.
     const h = Math.round(Math.max(0, Math.min(1, p.height || 0)) * P3_PART_MAX);
     const lcd = ctx.display ? `<div class="p3-lcd">${esc(ctx.display)}</div>` : "";
     const flags = [
@@ -172,8 +150,6 @@ draw: (cls, ctx) => {
       p.parked ? "parked" : "",
     ].filter(Boolean).join(" ");
     const head = `<div class="p3-head"><div class="p3-nozzle"></div></div>`;
-    // The whole part is drawn and only what is printed shows, from the bottom
-    // up, the way a printer lays it down.
     const eye = p.part === "duck" ? `<b class="p3-eye"></b>` : "";
     const bed = `<div class="p3-bed"><div class="p3-part"><div class="p3-shape">${eye}<i></i></div></div></div>`;
     if (P3R_DRAW[p.style]) {

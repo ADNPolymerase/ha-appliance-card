@@ -21,7 +21,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import vm from 'node:vm';
-import { chunksOf, namesIn, entriesOf } from './chunks.mjs';
+import { chunksOf, namesIn, entriesOf, withoutComments } from './chunks.mjs';
 import { sourceText } from './source.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -166,18 +166,20 @@ const drawState = {};
 let drawDeps = null;
 function requestDrawing(key) {
   drawState[key] = "loading";
-  import(assetUrl(\`ha-appliance-card-draw-\${key}.js\`))
+  // A module that failed is remembered as such by some browsers: another try
+  // asks under another address.
+  const again = retries[\`draw-\${key}\`];
+  import(assetUrl(\`ha-appliance-card-draw-\${key}.js\`) + (again ? \`&try=\${again}\` : ""))
     .then((m) => {
       if (!drawDeps) drawDeps = { __v: CARD_VERSION, ${sharedDraw.join(', ')} };
       drawn[key] = m.default(drawDeps);
       drawState[key] = "ready";
-      for (const fn of Array.from(langListeners)) {
-        try { fn(); } catch (e) { /* one card failing must not stop the others */ }
-      }
+      redrawAll();
     })
     .catch((err) => {
       drawState[key] = "failed";
-      console.warn(\`HA-APPLIANCE-CARD: the \${key} drawing did not load (\${err && err.message})\`);
+      if (!retries[\`draw-\${key}\`]) console.warn(\`HA-APPLIANCE-CARD: the \${key} drawing did not load (\${err && err.message})\`);
+      retryLater(drawState, key, \`draw-\${key}\`);
     });
 }
 function drawingOf(key) {
@@ -269,6 +271,10 @@ css: ${f.css},
 }
 for (const [code, dict] of Object.entries(T)) {
   if (code !== 'en') files[`ha-appliance-card-${code}.json`] = `${ascii(JSON.stringify(dict))}\n`;
+}
+// The comments are for whoever reads src/: a dashboard does not download them.
+for (const name of Object.keys(files)) {
+  if (name.endsWith('.js')) files[name] = `${HEADER}\n${withoutComments(files[name])}`;
 }
 for (const [name, text] of Object.entries(files)) {
   if (/[^\x00-\x7f]/.test(text)) fail(`${name} is not ASCII`);

@@ -1,11 +1,7 @@
 // Built by tools/build.mjs from the files of src/: edit those, not this file.
-// The space_heater drawing and its CSS, loaded by the card the first time it shows one.
 export default function defineDrawing(deps) {
-// A page still running the card of an earlier release: an arrow to reload.
-if (!deps || deps.__v !== "5.52.3") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
+if (!deps || deps.__v !== "5.53.0") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
 let { ARC_BUTTONS, ARC_COLORS, BATTERY_LAYOUTS, BBQ_LAYOUTS, BLANKET_COLORS, CABINET_COLORS, CAMERA_LAYOUTS, CANDLE_COLORS, CHARGER_MODES, CO2_ALERT, CO2_COLORS, CO2_WARN, CONVECTOR_LAYOUTS, DIFFUSER_LAYOUTS, DOOR_TRANS_S, EV_FLOW_DEFAULT, FT_FLAVORS, FW_LIGHTS, GAS_COLORS, HRV_LAYOUTS, LAMP_LAYOUTS, LAMP_SPOTS, LAMP_WARM, LAPTOP_COLORS, MAILBOX_LAYOUTS, MAILBOX_MAX_LETTERS, MB3_PAL, MOWER_COLORS, MW_DISHES, NETATMO_COLORS, NET_LAYOUTS, OVEN_DISHES, RACK_TRANS_S, ROBOT_FLOORS, ROBOT_FLOOR_COLORS, ROBOT_LAYOUTS, SCREEN_LAYOUTS, SCREEN_LIT, SCREEN_TABLETS, SHADE_COLORS, SHELTER_COLORS, SOFA_COLORS, SOLAR_LAYOUTS, STAIR_MATERIALS, STAR_LAYOUTS, T, TANK_COLORS, TOASTER_LAYOUTS, TOOL_PACK_COLORS, TREE_PALETTES, TV_LIFT_LAYOUTS, VACUUM_COLORS, VEHICLE_COLORS, co2LevelOf, cvF, esc, hueFinishOf, lampColorOf, ntPhotoArea, ntTint, numberOrNull, photoH, t, thsColor, zoneColumns } = deps;
-// The unit's own screen shows the mode by a symbol next to the setpoint: the
-// Material Design icons Home Assistant itself uses for them.
 const AC_ICONS = {
   cool: "M20.79,13.95L18.46,14.57L16.46,13.44V10.56L18.46,9.43L20.79,10.05L21.31,8.12L19.54,7.65L20,5.88L18.07,5.36L17.45,7.69L15.45,8.82L13,7.38V5.12L14.71,3.41L13.29,2L12,3.29L10.71,2L9.29,3.41L11,5.12V7.38L8.5,8.82L6.5,7.69L5.92,5.36L4,5.88L4.47,7.65L2.7,8.12L3.22,10.05L5.55,9.43L7.55,10.56V13.45L5.55,14.58L3.22,13.96L2.7,15.89L4.47,16.36L4,18.12L5.93,18.64L6.55,16.31L8.55,15.18L11,16.62V18.88L9.29,20.59L10.71,22L12,20.71L13.29,22L14.7,20.59L13,18.88V16.62L15.5,15.17L17.5,16.3L18.12,18.63L20,18.12L19.53,16.35L21.3,15.88L20.79,13.95M9.5,10.56L12,9.11L14.5,10.56V13.44L12,14.89L9.5,13.44V10.56Z",
   heat: "M17.66 11.2C17.43 10.9 17.15 10.64 16.89 10.38C16.22 9.78 15.46 9.35 14.82 8.72C13.33 7.26 13 4.85 13.95 3C13 3.23 12.17 3.75 11.46 4.32C8.87 6.4 7.85 10.07 9.07 13.22C9.11 13.32 9.15 13.42 9.15 13.55C9.15 13.77 9 13.97 8.8 14.05C8.57 14.15 8.33 14.09 8.14 13.93C8.08 13.88 8.04 13.83 8 13.76C6.87 12.33 6.69 10.28 7.45 8.64C5.78 10 4.87 12.3 5 14.47C5.06 14.97 5.12 15.47 5.29 15.97C5.43 16.57 5.7 17.17 6 17.7C7.08 19.43 8.95 20.67 10.96 20.92C13.1 21.19 15.39 20.8 17.03 19.32C18.86 17.66 19.5 15 18.56 12.72L18.43 12.46C18.22 12 17.66 11.2 17.66 11.2M14.5 17.5C14.22 17.74 13.76 18 13.4 18.1C12.28 18.5 11.16 17.94 10.5 17.28C11.69 17 12.4 16.12 12.61 15.23C12.78 14.43 12.46 13.77 12.33 13C12.21 12.26 12.23 11.63 12.5 10.94C12.69 11.32 12.89 11.7 13.13 12C13.9 13 15.11 13.44 15.37 14.8C15.41 14.94 15.43 15.08 15.43 15.23C15.46 16.05 15.1 16.95 14.5 17.5H14.5Z",
@@ -22,10 +18,6 @@ const AC_ICONS = {
   clock: "M12,20A8,8 0 0,0 20,12A8,8 0 0,0 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20M12,2A10,10 0 0,1 22,12A10,10 0 0,1 12,22C6.47,22 2,17.5 2,12A10,10 0 0,1 12,2M12.5,7V12.25L17,14.92L16.25,16.15L11,13V7H12.5Z",
   warm: "M7.95,3L6.53,5.19L7.95,7.4H7.94L5.95,10.5L4.22,9.6L5.64,7.39L4.22,5.19L6.22,2.09L7.95,3M13.95,2.89L12.53,5.1L13.95,7.3L13.94,7.31L11.95,10.4L10.22,9.5L11.64,7.3L10.22,5.1L12.22,2L13.95,2.89M20,2.89L18.56,5.1L20,7.3V7.31L18,10.4L16.25,9.5L17.67,7.3L16.25,5.1L18.25,2L20,2.89M2,22V14A2,2 0 0,1 4,12H20A2,2 0 0,1 22,14V22H20V20H4V22H2Z",
 };
-// Moving air: each line slides along its way and fades at both ends, so the
-// loop has no seam. Only transform and opacity move: the browser's compositor
-// does it alone, where running the dashes (stroke-dashoffset) repainted the
-// card 60 times a second and made a video on another screen stutter (#170).
 const AIR_KEYFRAMES = `
         @keyframes air-drift {
           0% { opacity: 0; transform: translate(calc(var(--dx, 0px) * -1), calc(var(--dy, -5px) * -1)); }
@@ -33,9 +25,6 @@ const AIR_KEYFRAMES = `
           100% { opacity: 0; transform: translate(var(--dx, 0px), var(--dy, -5px)); }
         }
 `;
-// The small screen and the air lines the dehumidifier and the two heaters
-// share. Warm air rises; the air a dehumidifier or a fan blows goes the other
-// way along the same lines.
 const MINI_LCD_CSS = `
         .mini-lcd {
           position: absolute; height: 9px; padding: 0 1.5px; border-radius: 1.5px;
@@ -58,24 +47,13 @@ function miniLcd(cls, icon, text) {
   const svg = AC_ICONS[icon] ? `<svg viewBox="0 0 24 24"><path d="${AC_ICONS[icon]}"/></svg>` : "";
   return `<div class="mini-lcd ${cls}">${svg}<span>${esc(text || "")}</span></div>`;
 }
-// Three wavy lines, drawn from the bottom up.
 function airFlow(cls, w, h, down) {
   const line = (x) => `<path d="M${x} ${h} C${x - w * 0.1} ${h * 0.66} ${x + w * 0.1} ${h * 0.33} ${x} 0"/>`;
   return `<svg class="air-flow ${cls} ${down ? "down" : ""}" viewBox="0 0 ${w} ${h}">${line(w * 0.25)}${line(w * 0.5)}${line(w * 0.75)}</svg>`;
 }
 
-// Five appliances drawn in volume: a cooker with a clear jug, a Japanese rice
-// cooker, a wall boiler (or one with a burner window), a bean-to-cup coffee
-// machine (silver, or black and chrome) and a towel warmer (a white ladder, or
-// flat anthracite panels). The ids carry a number of their own, as each card
-// draws its gradients again; the words on their screens stay in HTML.
 let drawN = 0;
 const svgGrad = (id, stops, x2 = 1, y2 = 0) => `<linearGradient id="${id}" x1="0" y1="0" x2="${x2}" y2="${y2}">${stops.map(([o, c]) => `<stop offset="${o}" style="stop-color:${c}"/>`).join("")}</linearGradient>`;
-// A wall convector on its brackets, as French homes have them under a
-// window (Atlantic, Thermor, Noirot): a flat white panel, the warm air out of
-// the louvres along its top, the cool air in at the bottom, and its control
-// box on the right of the top, where the pilot wire's mode shows. Heating,
-// the louvres glow and the heat rises; it casts its shadow on the wall.
 function convectorSvg(layout) {
   const g = `dw${drawN++}`;
   const defs = `<defs>${svgGrad(`${g}b`, [[0, "var(--ac-body-hi,#ffffff)"], [0.6, "var(--ac-body,#eef1f3)"], [1, "var(--ac-body-lo,#cfd6db)"]], 0, 1)}
@@ -86,8 +64,6 @@ ${svgGrad(`${g}d`, [[0, "var(--ac-body-lo,#cfd6db)"], [1, "var(--ac-body-lo,#aeb
   const knob = (x, y) => `<circle cx="${x}" cy="${y}" r="2.2" fill="#d5dbe0" stroke="rgba(0,0,0,.25)" stroke-width=".5"/>`;
   const box = (x, y, w) => `<rect x="${x}" y="${y}" width="${w}" height="9.6" rx="2" fill="rgba(0,0,0,.06)" stroke="rgba(0,0,0,.14)" stroke-width=".5"/>${knob(x + w - 4, y + 4.8)}<circle class="cv-led" cx="${x + 3}" cy="${y + 8}" r=".8"/>`;
   const louvres = (x0, n, y, h, gap = 4.4) => Array.from({ length: n }, (_, i) => `<rect class="cv-slot" x="${(x0 + i * gap).toFixed(1)}" y="${y}" width="2.4" height="${h}" rx="1.1"/>`).join("");
-  // A panel radiator: honeycomb holes over all its front, behind which the
-  // plate glows; a thin grille along its top.
   if (layout === "radiant") {
     const holes = [];
     for (let r = 0; r < 6; r++) for (let k = 0; k < 15; k++) holes.push(`<circle class="cv-cell" cx="${(12 + k * 4.6 + (r % 2 ? 2.3 : 0)).toFixed(1)}" cy="${51 + r * 4.6}" r="1.45"/>`);
@@ -102,9 +78,6 @@ ${box(62, 34.6, 22)}
 <g>${holes.join("")}</g>
 <rect x="9" y="46" width="74" height="34" rx="3" fill="url(#${g}s)" opacity=".45"/></svg>`;
   }
-  // A radiator with inertia, upright or lying down: a thick body whose side
-  // shows, a smooth rounded front that warms up as a whole, the grille set
-  // back on its top, and its control and display on the top right.
   if (layout === "inertia" || layout === "vertical") {
     const up = layout === "vertical";
     const [x, y, w, h] = up ? [31, 30, 34, 76] : [5, 30, 80, 58];

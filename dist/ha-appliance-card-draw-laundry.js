@@ -1,17 +1,12 @@
 // Built by tools/build.mjs from the files of src/: edit those, not this file.
-// The laundry drawing and its CSS, loaded by the card the first time it shows one.
 export default function defineDrawing(deps) {
-// A page still running the card of an earlier release: an arrow to reload.
-if (!deps || deps.__v !== "5.52.3") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
+if (!deps || deps.__v !== "5.53.0") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
 let { ARC_BUTTONS, ARC_COLORS, BATTERY_LAYOUTS, BBQ_LAYOUTS, BLANKET_COLORS, CABINET_COLORS, CAMERA_LAYOUTS, CANDLE_COLORS, CHARGER_MODES, CO2_ALERT, CO2_COLORS, CO2_WARN, CONVECTOR_LAYOUTS, DIFFUSER_LAYOUTS, DOOR_TRANS_S, EV_FLOW_DEFAULT, FT_FLAVORS, FW_LIGHTS, GAS_COLORS, HRV_LAYOUTS, LAMP_LAYOUTS, LAMP_SPOTS, LAMP_WARM, LAPTOP_COLORS, MAILBOX_LAYOUTS, MAILBOX_MAX_LETTERS, MB3_PAL, MOWER_COLORS, MW_DISHES, NETATMO_COLORS, NET_LAYOUTS, OVEN_DISHES, RACK_TRANS_S, ROBOT_FLOORS, ROBOT_FLOOR_COLORS, ROBOT_LAYOUTS, SCREEN_LAYOUTS, SCREEN_LIT, SCREEN_TABLETS, SHADE_COLORS, SHELTER_COLORS, SOFA_COLORS, SOLAR_LAYOUTS, STAIR_MATERIALS, STAR_LAYOUTS, T, TANK_COLORS, TOASTER_LAYOUTS, TOOL_PACK_COLORS, TREE_PALETTES, TV_LIFT_LAYOUTS, VACUUM_COLORS, VEHICLE_COLORS, co2LevelOf, cvF, esc, hueFinishOf, lampColorOf, ntPhotoArea, ntTint, numberOrNull, photoH, t, thsColor, zoneColumns } = deps;
 const NT_FONT = `font-family="Roboto, 'Segoe UI', Helvetica, Arial, sans-serif"`;
-// The text of a display fits its width: a long reading is drawn smaller.
 const ntFit = (text, width, fs) => Math.min(fs, (width - 3) / Math.max(1, String(text || "").length * .6));
 
-// How wide the drawing is then, in px: as tall as the others, 240 px at most.
 const photoBoxStyle = (ph) => photoH(ph) >= 134.9 ? "" : ` style="--ph-w: ${Math.round(Math.min(240, 108 * 120 / ph.h))}px; --ph-r: ${+(120 / ph.h).toFixed(4)}"`;
 const photoBoxClass = (ph) => photoH(ph) >= 134.9 ? "" : " ph-wide";
-// Shared by the washer, the dryer, the oven and the microwave.
 const AP_CSS = `
         svg.ap-svg { position: absolute; left: 0; top: 0; width: 96px; height: 108px; overflow: visible; }
         .ap-steam path { opacity: 0; transform-box: fill-box; transform-origin: center bottom; }
@@ -19,13 +14,9 @@ const AP_CSS = `
         @keyframes ap-steam { 0% { transform: translateY(0) scaleX(1); opacity: 0; } 30% { opacity: 0.6; } 100% { transform: translateY(-14px) scaleX(1.6); opacity: 0; } }
 `;
 
-// Washer, dryer, oven and microwave, drawn after real ones. They take the
-// appliance colour through --ac-body, white by default for the laundry and a
-// light frame for the cooking ones.
 let apN = 0;
 const apId = () => `ap${++apN}`;
 const apSoft = (cx, cy, rx, ry, op = .22) => { const id = apId(); return `<filter id="${id}" x="-30%" y="-80%" width="160%" height="260%"><feGaussianBlur stdDeviation="2.2"/></filter><ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#000" opacity="${op}" filter="url(#${id})"/>`; };
-// A small screen, its text fitted to its width.
 const apLcd = (x, y, w, h, text, fs, cls = "ap-lcd") => {
   const size = ntFit(text, w, fs);
   return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="1.4" fill="#10161d"/><rect x="${x + .6}" y="${y + .6}" width="${w - 1.2}" height="${(h * .38).toFixed(2)}" rx="1" fill="#fff" opacity=".06"/>`
@@ -36,18 +27,10 @@ const apChrome = (id) => `<linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"
 const apFeet = (x1, x2, y) => `<rect x="${x1}" y="${y}" width="7" height="3" rx="1" fill="#59616b"/><rect x="${x2}" y="${y}" width="7" height="3" rx="1" fill="#59616b"/>`;
 const AP_CLOTHES = { washer: ["#e57373", "#64b5f6", "#fff176"], dryer: ["#ce93d8", "#90caf9", "#a5d6a7"] };
 
-// A front loader, after the Bosch Serie 6: the drawer, the screen and the
-// dial on the panel, a round door with a chrome ring on the drum. While it
-// washes the laundry turns in water the colour of its state; spinning, it
-// whirls without water; drying, the drum glows warm. Opened, the door hangs
-// on its two hinges.
 function laundrySvg(type, d) {
   apN = 0;
   const c = apId(), ch = apId(), gl = apId(), drum = apId(), clip = apId(), warm = apId();
-  // Water only while it washes: a drum at rest is drained, it can be opened.
   const dryer = type === "dryer", dry = dryer || d.drying, water = d.turning && !dryer && !d.drying && !d.spinCycle;
-  // Turning, the laundry is spread round the drum; stopped, it has fallen
-  // to the bottom.
   const at = d.turning ? [0, 120, 240].map((a) => a + (dryer ? 30 : 0)) : [145, 180, 215];
   const clothes = (AP_CLOTHES[dryer ? "dryer" : "washer"]).map((col, i) => `<g transform="rotate(${at[i]} 60 68)"><path d="M52 52 q9 -4 16 1 q3 6 -2 10 q-8 3 -14 -1 q-4 -5 0 -10 Z" fill="${col}"/><path d="M54 55 q6 -2 11 1" stroke="#fff" stroke-width=".8" opacity=".5" fill="none"/></g>`).join("");
   const panel = dryer
@@ -72,7 +55,6 @@ ${water ? `<path class="ap-water" d="M36 76 Q49 71 60 76 T84 76 V92 H36 Z"/>` : 
 <circle cx="60" cy="68" r="19" fill="url(#${gl})"/>
 <path d="M47 57 Q53 51 62 50" stroke="#fff" stroke-width="2.2" opacity=".35" fill="none" stroke-linecap="round"/>
 <rect x="84" y="62" width="5" height="12" rx="2" fill="url(#${ch})"/>`;
-  // Framed close, so a washer stands as tall as the dishwasher beside it.
   return `<svg class="ap-svg ap-${dryer ? "dryer" : "washer"}" viewBox="12 3 98 110.25" aria-hidden="true"><defs>${apCabinet(c)}${apChrome(ch)}
 <radialGradient id="${gl}" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="#9fb4c6" stop-opacity=".18"/><stop offset=".75" stop-color="#1d2a36" stop-opacity=".35"/><stop offset="1" stop-color="#0c1218" stop-opacity=".7"/></radialGradient>
 <radialGradient id="${drum}" cx=".5" cy=".45" r=".6"><stop offset="0" stop-color="${dryer ? "#b8c0c8" : "#9aa4ae"}"/><stop offset="1" stop-color="${dryer ? "#4a525b" : "#3a434c"}"/></radialGradient>
@@ -88,8 +70,6 @@ ${door}
 </svg>`;
 }
 
-// Your own photo for the types drawn in HTML (HACF #165): the photo in the
-// same box as ntPhoto's, cut to its crop, what moves drawn over it in SVG.
 function photoSvg(ph, over) {
   const href = esc(ph.href), H = photoH(ph);
   let img;
@@ -102,18 +82,11 @@ function photoSvg(ph, over) {
 <g clip-path="url(#php-c)"><rect x="0" y="-10" width="120" height="${H}" fill="#808080" opacity=".18"/><g class="ph-img">${img}</g>${over}</g>
 <rect x=".3" y="-9.7" width="119.4" height="${+(H - .6).toFixed(2)}" rx="7" fill="none" stroke="#000" stroke-opacity=".14" stroke-width=".6"/></svg>`;
 }
-// A washer's or a dryer's porthole on its photo, taken door shut and off: the
-// area holds the glass. Running, the drum is drawn in it, steel and
-// perforated, its paddles and the load turning; washing, the water sloshes at
-// the bottom; spinning, the load whirls pressed to the drum; drying, it
-// tumbles in warm air. Stopped, the drum is there, still, behind its glass;
-// the door open, without the glass.
 function laundryPhotoHtml(type, ctx) {
   const ph = ctx.photo, a = ph.areas[0], f = (n) => +n.toFixed(2);
   const x0 = a[0] * 1.2, y0 = -10 + a[1] * photoH(ph) / 100, w = a[2] * 1.2, h = a[3] * photoH(ph) / 100, cx = f(x0 + w / 2), cy = f(y0 + h / 2), rx = f(w / 2), ry = f(h / 2);
   const run = !!ctx.spinning, dry = type === "dryer" || !!ctx.drying, spin = !!ctx.spinCycle, open = !!ctx.doorOpen;
   const E = (k, extra) => `<ellipse cx="${cx}" cy="${cy}" rx="${f(rx * k)}" ry="${f(ry * k)}" ${extra}/>`;
-  // The drum: steel, darker towards its back, rings of holes.
   const holes = [];
   for (const k of [.86, .66, .46]) {
     const n = Math.round(30 * k);
@@ -122,7 +95,6 @@ function laundryPhotoHtml(type, ctx) {
       holes.push(`<circle cx="${f(cx + Math.cos(t) * rx * k)}" cy="${f(cy + Math.sin(t) * ry * k)}" r="${f(Math.min(rx, ry) * .028)}" fill="#3d444b" opacity=".8"/>`);
     }
   }
-  // Its three paddles, turning with it.
   const paddles = [0, 120, 240].map((d) => `<path d="M${f(cx - rx * .07)} ${f(cy - ry * .98)} L${f(cx + rx * .07)} ${f(cy - ry * .98)} L${f(cx + rx * .04)} ${f(cy - ry * .66)} L${f(cx - rx * .04)} ${f(cy - ry * .66)} Z" fill="#c9cfd4" stroke="#6b737b" stroke-width=".4" transform="rotate(${d} ${cx} ${cy})"/>`).join("");
   const drum = E(1, `fill="url(#php-s)"`) + holes.join("") + E(.3, `fill="#2c3237" opacity=".55"`) + E(.12, `fill="#9aa3ab"`);
   const turn = (inner, dur) => `<g>${inner}<animateTransform attributeName="transform" type="rotate" from="0 ${cx} ${cy}" to="360 ${cx} ${cy}" dur="${dur}" repeatCount="indefinite"/></g>`;
@@ -130,8 +102,6 @@ function laundryPhotoHtml(type, ctx) {
   if (open || !run) inside = drum + paddles;
   else {
     const dur = spin ? ".5s" : dry ? "1.9s" : "2.8s";
-    // The load: a few garments, tumbling in the lower half, or spread round
-    // the drum when it spins.
     const cols = ["#d9534f", "#3f7fbf", "#f0c419", "#f4f4f4", "#5cb85c"];
     const load = cols.map((col, i) => {
       const t = spin ? i / cols.length * Math.PI * 2 : Math.PI * (.2 + i * .15), k = spin ? .7 : .5;
@@ -145,14 +115,9 @@ function laundryPhotoHtml(type, ctx) {
     inside = turn(drum + paddles, dur) + (spin ? turn(load, dur) : `<g>${load}<animateTransform attributeName="transform" type="rotate" values="-25 ${cx} ${cy};25 ${cx} ${cy};-25 ${cx} ${cy}" dur="${dur}" repeatCount="indefinite"/></g>`) + water
       + (dry ? E(1, `fill="#ffb74d" opacity=".14"`) : "");
   }
-  // The glass in front, a reflection on it; none with the door open.
   const glass = open ? "" : `<path d="M${f(cx - rx * .72)} ${f(cy - ry * .4)} Q${f(cx - rx * .3)} ${f(cy - ry * .95)} ${f(cx + rx * .45)} ${f(cy - ry * .72)}" stroke="#fff" stroke-width="2.2" fill="none" opacity=".45" stroke-linecap="round"/>` + E(1, `fill="#cfe6f5" opacity=".08"`);
   const over = `<defs><clipPath id="php-d"><ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}"/></clipPath><radialGradient id="php-s"><stop offset="0" stop-color="#5a636b"/><stop offset=".6" stop-color="#8f99a2"/><stop offset="1" stop-color="#c3cad0"/></radialGradient></defs>
 <g clip-path="url(#php-d)">${inside}${glass}</g>${E(1, `fill="none" stroke="#2c3237" stroke-width=".8" opacity=".6"`)}`;
-  // The door open: the photo still shows it shut round the porthole, so its
-  // ring is covered by the dark rubber seal of the opening, and the door is
-  // drawn swung out on its hinge on the left, as the drawing has it: seen
-  // nearly edge on, white ring, dark glass bowl, the handle on its free edge.
   const [seal, door] = !open ? ["", ""] : (() => {
     const R = rx * 1.36, Ry = ry * 1.36, Rs = 1.5;
     const seal = `<ellipse cx="${cx}" cy="${cy}" rx="${f(rx * Rs)}" ry="${f(ry * Rs)}" fill="#c3c8cc"/><ellipse cx="${cx}" cy="${cy}" rx="${f(rx * 1.32)}" ry="${f(ry * 1.32)}" fill="#9aa1a8"/><ellipse cx="${cx}" cy="${cy}" rx="${f(rx * 1.2)}" ry="${f(ry * 1.2)}" fill="#1a2027"/>`
@@ -174,9 +139,6 @@ function laundryPhotoHtml(type, ctx) {
 return {
 draw: (cls, ctx, type) => {
     if (ctx.photo) return laundryPhotoHtml(type, ctx);
-    // A washer-dryer empties its drum before it dries, so while it dries it is
-    // a dryer: clothes turning in a warm drum. A spin empties it too, and the
-    // clothes show, whirling with no water.
     const flags = [ctx.spinning ? "spinning" : "", ctx.drying ? "drying" : "", ctx.spinCycle ? "spin-cycle" : "", ctx.doorOpen ? "open" : ""].filter(Boolean).join(" ");
     return `
         <div class="machine ${flags}">${laundrySvg(type, { screen: ctx.display || "", turning: !!ctx.spinning, drying: !!ctx.drying, spinCycle: !!ctx.spinCycle, open: !!ctx.doorOpen })}</div>`;

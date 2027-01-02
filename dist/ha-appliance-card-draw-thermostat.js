@@ -1,10 +1,7 @@
 // Built by tools/build.mjs from the files of src/: edit those, not this file.
-// The thermostat drawing and its CSS, loaded by the card the first time it shows one.
 export default function defineDrawing(deps) {
-// A page still running the card of an earlier release: an arrow to reload.
-if (!deps || deps.__v !== "5.52.3") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
+if (!deps || deps.__v !== "5.53.0") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
 let { ARC_BUTTONS, ARC_COLORS, BATTERY_LAYOUTS, BBQ_LAYOUTS, BLANKET_COLORS, CABINET_COLORS, CAMERA_LAYOUTS, CANDLE_COLORS, CHARGER_MODES, CO2_ALERT, CO2_COLORS, CO2_WARN, CONVECTOR_LAYOUTS, DIFFUSER_LAYOUTS, DOOR_TRANS_S, EV_FLOW_DEFAULT, FT_FLAVORS, FW_LIGHTS, GAS_COLORS, HRV_LAYOUTS, LAMP_LAYOUTS, LAMP_SPOTS, LAMP_WARM, LAPTOP_COLORS, MAILBOX_LAYOUTS, MAILBOX_MAX_LETTERS, MB3_PAL, MOWER_COLORS, MW_DISHES, NETATMO_COLORS, NET_LAYOUTS, OVEN_DISHES, RACK_TRANS_S, ROBOT_FLOORS, ROBOT_FLOOR_COLORS, ROBOT_LAYOUTS, SCREEN_LAYOUTS, SCREEN_LIT, SCREEN_TABLETS, SHADE_COLORS, SHELTER_COLORS, SOFA_COLORS, SOLAR_LAYOUTS, STAIR_MATERIALS, STAR_LAYOUTS, T, TANK_COLORS, TOASTER_LAYOUTS, TOOL_PACK_COLORS, TREE_PALETTES, TV_LIFT_LAYOUTS, VACUUM_COLORS, VEHICLE_COLORS, co2LevelOf, cvF, esc, hueFinishOf, lampColorOf, ntPhotoArea, ntTint, numberOrNull, photoH, t, thsColor, zoneColumns } = deps;
-// Shared by the washer, the dryer, the oven and the microwave.
 const AP_CSS = `
         svg.ap-svg { position: absolute; left: 0; top: 0; width: 96px; height: 108px; overflow: visible; }
         .ap-steam path { opacity: 0; transform-box: fill-box; transform-origin: center bottom; }
@@ -12,7 +9,6 @@ const AP_CSS = `
         @keyframes ap-steam { 0% { transform: translateY(0) scaleX(1); opacity: 0; } 30% { opacity: 0.6; } 100% { transform: translateY(-14px) scaleX(1.6); opacity: 0; } }
 `;
 
-// A thermostat's light and flame, and a valve's radiator giving off its heat.
 const TH_CSS = `
         @keyframes th-pulse { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
         .th-heat .th-pulse { animation: th-pulse 2s ease-in-out infinite; animation-delay: var(--anim-offset, 0s); }
@@ -27,23 +23,12 @@ const TH_CSS = `
         .th-svg text, .bl-svg text { font-family: inherit; }
 `;
 
-// Washer, dryer, oven and microwave, drawn after real ones. They take the
-// appliance colour through --ac-body, white by default for the laundry and a
-// light frame for the cooking ones.
 let apN = 0;
 const apId = () => `ap${++apN}`;
 const apSoft = (cx, cy, rx, ry, op = .22) => { const id = apId(); return `<filter id="${id}" x="-30%" y="-80%" width="160%" height="260%"><feGaussianBlur stdDeviation="2.2"/></filter><ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#000" opacity="${op}" filter="url(#${id})"/>`; };
-// Four thermostats, drawn in a 120 by 135 box and centred on (60, 55): a
-// white square with a dark screen (Netatmo, tado, Bosch CT100, Homematic), a
-// steel ring around black glass that turns orange while it heats (Nest,
-// Honeywell), black glass with a light bar (ecobee, Bosch CT200), and a
-// radiator valve seen close up, its head standing out from the radiator at a
-// right angle with its screen on its side. A thermostat makes no heat: only
-// the valve's radiator shows it.
 const thFlame = (x, y, k) => `<g transform="translate(${x} ${y}) scale(${k})"><path class="th-flame" d="M0 0 C-4 -3 -3 -7 0 -11 C.6 -8 2.4 -7 3.4 -8 C5 -5 4.4 -1.6 0 0 Z" fill="#ff7043"/></g>`;
 const thLeaf = (x, y, k) => `<g transform="translate(${x} ${y}) scale(${k})"><path d="M-4 3 C-4 -3 1 -6 5 -6 C5 -1 2 3 -4 3 Z M-4 3 L2 -3" fill="#26a69a" stroke="#26a69a" stroke-width=".6"/></g>`;
 const thWall = (cx, cy, w, h, r) => `<rect x="${cx - w / 2 + 2}" y="${cy - h / 2 + 3}" width="${w}" height="${h}" rx="${r}" fill="rgba(0,0,0,.08)"/><rect x="${cx - w / 2 + 1}" y="${cy - h / 2 + 1.5}" width="${w}" height="${h}" rx="${r}" fill="rgba(0,0,0,.06)"/>`;
-// The gauge's colour along its range, from cold blue to hot red.
 const TH_GAUGE = [[0, [66, 165, 245]], [0.3, [38, 198, 218]], [0.5, [102, 187, 106]], [0.68, [255, 202, 40]], [0.84, [255, 112, 67]], [1, [229, 57, 53]]];
 function thGaugeColor(f) {
   const i = Math.max(1, TH_GAUGE.findIndex(([o]) => o >= f));
@@ -67,9 +52,6 @@ function thermoDevice(d) {
       return `<path d="M${(60 + 29 * Math.cos(a)).toFixed(2)} ${(55 + 29 * Math.sin(a)).toFixed(2)} L${(60 + 31 * Math.cos(a)).toFixed(2)} ${(55 + 31 * Math.sin(a)).toFixed(2)}" stroke="rgba(255,255,255,${lit ? 0.95 : 0.28})" stroke-width=".6"/>`;
     }).join("") : "";
     const tick = (tv, c, w) => { if (!isFinite(tv)) return ""; const a = ang(tv); return `<path d="M${(60 + 27 * Math.cos(a)).toFixed(2)} ${(55 + 27 * Math.sin(a)).toFixed(2)} L${(60 + 31 * Math.cos(a)).toFixed(2)} ${(55 + 31 * Math.sin(a)).toFixed(2)}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`; };
-    // A thin gauge in colour around the screen (HACF #297): cold blue at the
-    // bottom of its range to red at the top, lit up to the setpoint, the room
-    // a white dot on it. The screen stays dark: the gauge says it heats.
     if (d.gauge) {
       const lo = Number.isFinite(d.lo) ? d.lo : 5, hi = Number.isFinite(d.hi) && d.hi > lo ? d.hi : lo + 25;
       const frac = (tv) => Math.max(0, Math.min(1, (tv - lo) / (hi - lo)));

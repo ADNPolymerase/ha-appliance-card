@@ -1,10 +1,7 @@
 // Built by tools/build.mjs from the files of src/: edit those, not this file.
-// The iron drawing and its CSS, loaded by the card the first time it shows one.
 export default function defineDrawing(deps) {
-// A page still running the card of an earlier release: an arrow to reload.
-if (!deps || deps.__v !== "5.52.3") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
+if (!deps || deps.__v !== "5.53.0") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
 let { ARC_BUTTONS, ARC_COLORS, BATTERY_LAYOUTS, BBQ_LAYOUTS, BLANKET_COLORS, CABINET_COLORS, CAMERA_LAYOUTS, CANDLE_COLORS, CHARGER_MODES, CO2_ALERT, CO2_COLORS, CO2_WARN, CONVECTOR_LAYOUTS, DIFFUSER_LAYOUTS, DOOR_TRANS_S, EV_FLOW_DEFAULT, FT_FLAVORS, FW_LIGHTS, GAS_COLORS, HRV_LAYOUTS, LAMP_LAYOUTS, LAMP_SPOTS, LAMP_WARM, LAPTOP_COLORS, MAILBOX_LAYOUTS, MAILBOX_MAX_LETTERS, MB3_PAL, MOWER_COLORS, MW_DISHES, NETATMO_COLORS, NET_LAYOUTS, OVEN_DISHES, RACK_TRANS_S, ROBOT_FLOORS, ROBOT_FLOOR_COLORS, ROBOT_LAYOUTS, SCREEN_LAYOUTS, SCREEN_LIT, SCREEN_TABLETS, SHADE_COLORS, SHELTER_COLORS, SOFA_COLORS, SOLAR_LAYOUTS, STAIR_MATERIALS, STAR_LAYOUTS, T, TANK_COLORS, TOASTER_LAYOUTS, TOOL_PACK_COLORS, TREE_PALETTES, TV_LIFT_LAYOUTS, VACUUM_COLORS, VEHICLE_COLORS, co2LevelOf, cvF, esc, hueFinishOf, lampColorOf, ntPhotoArea, ntTint, numberOrNull, photoH, t, thsColor, zoneColumns } = deps;
-// Shared by the washer, the dryer, the oven and the microwave.
 const AP_CSS = `
         svg.ap-svg { position: absolute; left: 0; top: 0; width: 96px; height: 108px; overflow: visible; }
         .ap-steam path { opacity: 0; transform-box: fill-box; transform-origin: center bottom; }
@@ -12,37 +9,21 @@ const AP_CSS = `
         @keyframes ap-steam { 0% { transform: translateY(0) scaleX(1); opacity: 0; } 30% { opacity: 0.6; } 100% { transform: translateY(-14px) scaleX(1.6); opacity: 0; } }
 `;
 
-// Washer, dryer, oven and microwave, drawn after real ones. They take the
-// appliance colour through --ac-body, white by default for the laundry and a
-// light frame for the cooking ones.
 let apN = 0;
 const apId = () => `ap${++apN}`;
 const apSoft = (cx, cy, rx, ry, op = .22) => { const id = apId(); return `<filter id="${id}" x="-30%" y="-80%" width="160%" height="260%"><feGaussianBlur stdDeviation="2.2"/></filter><ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#000" opacity="${op}" filter="url(#${id})"/>`; };
-// The colour of the line along the iron: orange, blue, or the iron's own.
 const IRON_LINES = {
   orange: ["#f57c00", "#ffb74d"],
   blue: ["#1565c0", "#64b5f6"],
   body: ["var(--ac-body-lo, #aab3bc)", "var(--ac-body, #dfe5ec)"],
 };
-// A fixed scatter, so the steam looks random but stays put from one render to
-// the next instead of jumping each time the state updates.
 const irRnd = (n) => { const x = Math.sin(n * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
-// Which of the eight clouds rise: three on a light draw, five on a fuller
-// one, all eight at full power, two wisps when the iron is hot and waiting.
 const IRON_STEAM = { 1: [1, 4, 6], 2: [0, 2, 3, 5, 7], 3: [0, 1, 2, 3, 4, 5, 6, 7], ready: [2, 5] };
-// Where the soleplate burns when the iron has been left on.
 const IRON_FIRE = [14, 27, 40, 53, 66, 79, 92, 104].map((x) => [x, 87]);
 const irFlames = (x, y, s, i) => `<g class="ir-f${i % 3}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${s})">
 <path class="ir-flick" d="M-16 0 Q-22 -14 -14 -22 Q-12 -14 -8 -12 Q-10 -24 0 -34 Q2 -22 8 -18 Q10 -26 16 -24 Q22 -12 14 0 Z" fill="#ff7043"/>
 <path class="ir-flick" d="M-8 0 Q-12 -8 -6 -14 Q-4 -8 0 -8 Q0 -16 6 -20 Q8 -12 10 -8 Q14 -4 8 0 Z" fill="#ffca28"/></g>`;
 
-// An iron in profile, nose to the left, after the classic steam irons: the
-// steel soleplate, a shell in the appliance colour with a coloured line along
-// it, the water tank at the front, the handle over the top with its two
-// buttons, the temperature dial and the lamp. Heating, the soleplate turns
-// red and steam billows from under it; left on, it burns and the steam turns
-// to black smoke. The body alone, without its cord or shadow, is the one the
-// steam generator carries.
 function ironBody(d, opt = {}) {
   const { cord = true, shadow = true } = opt;
   const b = apId(), o = apId(), pl = apId(), hot = apId(), tk = apId(), hl = apId(), sm = apId();
@@ -50,8 +31,6 @@ function ironBody(d, opt = {}) {
   const [ln, lnHi] = IRON_LINES[d.line] || IRON_LINES.orange;
   const body = "M12 81 C24 67 37 58 49 52 C53 36 67 26 88 25 H100 Q110 25 110 35 V81 Z";
   const hole = "M65 50 C68 42 76 37 87 37 H94 Q98 37 98 41 V47 Q98 51 94 51 H67 Q64 51 65 50 Z";
-  // The clouds along the soleplate: all eight left on, as many as the iron
-  // draws hard while it heats, and two thin wisps once it is hot and ready.
   const keep = d.leftOn || (d.heating && d.level >= 3) ? IRON_STEAM[3] : d.heating ? IRON_STEAM[d.level] || IRON_STEAM[3] : d.ready ? IRON_STEAM.ready : [];
   const steam = keep.length ? `<g fill="url(#${sm})">${keep.map((i) => {
     const r = (k) => irRnd(i * 7 + k), x = 12 + i * 12.5 + (r(1) - 0.5) * 8, y = 90 + r(2) * 3, k = (4.5 + r(3) * 4) * (heat ? 1 : 0.7);
@@ -86,17 +65,10 @@ function ironSvg(d) {
   return `<svg class="ap-svg ir-svg" viewBox="0 -10 120 135" aria-hidden="true">${ironBody(d)}${d.leftOn ? IRON_FIRE.map(([x, y], i) => irFlames(x, y, i % 2 ? 0.3 : 0.34, i)).join("") : ""}</svg>`;
 }
 
-// A steam generator, after the Calor Pro Express: a low cradle at the back
-// and a tall water tank at the front, a slope between them where the iron
-// lies when it is off, the lamp at the front and the hose looping from the
-// back of the base to the heel of the iron. Heating, the iron lifts off the
-// slope nose up, steam billows under it and runs along the hose.
 function generatorSvg(d) {
   apN = 0;
   const b = apId(), tk = apId(), hz = apId(), glow = apId();
   const heat = d.heating || d.leftOn;
-  // The iron, mirrored so its nose points right, scaled and turned nose up
-  // along the slope; its heel sits on the cradle, lifted off it when it heats.
   const S = 0.74, deg = -37, A = deg * Math.PI / 180;
   const rs = ([x, y]) => { const u = (120 - x) * S, v = y * S; return [u * Math.cos(A) - v * Math.sin(A), u * Math.sin(A) + v * Math.cos(A)]; };
   const h0 = rs([108, 89]), lift = heat ? [-5, -13] : [0, 0], T = [30 + lift[0] - h0[0], 90.5 + lift[1] - h0[1]];

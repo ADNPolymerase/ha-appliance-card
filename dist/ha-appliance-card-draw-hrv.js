@@ -1,14 +1,10 @@
 // Built by tools/build.mjs from the files of src/: edit those, not this file.
-// The hrv drawing and its CSS, loaded by the card the first time it shows one.
 export default function defineDrawing(deps) {
-// A page still running the card of an earlier release: an arrow to reload.
-if (!deps || deps.__v !== "5.52.3") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
+if (!deps || deps.__v !== "5.53.0") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
 let { ARC_BUTTONS, ARC_COLORS, BATTERY_LAYOUTS, BBQ_LAYOUTS, BLANKET_COLORS, CABINET_COLORS, CAMERA_LAYOUTS, CANDLE_COLORS, CHARGER_MODES, CO2_ALERT, CO2_COLORS, CO2_WARN, CONVECTOR_LAYOUTS, DIFFUSER_LAYOUTS, DOOR_TRANS_S, EV_FLOW_DEFAULT, FT_FLAVORS, FW_LIGHTS, GAS_COLORS, HRV_LAYOUTS, LAMP_LAYOUTS, LAMP_SPOTS, LAMP_WARM, LAPTOP_COLORS, MAILBOX_LAYOUTS, MAILBOX_MAX_LETTERS, MB3_PAL, MOWER_COLORS, MW_DISHES, NETATMO_COLORS, NET_LAYOUTS, OVEN_DISHES, RACK_TRANS_S, ROBOT_FLOORS, ROBOT_FLOOR_COLORS, ROBOT_LAYOUTS, SCREEN_LAYOUTS, SCREEN_LIT, SCREEN_TABLETS, SHADE_COLORS, SHELTER_COLORS, SOFA_COLORS, SOLAR_LAYOUTS, STAIR_MATERIALS, STAR_LAYOUTS, T, TANK_COLORS, TOASTER_LAYOUTS, TOOL_PACK_COLORS, TREE_PALETTES, TV_LIFT_LAYOUTS, VACUUM_COLORS, VEHICLE_COLORS, co2LevelOf, cvF, esc, hueFinishOf, lampColorOf, ntPhotoArea, ntTint, numberOrNull, photoH, t, thsColor, zoneColumns } = deps;
 const HRV_PACE = { 1: "2.2s", 2: "1.4s", 3: ".7s" };
 const hvLab = (x, y, temp, name, anchor) => `<text class="hv-t" x="${x}" y="${y}" text-anchor="${anchor}">${anchor === "start"
   ? `${temp} <tspan class="hv-n">${name}</tspan>` : `<tspan class="hv-n">${name}</tspan> ${temp}`}</text>`;
-// Each fan turns on its own centre: the box of its blades is not centred on
-// it, so the turn is set on the drawing's own coordinates.
 const hvFan = (x, y, r, cls) => `<circle cx="${x}" cy="${y}" r="${r}" class="hv-fanbody"/><g class="hv-fan${cls ? ` ${cls}` : ""}"><circle cx="${x}" cy="${y}" r="${r}" fill="none"/>${[0, 120, 240].map((d) => `<path d="M${x} ${y} q${(r * 0.45).toFixed(1)} -${(r * 0.85).toFixed(1)} 0 -${(r * 0.85).toFixed(1)} q-${(r * 0.45).toFixed(1)} ${(r * 0.3).toFixed(1)} 0 ${(r * 0.85).toFixed(1)}z" transform="rotate(${d} ${x} ${y})"/>`).join("")}</g>`;
 const hvBadges = (h, cx, y) => `<g class="hv-hum"><rect x="${cx - 34}" y="${y}" width="68" height="13" rx="6.5" fill="#1e88e5"/><path d="M${cx - 26} ${y + 2.5} C${cx - 24} ${y + 5.5} ${cx - 22.5} ${y + 7} ${cx - 22.5} ${y + 8.6} a3.5 3.5 0 0 1 -7 0 C${cx - 29.5} ${y + 7} ${cx - 28} ${y + 5.5} ${cx - 26} ${y + 2.5}Z" fill="#fff"/><text class="hv-badge" x="${cx + 4}" y="${y + 9.6}" text-anchor="middle">${h.humText || ""}</text></g>
 <g class="hv-int"><rect x="${cx - 20}" y="${y}" width="40" height="13" rx="6.5" fill="#607d8b"/><circle cx="${cx - 12}" cy="${y + 6.5}" r="4" fill="none" stroke="#fff" stroke-width="1.2"/><path d="M${cx - 12} ${y + 4} V${y + 6.5} L${cx - 10} ${y + 7.6}" stroke="#fff" stroke-width="1.1" fill="none" stroke-linecap="round"/><text class="hv-badge" x="${cx + 4}" y="${y + 9.6}" text-anchor="middle">INT</text></g>`;
@@ -47,9 +43,6 @@ ${h.flowS ? `<text class="hv-n hv-cfm hv-cfm-in" x="188" y="47" text-anchor="mid
 <rect x="140" y="86" width="32" height="8" rx="1.5" fill="#0e1b2c"/><text class="hv-lcd" x="156" y="92.3" text-anchor="middle">${h.lcd}</text>
 <g class="hv-filt"><circle cx="188" cy="34" r="6"/><text x="188" y="37.5" text-anchor="middle">!</text></g><text class="hv-frost" x="156" y="22" text-anchor="middle">\u2744</text>
 ${hvLab(4, 20, h.t.o, h.n.o, "start")}${hvLab(4, 114, h.t.x, h.n.x, "start")}${hvLab(232, 20, h.t.s, h.n.s, "end")}${hvLab(232, 114, h.t.e, h.n.e, "end")}${hvBadges(h, 157, 104)}`,
-  // An extract-only unit: the box in the attic draws the stale air from the
-  // kitchen and the bathroom through their ceiling vents and blows it out
-  // over the roof, fresh air coming in through the windows' vents.
   single: (h) => `<defs><linearGradient id="hv-g-sx" gradientUnits="userSpaceOnUse" x1="0" y1="104" x2="0" y2="40"><stop offset="0" stop-color="#ff9800"/><stop offset="1" stop-color="#ef5350"/></linearGradient></defs>
 <path d="M12 70 L118 10 L224 70 Z" fill="#f5efe6"/><path d="M6 72 L118 8 L230 72" fill="none" stroke="#8d6e63" stroke-width="4" stroke-linejoin="round"/>
 <rect x="8" y="70" width="220" height="6" class="hv-wall"/><path d="M10 76 V128 M226 76 V128 M118 76 V128" stroke="#b7a68e" stroke-width="2"/>
@@ -65,8 +58,6 @@ ${hvLab(4, 20, h.t.o, h.n.o, "start")}${hvLab(4, 114, h.t.x, h.n.x, "start")}${h
 <rect x="6" y="95" width="8" height="10" rx="1" fill="#eceff1" stroke="#90a4ae"/><rect x="222" y="95" width="8" height="10" rx="1" fill="#eceff1" stroke="#90a4ae"/>
 <g class="hv-filt"><circle cx="146" cy="30" r="6"/><text x="146" y="33.5" text-anchor="middle">!</text></g>
 ${h.t.o ? hvLab(4, 16, h.t.o, h.n.o, "start") : ""}${h.t.e ? hvLab(232, 16, h.t.e, h.n.e, "end") : ""}${hvBadges(h, 118, 112)}`,
-  // The same extract unit drawn alone: its box, the fan behind its grille,
-  // the vents' ducts coming in on one side and the outlet on the other.
   single_box: (h) => `<path d="M70 40 L84 28 H180 L166 40 Z" fill="#f7f9fa" stroke="#b9c1c8"/><path d="M166 40 L180 28 V84 L166 96 Z" fill="#cfd6dc" stroke="#b9c1c8"/>
 <rect x="70" y="40" width="96" height="56" rx="5" class="hv-box"/>
 ${[50, 68, 86].map((y) => `<rect x="34" y="${y - 5}" width="38" height="10" rx="2" class="hv-tube"/><path d="M34 ${y - 6} V${y + 6} L30 ${y + 4} V${y - 4} Z" fill="#9aa3ad"/>`).join("")}
@@ -79,17 +70,8 @@ ${[50, 68, 86].map((y) => `<rect x="34" y="${y - 5}" width="38" height="10" rx="
 <circle class="hv-led" cx="156" cy="88" r="2.4"/>
 <g class="hv-filt"><circle cx="160" cy="46" r="6"/><text x="160" y="49.5" text-anchor="middle">!</text></g>
 ${h.t.e ? hvLab(4, 16, h.t.e, h.n.e, "start") : ""}${h.t.o ? hvLab(232, 16, h.t.o, h.n.o, "end") : ""}${hvBadges(h, 118, 112)}`,
-  // An extract unit in the basement (#87): its riser climbs to one ceiling
-  // vent per floor, the ducts running in the attic and in the floor slabs, a
-  // branch takes the basement's own vent, and the outlet leaves through the
-  // basement wall. Each zone damper sits where its "at" says (riser,
-  // basement or floor_N, the first two by default on the riser and the
-  // basement) and dims what lies behind it when shut.
   single_basement: (h) => {
   const n = Math.min(3, Math.max(1, Math.round(Number(h.floors) || 2)));
-  // Each damper sits where its config says: on the riser near the unit (it
-  // closes every floor), on the basement branch, or on one floor's branch
-  // (floor_0 is the ground floor). The first two default to riser/basement.
   const zones = (h.zones || []).map((z, i) => ({ ...z, at: z.at || (i === 0 ? "riser" : i === 1 ? "basement" : "") }));
   const shut = (at) => zones.some((z) => z.at === at && !z.open);
   const S = 8, B = 94, eave = n === 3 ? 26 : 34;
@@ -100,7 +82,6 @@ ${h.t.e ? hvLab(4, 16, h.t.e, h.n.e, "start") : ""}${h.t.o ? hvLab(232, 16, h.t.
   const duct = (d) => `<path d="${d}" fill="none" stroke="#c9d0d6" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="#e3e7ea" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>`;
   const fl = (d, stroke, off) => `<g${off ? ' class="hv-zoff"' : ""}><path class="hv-flow" style="stroke-width:3.6" d="${d}" stroke="${stroke}"/><path class="hv-dash hv-de" style="stroke-width:1.6" d="${d}"/></g>`;
   const runY = ceil.map((c, i) => r1(i === 0 ? c - 5 : c - S / 2));
-  // floor index from the ground up: top drawn row i is floor n-1-i
   const riserShut = shut("riser");
   const floorOff = ceil.map((c, i) => riserShut || shut(`floor_${n - 1 - i}`));
   const lowOff = shut("basement");
@@ -155,12 +136,6 @@ ${hvLab(6, 16, h.t.o, "", "start")}${hvLab(230, 16, h.t.s, "", "end")}
 <text class="hv-n" x="6" y="126">${h.n.out}</text><text class="hv-n" x="230" y="126" text-anchor="end">${h.n.room}</text>
 <g class="hv-filt"><circle cx="118" cy="66" r="6"/><text x="118" y="69.5" text-anchor="middle">!</text></g>${hvBadges(h, 118, 58)}`;
   },
-  // A Broan, Venmar or VanEE unit in 3/4, like the other appliances (#54):
-  // a sheet-metal box hung by its straps, its four round ports on top, the
-  // outside pair in front with their black insulated collars and the house
-  // pair behind, the fan of each outgoing port turning inside its collar, and
-  // the control panel with its screen on the left side. The four airs are
-  // listed on each side: outside on the left, the house on the right.
   box: (h) => {
     const fan = (x, y, r, cls) => `<g transform="translate(${x} ${y}) scale(1 .42)"><g class="hv-fan hv-pfan ${cls}"><circle r="${r}" fill="none"/>${[0, 120, 240].map((d) => `<path d="M0 0 q${(r * 0.45).toFixed(1)} -${(r * 0.85).toFixed(1)} 0 -${(r * 0.85).toFixed(1)} q-${(r * 0.45).toFixed(1)} ${(r * 0.3).toFixed(1)} 0 ${(r * 0.85).toFixed(1)}z" transform="rotate(${d})"/>`).join("")}</g></g>`;
     const port = (x, yb, black, cls) => {

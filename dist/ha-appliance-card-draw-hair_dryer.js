@@ -1,19 +1,9 @@
 // Built by tools/build.mjs from the files of src/: edit those, not this file.
-// The hair_dryer drawing and its CSS, loaded by the card the first time it shows one.
 export default function defineDrawing(deps) {
-// A page still running the card of an earlier release: an arrow to reload.
-if (!deps || deps.__v !== "5.52.3") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
+if (!deps || deps.__v !== "5.53.0") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
 let { ARC_BUTTONS, ARC_COLORS, BATTERY_LAYOUTS, BBQ_LAYOUTS, BLANKET_COLORS, CABINET_COLORS, CAMERA_LAYOUTS, CANDLE_COLORS, CHARGER_MODES, CO2_ALERT, CO2_COLORS, CO2_WARN, CONVECTOR_LAYOUTS, DIFFUSER_LAYOUTS, DOOR_TRANS_S, EV_FLOW_DEFAULT, FT_FLAVORS, FW_LIGHTS, GAS_COLORS, HRV_LAYOUTS, LAMP_LAYOUTS, LAMP_SPOTS, LAMP_WARM, LAPTOP_COLORS, MAILBOX_LAYOUTS, MAILBOX_MAX_LETTERS, MB3_PAL, MOWER_COLORS, MW_DISHES, NETATMO_COLORS, NET_LAYOUTS, OVEN_DISHES, RACK_TRANS_S, ROBOT_FLOORS, ROBOT_FLOOR_COLORS, ROBOT_LAYOUTS, SCREEN_LAYOUTS, SCREEN_LIT, SCREEN_TABLETS, SHADE_COLORS, SHELTER_COLORS, SOFA_COLORS, SOLAR_LAYOUTS, STAIR_MATERIALS, STAR_LAYOUTS, T, TANK_COLORS, TOASTER_LAYOUTS, TOOL_PACK_COLORS, TREE_PALETTES, TV_LIFT_LAYOUTS, VACUUM_COLORS, VEHICLE_COLORS, co2LevelOf, cvF, esc, hueFinishOf, lampColorOf, ntPhotoArea, ntTint, numberOrNull, photoH, t, thsColor, zoneColumns } = deps;
-// A hair dryer seen from the side, nozzle to the right, or a ring dryer seen
-// from the front. The air leaves the nozzle in a fan of lines, or the ring in
-// widening circles: blue while cool, orange while hot, more of it on high.
-// A hair straightener (#139): two arms on their hinge, a little open at the
-// tip, the plates facing each other. Heating, the plates glow and the
-// display blinks; hot, waves rise in turn from eight places along the
-// plates, as many at once as the temperature says.
 function straightenerSvg(c) {
   const k = `st${String(c.body || "d").replace(/[^a-z0-9]/gi, "")}`;
-  // Without a temperature, on is all it says: warm plates, a little heat.
   const hot = c.mode === "heating" || c.mode === "ready" || c.mode === "on";
   const body = c.body || "#2b2f36", bodyHi = c.bodyHi || "#4a505b";
   const plate = `url(#${k}${c.mode === "ready" ? "stPlateHot" : c.mode === "heating" || c.mode === "on" ? "stPlateWarm" : "stPlate"})`;
@@ -40,13 +30,9 @@ ${hot ? `<rect x="3" y="43" width="44" height="16" rx="5" fill="#ff7a1a" opacity
 <path d="M91.5 50.5 q8 1 9 12" stroke="#1a1d22" stroke-width="2.4" fill="none" stroke-linecap="round"/>
 </g>
 ${hot ? (() => {
-  // Where the top arm's upper edge is on screen: its own turn on the hinge,
-  // then the whole iron's.
   const rot = ([x, y], a, cx, cy) => { const r = a * Math.PI / 180, dx = x - cx, dy = y - cy; return [cx + dx * Math.cos(r) - dy * Math.sin(r), cy + dx * Math.sin(r) + dy * Math.cos(r)]; };
   const at = (x) => rot(rot([x, 39.5], 2.4, 86, 49), -24, 50, 54);
   const n = c.temp === null || c.temp === undefined ? 2 : Math.max(1, Math.min(4, Math.round((c.temp - 40) / 50)));
-  // Eight places along the plates; a wave rises at one, then the next one
-  // comes up somewhere else, n at a time. Each place waits its turn.
   const slots = 8, rise = 2.2, period = slots * rise / n, f = rise / period;
   const order = [0, 5, 2, 7, 4, 1, 6, 3];
   return Array.from({ length: slots }, (_, i) => { const [px, py] = at(9 + (i + .5) * 34 / slots); const d = (order.indexOf(i) * period / slots).toFixed(2);
@@ -83,7 +69,6 @@ function hairDryerHtml(cls, hd) {
           </svg>
         </div>`;
   }
-  // The lines start at the mouth of the nozzle and fan out to the edge.
   const lines = [];
   for (let i = 0; i < level; i++) {
     const f = level === 1 ? 0.5 : i / (level - 1);

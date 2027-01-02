@@ -1,18 +1,8 @@
 // Built by tools/build.mjs from the files of src/: edit those, not this file.
-// The fan drawing and its CSS, loaded by the card the first time it shows one.
 export default function defineDrawing(deps) {
-// A page still running the card of an earlier release: an arrow to reload.
-if (!deps || deps.__v !== "5.52.3") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
+if (!deps || deps.__v !== "5.53.0") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
 let { ARC_BUTTONS, ARC_COLORS, BATTERY_LAYOUTS, BBQ_LAYOUTS, BLANKET_COLORS, CABINET_COLORS, CAMERA_LAYOUTS, CANDLE_COLORS, CHARGER_MODES, CO2_ALERT, CO2_COLORS, CO2_WARN, CONVECTOR_LAYOUTS, DIFFUSER_LAYOUTS, DOOR_TRANS_S, EV_FLOW_DEFAULT, FT_FLAVORS, FW_LIGHTS, GAS_COLORS, HRV_LAYOUTS, LAMP_LAYOUTS, LAMP_SPOTS, LAMP_WARM, LAPTOP_COLORS, MAILBOX_LAYOUTS, MAILBOX_MAX_LETTERS, MB3_PAL, MOWER_COLORS, MW_DISHES, NETATMO_COLORS, NET_LAYOUTS, OVEN_DISHES, RACK_TRANS_S, ROBOT_FLOORS, ROBOT_FLOOR_COLORS, ROBOT_LAYOUTS, SCREEN_LAYOUTS, SCREEN_LIT, SCREEN_TABLETS, SHADE_COLORS, SHELTER_COLORS, SOFA_COLORS, SOLAR_LAYOUTS, STAIR_MATERIALS, STAR_LAYOUTS, T, TANK_COLORS, TOASTER_LAYOUTS, TOOL_PACK_COLORS, TREE_PALETTES, TV_LIFT_LAYOUTS, VACUUM_COLORS, VEHICLE_COLORS, co2LevelOf, cvF, esc, hueFinishOf, lampColorOf, ntPhotoArea, ntTint, numberOrNull, photoH, t, thsColor, zoneColumns } = deps;
-// Air quality on four levels: good, fair, poor, bad. A PM2.5 reading in
-// micrograms, a US AQI, Philips's allergen index from 1 to 12, or the words of
-// the integrations, which run from VeSync's four to Matter's six. A small
-// whole number on an AQI sensor is an index of its own (Govee's), and a scale
-// the card cannot place says nothing rather than something wrong.
 const AQ_COLORS = { 1: "#4caf50", 2: "#fdd835", 3: "#ff9800", 4: "#f44336" };
-// The air lines a purifier and a fan blow: five of them, listed so that the
-// first two, then three, are evenly spread; the speed hides the rest. Up, down
-// or sideways, each line slides that way while it fades in and out (--dx, --dy).
 function windLines(cls, x, y, w, h, dir) {
   const at = [0.08, 0.92, 0.5, 0.29, 0.71];
   const line = (f) => {
@@ -27,19 +17,12 @@ function windLines(cls, x, y, w, h, dir) {
   };
   return `<svg class="wind ${cls}" style="left: ${x}px; top: ${y}px; width: ${w}px; height: ${h}px; --dx: ${dir === "side" ? 5 : 0}px; --dy: ${dir === "up" ? -5 : dir === "side" ? 0 : 5}px" viewBox="0 0 ${w} ${h}">${at.map(line).join("")}</svg>`;
 }
-// Blades round a hub, in an SVG of their own: an invisible circle keeps the
-// group centred on the hub, so a turn does not make them wobble, and r0 lets
-// them start at the rim of a motor rather than at its centre.
 function fanBlades(cx, cy, n, len, w, r0) {
   return `<g class="fn-rot"><circle cx="${cx}" cy="${cy}" r="${r0 + len + w}" fill="none"/>`
     + Array.from({ length: n }, (_, k) => `<path class="fn-blade" transform="rotate(${k * 360 / n} ${cx} ${cy}) translate(0 ${-r0})" d="M${cx} ${cy} `
       + `C${cx - w} ${cy - len * 0.35} ${cx - w * 0.8} ${cy - len} ${cx + w * 0.25} ${cy - len} C${cx + w * 0.9} ${cy - len * 0.7} ${cx + w * 0.5} ${cy - len * 0.3} ${cx} ${cy}Z"/>`).join("")
     + `</g>`;
 }
-// Moving air: each line slides along its way and fades at both ends, so the
-// loop has no seam. Only transform and opacity move: the browser's compositor
-// does it alone, where running the dashes (stroke-dashoffset) repainted the
-// card 60 times a second and made a video on another screen stutter (#170).
 const AIR_KEYFRAMES = `
         @keyframes air-drift {
           0% { opacity: 0; transform: translate(calc(var(--dx, 0px) * -1), calc(var(--dy, -5px) * -1)); }
@@ -47,9 +30,6 @@ const AIR_KEYFRAMES = `
           100% { opacity: 0; transform: translate(var(--dx, 0px), var(--dy, -5px)); }
         }
 `;
-// The air lines, shared by the purifier and the fan. How many show depends on
-// the speed (lv1 to lv3), how fast they run on --spd; the night dims them and
-// heat turns them orange.
 const AIR_CSS = `
         .wind { position: absolute; display: none; overflow: visible; z-index: 7; }
         .wind path {
@@ -73,11 +53,9 @@ ${AIR_KEYFRAMES}        @keyframes wind-r { 0%, 35%, 100% { opacity: 1; } 50%, 8
         @keyframes wind-l { 0%, 35%, 100% { opacity: 0; } 50%, 85% { opacity: 1; } }
 `;
 
-// Inline geometry: left, top, width, height.
 function airBox(cls, x, y, w, h, inner = "") {
   return `<div class="${cls}" style="left: ${x}px; top: ${y}px; width: ${w}px; height: ${h}px">${inner}</div>`;
 }
-// The classes and the variables every purifier and fan drawing carries.
 function airMachine(cls, a, extra) {
   const on = ["run", "night", "heat"].includes(a.mode);
   const c = [cls, extra, `mode-${a.mode || "off"}`, on ? "on" : "", `lv${a.level || 2}`, a.aq ? `aq${a.aq}` : "", a.hum ? "hum" : "",
@@ -87,17 +65,12 @@ function airMachine(cls, a, extra) {
   return `<div class="machine ${c}" style="${style}">`;
 }
 
-// The wood of a ceiling fan's blades: a grain along each blade, which turns
-// with it.
 const FAN_WOOD = `<defs><pattern id="fn-wood" width="3.2" height="88" patternUnits="userSpaceOnUse"><rect width="3.2" height="88" fill="#a86b3c"/>`
   + `<rect x="2.2" width=".7" height="88" fill="#7d4a24" opacity=".7"/><rect x=".6" width=".4" height="88" fill="#c88a55" opacity=".6"/></pattern></defs>`;
 function fanHtml(cls, f) {
   const layout = f.layout || "stand";
   const open = airMachine(cls, f, `fn-${layout}`);
   if (layout === "ceiling") {
-    // The blades turn in a flattened plane. The half nearer the ceiling passes
-    // in front of the motor, the other half behind it, and they start at the
-    // motor's rim so its inside never shows.
     const plane = (front) => `<div class="fn-plane${front ? " front" : ""}" style="left: 4px; top: -5px; width: 88px; height: 88px">`
       + `<svg width="88" height="88" viewBox="0 0 88 88">${front ? "" : FAN_WOOD}${fanBlades(44, 44, 5, 34, 9, 6)}</svg></div>`;
     return `${open}
@@ -107,7 +80,6 @@ function fanHtml(cls, f) {
           ${windLines("", 12, 49, 72, 57, f.winter ? "down" : "up")}
         </div>`;
   }
-  // A cage on a pole: a tall one for the floor, a short one for a desk.
   const table = layout === "table";
   const spokes = Array.from({ length: 16 }, (_, k) => {
     const a = k * Math.PI / 8;

@@ -1,31 +1,22 @@
 // Built by tools/build.mjs from the files of src/: edit those, not this file.
-// The pet_feeder drawing and its CSS, loaded by the card the first time it shows one.
 export default function defineDrawing(deps) {
-// A page still running the card of an earlier release: an arrow to reload.
-if (!deps || deps.__v !== "5.52.3") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
+if (!deps || deps.__v !== "5.53.0") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
 let { ARC_BUTTONS, ARC_COLORS, BATTERY_LAYOUTS, BBQ_LAYOUTS, BLANKET_COLORS, CABINET_COLORS, CAMERA_LAYOUTS, CANDLE_COLORS, CHARGER_MODES, CO2_ALERT, CO2_COLORS, CO2_WARN, CONVECTOR_LAYOUTS, DIFFUSER_LAYOUTS, DOOR_TRANS_S, EV_FLOW_DEFAULT, FT_FLAVORS, FW_LIGHTS, GAS_COLORS, HRV_LAYOUTS, LAMP_LAYOUTS, LAMP_SPOTS, LAMP_WARM, LAPTOP_COLORS, MAILBOX_LAYOUTS, MAILBOX_MAX_LETTERS, MB3_PAL, MOWER_COLORS, MW_DISHES, NETATMO_COLORS, NET_LAYOUTS, OVEN_DISHES, RACK_TRANS_S, ROBOT_FLOORS, ROBOT_FLOOR_COLORS, ROBOT_LAYOUTS, SCREEN_LAYOUTS, SCREEN_LIT, SCREEN_TABLETS, SHADE_COLORS, SHELTER_COLORS, SOFA_COLORS, SOLAR_LAYOUTS, STAIR_MATERIALS, STAR_LAYOUTS, T, TANK_COLORS, TOASTER_LAYOUTS, TOOL_PACK_COLORS, TREE_PALETTES, TV_LIFT_LAYOUTS, VACUUM_COLORS, VEHICLE_COLORS, co2LevelOf, cvF, esc, hueFinishOf, lampColorOf, ntPhotoArea, ntTint, numberOrNull, photoH, t, thsColor, zoneColumns } = deps;
 const NT_FONT = `font-family="Roboto, 'Segoe UI', Helvetica, Arial, sans-serif"`;
-// The text of a display fits its width: a long reading is drawn smaller.
 const ntFit = (text, width, fs) => Math.min(fs, (width - 3) / Math.max(1, String(text || "").length * .6));
 
-// Pet feeders and fountain, drawn after real products. Every piece of kibble
-// is placed by a fixed jitter, so a drawing never changes between two redraws.
 let pfN = 0;
 const pfId = () => `pf${++pfN}`;
 const pfRnd = (i) => { const x = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
 const pfF = (v) => v.toFixed(2);
-// Two recipes, as in a real bag: golden chicken pieces and darker fish ones.
 const PF_TONES = [
   { light: "#dba468", mid: ["#b06a2c", "#9c5a24", "#c7843f", "#8a4c1d", "#d19352"], dark: "#6b3713", gap: "#3b1d09" },
   { light: "#b57650", mid: ["#7a4024", "#6a361d", "#8c5032", "#5c2e18", "#93573a"], dark: "#3a1b0b", gap: "#241105" },
 ];
-// Five shaded fills per heap, lit from the top left like the rest of the card.
 function pfKibDefs(id, tone = 0) {
   const t = PF_TONES[tone];
   return `<defs>${t.mid.map((m, k) => `<radialGradient id="${id}k${k}" cx=".38" cy=".32" r=".8"><stop offset="0" stop-color="${t.light}"/><stop offset=".5" stop-color="${m}"/><stop offset="1" stop-color="${t.dark}"/></radialGradient>`).join("")}</defs>`;
 }
-// One piece seen from above at an angle: a darker edge under a matte top.
-// Rounded triangle, pillow, clover, disc or ring, turned by hand.
 function pfPiece(x, y, s, i, id) {
   const a = pfRnd(i * 3.1) * Math.PI * 2, shape = Math.floor(pfRnd(i * 7.7) * 5), g = `url(#${id}k${i % 5})`;
   const shapeAt = (cy, fill, stroke) => {
@@ -46,8 +37,6 @@ function pfPiece(x, y, s, i, id) {
   return shapeAt(y + s * .32, "#4a250c") + shapeAt(y, g, "#4a250c") + hole + specks
     + `<path d="M${pfF(x - s * .62)} ${pfF(y - s * .12)} Q${pfF(x - s * .45)} ${pfF(y - s * .5)} ${pfF(x + s * .05)} ${pfF(y - s * .52)}" stroke="#ffe6c4" stroke-width="${pfF(s * .16)}" stroke-linecap="round" fill="none" opacity=".35"/>`;
 }
-// A dome of kibble in a bowl: a dark mass for the gaps, then pieces laid
-// from the back to the front, the back ones a little smaller.
 function pfHeap(cx, cy, rx, ry, h, seed = 1, tone = 0, s = 1.5) {
   const id = pfId();
   const dome = (dx) => h * Math.pow(Math.max(0, 1 - (dx / rx) * (dx / rx)), .7);
@@ -65,7 +54,6 @@ function pfHeap(cx, cy, rx, ry, h, seed = 1, tone = 0, s = 1.5) {
   }
   return `${pfKibDefs(id, tone)}<path class="pf-heap" d="${sil}" fill="${PF_TONES[tone].gap}"/>${out}`;
 }
-// Kibble packed behind a window, up to its level.
 function pfFillKib(x, y, w, h, seed = 2, tone = 0) {
   const id = pfId(), s = 1.15;
   let out = "", i = seed * 53, row = 0;
@@ -77,8 +65,6 @@ function pfFillKib(x, y, w, h, seed = 2, tone = 0) {
   }
   return `${pfKibDefs(id, tone)}<rect class="pf-kib" x="${pfF(x)}" y="${pfF(y)}" width="${pfF(w)}" height="${pfF(h)}" fill="${PF_TONES[tone].gap}"/>${out}`;
 }
-// A stainless bowl: rim, shaded inside, the kibble, then the front of the
-// rim drawn again over it so the heap sits in the bowl and not on it.
 function pfBowl(cx, cy, rx, ry, heaps) {
   const id = pfId(), irx = rx - 1.8, iry = ry - 1.2, icy = cy + .3;
   const pile = (heaps || []).map((p) => {
@@ -96,28 +82,21 @@ function pfBowl(cx, cy, rx, ry, heaps) {
     + `<path d="M${pfF(cx - rx * .75)} ${pfF(cy + ry * .62)} Q${cx} ${pfF(cy + ry * 1.08)} ${pfF(cx + rx * .75)} ${pfF(cy + ry * .62)}" stroke="#fff" stroke-width=".7" fill="none" opacity=".8"/>`;
 }
 const pfSoftShadow = (cx, cy, rx, ry) => { const id = pfId(); return `<filter id="${id}" x="-30%" y="-80%" width="160%" height="260%"><feGaussianBlur stdDeviation="2.2"/></filter><ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#000" opacity=".22" filter="url(#${id})"/>`; };
-// Kibble falling from the chute into the bowl, drawn in front of it.
 const pfDrops = (x, y0, fall) => { const id = pfId(); return pfKibDefs(id) + [0, 1, 2, 3].map((i) => `<g transform="translate(${x} ${y0})"${fall ? ` style="--pf-fall: ${fall}px"` : ""}><g class="pf-drop pfd${i + 1}">${pfPiece(i % 2 ? 1.2 : -1, 0, 1.5, i + 11, id)}</g></g>`).join(""); };
-// The shell takes the appliance colour: three stops read from the card.
 const pfMatte = (id) => `<linearGradient id="${id}" x1="0" x2="1"><stop offset="0" style="stop-color: var(--pf-lo)"/><stop offset=".42" style="stop-color: var(--pf-hi)"/><stop offset="1" style="stop-color: var(--pf-lo)"/></linearGradient>`;
 const pfDomeGrad = (id) => `<radialGradient id="${id}" cx=".4" cy=".25" r=".9"><stop offset="0" style="stop-color: var(--pf-hi)"/><stop offset="1" style="stop-color: var(--pf-lo)"/></radialGradient>`;
-// The base seen from the front: a rounded tray as wide as the body, its
-// front edge showing its thickness, the bowl sunk into it.
 function pfTray(cx, w, yb, yf, grad, t = 4, r = 9) {
   const L = cx - w, R = cx + w;
   const face = `M${L + r} ${yb} H${R - r} Q${R} ${yb} ${R} ${yb + r} V${yf - r} Q${R} ${yf} ${R - r} ${yf} H${L + r} Q${L} ${yf} ${L} ${yf - r} V${yb + r} Q${L} ${yb} ${L + r} ${yb} Z`;
   const wall = `M${L} ${yf - r} Q${L} ${yf} ${L + r} ${yf} H${R - r} Q${R} ${yf} ${R} ${yf - r} V${yf - r + t} Q${R} ${yf + t} ${R - r} ${yf + t} H${L + r} Q${L} ${yf + t} ${L} ${yf - r + t} Z`;
   return `<path d="${wall}" fill="url(#${grad})"/><path d="${wall}" fill="#000" opacity=".18"/><path class="pf-tray" d="${face}" style="fill: var(--pf-body)"/><path d="M${L + r} ${yf - .4} H${R - r}" stroke="#fff" stroke-width=".6" opacity=".35"/>`;
 }
-// The screen: what the feeder says, green at rest, blue while it serves,
-// red when it wants a hand. Long text is drawn smaller to fit.
 function pfLcd(x, y, w, h, text, fs) {
   const size = ntFit(text, w, fs);
   return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="1.8" fill="#141a21" stroke="#0a0d11" stroke-width=".5"/>`
     + `<rect x="${x + .8}" y="${y + .8}" width="${w - 1.6}" height="${pfF(h * .38)}" rx="1.2" fill="#fff" opacity=".05"/>`
     + (text ? `<text class="pf-lcd" x="${x + w / 2}" y="${pfF(y + h / 2 + size * .36)}" font-size="${pfF(size)}" font-weight="700" text-anchor="middle" ${NT_FONT}>${esc(text)}</text>` : "");
 }
-// A window on the kibble, filled up to its level from the bottom.
 function pfWindow(x, y0, y1, w, lvl, seed, tone = 0, amber = false) {
   const id = pfId(), top = y1 - (y1 - y0) * lvl, r = w / 2;
   const glass = amber ? `<defs><linearGradient id="${id}a" x1="0" x2="1"><stop offset="0" stop-color="#7a4a1a"/><stop offset=".5" stop-color="#c9893f"/><stop offset="1" stop-color="#7a4a1a"/></linearGradient></defs>` : "";
@@ -126,11 +105,8 @@ function pfWindow(x, y0, y1, w, lvl, seed, tone = 0, amber = false) {
     + `<clipPath id="${id}c"><rect x="${x}" y="${y0}" width="${w}" height="${y1 - y0}" rx="${r}"/></clipPath>`
     + `<g clip-path="url(#${id}c)">${food}<rect x="${x}" y="${y0}" width="${pfF(w * .35)}" height="${y1 - y0}" fill="#fff" opacity=".1"/></g>`;
 }
-// The resting level of a tank the card cannot read: about half full.
 const pfLvl = (pct, empty) => empty ? 0 : pct === null || pct === undefined ? .6 : Math.max(0, Math.min(1, pct / 100));
 
-// Square tank, after the Petlibro Granary: a rounded column, an amber window
-// on the food, a wide base with its steel bowl.
 function pfTower(d) {
   const b = pfId(), base = pfId(), lid = pfId();
   return `<defs>${pfMatte(b)}${pfMatte(base)}${pfDomeGrad(lid)}</defs>
@@ -147,8 +123,6 @@ ${pfLcd(49, 60, 22, 8, d.screen, 6.4)}
 ${pfBowl(60, 99, 17, 5.6, d.served ? [{ h: d.feeding ? 10 : 8, seed: 3 }] : [])}
 ${d.feeding ? pfDrops(60, 78, 17) : ""}`;
 }
-// Round tank, after the Aqara C1: a cylinder with a domed top, a tall window
-// on the kibble and a round tray holding the bowl.
 function pfCanister(d) {
   const b = pfId(), dome = pfId(), tray = pfId();
   return `<defs>${pfMatte(b)}${pfMatte(tray)}${pfDomeGrad(dome)}</defs>
@@ -165,8 +139,6 @@ ${pfLcd(50, 22.6, 20, 7.8, d.screen, 6.2)}
 ${pfBowl(60, 99.5, 17, 5.6, d.served ? [{ h: d.feeding ? 10 : 8, seed: 5 }] : [])}
 ${d.feeding ? pfDrops(60, 79, 17) : ""}`;
 }
-// Two bowls, after the Granary dual: the same column over a wider base, a
-// splitter and two spouts feeding two steel bowls.
 function pfDouble(d) {
   const b = pfId(), base = pfId(), lid = pfId();
   const spout = (s) => `<path d="M${60 - s * 7} 82 L${60 - s * 19} 87.5 Q${60 - s * 21.5} 88.6 ${60 - s * 22.5} 87 L${60 - s * 23} 86 Q${60 - s * 23} 84.5 ${60 - s * 21} 83.6 L${60 - s * 9} 79.5 Z" fill="#4b535d" stroke="#0a0c0f" stroke-width=".5"/><ellipse class="pf-chute" cx="${60 - s * 21.4}" cy="88" rx="2.6" ry="1" fill="#050607"/>`;
@@ -186,8 +158,6 @@ ${pfBowl(37, 99, 15, 5, heaps(9))}
 ${pfBowl(83, 99, 15, 5, heaps(11))}
 ${d.feeding ? pfDrops(38.4, 89) + pfDrops(81.6, 89) : ""}`;
 }
-// Two hoppers over one split bowl, after the PetKit YumShare: a tall
-// cabinet, 01 and 02 printed over two windows, one recipe each.
 function pfDualSplit(d) {
   const b = pfId(), tray = pfId();
   const half = (dx, seed, tone, served) => served ? [{ dx, h: 6.5, seed, s: 1.3, tone }] : [];
@@ -206,9 +176,6 @@ ${pfBowl(60, 99.5, 20, 6, [...half(-.5, 13, 0, d.servedA), ...half(.5, 17, 1, d.
 <path d="M60 94 V105" stroke="#8e98a2" stroke-width="1.2"/>
 ${d.feeding ? (d.servedA ? pfDrops(54, 88) : "") + (d.servedB ? pfDrops(66, 88) : "") : ""}`;
 }
-// Wet food, after the Petlibro Polar: a lid over a turning tray; one dish of
-// pate shows in the opening at the front, and while it serves the tray slides
-// the next dish in from the right.
 function pfRotary(d) {
   const b = pfId(), top = pfId(), food = pfId(), clip = pfId(), well = pfId();
   const dish = (x) => `<ellipse cx="${x}" cy="66" rx="13.5" ry="6" fill="#dfe4e9" stroke="#9aa3ad" stroke-width=".5"/><ellipse class="pf-dish" cx="${x}" cy="66.4" rx="11.6" ry="4.8" fill="${d.served ? `url(#${food})` : "#b7c0c8"}"/>${d.served ? `<path d="M${x - 7} 66 q2.3 -1.4 4.7 0 q2.3 -1.4 4.7 0 q2.3 -1.4 4.7 0" stroke="#6d3f28" stroke-width=".5" fill="none" opacity=".7"/>` : ""}`;
@@ -230,9 +197,6 @@ ${pfSoftShadow(60, 96, 46, 6)}
 ${pfLcd(50, 79.6, 20, 7.8, d.screen, 6.2)}`;
 }
 const PF_DRAW = { canister: pfCanister, double: pfDouble, dual_split: pfDualSplit, rotary: pfRotary };
-// The two single columns fill a third of the drawing's width, so they are
-// drawn a third larger around their foot: the kibble falling reads at card
-// size, in the compact side layout above all (#71).
 const PF_GROW = { tower: 1.35, canister: 1.35 };
 function pfSvg(layout, d) {
   pfN = 0;
@@ -245,12 +209,7 @@ function pfSvg(layout, d) {
 
 return {
 draw: (_cls, ctx) => {
-    // Five families, all drawn in one picture: the square tower (default),
-    // the round tank, the double with two bowls, the two hoppers over one
-    // split bowl, and the wet-food feeder with its turning tray.
     const layout = ctx.feederLayout || "";
-    // Two hoppers empty one at a time. An empty state that names no hopper
-    // (a fault that says "no food") empties both.
     const sides = layout !== "dual_split" || !ctx.feederEmpty ? []
       : ctx.feederEmptyA || ctx.feederEmptyB ? [ctx.feederEmptyA ? "empty-a" : "", ctx.feederEmptyB ? "empty-b" : ""]
       : ["empty-a", "empty-b"];

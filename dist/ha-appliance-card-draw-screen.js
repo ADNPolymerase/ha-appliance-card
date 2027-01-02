@@ -1,16 +1,9 @@
 // Built by tools/build.mjs from the files of src/: edit those, not this file.
-// The screen drawing and its CSS, loaded by the card the first time it shows one.
 export default function defineDrawing(deps) {
-// A page still running the card of an earlier release: an arrow to reload.
-if (!deps || deps.__v !== "5.52.3") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
+if (!deps || deps.__v !== "5.53.0") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
 let { ARC_BUTTONS, ARC_COLORS, BATTERY_LAYOUTS, BBQ_LAYOUTS, BLANKET_COLORS, CABINET_COLORS, CAMERA_LAYOUTS, CANDLE_COLORS, CHARGER_MODES, CO2_ALERT, CO2_COLORS, CO2_WARN, CONVECTOR_LAYOUTS, DIFFUSER_LAYOUTS, DOOR_TRANS_S, EV_FLOW_DEFAULT, FT_FLAVORS, FW_LIGHTS, GAS_COLORS, HRV_LAYOUTS, LAMP_LAYOUTS, LAMP_SPOTS, LAMP_WARM, LAPTOP_COLORS, MAILBOX_LAYOUTS, MAILBOX_MAX_LETTERS, MB3_PAL, MOWER_COLORS, MW_DISHES, NETATMO_COLORS, NET_LAYOUTS, OVEN_DISHES, RACK_TRANS_S, ROBOT_FLOORS, ROBOT_FLOOR_COLORS, ROBOT_LAYOUTS, SCREEN_LAYOUTS, SCREEN_LIT, SCREEN_TABLETS, SHADE_COLORS, SHELTER_COLORS, SOFA_COLORS, SOLAR_LAYOUTS, STAIR_MATERIALS, STAR_LAYOUTS, T, TANK_COLORS, TOASTER_LAYOUTS, TOOL_PACK_COLORS, TREE_PALETTES, TV_LIFT_LAYOUTS, VACUUM_COLORS, VEHICLE_COLORS, co2LevelOf, cvF, esc, hueFinishOf, lampColorOf, ntPhotoArea, ntTint, numberOrNull, photoH, t, thsColor, zoneColumns } = deps;
-// [top of the drawing, its height, how much larger it is drawn].
 const SCREEN_BANDS = { tv_feet: [28, 66, 2], tv_stand: [26, 68, 2], tv_wall: [25, 62, 2], projector: [0, 87, 1.8], computer: [24, 62, 1.6], laptop: [24, 64, 1.6],
   tablet_wall: [26, 59, 2], tablet_frame: [26, 59, 2], tablet_portrait: [24, 64, 2], mirror: [0, 100, 1.4] };
-// A box with rounded corners in three-quarter view, its depth going up and
-// to the right at 45 degrees: the top and the side are the rounded outline
-// swept back, so a rounded corner stays rounded on every face. They meet at
-// the corner's 45 degree point, where the curve turns from one to the other.
 function ntRoundBox(x0, y0, w, h, d, r, front, side, top, stroke = "") {
   const x1 = x0 + w, y1 = y0 + h, k = r * Math.SQRT1_2;
   const n = (v) => +v.toFixed(2);
@@ -23,14 +16,8 @@ function ntRoundBox(x0, y0, w, h, d, r, front, side, top, stroke = "") {
   return `<path d="${topFace}" fill="${top}"/><path d="${sideFace}" fill="${side}"/>
 <path d="${frontFace}" fill="${front}"${stroke ? ` stroke="${stroke}" stroke-width=".7"` : ""}/>`;
 }
-// How wide the drawing is then, in px: as tall as the others, 240 px at most.
 const photoBoxStyle = (ph) => photoH(ph) >= 134.9 ? "" : ` style="--ph-w: ${Math.round(Math.min(240, 108 * 120 / ph.h))}px; --ph-r: ${+(120 / ph.h).toFixed(4)}"`;
 const photoBoxClass = (ph) => photoH(ph) >= 134.9 ? "" : " ph-wide";
-// The pictures a lit screen can show. The logo's three animations share one
-// delay, so it reaches a corner exactly when the flash and the confetti go
-// off: the two bounces take 4.1 s and 2.9 s, and they meet at an end together
-// every 118.9 s. Starting 30 s in, the first corner is a minute and a half
-// away rather than right away.
 const SCREEN_CODE_COLORS = ["#c792ea", "#82aaff", "#ffcb6b", "#c3e88d", "#89ddff", "#f78c6c"];
 function screenPictureHtml(img, sc = {}) {
   const at = (x, y, w, h) => `left: ${x}%; top: ${y}%; width: ${w}%; height: ${h}%`;
@@ -94,7 +81,6 @@ function laptopKeys(classic) {
     const keys = (r === 4 ? [1, 1, 1, 1.2, 5.6, 1.2, 1, 1, 1] : Array(14).fill(1)).concat(pad);
     let u = 0;
     for (const [i, w] of keys.entries()) {
-      // The gap before the keypad is a gap, not a key.
       if (classic && i === keys.length - 4) { u += w; continue; }
       const a = u + 0.12, b = u + w - 0.12;
       cells.push(`${at(y0, a).toFixed(2)},${y0} ${at(y0, b).toFixed(2)},${y0} ${at(y1, b).toFixed(2)},${y1} ${at(y1, a).toFixed(2)},${y1}`);
@@ -103,10 +89,6 @@ function laptopKeys(classic) {
   });
   return `<svg class="lap-keys" viewBox="0 0 96 106" aria-hidden="true">${cells.map((c) => `<polygon points="${c}"/>`).join("")}</svg>`;
 }
-// A smart mirror (HACF #264; MagicMirror\u00b2 and its like): a black frame
-// round two-way glass. Lit, the screen behind it writes in white on the
-// dark glass, MagicMirror's way: the clock and the date, the weather, the
-// next appointments and a greeting, the rest of it a mirror; off, a mirror.
 let mirN = 0;
 function mirrorSvg(sc, lit) {
   const id = (k) => `mir${++mirN}${k}`;
@@ -134,7 +116,6 @@ ${ui}
 <polygon points="${gx + 26},${gy} ${gx + 31},${gy} ${gx + 15},${gy + gh} ${gx + 10},${gy + gh}" fill="#fff" opacity="${lit ? ".03" : ".18"}"/>
 <path d="M${x0 + .6} ${y0 + .6} H${x0 + w - .6}" stroke="#fff" stroke-opacity=".25" stroke-width=".6"/></svg>`;
 }
-// A weather condition's small white glyph, MagicMirror's way.
 function weatherGlyph(cond, cx, cy) {
   const sun = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#fff" stroke-width=".6"/>${[0, 45, 90, 135, 180, 225, 270, 315].map((a) => { const t = a * Math.PI / 180; return `<path d="M${(x + Math.cos(t) * (r + 1)).toFixed(2)} ${(y + Math.sin(t) * (r + 1)).toFixed(2)} L${(x + Math.cos(t) * (r + 2.2)).toFixed(2)} ${(y + Math.sin(t) * (r + 2.2)).toFixed(2)}" stroke="#fff" stroke-width=".55" stroke-linecap="round"/>`; }).join("")}`;
   const cloud = (x, y) => `<path d="M${x - 4} ${y + 2} h8 a2.2 2.2 0 0 0 0 -4.4 a3 3 0 0 0 -5.6 -.8 a2.4 2.4 0 0 0 -2.4 5.2 Z" fill="#0d1013" stroke="#fff" stroke-width=".6" stroke-linejoin="round"/>`;
@@ -146,12 +127,6 @@ function weatherGlyph(cond, cx, cy) {
       : /lightning/.test(cond) ? `<path d="M${cx} ${cy + 2.6} l-1 2 h1.4 l-.8 1.8" stroke="#fff" stroke-width=".55" fill="none"/>` : "";
   return cloud(cx, cy) + drops;
 }
-// A projector's motorised screen (HACF #264; Elite Screens Spectrum, Celexon,
-// Lumene): its case under the ceiling, the canvas down as far as the cover
-// is, its black drop and borders round the white picture area, its weighted
-// bar and pull tab. The picture is the projector's, so it stays where it
-// lands and shows only on what of the canvas is down. Moving, the canvas
-// sways the way it goes and an arrow says which.
 function projScreenHtml(ps, glassInner) {
   const H = 49, top = 4.4, d = Math.max(0, Math.min(1, Number(ps.down) || 0));
   const r = (v) => Math.round(v * 100) / 100;
@@ -165,12 +140,6 @@ function projScreenHtml(ps, glassInner) {
     + `<div class="pscr-bar" style="left: 1px; top: ${r(yb - 1.4)}px; width: 94px; height: 2.6px"></div><div class="pscr-tab" style="left: 44px; top: ${r(yb + 1)}px; width: 8px; height: 1.8px"></div>`
     + `<div class="pscr-case" style="left: 0; top: 0; width: 96px; height: ${top + .2}px"></div>${arrow}</div>`;
 }
-// A television in its motorised lift cabinet (HACF #264; Touchstone, Nexus
-// 21, a motorised column in a sideboard): the wooden cabinet in three
-// quarters, its lid's slot, and the TV on its column, out of the slot as far
-// as the cover is open and hidden in the cabinet when closed. What the TV
-// plays shows on what of it is out. Moving, it bobs the way it goes and an
-// arrow says which.
 function tvLiftHtml(lift, tvInner) {
   const up = Math.max(0, Math.min(1, Number(lift.up) || 0));
   const r = (v) => Math.round(v * 100) / 100;
@@ -220,11 +189,6 @@ function screenHtml(cls, sc) {
       + box("scr-neck", 30, 68, 8, 13) + box("scr-base", 20, 80, 28, 4) + box("scr-tower", 72, 34, 20, 50)
       + box("scr-slot", 75, 40, 14, 1.5) + box("scr-slot", 75, 44, 14, 1.5) + box("scr-led", 80.8, 76, 2.4, 2.4);
   } else if (layout === "laptop") {
-    // A laptop open on the desk: its lid upright with the screen, the
-    // keyboard and the trackpad on the deck seen from above, a light on the
-    // front edge, and its cable while it charges.
-    // The classic one: a thicker bezel and base, the keypad, the trackpad
-    // off centre with its two buttons, a sticker on the palm rest.
     const classic = sc.laptopStyle === "classic";
     body = box("lap-shadow", 4, 82, 88, 6) + box("scr-bezel lap-lid", 16, 26, 64, 41)
       + (classic ? `<div class="scr-glass" style="left: 20px; top: 29.5px; width: 56px; height: 33.5px">${glassInner}</div>` + box("lap-brand", 45, 64.6, 6, 0.9)
@@ -236,10 +200,6 @@ function screenHtml(cls, sc) {
         : box("lap-pad", 38, 77.9, 20, 3.6) + box("lap-edge", 6, 82.4, 84, 2.4) + box("lap-notch", 42, 82.4, 12, 0.9) + box("scr-led", 12, 82.9, 2, 1.2))
       + (sc.charging ? box("lap-cable", 90, 79, 6, 1.4) + `<svg class="tab-bolt" viewBox="0 0 10 14" style="left: 88px; top: 71px"><path d="M6 0 0 8h4l-1 6 6-8H5z"/></svg>` : "");
   } else if (tablet) {
-    // A wall tablet, drawn on its patch of wall (#62): flat on its mount, in
-    // a wooden frame like a picture, or upright with a light bar on top. Its
-    // front camera lights when it sees someone, and its cable only hangs
-    // from it while it charges.
     const glass = (x, y, w, h) => `<div class="scr-glass tab-glass" style="left: ${x}px; top: ${y}px; width: ${w}px; height: ${h}px">${glassInner}</div>`;
     const bolt = (x, y) => (sc.charging ? `<svg class="tab-bolt" viewBox="0 0 10 14" style="left: ${x}px; top: ${y}px"><path d="M6 0 0 8h4l-1 6 6-8H5z"/></svg>` : "");
     if (layout === "tablet_frame") {
@@ -256,14 +216,8 @@ function screenHtml(cls, sc) {
   } else if (layout === "mirror") body = mirrorSvg(sc, SCREEN_LIT.includes(mode));
   else body = tv(30) + box("scr-foot l", 12, 84, 3, 8) + box("scr-foot r", 81, 84, 3, 8);
   const lit = SCREEN_LIT.includes(mode) ? " scr-lit" : "";
-  // A television is wider than it is tall, and a computer too with its
-  // tower, so in the box every other appliance fits in they came out small.
-  // They are drawn larger, in a box cut to their own height, and so is the
-  // projector's screen, as large as a television's.
   const band = sc.lift && TV_LIFT_LAYOUTS.includes(layout) ? [28, 85, 2] : SCREEN_BANDS[layout];
   const px = (v) => Math.round(v * 10) / 10;
-  // On a narrow card, a phone's two columns, the drawing shrinks to the
-  // width there is: --scr-fit, set by the card from that width, never above 1.
   const fit = "var(--scr-fit, 1)";
   const inner = band
     ? `<div class="scr-zoom" style="left: 0; top: calc(${px(-band[0] * band[2])}px * ${fit}); transform: scale(calc(${band[2]} * ${fit}))">${body}</div>`
@@ -275,8 +229,6 @@ function screenHtml(cls, sc) {
         <div class="machine ${cls} scr-${layout} mode-${mode}${lit}${layout === "laptop" ? ` lap-st-${sc.laptopStyle === "classic" ? "classic" : "thin"}` : ""}${layout === "laptop" && LAPTOP_COLORS[sc.color] ? ` lap-${sc.color}` : ""}${sc.muted ? " muted" : ""}${tablet ? " tablet" : ""}${sc.charging ? " charging" : ""}${sc.seen ? " seen" : ""}${sc.tower ? ` tw-${sc.tower}` : ""}"${size}>${inner}</div>`;
 }
 
-// Your own photo for the types drawn in HTML (HACF #165): the photo in the
-// same box as ntPhoto's, cut to its crop, what moves drawn over it in SVG.
 function photoSvg(ph, over) {
   const href = esc(ph.href), H = photoH(ph);
   let img;

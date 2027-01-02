@@ -19589,4 +19589,275 @@ function suggestOf(type, stateId, list) {
   check('second lecteur : un ecran sans classe d enceinte', k({ speaker_layout: undefined }, W('on', { device_class: 'tv', friendly_name: 'X' })), false);
 }
 
+// ── What a cycle used, the time left from past cycles, the periods (5.53) ─────
+// What the calls answer: each history row by its entity, and the statistics.
+const answers = (hist, stats = {}) => msg => Promise.resolve(Object.fromEntries((msg.entity_ids || msg.statistic_ids)
+  .map(id => [id, msg.type.startsWith('recorder') ? (stats[msg.period] || {})[id] || [] : hist[id] || []])));
+const nbs = v => (v === null ? null : v.replace(/\u00a0/g, ' ').replace(/\u202f/g, ' '));
+freezeClock(new Date(T0).toISOString());
+const USE = 'Used';
+const W_IDLE = { state: 'Idle', attributes: {} };
+const KWH = { attributes: { unit_of_measurement: 'kWh' } };
+{
+  const states = { 'sensor.w': W_IDLE, 'sensor.e': { state: '101.5', ...KWH }, 'sensor.water': { state: '900', attributes: { unit_of_measurement: 'L' } } };
+  const hist = {
+    'sensor.w': [H('Idle', -300), H('Running', -200), H('Finished', -120)],
+    'sensor.e': [P(100, -201), P(100.4, -180), P('unavailable', -170), P(100.9, -118), P(101.5, -60)],
+    'sensor.water': [P(800, -201), P(830, -190), P(852, -150), P(900, -30)],
+  };
+  const cfg = { ...LC, energy_entity: 'sensor.e', energy_price: '0.25', cycle_water_entity: 'sensor.water' };
+  const h = withHistory(cfg, states, answers(hist));
+  await settle(); await settle();
+  check('conso cycle : energie, cout et eau', nbs(infoLine(markup(h.card), USE)), '0.9 kWh · €0.23 · 52 L');
+  check('conso cycle : une seule lecture de plus', h.calls.length, 2);
+  check('conso cycle : lue autour du cycle', h.calls[1].start_time, at(-200));
+  check('conso cycle : et jusqu a cinq minutes apres', h.calls[1].end_time, at(-115));
+  h.card._render();
+  check('conso cycle : pas relue a chaque dessin', h.calls.length, 2);
+  const m3 = withHistory({ ...cfg, energy_entity: undefined }, { ...states, 'sensor.water': { state: '1', attributes: { unit_of_measurement: 'm³' } } },
+    answers({ ...hist, 'sensor.water': [P(1, -201), P(1.052, -150)] }));
+  await settle(); await settle();
+  check('conso cycle : un compteur en m3, dit en litres', nbs(infoLine(markup(m3.card), USE)), '52 L');
+  const none = withHistory(LC, states, answers(hist));
+  await settle(); await settle();
+  check('conso cycle : rien a dire sans compteur', infoLine(markup(none.card), USE), null);
+  const off = withHistory({ ...cfg, show_last_cycle: false }, states, answers(hist));
+  await settle(); await settle();
+  check('conso cycle : pas sans le dernier cycle', off.calls.length, 0);
+  const on = withHistory(cfg, { ...states, 'sensor.w': { state: 'Running', attributes: {} } }, answers(hist));
+  await settle(); await settle();
+  check('conso cycle : pas pendant un cycle', infoLine(markup(on.card), USE), null);
+  // A meter that starts from zero on the way, and one that only dips.
+  const reset = withHistory(cfg, states, answers({ ...hist, 'sensor.e': [P(3, -201), P(3.5, -180), P(0.2, -160), P(0.6, -130)] }));
+  await settle(); await settle();
+  check('conso cycle : un compteur remis a zero', nbs(infoLine(markup(reset.card), USE)).startsWith('1.1 kWh'), true);
+  const dip = withHistory(cfg, states, answers({ ...hist, 'sensor.e': [P(100, -201), P(100.5, -180), P(100.4, -160), P(100.6, -130)] }));
+  await settle(); await settle();
+  check('conso cycle : un creux n est pas une remise a zero', nbs(infoLine(markup(dip.card), USE)).startsWith('0.6 kWh'), true);
+  // A tariff that changes half way through: each half at its own price.
+  const tariff = withHistory({ ...cfg, energy_price: 'sensor.price' }, { ...states, 'sensor.price': { state: '0.5', attributes: {} } },
+    answers({ ...hist, 'sensor.e': [P(100, -201), P(101, -180), P(102, -130)], 'sensor.price': [P(0.1, -400), P(0.3, -150), P(0.5, -100)] }));
+  await settle(); await settle();
+  check('conso cycle : chaque heure a son prix', nbs(infoLine(markup(tariff.card), USE)).startsWith('2 kWh · €0.40'), true);
+}
+{
+  // A plug alone: one hour at 2000 W, then half an hour at 100 W.
+  const rows = [P(1, -300), P(2000, -200), P(100, -140), P(1, -110)];
+  const cfg = { ...PLUG, show_last_cycle: true, power_off_delay: 0, energy_price: 0.2 };
+  const h = withHistory(cfg, plugSt(1), answers({ 'sensor.p_w': rows }));
+  await settle(); await settle(); await settle();
+  check('conso cycle : sous la courbe d une prise', nbs(infoLine(markup(h.card), USE)), '2.1 kWh · €0.41');
+  check('conso cycle : la courbe deja lue sert', h.calls.length, 1);
+  const kw = withHistory({ ...cfg, appliance_type: 'washer', state_entity: 'sensor.w' }, { 'sensor.w': W_IDLE, 'sensor.p_w': { state: '0', attributes: { unit_of_measurement: 'kW' } } },
+    answers({ 'sensor.p_w': [P(0, -300), P(2, -200), P(0, -140)] }));
+  await settle(); await settle(); await settle();
+  check('conso cycle : une prise en kW', nbs(infoLine(markup(kw.card), USE)), '2 kWh · €0.40');
+}
+{
+  // The cycle has just ended: a late meter is read again a little after.
+  const hist = { 'sensor.w': [H('Idle', -300), H('Running', -60), H('Finished', -1)], 'sensor.e': [P(10, -61), P(10.2, -30)] };
+  const h = withHistory({ ...LC, energy_entity: 'sensor.e' }, { 'sensor.w': W_IDLE, 'sensor.e': { state: '10.2', ...KWH } }, answers(hist));
+  await settle(); await settle();
+  check('conso cycle : a peine fini', nbs(infoLine(markup(h.card), USE)), '0.2 kWh');
+  check('conso cycle : une relecture est prevue', !!h.card._useTimer, true);
+  hist['sensor.e'].push(P(10.8, 2));
+  setClock(4);
+  h.card._render(); await settle(); await settle();
+  check('conso cycle : le compteur en retard est relu', nbs(infoLine(markup(h.card), USE)), '0.8 kWh');
+  h.card.disconnectedCallback();
+  check('conso cycle : plus de relecture une fois la carte partie', h.card._useTimer, null);
+  freezeClock(new Date(T0).toISOString());
+}
+
+// The door still closed after a cycle.
+{
+  const REM = { appliance_type: 'washer', state_entity: 'sensor.w', door_entity: 'binary_sensor.d', door_reminder: true };
+  const st = (door, lc = -500, w = 'Idle') => ({ 'sensor.w': { state: w, attributes: {} }, 'binary_sensor.d': { state: door, attributes: {}, last_changed: at(lc) } });
+  const hist = { 'sensor.w': [H('Idle', -300), H('Running', -100), H('Finished', -25)], 'binary_sensor.d': [H('off', -400)] };
+  const says = h => { const m = /<span class="label">(Finished [^<]* still closed)<\/span>/.exec(markup(h.card)); return m ? nbs(m[1]) : null; };
+  const run = async (cfg, states, rows = hist) => { const h = withHistory(cfg, states, answers(rows)); await settle(); await settle(); await settle(); return h; };
+  const h = await run(REM, st('off'));
+  check('porte : fini, porte toujours fermee', says(h), 'Finished 25 min ago, door still closed');
+  check('porte : sans la ligne du dernier cycle', infoLine(markup(h.card), 'Last cycle'), null);
+  check('porte : un battement pour les minutes', !!h.card._reminderTimer, true);
+  const again = (states) => { h.card._hass = { ...h.card._hass, states: HASS(states).states }; h.card._render(); };
+  again(st('on', 0));
+  check('porte : ouverte, plus rien', says(h), null);
+  again(st('off', 0));
+  await settle(); await settle();
+  check('porte : refermee, toujours rien', says(h), null);
+  check('porte : restee ouverte pendant le cycle', says(await run(REM, st('off', -5), { ...hist, 'binary_sensor.d': [H('off', -400), H('on', -40), H('off', -5)] })), null);
+  h.card.disconnectedCallback();
+  check('porte : arretee au retrait', h.card._reminderTimer, null);
+  check('porte : ouverte pendant que la carte etait fermee', says(await run(REM, st('off', -10), { ...hist, 'binary_sensor.d': [H('off', -400), H('on', -12), H('off', -10)] })), null);
+  check('porte : un redemarrage n est pas une ouverture', says(await run(REM, st('off', -10), { ...hist, 'binary_sensor.d': [H('off', -400), H('unavailable', -12), H('off', -10)] })), 'Finished 25 min ago, door still closed');
+  check('porte : inversee, un trou n est pas une ouverture', says(await run({ ...REM, door_invert: true }, st('on', -10), { ...hist, 'binary_sensor.d': [H('on', -400), H('unavailable', -12), H('on', -10)] })), 'Finished 25 min ago, door still closed');
+  check('porte : pas avant le delai', says(await run({ ...REM, door_reminder: 30 }, st('off'))), null);
+  check('porte : passe le delai', says(await run({ ...REM, door_reminder: 20 }, st('off'))), 'Finished 25 min ago, door still closed');
+  check('porte : pas pendant un cycle', says(await run(REM, st('off', -500, 'Running'))), null);
+  check('porte : pas sans la demander', says(await run({ ...REM, door_reminder: undefined }, st('off'))), null);
+  check('porte : pas avec un capteur muet', says(await run(REM, st('unavailable'))), null);
+  check('porte : pas sur un four', says(await run({ ...REM, appliance_type: 'oven' }, st('off'))), null);
+}
+
+// The time left, from past cycles.
+{
+  const LEFT = 'Remaining time';
+  const day = 24 * 60;
+  const EST = { appliance_type: 'washer', state_entity: 'sensor.w', estimate_remaining: true };
+  const past = (...mins) => mins.flatMap((m, i) => [H('Running', -(mins.length - i) * day), H('Finished', -(mins.length - i) * day + m)]);
+  const run = async (cfg, ran, rows, more = {}) => {
+    const h = withHistory({ ...EST, ...cfg }, { 'sensor.w': wst('Running', -ran), ...more.states }, answers({ 'sensor.w': [H('Idle', -9 * day), ...rows, H('Running', -ran)], ...more.hist }, more.stats));
+    await settle(); await settle(); await settle(); await settle();
+    return h;
+  };
+  const left = h => { const v = nbs(infoLine(markup(h.card), LEFT)); return v === null ? null : v.split(' · ')[0]; };
+  const a = await run({}, 30, past(80, 90, 100));
+  check('estimation : la mediane des cycles passes', left(a), '≈ 1h00');
+  check('estimation : et l heure de fin', nbs(infoLine(markup(a.card), LEFT)).split(' · ')[1].includes(new Date(T0 + 60 * MIN).toLocaleTimeString('en', { hour: '2-digit', minute: '2-digit' })), true);
+  check('estimation : la barre avance', barWidth(markup(a.card)), '33');
+  check('estimation : elle bat', !!a.card._countdownTimer, true);
+  check('estimation : dix jours d histoire', a.calls.some(c => c.start_time === at(-10 * day)), true);
+  a.card.disconnectedCallback();
+  check('estimation : les cycles plus courts ne comptent plus', left(await run({}, 50, past(45, 45, 45, 120))), '≈ 1h10');
+  check('estimation : passe le plus long', infoLine(markup((await run({}, 101, past(80, 90, 100))).card), LEFT), 'Almost done');
+  check('estimation : un seul cycle ne suffit pas', left(await run({}, 30, past(90))), null);
+  check('estimation : un rincage n est pas un cycle', left(await run({}, 30, past(5, 6, 90))), null);
+  check('estimation : pas sans la demander', left(await run({ estimate_remaining: false }, 30, past(80, 90, 100))), null);
+  check('estimation : le temps de la machine passe devant', left(await run({ remaining_time_entity: 'sensor.r' }, 30, past(80, 90, 100), { states: { 'sensor.r': secs(600) } })), '10 min');
+  check('estimation : la duree donnee', left(await run({ typical_duration: 45 }, 30, [])), '≈ 15 min');
+  check('estimation : la duree donnee, depassee', infoLine(markup((await run({ typical_duration: 20 }, 30, [])).card), LEFT), 'Almost done');
+  // The same programme's cycles alone, once there are two.
+  const prog = { states: { 'sensor.pr': { state: 'Cotton', attributes: {} } }, hist: { 'sensor.pr': [H('Quick', -9 * day), H('Cotton', -3 * day - 5), H('Quick', -2 * day - 5), H('Cotton', -day - 5)] } };
+  check('estimation : par programme', left(await run({ program_entity: 'sensor.pr' }, 30, past(150, 45, 170), prog)), '≈ 2h10');
+  // A plug: from its five-minute statistics.
+  const s5 = (from, n, max) => Array.from({ length: n }, (_, k) => ({ start: T0 + (from + 5 * k) * MIN, max }));
+  const stats = { '5minute': { 'sensor.p_w': [...s5(-2 * day, 7, 1500), ...s5(-2 * day + 35, 1, 1), ...s5(-2 * day + 40, 9, 300), ...s5(-day, 17, 1500)] } };
+  const PW = { ...PLUG, appliance_type: 'washer', estimate_remaining: true };
+  const p = withHistory(PW, plugSt(1500), answers({ 'sensor.p_w': [P(1, -60), P(1500, -20)] }, stats));
+  await settle(); await settle(); await settle(); await settle();
+  check('estimation : une prise, par ses statistiques', left(p), '≈ 1h00');
+  check('estimation : pas dix jours de releves bruts', p.calls.some(c => c.type === 'history/history_during_period' && T0 - Date.parse(c.start_time) > 2 * day * MIN), false);
+}
+
+// The day, the week and the month.
+{
+  const hour = (h, v) => ({ start: new Date(2026, 7, 12, h).getTime(), ...v });
+  const ago = (d, v) => ({ start: new Date(2026, 7, 12 - d, 9).getTime(), ...v });
+  freezeClock(new Date(2026, 7, 12, 10, 30).toISOString());
+  const E = { appliance_type: 'fridge', energy_entity: 'sensor.e', fridge_temperature_entity: 'sensor.t', energy_price: 0.2, energy_periods: ['month', 'day', 'week'] };
+  const st = { 'sensor.e': { state: '500', ...KWH }, 'sensor.t': { state: '4', attributes: { unit_of_measurement: '°C' } }, 'sensor.p_w': { state: '60', attributes: { unit_of_measurement: 'W' } } };
+  const stats = {
+    hour: { 'sensor.e': [ago(11, { change: 1 }), ago(4, { change: 2 }), ago(1, { change: 3 }), hour(8, { change: 0.5 }), hour(9, { change: 0.5 })] },
+    '5minute': { 'sensor.e': [hour(9, { change: 9 }), hour(10, { change: 0.25 })] },
+  };
+  const h = withHistory(E, st, answers({}, stats));
+  await settle(); await settle();
+  const v = (c, l) => nbs(infoLine(markup(c.card), l));
+  check('periode : le jour, l heure en cours comprise', v(h, 'Today'), '1.3 kWh · €0.25');
+  check('periode : la semaine', v(h, 'This week'), '4.3 kWh · €0.85');
+  check('periode : le mois', v(h, 'This month'), '7.3 kWh · €1.45');
+  check('periode : a la place du compteur', infoLine(markup(h.card), 'Energy'), null);
+  check('periode : lue depuis le debut du mois', h.calls[0].start_time, new Date(2026, 7, 1).toISOString());
+  const n = h.calls.length; h.card._render();
+  check('periode : gardee cinq minutes', h.calls.length, n);
+  const one = withHistory({ ...E, energy_periods: 'week' }, st, answers({}, stats));
+  await settle(); await settle();
+  check('periode : une seule, ecrite en YAML', [v(one, 'Today'), v(one, 'This week')].join('|'), '|4.3 kWh · €0.85');
+  const mon = withHistory({ ...E, energy_periods: 'week' }, st, answers({}, stats));
+  mon.card._hass = { ...mon.card._hass, locale: { language: 'en', first_weekday: 'monday' } };
+  mon.card._render();
+  check('periode : la semaine commence le lundi', mon.calls.at(-2).start_time, new Date(2026, 7, 10).toISOString());
+  const french = withHistory({ ...E, energy_periods: 'week' }, st, answers({}, stats));
+  french.card._hass = { ...french.card._hass, locale: { language: 'fr' } };
+  french.card._render();
+  check('periode : le lundi en francais, sans reglage', french.calls.at(-2).start_time, new Date(2026, 7, 10).toISOString());
+  const sun = withHistory({ ...E, energy_periods: 'week' }, st, answers({}, stats));
+  sun.card._hass = { ...sun.card._hass, locale: { language: 'en', first_weekday: 'sunday' } };
+  sun.card._render();
+  check('periode : ou le dimanche, comme le profil le dit', sun.calls.at(-2).start_time, new Date(2026, 7, 9).toISOString());
+  const plug = withHistory({ ...E, energy_entity: undefined, power_entity: 'sensor.p_w', energy_periods: ['day'] }, st,
+    answers({}, { hour: { 'sensor.p_w': [hour(8, { mean: 1000 }), hour(9, { mean: 500 })] }, '5minute': { 'sensor.p_w': [hour(10, { mean: 1200 })] } }));
+  await settle(); await settle();
+  check('periode : une prise sans compteur, par sa puissance', v(plug, 'Today'), '1.6 kWh · €0.32');
+  const tar = withHistory({ ...E, energy_price: 'sensor.price', energy_periods: ['day'] }, { ...st, 'sensor.price': { state: '0.3', attributes: {} } },
+    answers({}, { hour: { 'sensor.e': [hour(8, { change: 1 }), hour(9, { change: 1 })], 'sensor.price': [hour(8, { mean: 0.1 })] } }));
+  await settle(); await settle();
+  check('periode : un tarif qui change', v(tar, 'Today'), '2 kWh · €0.40');
+  const empty = withHistory(E, st, answers({}));
+  await settle(); await settle();
+  check('periode : sans statistiques, rien d invente', v(empty, 'Today'), null);
+  check('periode : sans les demander, le compteur', v(withHistory({ ...E, energy_periods: undefined }, st, answers({})), 'Energy') !== null, true);
+  h.card.disconnectedCallback();
+  check('periode : arretee au retrait', h.card._periodTimer, null);
+  freezeClock(new Date(T0).toISOString());
+}
+
+// A freezer too warm.
+{
+  const F = { appliance_type: 'fridge', fridge_temperature_entity: 'sensor.f', freezer_temperature_entity: 'sensor.z' };
+  const st = (f, z) => ({ 'sensor.f': { state: String(f), attributes: { unit_of_measurement: '°C' } }, 'sensor.z': { state: String(z), attributes: { unit_of_measurement: '°C' } } });
+  const warm = html => [...html.matchAll(/info-line warn[^>]*title="([^"]*)"/g)].map(m => m[1]).join();
+  check('congelateur : au-dessus de sa limite', warm(render({ ...F, freezer_max_temperature: '-12' }, st(4, -9))), 'Freezer');
+  check('congelateur : la carte le dit', stateLine(render({ ...F, freezer_max_temperature: '-12' }, st(4, -9))), stateLine(render(F, st(12, -18))));
+  check('congelateur : sous sa limite', warm(render({ ...F, freezer_max_temperature: '-12' }, st(4, -18))), '');
+  check('congelateur : sans limite, comme avant', warm(render(F, st(4, -9))), '');
+  const lcds = (html) => [...html.matchAll(/fr-lcd( warn)?"[\s\S]*?<text[^>]*>(-?\d+)/g)].map(m => m[2] + (m[1] ? '!' : '')).join(' ');
+  check('congelateur : son ecran seul en rouge', lcds(render({ ...F, freezer_max_temperature: '-12' }, st(4, -9))), '4 -9!');
+  check('refrigerateur : son ecran seul en rouge', lcds(render({ ...F, freezer_max_temperature: '-12' }, st(12, -18))), '12! -18');
+  check('refrigerateur : seul en rouge', warm(render({ ...F, freezer_max_temperature: '-12' }, st(12, -18))), 'Fridge');
+}
+
+// A long press on the card.
+{
+  const press = async (cfg, target, moved) => {
+    const { card } = build({ appliance_type: 'washer', state_entity: 'sensor.w', ...cfg }, { 'sensor.w': W_IDLE });
+    const did = [];
+    card._tap = (c) => did.push(c.tap_action.action);
+    const on = card._card.__handlers;
+    on.pointerdown({ target, button: 0, clientX: 10, clientY: 10 });
+    if (moved) on.pointermove({ clientX: 10, clientY: 40 });
+    await new Promise(r => setTimeout(r, 560));
+    return { card, did: did.join() };
+  };
+  const bare = { closest: () => null };
+  const all = await Promise.all([
+    press({ hold_action: 'more-info' }, bare), press({ hold_action: { action: 'navigate', navigation_path: '/x' } }, bare),
+    press({}, bare), press({ hold_action: 'none' }, bare), press({ hold_action: 'more-info' }, { closest: () => ({}) }), press({ hold_action: 'more-info' }, bare, true),
+  ]);
+  check('appui long : une action', all[0].did, 'more-info');
+  check('appui long : une action complete', all[1].did, 'navigate');
+  check('appui long : rien sans reglage', all[2].did, '');
+  check('appui long : rien avec none', all[3].did, '');
+  check('appui long : pas sur un bouton', all[4].did, '');
+  check('appui long : pas en faisant defiler', all[5].did, '');
+  check('appui long : le clic qui suit est avale', all[0].card._held, true);
+}
+
+// Back on the page, the timers start again.
+{
+  const { card } = build({ ...WCFG, show_elapsed: true }, { 'sensor.w': wst('Running', -10), 'sensor.r': finish(20) });
+  check('retour : le compte a rebours bat', !!card._countdownTimer, true);
+  card.disconnectedCallback();
+  check('retour : arrete une fois parti', card._countdownTimer, null);
+  card.connectedCallback();
+  check('retour : il repart', !!card._countdownTimer && !!card._elapsedTimer, true);
+  card.disconnectedCallback();
+}
+
+// The editor offers them.
+{
+  const ed = (c) => markup(newEditor({ state_entity: 'sensor.x', ...c }));
+  const has = (html, f) => html.includes(`data-field="${f}"`) || html.includes(`data-check="${f}"`);
+  const w = ed({ appliance_type: 'washer', power_entity: 'sensor.p', door_entity: 'binary_sensor.d', estimate_remaining: true, show_last_cycle: true });
+  for (const f of ['estimate_remaining', 'typical_duration', 'door_reminder', 'energy_periods', 'energy_price', 'hold_action']) check(`editeur : ${f} sur un lave-linge`, has(w, f), true);
+  const plain = ed({ appliance_type: 'washer' });
+  for (const f of ['typical_duration', 'door_reminder', 'energy_periods', 'energy_price']) check(`editeur : pas de ${f} sans ce qu il lui faut`, has(plain, f), false);
+  check('editeur : pas d estimation avec un temps restant', has(ed({ appliance_type: 'washer', remaining_time_entity: 'sensor.r' }), 'estimate_remaining'), false);
+  check('editeur : pas d estimation sur un four', has(ed({ appliance_type: 'oven' }), 'estimate_remaining'), false);
+  check('editeur : limite du congelateur', has(ed({ appliance_type: 'fridge', freezer_temperature_entity: 'sensor.z' }), 'freezer_max_temperature'), true);
+  check('editeur : une seule limite pour un coffre', has(ed({ appliance_type: 'fridge', fridge_layout: 'chest', freezer_temperature_entity: 'sensor.z' }), 'freezer_max_temperature'), false);
+  check('editeur : les periodes cochees, meme ecrites en texte', /data-check="energy_periods" data-value="week" checked/.test(ed({ appliance_type: 'washer', power_entity: 'sensor.p', energy_periods: 'week' })), true);
+}
+
 report();

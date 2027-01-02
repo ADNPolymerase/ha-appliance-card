@@ -1,22 +1,12 @@
 // Built by tools/build.mjs from the files of src/: edit those, not this file.
-// The pet_fountain drawing and its CSS, loaded by the card the first time it shows one.
 export default function defineDrawing(deps) {
-// A page still running the card of an earlier release: an arrow to reload.
-if (!deps || deps.__v !== "5.52.3") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
+if (!deps || deps.__v !== "5.53.0") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
 let { ARC_BUTTONS, ARC_COLORS, BATTERY_LAYOUTS, BBQ_LAYOUTS, BLANKET_COLORS, CABINET_COLORS, CAMERA_LAYOUTS, CANDLE_COLORS, CHARGER_MODES, CO2_ALERT, CO2_COLORS, CO2_WARN, CONVECTOR_LAYOUTS, DIFFUSER_LAYOUTS, DOOR_TRANS_S, EV_FLOW_DEFAULT, FT_FLAVORS, FW_LIGHTS, GAS_COLORS, HRV_LAYOUTS, LAMP_LAYOUTS, LAMP_SPOTS, LAMP_WARM, LAPTOP_COLORS, MAILBOX_LAYOUTS, MAILBOX_MAX_LETTERS, MB3_PAL, MOWER_COLORS, MW_DISHES, NETATMO_COLORS, NET_LAYOUTS, OVEN_DISHES, RACK_TRANS_S, ROBOT_FLOORS, ROBOT_FLOOR_COLORS, ROBOT_LAYOUTS, SCREEN_LAYOUTS, SCREEN_LIT, SCREEN_TABLETS, SHADE_COLORS, SHELTER_COLORS, SOFA_COLORS, SOLAR_LAYOUTS, STAIR_MATERIALS, STAR_LAYOUTS, T, TANK_COLORS, TOASTER_LAYOUTS, TOOL_PACK_COLORS, TREE_PALETTES, TV_LIFT_LAYOUTS, VACUUM_COLORS, VEHICLE_COLORS, co2LevelOf, cvF, esc, hueFinishOf, lampColorOf, ntPhotoArea, ntTint, numberOrNull, photoH, t, thsColor, zoneColumns } = deps;
 const ntBlur = (id, s) => `<filter id="${id}" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="${s}"/></filter>`;
-// Pet feeders and fountain, drawn after real products. Every piece of kibble
-// is placed by a fixed jitter, so a drawing never changes between two redraws.
 let pfN = 0;
 const pfId = () => `pf${++pfN}`;
 const pfF = (v) => v.toFixed(2);
 const pfSoftShadow = (cx, cy, rx, ry) => { const id = pfId(); return `<filter id="${id}" x="-30%" y="-80%" width="160%" height="260%"><feGaussianBlur stdDeviation="2.2"/></filter><ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#000" opacity=".22" filter="url(#${id})"/>`; };
-// Fountain, after the PetKit Eversweet: a tank with a steel top where the
-// water wells up from the centre and runs off its edges, a window on the
-// tank and a light ring under the plate. Round, after the PetKit Eversweet
-// Solo: a white drum with a steel rim, the water welling up in the middle of
-// a round plate and a light at the foot of the front (#70). The jet stands
-// taller than the real one, so it reads at the size of a card (#70).
 function ftSvg(f) {
   pfN = 0;
   const b = pfId(), plate = pfId(), w = pfId(), win = pfId(), gl = pfId();
@@ -78,14 +68,10 @@ ${jet}
 ${badge}
 </svg>`;
 }
-// pieces along its top. Generated, so each disc sits a little askew and no row
-// lines up with the next.
 
 
 return {
 draw: (cls, ctx) => {
-    // Without a level the tank keeps a resting height rather than reading as
-    // empty. No water comes up a pump that is off or that has run dry.
     const f = ctx.fountain || {};
     const fill = f.low ? 12 : f.fill === null || f.fill === undefined ? 55 : Math.max(0, Math.min(100, Math.round(f.fill)));
     const led = f.offline ? "" : f.low ? "led-low" : f.due ? "led-due" : f.flowing ? "led-on" : "";

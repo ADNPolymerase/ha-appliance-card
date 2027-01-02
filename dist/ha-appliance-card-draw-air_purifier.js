@@ -1,18 +1,8 @@
 // Built by tools/build.mjs from the files of src/: edit those, not this file.
-// The air_purifier drawing and its CSS, loaded by the card the first time it shows one.
 export default function defineDrawing(deps) {
-// A page still running the card of an earlier release: an arrow to reload.
-if (!deps || deps.__v !== "5.52.3") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
+if (!deps || deps.__v !== "5.53.0") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
 let { ARC_BUTTONS, ARC_COLORS, BATTERY_LAYOUTS, BBQ_LAYOUTS, BLANKET_COLORS, CABINET_COLORS, CAMERA_LAYOUTS, CANDLE_COLORS, CHARGER_MODES, CO2_ALERT, CO2_COLORS, CO2_WARN, CONVECTOR_LAYOUTS, DIFFUSER_LAYOUTS, DOOR_TRANS_S, EV_FLOW_DEFAULT, FT_FLAVORS, FW_LIGHTS, GAS_COLORS, HRV_LAYOUTS, LAMP_LAYOUTS, LAMP_SPOTS, LAMP_WARM, LAPTOP_COLORS, MAILBOX_LAYOUTS, MAILBOX_MAX_LETTERS, MB3_PAL, MOWER_COLORS, MW_DISHES, NETATMO_COLORS, NET_LAYOUTS, OVEN_DISHES, RACK_TRANS_S, ROBOT_FLOORS, ROBOT_FLOOR_COLORS, ROBOT_LAYOUTS, SCREEN_LAYOUTS, SCREEN_LIT, SCREEN_TABLETS, SHADE_COLORS, SHELTER_COLORS, SOFA_COLORS, SOLAR_LAYOUTS, STAIR_MATERIALS, STAR_LAYOUTS, T, TANK_COLORS, TOASTER_LAYOUTS, TOOL_PACK_COLORS, TREE_PALETTES, TV_LIFT_LAYOUTS, VACUUM_COLORS, VEHICLE_COLORS, co2LevelOf, cvF, esc, hueFinishOf, lampColorOf, ntPhotoArea, ntTint, numberOrNull, photoH, t, thsColor, zoneColumns } = deps;
-// Air quality on four levels: good, fair, poor, bad. A PM2.5 reading in
-// micrograms, a US AQI, Philips's allergen index from 1 to 12, or the words of
-// the integrations, which run from VeSync's four to Matter's six. A small
-// whole number on an AQI sensor is an index of its own (Govee's), and a scale
-// the card cannot place says nothing rather than something wrong.
 const AQ_COLORS = { 1: "#4caf50", 2: "#fdd835", 3: "#ff9800", 4: "#f44336" };
-// The air lines a purifier and a fan blow: five of them, listed so that the
-// first two, then three, are evenly spread; the speed hides the rest. Up, down
-// or sideways, each line slides that way while it fades in and out (--dx, --dy).
 function windLines(cls, x, y, w, h, dir) {
   const at = [0.08, 0.92, 0.5, 0.29, 0.71];
   const line = (f) => {
@@ -27,10 +17,6 @@ function windLines(cls, x, y, w, h, dir) {
   };
   return `<svg class="wind ${cls}" style="left: ${x}px; top: ${y}px; width: ${w}px; height: ${h}px; --dx: ${dir === "side" ? 5 : 0}px; --dy: ${dir === "up" ? -5 : dir === "side" ? 0 : 5}px" viewBox="0 0 ${w} ${h}">${at.map(line).join("")}</svg>`;
 }
-// Moving air: each line slides along its way and fades at both ends, so the
-// loop has no seam. Only transform and opacity move: the browser's compositor
-// does it alone, where running the dashes (stroke-dashoffset) repainted the
-// card 60 times a second and made a video on another screen stutter (#170).
 const AIR_KEYFRAMES = `
         @keyframes air-drift {
           0% { opacity: 0; transform: translate(calc(var(--dx, 0px) * -1), calc(var(--dy, -5px) * -1)); }
@@ -38,9 +24,6 @@ const AIR_KEYFRAMES = `
           100% { opacity: 0; transform: translate(var(--dx, 0px), var(--dy, -5px)); }
         }
 `;
-// The air lines, shared by the purifier and the fan. How many show depends on
-// the speed (lv1 to lv3), how fast they run on --spd; the night dims them and
-// heat turns them orange.
 const AIR_CSS = `
         .wind { position: absolute; display: none; overflow: visible; z-index: 7; }
         .wind path {
@@ -64,13 +47,10 @@ ${AIR_KEYFRAMES}        @keyframes wind-r { 0%, 35%, 100% { opacity: 1; } 50%, 8
         @keyframes wind-l { 0%, 35%, 100% { opacity: 0; } 50%, 85% { opacity: 1; } }
 `;
 
-// Inline geometry: left, top, width, height.
 function airBox(cls, x, y, w, h, inner = "") {
   return `<div class="${cls}" style="left: ${x}px; top: ${y}px; width: ${w}px; height: ${h}px">${inner}</div>`;
 }
 const AQ_BAR = "<i></i><i></i><i></i><i></i>";
-// A Dyson column as the real machines have it: a nickel cone under the loop, a
-// perforated drum and a nickel band. x and w give the column, the rest its levels.
 function dysonColumn(x, w, coneTop, drumTop, drumBottom, band, drum) {
   const x1 = x + w, r = w / 2, coneBottom = drumTop + 3.5;
   const drumPath = `M${x} ${drumTop}V${drumBottom}A${r} 2.3 0 0 0 ${x1} ${drumBottom}V${drumTop}Z`;
@@ -91,7 +71,6 @@ function dysonColumn(x, w, coneTop, drumTop, drumBottom, band, drum) {
             <path d="${front(coneBottom)}" fill="none" stroke="#000" stroke-opacity="0.42" stroke-width="0.55"/>
           </svg>`;
 }
-// The white pillar of the filterless Dyson fans, with its dark air intake band.
 function dysonPillar(x, w, top, shoulder, bottom, grille, grilleH) {
   const x1 = x + w, r = w / 2;
   const front = (y) => `A${r} 1.8 0 0 0 ${x1} ${y}`;
@@ -107,15 +86,11 @@ function dysonPillar(x, w, top, shoulder, bottom, grille, grilleH) {
             <path d="${band}" fill="url(#hc-slits)"/>
           </svg>`;
 }
-// The round screen of a Dyson: small as on the machine, and out of scale only
-// when it has a value to show, hanging down over the drum so the loop keeps its
-// height.
 function dysonDial(screen, bigTop, smallTop) {
   return screen !== undefined
     ? airBox("dy-round", 39, bigTop, 18, 18, `<span>${esc(screen)}</span>`)
     : airBox("dy-round", 44, smallTop, 8, 8);
 }
-// The classes and the variables every purifier and fan drawing carries.
 function airMachine(cls, a, extra) {
   const on = ["run", "night", "heat"].includes(a.mode);
   const c = [cls, extra, `mode-${a.mode || "off"}`, on ? "on" : "", `lv${a.level || 2}`, a.aq ? `aq${a.aq}` : "", a.hum ? "hum" : "",
@@ -125,9 +100,6 @@ function airMachine(cls, a, extra) {
   return `<div class="machine ${c}" style="${style}">`;
 }
 
-// A Purifier Big+Quiet (#141): a tall perforated drum, navy or gold, under a
-// wide cone whose top holds the copper nozzle ring round a dark core; the air
-// leaves it straight up.
 function bigQuietSvg(p) {
   const body = p.gold ? ["#7d6340", "#d8b98a", "#a8865a"] : ["#1c2750", "#46579a", "#2a3970"];
   const head = p.gold ? ["#1a2449", "#3f5096", "#24316a"] : ["#8d949b", "#f1f3f5", "#b9bfc5"];
@@ -148,8 +120,6 @@ function bigQuietSvg(p) {
             <ellipse class="pf-glow" cx="48" cy="24.8" rx="3" ry=".8" fill="var(--aq, #6f7276)"/>
           </svg>`;
 }
-// A Pure Cool Me (#141): a slim perforated drum, its screen in a slot down
-// the front, a white ball on top whose front is the dome the air slides off.
 function coolMeSvg() {
   return `<svg class="hu-body" viewBox="0 0 96 108" width="96" height="108" aria-hidden="true">
             <defs>
@@ -171,7 +141,6 @@ function purifierHtml(cls, p) {
   const layout = p.layout || "cylinder";
   const open = airMachine(cls, p, `pf-${layout}`);
   if (layout === "ring_humidify") {
-    // The same column, with the clear water tank between the drum and the disc.
     const level = p.tankOut ? 0 : p.tankLow ? 12 : p.water === null || p.water === undefined ? 68 : Math.max(8, Math.round(p.water * 100));
     return `${open}
           ${airBox("hu-foot", 30, 100.5, 36, 7)}
@@ -187,7 +156,6 @@ function purifierHtml(cls, p) {
   if (layout === "dome") return `${open}${coolMeSvg()}${windLines("pf-jet", 28, 0, 40, 16, "up")}
         </div>`;
   if (layout === "ring") {
-    // The loop pivots on itself while it oscillates; the column stays put.
     return `${open}
           ${airBox("hu-foot", 29, 100, 38, 7)}
           ${dysonColumn(31, 34, 69, 77.5, 100, 2.5, p.gold ? "hc-gold" : "hc-silver")}
@@ -197,7 +165,6 @@ function purifierHtml(cls, p) {
         </div>`;
   }
   if (layout === "ring_heat") {
-    // A Hot+Cool: shorter than the tower, with a wider loop on the same column.
     return `${open}
           ${airBox("hu-foot", 29, 100, 38, 7)}
           ${dysonColumn(31, 34, 58, 67, 100, 2.5, p.gold ? "hc-gold" : "hc-silver")}
@@ -207,7 +174,6 @@ function purifierHtml(cls, p) {
         </div>`;
   }
   if (layout === "ring_desk") {
-    // A desk fan: a round loop on a narrow white pillar.
     return `${open}
           ${airBox("hu-foot w", 32, 100.5, 32, 6)}
           ${dysonPillar(38, 20, 58, 66, 103, 82, 6)}
@@ -217,7 +183,6 @@ function purifierHtml(cls, p) {
         </div>`;
   }
   if (layout === "ring_heater") {
-    // A fan heater without a filter: a slim silver loop on a white column.
     return `${open}
           ${airBox("hu-foot w", 28, 101, 40, 6)}
           ${dysonPillar(33, 30, 54, 64, 103.5, 84, 7)}
@@ -227,7 +192,6 @@ function purifierHtml(cls, p) {
         </div>`;
   }
   if (layout === "ring_tower") {
-    // A tower fan: a very tall, very slim loop on a short white neck.
     return `${open}
           ${airBox("hu-foot w", 30, 101, 36, 6)}
           ${dysonPillar(39, 18, 78, 86, 104, 92, 4)}

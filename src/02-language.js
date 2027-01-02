@@ -37,6 +37,28 @@ function onLanguageLoaded(fn, on) {
   if (on) langListeners.add(fn);
   else langListeners.delete(fn);
 }
+// The cards and the editors on the page, drawn again.
+function redrawAll() {
+  for (const fn of Array.from(langListeners)) {
+    try { fn(); } catch (e) { /* one card failing must not stop the others */ }
+  }
+}
+// A file that did not come, a Wi-Fi dropping out as the dashboard opens, is
+// asked for again a few times, less and less often: the cards draw themselves
+// again, and whoever still misses it asks.
+const RETRY_MS = [5000, 30000, 120000, 600000];
+const retries = {};
+function retryLater(state, key, file) {
+  const n = retries[file] || 0;
+  if (n >= RETRY_MS.length || typeof setTimeout !== "function") return;
+  retries[file] = n + 1;
+  const timer = setTimeout(() => {
+    if (state[key] !== "failed") return;
+    delete state[key];
+    redrawAll();
+  }, RETRY_MS[n]);
+  if (timer && timer.unref) timer.unref();
+}
 const langState = {};
 function langDict(l) {
   if (T[l]) return T[l];
@@ -68,14 +90,13 @@ function requestLanguage(l) {
       T[l] = dict;
       langState[l] = "ready";
       try { window.localStorage.setItem(key, JSON.stringify(dict)); } catch (e) { /* full or blocked */ }
-      for (const fn of Array.from(langListeners)) {
-        try { fn(); } catch (e) { /* one card failing must not stop the others */ }
-      }
+      redrawAll();
     })
     .catch((err) => {
-      // Once per page: a missing file stays missing, and English is shown.
+      // Said once per page, and English shown until a later try brings it.
       langState[l] = "failed";
-      console.warn(`HA-APPLIANCE-CARD: no ${l} translation, English it is (${err && err.message})`);
+      if (!retries[l]) console.warn(`HA-APPLIANCE-CARD: no ${l} translation, English it is (${err && err.message})`);
+      retryLater(langState, l, l);
     });
 }
 

@@ -562,7 +562,9 @@ const SECTIONS = [
           { value: "auto", label: t(hass, "precision_auto") },
         ],
       }) },
-  { field: "freezer_temperature_entity", types: ["fridge"], labelKey: "section_freezer_temperature", includeDomains: ["sensor", "number", "input_number", "climate"] },
+  { field: "freezer_temperature_entity", types: ["fridge"], labelKey: "section_freezer_temperature", includeDomains: ["sensor", "number", "input_number", "climate"],
+    // A chest or a drawer freezer has the one limit, with the fridge's.
+    extra: (c) => (["chest", "drawers"].includes(c._config.fridge_layout) ? "" : c._row("freezer_max_temperature", "freezer_max_temperature", { placeholder: "-12" })) },
   { field: "freezer_door_entity", types: ["fridge"], labelKey: "section_freezer_door", includeDomains: ["binary_sensor", "sensor"] },
   { field: "ice_maker_entity", types: ["fridge"], labelKey: "section_ice_maker", includeDomains: ["switch", "binary_sensor", "sensor", "input_boolean"] },
   // The smart plug's switch: off means unplugged, with no half hour to wait.
@@ -774,6 +776,8 @@ const SECTIONS = [
   // What it used, and the price of a kWh to tell what that cost (HACF).
   { field: "energy_entity", types: APPLIANCE_TYPES.filter((ty) => ty !== "solar" && ty !== "home_battery"), labelKey: "section_energy", includeDomains: ["sensor"],
     extra: (c) => c._row("energy_price", "energy_price", { placeholder: "0.2516" }) },
+  // The water one cycle takes, from a meter on its tap or the machine's own.
+  { field: "cycle_water_entity", types: ["washer", "dishwasher"], labelKey: "section_cycle_water", includeDomains: ["sensor"] },
   // A computer's tower on a second plug (HACF).
   { field: "tower_entity", types: ["screen"], labelKey: "section_tower", includeDomains: ["switch", "input_boolean", "binary_sensor", "sensor"],
     when: (c) => screenLayoutOf(c) === "computer" },
@@ -891,7 +895,7 @@ class ApplianceCardEditor extends HTMLElement {
     // ends it.
     if (this._wizard === undefined) this._wizard = !config.appliance_type && !config.state_entity && Object.keys(config).every((k) => k === "type" || k === "state_entity");
     if (this._wizard && this._config.appliance_type && this._config.appliance_type !== "auto") this._wizard = false;
-    const form = [this._bpUsersList().length, this._wizard, !!this._config.state_entity, this._wizOther, this._wizSkip, compactModeOf(this._config.compact), this._plug(), !!this._config.speed_power_custom, this._config.cabinet_light, !!this._config.show_history, !!this._config.fill_height, String(this._config.history_periods || ""), this._config.history_hours || "", photoUrlOf(this._config.illustration_image), photoRatioOf(this._config.illustration_image_ratio), photoUrlOf(this._config.illustration_image_open), this._config.door_style || "", this._config.gate_leaves || "",
+    const form = [this._bpUsersList().length, this._wizard, !!this._config.state_entity, this._wizOther, this._wizSkip, compactModeOf(this._config.compact), this._plug(), !!this._config.speed_power_custom, this._config.cabinet_light, !!this._config.show_history, !!this._config.estimate_remaining, !!this._config.show_last_cycle, usePeriodsOf(this._config).length > 0, !!this._config.fill_height, String(this._config.history_periods || ""), this._config.history_hours || "", photoUrlOf(this._config.illustration_image), photoRatioOf(this._config.illustration_image_ratio), photoUrlOf(this._config.illustration_image_open), this._config.door_style || "", this._config.gate_leaves || "",
       ...Object.keys(this._config).filter((k) => /_layout$/.test(k)).sort().map((k) => `${k}=${this._config[k]}`)].join("|");
     if (this._form !== form) {
       this._form = form;
@@ -1259,7 +1263,7 @@ class ApplianceCardEditor extends HTMLElement {
     }
     // Several boxes ticked into one list (a charger's mode lights).
     if (opts.type === "checks") {
-      const on = Array.isArray(this._config[field]) ? this._config[field] : [];
+      const on = opts.on || (Array.isArray(this._config[field]) ? this._config[field] : []);
       return `
         <div class="row">
           <label>${t(hass, labelKey)}</label>
@@ -2725,6 +2729,11 @@ class ApplianceCardEditor extends HTMLElement {
           ${["solar", "home_battery"].includes(this._type) ? "" : this._row("show_today", "show_today", { type: "checkbox" })}
           <div class="under">${this._row("show_history", "show_history", { type: "checkbox" })}${this._config.show_history ? `<div class="grid2">${this._historyRows()}</div>` : ""}</div>
           ${LAST_CYCLE_TYPES.includes(this._type) ? this._row("show_last_cycle", "show_last_cycle", { type: "checkbox" }) : ""}
+          ${ESTIMATE_TYPES.includes(this._type) && !this._config.remaining_time_entity ? `<div class="under">${this._row("estimate_remaining", "estimate_remaining", { type: "checkbox" })}${this._config.estimate_remaining ? this._row("typical_duration", "typical_duration", {}) : ""}</div>` : ""}
+          ${ESTIMATE_TYPES.includes(this._type) && this._config.door_entity ? this._row("door_reminder", "door_reminder", { type: "checkbox" }) : ""}
+          ${["solar", "home_battery"].includes(this._type) || !(this._config.energy_entity || this._config.power_entity) ? "" : this._row("energy_periods", "energy_periods", {
+            type: "checks", on: usePeriodsOf(this._config), options: USE_PERIODS.map((p) => ({ value: p, label: t(hass, `use_${p}`) })) })}
+          ${!this._config.energy_entity && this._config.power_entity && (this._config.show_last_cycle || usePeriodsOf(this._config).length) ? this._row("energy_price", "energy_price", { placeholder: "0.2516" }) : ""}
           ${LAST_CYCLE_TYPES.includes(this._type) ? this._row("show_elapsed", "show_elapsed", { type: "checkbox" }) : ""}
           ${CYCLE_TYPES.includes(this._type) ? this._row("done_alert", "done_alert", { type: "checkbox" }) : ""}
         </div>
@@ -2767,6 +2776,11 @@ class ApplianceCardEditor extends HTMLElement {
             type: "select",
             value: (illustrationTapOf(this._config) || {}).action || "default",
             options: [["default", "pic_tap_default"], ["toggle", "pic_tap_toggle"], ["more-info", "pic_tap_more"], ["none", "pic_tap_none"]].map(([v, k]) => ({ value: v, label: t(hass, k) })),
+          })}
+          ${this._row("hold_action", "hold_action", {
+            type: "select",
+            value: (holdActionOf(this._config) || {}).action || "none",
+            options: [["none", "pic_tap_none"], ["more-info", "pic_tap_more"], ["toggle", "pic_tap_toggle"]].map(([v, k]) => ({ value: v, label: t(hass, k) })),
           })}
           ${caps(this._type).cycle ? this._row("controls_always", "controls_always", { type: "checkbox" }) : ""}
           ${caps(this._type).light && this._config.light_entity ? this._row("show_light_button", "show_light_button", { type: "checkbox", defaultOn: true }) : ""}
@@ -2997,6 +3011,8 @@ class ApplianceCardEditor extends HTMLElement {
         if (["photo_contact", "photo_vibration"].includes(field) && value === "none") delete this._config[field];
         if (["window_style", "frame_color", "arcade_color", "arcade_p1_color", "arcade_p2_color", "mower_color"].includes(field) && value === "auto") delete this._config[field];
         // No background is the default and is not written.
+        if (field === "hold_action" && value === "none") delete this._config.hold_action;
+        if (field === "typical_duration" && !(parseFloat(value) > 0)) delete this._config.typical_duration;
         if (field === "illustration_backdrop" && !illustrationBackdropOf(value)) delete this._config.illustration_backdrop;
         if (field === "lines_layout" && (value === "list" || !LINES_LAYOUTS.includes(value))) delete this._config.lines_layout;
         // The whole degree is the default and is not written.
@@ -3028,7 +3044,7 @@ class ApplianceCardEditor extends HTMLElement {
         this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: this._config } }));
         // A choice that shows or hides rows redraws the form at once, without
         // waiting for Home Assistant to hand the config back.
-        if (/^(compact|source|speed_power_custom|cabinet_light|show_history)$|_layout$/.test(field)) this.setConfig(this._config);
+        if (/^(compact|source|speed_power_custom|cabinet_light|show_history|estimate_remaining|show_last_cycle)$|_layout$/.test(field)) this.setConfig(this._config);
       });
     });
 
@@ -3045,7 +3061,9 @@ class ApplianceCardEditor extends HTMLElement {
             delete this._config.door_open_state;
             delete this._config.door_invert;
             delete this._config.door_hide_in_list;
+            delete this._config.door_reminder;
           }
+          if (field === "freezer_temperature_entity") delete this._config.freezer_max_temperature;
           if (field === "fridge_temperature_entity") {
             delete this._config.fridge_max_temperature;
             delete this._config.temperature_hide_in_list;

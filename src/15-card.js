@@ -300,6 +300,23 @@ class ApplianceCard extends HTMLElement {
     }
   }
 
+  // A timer's countdown and bar move every second without a redraw.
+  _armTick() {
+    if (this._tickTimer) clearInterval(this._tickTimer);
+    this._tickTimer = null;
+    if (!this._inert && this._hasTick) {
+      this._tickTimer = setInterval(() => {
+        if (!this._root) return;
+        const now = Date.now();
+        this._root.querySelectorAll("[data-fire]").forEach((el) => {
+          const left = (Number(el.getAttribute("data-fire")) - now) / 1000, dur = Number(el.getAttribute("data-dur"));
+          if (el.tagName === "I") el.style.width = `${Math.max(0, Math.min(100, left / dur * 100))}%`;
+          else el.textContent = spkCountdown(left);
+        });
+      }, 1000);
+    }
+  }
+
   _clearCountdownTimer() {
     if (this._countdownTimer) {
       clearInterval(this._countdownTimer);
@@ -307,14 +324,16 @@ class ApplianceCard extends HTMLElement {
     }
   }
 
-  // Back on the page with a shot still remembered, the card draws again: the
-  // shot picks up where it was, or gives way to the state if it is over,
-  // rather than the browser playing it again from the start.
+  // Back on the page (another view, a card moved), the card draws again: its
+  // timers stopped when it left, and with no state moving since, nothing else
+  // would start them. A shot still remembered picks up where it was, or gives
+  // way to the state if it is over.
   connectedCallback() {
     (this._loops || []).forEach((a) => a.play());
     this._compose();
     this._fillStack(!!(this._config && this._config.fill_height));
-    if (this._evShot && this._hass) this._render();
+    if (this._left && this._hass && this._config) this._render();
+    this._left = false;
     if (!this._onLanguage) this._onLanguage = () => { if (this._hass && this._config) this._render(); };
     onLanguageLoaded(this._onLanguage, true);
     // A drawing wider than the card shrinks to fit it, and grows back when
@@ -392,6 +411,7 @@ class ApplianceCard extends HTMLElement {
   }
 
   disconnectedCallback() {
+    this._left = true;
     (this._loops || []).forEach((a) => a.pause());
     clearTimeout(this._covHold);
     this._covDrag = null;
@@ -416,7 +436,15 @@ class ApplianceCard extends HTMLElement {
     this._lcRetryTimer = null;
     if (this._lcCloseTimer) clearTimeout(this._lcCloseTimer);
     this._lcCloseTimer = null;
+    if (this._useTimer) clearTimeout(this._useTimer);
+    this._useTimer = null;
+    if (this._reminderTimer) clearInterval(this._reminderTimer);
+    this._reminderTimer = null;
+    if (this._periodTimer) clearInterval(this._periodTimer);
+    this._periodTimer = null;
     this._cancelHold();
+    clearTimeout(this._cardHold);
+    this._cardHold = null;
     this._disarm();
   }
 
@@ -477,10 +505,11 @@ class ApplianceCard extends HTMLElement {
     Promise.resolve(req).then((res) => {
       if (this._lastCycleKey !== key) return;
       const rows = res && res[entity];
-      const runs = fromPower ? powerRuns(rows, threshold, gapMs, Date.now(), from)
+      const runs = fromPower ? powerRuns(rows, threshold / wattsPerUnit(hass, entity), gapMs, Date.now(), from)
         : stateRuns(rows, (raw) => normFor(type, raw, cfg.state_map), from);
       const lc = lastFinishedRun(runs);
       this._lastCycle = lc;
+      this._lastCycleRows = fromPower ? rows : null;
       // The recorder writes in batches, so the history read the moment a
       // cycle ends may not hold its last rows yet: the cycle still looks
       // open and the one before it is shown (#24). Until the cycle the card
@@ -496,6 +525,146 @@ class ApplianceCard extends HTMLElement {
       this._armLastCycleClose(last && last.closesAt);
       this._render();
     }, () => {});
+  }
+
+  // What the last cycle used (its energy, what that cost, its water) and
+  // whether the door was opened since, read once from the history around it. A
+  // meter may report late: a cycle that just ended is read again a little after.
+  _lookUpCycleUse(cfg, lc, powerRows) {
+    const hass = this._hass;
+    if (!lc || this._inert || !hass || typeof hass.callWS !== "function") return null;
+    const has = (id) => (id && stateObj(hass, id) ? id : null);
+    const use = !!cfg.show_last_cycle;
+    const priceId = use && /^[a-z_]+\.[a-z0-9_]+$/i.test(String(cfg.energy_price || "").trim()) ? has(String(cfg.energy_price).trim()) : null;
+    const src = { energy: use ? has(cfg.energy_entity) : null, power: use ? has(cfg.power_entity) : null, water: use ? has(cfg.cycle_water_entity) : null,
+      priceId, price: energyPriceOf(hass, cfg.energy_price), energyUnit: unitOf(hass, cfg.energy_entity), wattsPerUnit: wattsPerUnit(hass, cfg.power_entity) };
+    const door = cfg.door_reminder ? has(cfg.door_entity) : null;
+    const moved = door ? stateObj(hass, door).last_changed || "" : "";
+    const key = [lc.start, lc.end, src.energy, src.power, src.water, priceId, door, moved].join("|");
+    const now = Date.now();
+    const cur = this._cycleUse;
+    if (cur && cur.key === key && !(cur.at - lc.end < 10 * 60000 && now - cur.at > 3 * 60000)) return cur;
+    if (this._cycleUsePending === key) return cur && cur.key === key ? cur : null;
+    // The plug's curve is already at hand when the cycle was read from it.
+    const ids = [...new Set([src.energy, powerRows ? null : src.power, src.water, priceId, door].filter(Boolean))];
+    const done = (res) => {
+      if (this._cycleUsePending !== key) return;
+      this._cycleUsePending = null;
+      const all = powerRows && src.power ? { ...(res || {}), [src.power]: powerRows } : res || {};
+      const isOpen = (raw) => doorStateOpen(raw, cfg) !== !!cfg.door_invert;
+      this._cycleUse = { key, at: Date.now(), ...cycleUseOf(all, lc, src), opened: !!door && doorOpenedSince(all[door], lc.end, isOpen) };
+      if (this._cycleUse.at - lc.end < 10 * 60000 && !this._useTimer) {
+        this._useTimer = setTimeout(() => { this._useTimer = null; this._render(); }, 3 * 60000 + 1000);
+      }
+      this._render();
+    };
+    this._cycleUsePending = key;
+    if (!ids.length) {
+      Promise.resolve({}).then(done);
+      return null;
+    }
+    try {
+      Promise.resolve(hass.callWS({
+        type: "history/history_during_period",
+        start_time: new Date(lc.start).toISOString(),
+        end_time: new Date(door ? now : Math.min(now, lc.end + CYCLE_USE_LATE_MS)).toISOString(),
+        entity_ids: ids,
+        include_start_time_state: true,
+        significant_changes_only: false,
+        minimal_response: true,
+        no_attributes: true,
+      })).then(done, () => done({}));
+    } catch (e) {
+      this._cycleUsePending = null;
+    }
+    return null;
+  }
+
+  // The cycles of the last ten days, to tell how long the one under way should
+  // still take: a plug's from its power's five-minute statistics, a machine's
+  // from its state's history, with the programme each ran. Read again after
+  // each cycle, and every six hours.
+  _lookUpPastCycles(cfg, type, fromPower, threshold) {
+    const hass = this._hass;
+    if (this._inert || !hass || typeof hass.callWS !== "function") return null;
+    const entity = fromPower ? cfg.power_entity : cfg.state_entity;
+    if (!entity) return null;
+    const gapMs = Math.max(PAST_GAP_MIN, parseFloat(cfg.power_off_delay) || 0) * 60000;
+    const limit = fromPower ? threshold / wattsPerUnit(hass, entity) : NaN;
+    const program = cfg.active_program_entity || cfg.program_entity || "";
+    const key = [entity, type, fromPower ? `${threshold}|${gapMs}` : "", program].join("|");
+    const now = Date.now();
+    const cur = this._pastCycles;
+    if (cur && cur.key === key && !this._pastStale && now - cur.at < 6 * 3600000) return cur.runs;
+    if (this._pastPending === key) return cur && cur.key === key ? cur.runs : null;
+    this._pastPending = key;
+    this._pastStale = false;
+    const from = now - PAST_CYCLES_MS;
+    const ws = (msg) => { try { return Promise.resolve(hass.callWS(msg)).catch(() => null); } catch (e) { return Promise.resolve(null); } };
+    const history = (ids, start) => ws({ type: "history/history_during_period", start_time: new Date(start).toISOString(), end_time: new Date(now).toISOString(),
+      entity_ids: ids, include_start_time_state: true, significant_changes_only: false, minimal_response: true, no_attributes: true });
+    const runs = fromPower
+      ? ws({ type: "recorder/statistics_during_period", start_time: new Date(from).toISOString(), end_time: new Date(now).toISOString(), statistic_ids: [entity], period: "5minute", types: ["max"] })
+        .then((res) => {
+          const rows = res && res[entity];
+          if (Array.isArray(rows) && rows.length) return statRuns(rows, limit, gapMs, now);
+          // A sensor that keeps no statistics: its raw history, over two days.
+          const start = now - LAST_CYCLE_POWER_MS;
+          return history([entity], start).then((r) => powerRuns(r && r[entity], limit, gapMs, now, start).filter((x) => x.end !== null && !x.cut));
+        })
+      : history([entity], from).then((res) => stateRuns(res && res[entity], (raw) => normFor(type, raw, cfg.state_map), from));
+    Promise.all([runs, program ? history([program], from) : null]).then(([list, prog]) => {
+      if (this._pastPending !== key) return;
+      this._pastPending = null;
+      const words = prog && prog[program];
+      this._pastCycles = { key, at: Date.now(), runs: list.map((r) => ({ start: r.start, ms: r.end - r.start, program: words ? programAt(words, r.start) : "" })) };
+      this._render();
+    });
+    return cur && cur.key === key ? cur.runs : null;
+  }
+
+  // The energy of the day, the week and the month, from Home Assistant's
+  // statistics: the energy meter's, or the power's means for a plug that has
+  // no meter. Kept five minutes.
+  _lookUpPeriods(cfg, periods) {
+    const hass = this._hass;
+    if (this._inert || !hass || typeof hass.callWS !== "function") return null;
+    const energy = cfg.energy_entity || "", power = cfg.power_entity || "";
+    if (!energy && !power) return null;
+    const now = Date.now();
+    const starts = {};
+    periods.forEach((p) => { starts[p] = usePeriodStart(p, now, firstWeekday(hass)); });
+    const priceText = String(cfg.energy_price === undefined || cfg.energy_price === null ? "" : cfg.energy_price).trim();
+    const priceId = /^[a-z_]+\.[a-z0-9_]+$/i.test(priceText) ? priceText : "";
+    const key = [energy, power, priceText, JSON.stringify(starts)].join("|");
+    const cur = this._periodUse;
+    if (cur && cur.key === key && now - cur.at < HISTORY_REFRESH_MS) return cur;
+    if (this._periodPending === key) return cur && cur.key === key ? cur : null;
+    this._periodPending = key;
+    const from = Math.min(...Object.values(starts));
+    const ids = [...new Set([energy, power, priceId].filter(Boolean))];
+    const ask = (start, period) => {
+      try {
+        return Promise.resolve(hass.callWS({ type: "recorder/statistics_during_period", start_time: new Date(start).toISOString(), end_time: new Date(now).toISOString(),
+          statistic_ids: ids, period, types: ["change", "mean"], units: { energy: "kWh", power: "W" } })).catch(() => null);
+      } catch (e) {
+        return Promise.resolve(null);
+      }
+    };
+    Promise.all([ask(from, "hour"), ask(Math.max(from, now - 3 * 3600000), "5minute")]).then(([h, m]) => {
+      if (this._periodPending !== key) return;
+      this._periodPending = null;
+      const hours = h || {}, mins = m || {};
+      const counted = (res) => (energy && Array.isArray(res[energy]) ? res[energy].filter((r) => Number.isFinite(r.change)) : []);
+      const useEnergy = counted(hours).length + counted(mins).length > 0;
+      const rows = (res, share) => (useEnergy ? counted(res).map((r) => ({ start: r.start, kwh: Math.max(0, r.change) }))
+        : (Array.isArray(res[power]) ? res[power] : []).filter((r) => Number.isFinite(r.mean)).map((r) => ({ start: r.start, kwh: (Math.max(0, r.mean) * share) / 1000 })));
+      const hr = rows(hours, 1), mn = rows(mins, 1 / 12);
+      this._periodUse = { key, at: Date.now(), entity: useEnergy ? energy : power, of: hr.length + mn.length
+        ? periodUse(starts, hr, mn, priceId ? hours[priceId] : null, energyPriceOf(this._hass, cfg.energy_price)) : null };
+      this._render();
+    });
+    return cur && cur.key === key ? cur : null;
   }
 
   _armLastCycleClose(at) {
@@ -583,7 +752,7 @@ class ApplianceCard extends HTMLElement {
     Promise.resolve(req).then((res) => {
       if (this._cycle !== cycle) return;
       const gapMs = Math.max(0, parseFloat(cfg.power_off_delay) || 0) * 60000;
-      const runs = powerRuns(res && res[cfg.power_entity], threshold, gapMs, Date.now(), from);
+      const runs = powerRuns(res && res[cfg.power_entity], threshold / wattsPerUnit(hass, cfg.power_entity), gapMs, Date.now(), from);
       const last = runs[runs.length - 1];
       if (!last || last.end !== null || last.start > cycle.start) return;
       cycle.start = last.start;
@@ -650,7 +819,7 @@ class ApplianceCard extends HTMLElement {
       seen.rows = seen.rows.filter((e) => e.lc > last);
     }
     const rows = td.rows.concat(this._todaySeen && this._todaySeen.key === td.key ? this._todaySeen.rows : []);
-    return td.fromPower ? powerRuns(rows, td.threshold, td.gapMs, Date.now(), td.from)
+    return td.fromPower ? powerRuns(rows, td.threshold / wattsPerUnit(this._hass, td.entity), td.gapMs, Date.now(), td.from)
       : stateRunsOpen(rows, (raw) => todayNormFor(td.type, raw, cfg.state_map, /^(climate|water_heater)\./.test(td.entity)), td.from);
   }
 
@@ -858,6 +1027,7 @@ class ApplianceCard extends HTMLElement {
       });
       return;
     }
+    if (el.setAttribute) el.setAttribute("data-hold-own", "");
     el.addEventListener("pointerdown", () => {
       this._cancelHold();
       this._holdTimer = setTimeout(() => {
@@ -1051,6 +1221,43 @@ class ApplianceCard extends HTMLElement {
     this._moreInfo(entityId);
   }
 
+  // A long press anywhere on the card but its buttons, its lines and its
+  // sliders runs hold_action, in Home Assistant's own words like tap_action.
+  // The click that follows the release is swallowed.
+  _wireHold() {
+    const card = this._card;
+    const stop = () => { clearTimeout(this._cardHold); this._cardHold = null; };
+    card.addEventListener("pointerdown", (ev) => {
+      stop();
+      this._held = false;
+      const cfg = this._config;
+      const action = holdActionOf(cfg);
+      if (!action || (ev.button !== undefined && ev.button > 0)) return;
+      const el = ev.target && ev.target.closest ? ev.target.closest(HOLD_SKIP) : null;
+      if (el) return;
+      const at = [ev.clientX || 0, ev.clientY || 0];
+      this._holdAt = at;
+      this._cardHold = setTimeout(() => {
+        this._cardHold = null;
+        this._held = true;
+        haptic("medium");
+        this._tap({ ...this._config, tap_action: action }, noStateSourceOf(this._config, detectApplianceType(this._config, stateObj(this._hass, this._config.state_entity))));
+      }, HOLD_MS);
+    });
+    card.addEventListener("pointermove", (ev) => {
+      // A finger that scrolls the page is not a press.
+      if (this._cardHold && this._holdAt && Math.hypot((ev.clientX || 0) - this._holdAt[0], (ev.clientY || 0) - this._holdAt[1]) > 10) stop();
+    });
+    ["pointerup", "pointercancel", "pointerleave"].forEach((type) => card.addEventListener(type, stop));
+    card.addEventListener("click", (ev) => {
+      if (!this._held) return;
+      this._held = false;
+      ev.stopPropagation();
+      ev.preventDefault();
+    }, true);
+    card.addEventListener("contextmenu", (ev) => { if (holdActionOf(this._config) && (this._held || this._cardHold)) ev.preventDefault(); });
+  }
+
   _render() {
     const cfg = this._config;
     const hass = localizedHass(this._hass, cfg);
@@ -1201,6 +1408,7 @@ class ApplianceCard extends HTMLElement {
 
     // Program
     let programText = null;
+    let programRaw = "";
     if (!offHidden) {
       // During a cycle the running programme comes first: a selected-programme
       // entity can go blank once the cycle starts (#92). Between cycles it is
@@ -1210,6 +1418,7 @@ class ApplianceCard extends HTMLElement {
         const pst = id ? stateObj(hass, id) : null;
         if (pst && !["unknown", "unavailable"].includes(pst.state)) {
           programText = cap.printer3d ? printerFileName(pst.state) : programLabel(hass, pst, pst.state, cfg);
+          programRaw = String(pst.state);
           break;
         }
       }
@@ -1250,7 +1459,10 @@ class ApplianceCard extends HTMLElement {
     // A 3D printer on a plug alone grows its part with the time it has
     // printed, so it needs the start as well.
     const p3PlugRun = !!cap.printer3d && powerDerived && !cfg.progress_entity && !cfg.remaining_time_entity;
-    const startWanted = elapsedWanted || p3PlugRun;
+    // A machine that says nothing of the time left, on request: its past cycles
+    // tell how long the one under way should take.
+    const estimateWanted = !!cfg.estimate_remaining && ESTIMATE_TYPES.includes(applianceType) && remSec === null && !offHidden;
+    const startWanted = elapsedWanted || p3PlugRun || estimateWanted;
     if (role === "out" || ((cfg.progress_entity || !cfg.remaining_time_entity) && !startWanted)) {
       this._cycle = null;
     } else if (!this._cycle) {
@@ -1269,6 +1481,18 @@ class ApplianceCard extends HTMLElement {
     } else if (role === "active" && this._cycle.pausedSince !== null) {
       this._cycle.pausedMs += Math.max(0, since - this._cycle.pausedSince);
       this._cycle.pausedSince = null;
+    }
+    let estimate = null;
+    if (estimateWanted) {
+      const fromPower = powerDerived && isFinite(threshold);
+      const past = this._lookUpPastCycles(cfg, applianceType, fromPower, threshold);
+      if (this._cycle && (role === "active" || role === "paused")) {
+        const c = this._cycle;
+        const ran = Math.max(0, nowMs - c.start - (fromPower ? 0 : c.pausedMs + (c.pausedSince !== null ? nowMs - c.pausedSince : 0)));
+        const typical = parseFloat(cfg.typical_duration) * 60000;
+        estimate = typical > 0 ? { ms: Math.max(0, typical - ran), over: ran >= typical } : estimateLeft(past, ran, programRaw);
+        if (estimate) remSec = Math.max(30, estimate.ms / 1000);
+      }
     }
     if (cfg.progress_entity) {
       const p = numericState(hass, cfg.progress_entity);
@@ -1289,7 +1513,7 @@ class ApplianceCard extends HTMLElement {
     // pushes an update: the card keeps its own beat while it counts down.
     const remTs = cfg.remaining_time_entity ? stateObj(hass, cfg.remaining_time_entity) : null;
     this._countingDown = role === "active" && remSec !== null
-      && !!remTs && remTs.attributes.device_class === "timestamp";
+      && (!!estimate || (!!remTs && remTs.attributes.device_class === "timestamp"));
     this._clearCountdownTimer();
     if (this._countingDown) {
       if (!this._inert) this._countdownTimer = setInterval(() => this._render(), COUNTDOWN_TICK_MS);
@@ -1610,7 +1834,12 @@ class ApplianceCard extends HTMLElement {
         ? (wine ? 18 : coldBox ? -12 : 8)
         : parseFloat(cfg.fridge_max_temperature);
       const probe = coldBox && freezerT.value !== null ? freezerT : fridgeT;
-      const tempHigh = probe.value !== null && isFinite(maxTemp) && probe.value > maxTemp;
+      const fridgeHigh = probe.value !== null && isFinite(maxTemp) && probe.value > maxTemp;
+      // The freezer of a fridge has a limit of its own, given by hand: its air
+      // warms up each time it defrosts, by how much depends on the model.
+      const maxFreezer = coldBox ? NaN : parseFloat(cfg.freezer_max_temperature);
+      const freezerHigh = freezerT.value !== null && isFinite(maxFreezer) && freezerT.value > maxFreezer;
+      const tempHigh = fridgeHigh || freezerHigh;
 
       let freezerDoorOpen = false;
       if (cfg.freezer_door_entity) {
@@ -1694,7 +1923,7 @@ class ApplianceCard extends HTMLElement {
           icon: "mdi:thermometer",
           label: t(hass, wine ? "temperature" : "fridge_compartment"),
           value: fridgeT.value === null ? "--" : tempText(hass, cfg, cfg.fridge_temperature_entity, fridgeT.value, unit),
-          warn: tempHigh,
+          warn: fridgeHigh && probe === fridgeT,
           entity: cfg.fridge_temperature_entity,
         });
       }
@@ -1704,6 +1933,7 @@ class ApplianceCard extends HTMLElement {
           icon: "mdi:snowflake",
           label: t(hass, "freezer_compartment"),
           value: freezerT.value === null ? "--" : tempText(hass, cfg, cfg.freezer_temperature_entity, freezerT.value, unit),
+          warn: freezerHigh || (fridgeHigh && probe === freezerT),
           entity: cfg.freezer_temperature_entity,
         });
       }
@@ -1739,7 +1969,8 @@ class ApplianceCard extends HTMLElement {
         layout: cfg.fridge_layout || "freezer_bottom",
         fridgeTemp: fridgeT.text,
         freezerTemp: freezerT.text,
-        fridgeWarn: tempHigh || unplugged,
+        fridgeWarn: fridgeHigh || unplugged,
+        freezerWarn: freezerHigh,
         // No current, no light: the cabinet goes dark behind the glass.
         dark: unplugged || noPower,
         freezerDoorOpen,
@@ -4599,14 +4830,43 @@ class ApplianceCard extends HTMLElement {
     const lcRole = cycleRole(norm);
     if (this._lcPrevRole && this._lcPrevRole !== "out" && lcRole === "out") {
       this._lastCycleStale = true;
+      this._pastStale = true;
       this._lcEndSeenAt = Date.now();
       this._lcRetries = 0;
     }
     this._lcPrevRole = lcRole;
-    if (cfg.show_last_cycle) {
+    if (this._reminderTimer) {
+      clearInterval(this._reminderTimer);
+      this._reminderTimer = null;
+    }
+    // The laundry waiting: the cycle is over and nobody has opened the door.
+    const reminderMin = cfg.door_reminder === true ? 0 : parseFloat(cfg.door_reminder);
+    const reminderOn = !!cfg.door_reminder && reminderMin >= 0 && !!cfg.door_entity && ESTIMATE_TYPES.includes(applianceType);
+    if (cfg.show_last_cycle || reminderOn) {
       this._lookUpLastCycle(cfg, applianceType, powerDerived, threshold);
       const lc = this._lastCycle;
-      if (lc && lcRole === "out") {
+      const use = lc && lcRole === "out" ? this._lookUpCycleUse(cfg, lc, powerDerived ? this._lastCycleRows : null) : null;
+      if (reminderOn && lc && doorOpen) this._doorSeenFor = lc.end;
+      if (reminderOn && lc && use && lcRole === "out" && !offHidden) {
+        const ago = Date.now() - lc.end;
+        const doorSt = stateObj(hass, cfg.door_entity);
+        const known = !!doorSt && !OFFLINE_WORDS.includes(String(doorSt.state).toLowerCase());
+        if (known && !doorOpen && !use.opened && this._doorSeenFor !== lc.end) {
+          if (ago >= reminderMin * 60000) {
+            extraLines.push({
+              key: "door_reminder",
+              icon: "mdi:bell-ring-outline",
+              label: t(hass, "door_reminder_line").replace("{t}", keepTogether(formatDuration(Math.max(60, ago / 1000), hass))),
+              value: "",
+              caution: true,
+              wrap: true,
+              entity: cfg.door_entity,
+            });
+          }
+          if (!this._inert) this._reminderTimer = setInterval(() => this._render(), COUNTDOWN_TICK_MS);
+        }
+      }
+      if (cfg.show_last_cycle && lc && lcRole === "out") {
         extraLines.push({
           key: "last_cycle",
           icon: "mdi:history",
@@ -4614,6 +4874,18 @@ class ApplianceCard extends HTMLElement {
           value: `${keepTogether(formatDuration((lc.end - lc.start) / 1000, hass))} \u00b7 ${keepTogether(feedTime(hass, lc.end))}`,
           entity: powerDerived ? cfg.power_entity : cfg.state_entity,
         });
+        // What it used, from the energy meter or the plug's curve, and its water.
+        const used = use ? [use.kwh !== null ? kwhAmount(hass, use.kwh) : "", use.cost !== null ? keepTogether(formatMoney(hass, use.cost)) : "",
+          use.water !== null ? waterText(hass, use.water, unitOf(hass, cfg.cycle_water_entity)) : ""].filter(Boolean) : [];
+        if (used.length) {
+          extraLines.push({
+            key: "last_cycle_use",
+            icon: "mdi:leaf",
+            label: t(hass, "last_cycle_use"),
+            value: used.join("\u00a0\u00b7 "),
+            entity: cfg.energy_entity || cfg.power_entity || cfg.cycle_water_entity,
+          });
+        }
       }
     }
 
@@ -4674,7 +4946,30 @@ class ApplianceCard extends HTMLElement {
 
     // What it used, and what that cost at the price given: a number for a
     // fixed tariff, an entity for one that changes (HACF).
-    if (!cap.solar && !cap.homeBattery && cfg.energy_entity && entityUsable(hass, cfg.energy_entity)) {
+    // Asked for by period, the day, the week and the month take the place of the
+    // counter's own reading.
+    const usePeriods = cap.solar || cap.homeBattery ? [] : usePeriodsOf(cfg);
+    if (this._periodTimer) {
+      clearInterval(this._periodTimer);
+      this._periodTimer = null;
+    }
+    if (usePeriods.length) {
+      const pu = this._lookUpPeriods(cfg, usePeriods);
+      if (pu && pu.of) {
+        usePeriods.forEach((p) => {
+          const u = pu.of[p];
+          extraLines.push({
+            key: `use_${p}`,
+            icon: USE_ICONS[p],
+            label: t(hass, `use_${p}`),
+            value: [kwhAmount(hass, u.kwh), u.cost !== null ? keepTogether(formatMoney(hass, u.cost)) : ""].filter(Boolean).join("\u00a0\u00b7 "),
+            entity: pu.entity,
+          });
+        });
+      }
+      if (!this._inert) this._periodTimer = setInterval(() => this._render(), HISTORY_REFRESH_MS + 1000);
+    }
+    if (!usePeriods.length && !cap.solar && !cap.homeBattery && cfg.energy_entity && entityUsable(hass, cfg.energy_entity)) {
       extraLines.push({
         key: "energy",
         icon: "mdi:lightning-bolt",
@@ -5362,20 +5657,24 @@ class ApplianceCard extends HTMLElement {
     }
     if (remSec !== null) {
       const remRounded = Math.round(remSec / 60);
+      // An estimate says it is one.
+      const about = estimate ? "\u2248\u00a0" : "";
       // Opt-in: the end time on a line of its own keeps both readings on one
       // row down to a much narrower card than the combined value manages.
-      if (remRounded > 0 && cfg.remaining_time_split) {
+      if (estimate && estimate.over) {
+        lines.push({ key: "remaining", icon: "mdi:timer-outline", label: t(hass, "section_remaining"), value: t(hass, "almost_done") });
+      } else if (remRounded > 0 && cfg.remaining_time_split) {
         lines.push({
           key: "remaining",
           icon: "mdi:timer-outline",
           label: t(hass, "section_remaining"),
-          value: keepTogether(formatDuration(remSec, hass)),
+          value: about + keepTogether(formatDuration(remSec, hass)),
         });
         lines.push({
           key: "ready_at",
           icon: "mdi:clock-end",
           label: t(hass, "section_ready_at"),
-          value: keepTogether(formatEta(remSec, hass)),
+          value: about + keepTogether(formatEta(remSec, hass)),
         });
       } else {
         lines.push({
@@ -5383,7 +5682,7 @@ class ApplianceCard extends HTMLElement {
           icon: "mdi:timer-outline",
           label: t(hass, "section_remaining"),
           value: remRounded > 0
-            ? `${keepTogether(formatDuration(remSec, hass))}\u00a0\u00b7 ${keepTogether(`${t(hass, "ready_at")} ${formatEta(remSec, hass)}`)}`
+            ? `${about}${keepTogether(formatDuration(remSec, hass))}\u00a0\u00b7 ${keepTogether(`${t(hass, "ready_at")} ${formatEta(remSec, hass)}`)}`
             : t(hass, "time_done"),
         });
       }
@@ -5485,7 +5784,7 @@ class ApplianceCard extends HTMLElement {
           energy: cfg.energy_entity || null, energyUnit: unitOf(cfg.energy_entity),
           power: cfg.power_entity || null, powerUnit: unitOf(cfg.power_entity),
           state: counted && cfg.state_entity && !powerDerived ? cfg.state_entity : null, stateMap: cfg.state_map || null,
-          type: applianceType, threshold: !counted ? null : isFinite(threshold) ? threshold : 10,
+          type: applianceType, threshold: !counted ? null : (isFinite(threshold) ? threshold : 10) / wattsPerUnit(hass, cfg.power_entity),
         } : null;
         this._lookUpHistory(historyEntity, hours, bars, hSecond);
         const hkey = `${historyEntity}|${hours}|${bars ? JSON.stringify(bars) : ""}${hSecond ? `|${hSecond}` : ""}`;
@@ -5715,6 +6014,7 @@ class ApplianceCard extends HTMLElement {
       this._root.appendChild(this._card);
       this._loops = [];
       this._card.addEventListener("animationstart", (ev) => composeDash(ev, this._loops));
+      this._wireHold();
     }
     // A finished cycle can flash until someone has seen it: the door opening
     // says so, and so does a tap on the badge. Read again after a reload: the
@@ -5846,6 +6146,7 @@ class ApplianceCard extends HTMLElement {
     const cssKey = css.replace(/--anim-offset: [^;]*;/, "");
     if (cardHtml === this._lastCardHtml && cssKey === this._lastCssKey) {
       this._fridgeSwing(applianceType === "fridge" && compact !== "hide" ? illustrationCtx : null);
+      if (this._hasTick && !this._tickTimer) this._armTick();
       return;
     }
     this._lastCardHtml = cardHtml;
@@ -5937,20 +6238,7 @@ class ApplianceCard extends HTMLElement {
         this._tapDelete(el.getAttribute("data-del"));
       });
     });
-    // A timer's countdown and bar move every second without a redraw.
-    if (this._tickTimer) clearInterval(this._tickTimer);
-    this._tickTimer = null;
-    if (!this._inert && this._hasTick) {
-      this._tickTimer = setInterval(() => {
-        if (!this._root) return;
-        const now = Date.now();
-        this._root.querySelectorAll("[data-fire]").forEach((el) => {
-          const left = (Number(el.getAttribute("data-fire")) - now) / 1000, dur = Number(el.getAttribute("data-dur"));
-          if (el.tagName === "I") el.style.width = `${Math.max(0, Math.min(100, left / dur * 100))}%`;
-          else el.textContent = spkCountdown(left);
-        });
-      }, 1000);
-    }
+    this._armTick();
     this._root.querySelectorAll(".info-line[data-more], .alert-row[data-more], .up-row[data-more], .alerts-pill[data-more], .door-badge[data-more], .batt-badge[data-more], .cam-badge[data-more]").forEach((el) => {
       el.addEventListener("click", (ev) => {
         ev.stopPropagation();

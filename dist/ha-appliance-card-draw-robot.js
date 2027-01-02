@@ -1,13 +1,7 @@
 // Built by tools/build.mjs from the files of src/: edit those, not this file.
-// The robot drawing and its CSS, loaded by the card the first time it shows one.
 export default function defineDrawing(deps) {
-// A page still running the card of an earlier release: an arrow to reload.
-if (!deps || deps.__v !== "5.52.3") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
+if (!deps || deps.__v !== "5.53.0") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
 let { ARC_BUTTONS, ARC_COLORS, BATTERY_LAYOUTS, BBQ_LAYOUTS, BLANKET_COLORS, CABINET_COLORS, CAMERA_LAYOUTS, CANDLE_COLORS, CHARGER_MODES, CO2_ALERT, CO2_COLORS, CO2_WARN, CONVECTOR_LAYOUTS, DIFFUSER_LAYOUTS, DOOR_TRANS_S, EV_FLOW_DEFAULT, FT_FLAVORS, FW_LIGHTS, GAS_COLORS, HRV_LAYOUTS, LAMP_LAYOUTS, LAMP_SPOTS, LAMP_WARM, LAPTOP_COLORS, MAILBOX_LAYOUTS, MAILBOX_MAX_LETTERS, MB3_PAL, MOWER_COLORS, MW_DISHES, NETATMO_COLORS, NET_LAYOUTS, OVEN_DISHES, RACK_TRANS_S, ROBOT_FLOORS, ROBOT_FLOOR_COLORS, ROBOT_LAYOUTS, SCREEN_LAYOUTS, SCREEN_LIT, SCREEN_TABLETS, SHADE_COLORS, SHELTER_COLORS, SOFA_COLORS, SOLAR_LAYOUTS, STAIR_MATERIALS, STAR_LAYOUTS, T, TANK_COLORS, TOASTER_LAYOUTS, TOOL_PACK_COLORS, TREE_PALETTES, TV_LIFT_LAYOUTS, VACUUM_COLORS, VEHICLE_COLORS, co2LevelOf, cvF, esc, hueFinishOf, lampColorOf, ntPhotoArea, ntTint, numberOrNull, photoH, t, thsColor, zoneColumns } = deps;
-// Moving air: each line slides along its way and fades at both ends, so the
-// loop has no seam. Only transform and opacity move: the browser's compositor
-// does it alone, where running the dashes (stroke-dashoffset) repainted the
-// card 60 times a second and made a video on another screen stutter (#170).
 const AIR_KEYFRAMES = `
         @keyframes air-drift {
           0% { opacity: 0; transform: translate(calc(var(--dx, 0px) * -1), calc(var(--dy, -5px) * -1)); }
@@ -15,9 +9,6 @@ const AIR_KEYFRAMES = `
           100% { opacity: 0; transform: translate(var(--dx, 0px), var(--dy, -5px)); }
         }
 `;
-// The small screen and the air lines the dehumidifier and the two heaters
-// share. Warm air rises; the air a dehumidifier or a fan blows goes the other
-// way along the same lines.
 const MINI_LCD_CSS = `
         .mini-lcd {
           position: absolute; height: 9px; padding: 0 1.5px; border-radius: 1.5px;
@@ -36,19 +27,13 @@ const MINI_LCD_CSS = `
         .air-flow path:nth-child(2) { animation-delay: calc(-0.45s + var(--anim-offset, 0s)); }
         .air-flow path:nth-child(3) { animation-delay: calc(-0.9s + var(--anim-offset, 0s)); }
         .air-flow.down { --dy: 5px; }${AIR_KEYFRAMES}`;
-// Three wavy lines, drawn from the bottom up.
 function airFlow(cls, w, h, down) {
   const line = (x) => `<path d="M${x} ${h} C${x - w * 0.1} ${h * 0.66} ${x + w * 0.1} ${h * 0.33} ${x} 0"/>`;
   return `<svg class="air-flow ${cls} ${down ? "down" : ""}" viewBox="0 0 ${w} ${h}">${line(w * 0.25)}${line(w * 0.5)}${line(w * 0.75)}</svg>`;
 }
 
-// A soft shadow on the floor, blurred so it reads as the object standing on
-// the floor rather than a grey plate laid under it. footPath takes the outline
-// of the footprint itself, for an appliance drawn in three-quarter view.
 const shdBlur = (id, b) => `<filter id="${id}" x="-40%" y="-200%" width="180%" height="500%"><feGaussianBlur stdDeviation="${b}"/></filter>`;
 const softShadow = (cx, cy, rx, ry, op = .26, b = 1.6) => { const id = `shd-${cx}-${cy}-${rx}`.replace(/\./g, "_"); return `${shdBlur(id, b)}<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#000" opacity="${op}" filter="url(#${id})"/>`; };
-// The new drawings' motion: nothing moves until the machine runs (nt-on),
-// except a meter's LED and an alarm's beacon. Each part's stagger is its --d0.
 const NT_CSS = `
         .wn-turn{transform:rotate(var(--wn-b));animation:wn-turn 1.1s cubic-bezier(.3,1.25,.5,1) both}@keyframes wn-turn{from{transform:rotate(var(--wn-a))}}
         .wn-flow{animation:wn-flow 3s linear infinite}@keyframes wn-flow{0%{transform:translateY(-14px)}100%{transform:translateY(98px)}}
@@ -189,20 +174,12 @@ const NT_CSS = `
         @media (prefers-reduced-motion: reduce) { .machine.nt * { animation-name: none !important; } }
 `;
 
-// The drawings of the panels and the battery, built once: only their classes
-// change with what they do, and the battery's level and reserve.
 const ENERGY_SMOKE = (x, y, k) => {
   const C = [[13, 23, 5.5], [20, 18, 6.5], [27, 22, 5], [17, 12, 4.5], [24, 11, 4]];
   const puff = (c, dx, dy, kk) => `<g class="en-pf ${c}">${C.map(([cx, cy, r]) => `<circle class="en-o" cx="${(cx * kk + dx).toFixed(1)}" cy="${(cy * kk + dy).toFixed(1)}" r="${(r * kk + 1.4).toFixed(1)}"/>`).join("")}${C.map(([cx, cy, r]) => `<circle class="en-f" cx="${(cx * kk + dx).toFixed(1)}" cy="${(cy * kk + dy).toFixed(1)}" r="${(r * kk).toFixed(1)}"/>`).join("")}</g>`;
   return `<g transform="translate(${x} ${y}) scale(${k})"><g class="en-smoke">${puff("en-pf1", 0, 0, 1)}${puff("en-pf2", -2, 2, 0.85)}</g></g>`;
 };
 const ENERGY_ANGER = (x, y) => `<g transform="translate(${x} ${y})"><g class="en-ang"><path d="M3.5 1.5 Q3.5 4 1 4"/><path d="M6 1.5 Q6 4 8.5 4"/><path d="M3.5 9.5 Q3.5 7 1 7"/><path d="M6 9.5 Q6 7 8.5 7"/></g></g>`;
-// A robot's drawing. It leaves its base and goes back and forth over its
-// floor: a rug for a vacuum, tiles for a mop, a lawn for a mower, which is
-// drawn in profile with the grass cut under it. Its ring says what it does,
-// like the real ones: green on the base, blue at work, amber in a pause,
-// orange for a full bin or an empty tank, red in an error, where a puff of
-// smoke and an anger mark say it the way a cartoon would.
 const ROBOT_MANGA = `<svg class="rbt-smoke" viewBox="0 0 40 30"><g class="rbt-pf rbt-pf1"><circle class="rbt-o" cx="13.0" cy="23.0" r="6.9"/><circle class="rbt-o" cx="20.0" cy="18.0" r="7.9"/><circle class="rbt-o" cx="27.0" cy="22.0" r="6.4"/><circle class="rbt-o" cx="17.0" cy="12.0" r="5.9"/><circle class="rbt-o" cx="24.0" cy="11.0" r="5.4"/><circle class="rbt-f" cx="13.0" cy="23.0" r="5.5"/><circle class="rbt-f" cx="20.0" cy="18.0" r="6.5"/><circle class="rbt-f" cx="27.0" cy="22.0" r="5.0"/><circle class="rbt-f" cx="17.0" cy="12.0" r="4.5"/><circle class="rbt-f" cx="24.0" cy="11.0" r="4.0"/><path class="rbt-hl" d="M15.0 9.0 q2 -2 4 -1 M17.0 15.0 q2 -2.5 5 -1.5"/></g><g class="rbt-pf rbt-pf2"><circle class="rbt-o" cx="9.0" cy="21.6" r="6.1"/><circle class="rbt-o" cx="15.0" cy="17.3" r="6.9"/><circle class="rbt-o" cx="20.9" cy="20.7" r="5.7"/><circle class="rbt-o" cx="12.4" cy="12.2" r="5.2"/><circle class="rbt-o" cx="18.4" cy="11.3" r="4.8"/><circle class="rbt-f" cx="9.0" cy="21.6" r="4.7"/><circle class="rbt-f" cx="15.0" cy="17.3" r="5.5"/><circle class="rbt-f" cx="20.9" cy="20.7" r="4.2"/><circle class="rbt-f" cx="12.4" cy="12.2" r="3.8"/><circle class="rbt-f" cx="18.4" cy="11.3" r="3.4"/><path class="rbt-hl" d="M10.8 9.6 q2 -2 4 -1 M12.4 14.8 q2 -2.5 5 -1.5"/></g></svg>`;
 const ROBOT_ANGER = `<svg class="rbt-angm" viewBox="29.5 0.5 9.5 10"><g class="rbt-ang"><path d="M33 1.5 Q33 4 30.5 4"/><path d="M35.5 1.5 Q35.5 4 38 4"/><path d="M33 9.5 Q33 7 30.5 7"/><path d="M35.5 9.5 Q35.5 7 38 7"/></g></svg>`;
 const ROBOT_MOWER_SVG = `<svg viewBox="0 0 62 35">
@@ -219,9 +196,6 @@ const ROBOT_MOWER_SVG = `<svg viewBox="0 0 62 35">
   <circle cx="16" cy="25.5" r="4" fill="#4a5057"/><path d="M16 21.5 V29.5 M12 25.5 H20" stroke="#2b2f34" stroke-width="1.2"/><circle cx="16" cy="25.5" r="1.3" fill="#ff8f1f"/></g>
  <g class="rbt-whl"><circle cx="51" cy="31.3" r="3.4" fill="#1b1e21"/><circle cx="51" cy="31.3" r="1.3" fill="#555c63"/></g>
 </svg>`;
-// A Segway Navimow i series (#67): a low grey shell, a black glossy top with
-// its round chrome lid on a ring of light, the red stop button, and big front
-// wheels with orange treads, a small caster behind.
 const ROBOT_NAVIMOW_SVG = `<svg viewBox="0 0 62 35">
  <ellipse cx="31" cy="34" rx="29" ry="2" fill="rgba(0,0,0,.25)"/>
  <g class="rbt-whl"><circle cx="9" cy="31.2" r="3.3" fill="#1b1e21"/><circle cx="9" cy="31.2" r="1.2" fill="#555c63"/></g>
@@ -256,14 +230,8 @@ function robotRain() {
   return `<div class="rbt-cloud"><svg viewBox="0 0 72 26"><defs><linearGradient id="${cg}" x1="0" y1="0" x2="0" y2="26" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#d7dde2"/><stop offset=".55" stop-color="#a9b2ba"/><stop offset="1" stop-color="#7f8a94"/></linearGradient></defs><path d="M12 25.5 C5 25.5 3 18 9 15.5 C8 9 15 6 20 9 C23 2 35 0 40 7 C45 3 54 6 54 12 C61 11 67 16 64 21 C66 24 63 25.5 60 25.5 Z" fill="url(#${cg})"/><path d="M14 13 C15 10 18 9 21 10.5 M27 7 C30 4 35 4 38 7.5" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="1.4" stroke-linecap="round"/></svg></div><div class="rbt-rain">${drops}</div>`;
 }
 
-// A wall socket the stand's cable goes into: the stand stays plugged in
-// whether the vacuum is on it or not.
 const STICK_SOCKET = (x, y) => `<rect x="${x}" y="${y}" width="7" height="9" rx="1.6" fill="#f4f5f6" stroke="#9aa1a7" stroke-width=".6"/><circle cx="${x + 3.5}" cy="${y + 4.5}" r="2.2" fill="#e2e5e8" stroke="#b5bbc0" stroke-width=".4"/><rect x="${x + 1.4}" y="${y + 3.2}" width="4.2" height="2.6" rx="1" fill="#2b3137"/>`;
 
-// A Dyson-like stick vacuum on its wall dock, leaning: the purple filter,
-// the gold cyclone, the clear bin, the handle with its screen, the long
-// wand and the soft roller head. Its screen's three bars fill while it
-// charges.
 function dysonSvg(battery) {
   const lit = battery === null || battery === undefined ? null : Math.max(0, Math.min(3, Math.ceil(battery / 34)));
   const bar = (n, y) => `<rect class="stk-bar b${n}${lit === null ? " full" : lit >= n ? " on" : ""}" x="7" y="${y}" width="3.6" height="1.4" rx=".4"/>`;
@@ -323,13 +291,6 @@ ${ENERGY_SMOKE(44, -4, 0.55)}${ENERGY_ANGER(62, 4)}
 </g></svg>`;
 }
 
-// A floor washer (Tineco, Roborock): upright in its station, the handle, the
-// wand, the head with its round screen, the dark dirty water tank, and the
-// soft roller behind the station's front. The screen's ring fills while it
-// charges and turns while the station washes the roller; the front turns to
-// glass then, and while the roller dries (#193). In use, it leans over the
-// floor and goes back and forth, with its light and its steam.
-// The same full bag on the round dock: its cap lifted and the dust over it.
 const ROBOT_TOWER_SPILL = `<svg class="rbt-spill" viewBox="0 0 44 44" aria-hidden="true">
 <path d="M2 18 A20 6 0 0 1 42 18 C42 10 36 2.5 22 2 C8 2.5 2 10 2 18 Z" style="fill: var(--bl, #2b2f34)"/>
 <path class="rbt-capup" d="M2 18 A20 6 0 0 1 42 18 C42 10 36 2.5 22 2 C8 2.5 2 10 2 18 Z" style="fill: var(--b, #eef1f3)" stroke="rgba(0,0,0,.18)" stroke-width=".5"/>
@@ -339,15 +300,11 @@ const ROBOT_TOWER_SPILL = `<svg class="rbt-spill" viewBox="0 0 44 44" aria-hidde
 <g class="rbx-fall" fill="#8f7b62"><circle cx="8" cy="24" r=".9" style="--d0: .2s; --dx: -2px"/><circle cx="36" cy="24" r=".9" style="--d0: .7s; --dx: 2px"/><circle cx="18" cy="24" r=".8" style="--d0: 1.1s; --dx: -1px"/></g>
 <g class="rbx-puff" fill="#b8b2aa"><circle cx="14" cy="9" r="3.4"/><circle cx="23" cy="6" r="4" style="--d0: .8s"/><circle cx="31" cy="9" r="3.2" style="--d0: 1.5s"/></g></svg>`;
 
-// What the robot asks for (#104), in a small sign over it: a drop crossed
-// out for its water, a brown drop for the dirty water, a battery nearly
-// flat. The full bag has its own overflowing station.
 const ROBOT_ASK_SVGS = {
   water: `<path d="M6 1.2 C6 1.2 2.4 5.4 2.4 7.6 A3.6 3.6 0 0 0 9.6 7.6 C9.6 5.4 6 1.2 6 1.2 Z" fill="none" stroke="#29b6f6" stroke-width="1.1"/><path d="M2.2 10.4 L10 2.6" stroke="#ff5722" stroke-width="1.3" stroke-linecap="round"/>`,
   dirty: `<path d="M6 1.2 C6 1.2 2.4 5.4 2.4 7.6 A3.6 3.6 0 0 0 9.6 7.6 C9.6 5.4 6 1.2 6 1.2 Z" fill="#8d6e4f" stroke="#5d4632" stroke-width=".7"/><path d="M4.4 7.4 Q6 6.4 7.6 7.4" fill="none" stroke="#c9a77f" stroke-width=".7" stroke-linecap="round"/>`,
   battery: `<rect x="1" y="3.4" width="9" height="5.2" rx="1" fill="none" stroke="#f44336" stroke-width="1"/><rect x="10.2" y="5" width="1.2" height="2" rx=".4" fill="#f44336"/><rect class="rbt-ask-lv" x="2.1" y="4.5" width="1.7" height="3" rx=".4" fill="#f44336"/>`,
 };
-// Its troubles (#193), in the bubble beside it.
 const FW_ASK_SVGS = {
   water: ROBOT_ASK_SVGS.water, dirty: ROBOT_ASK_SVGS.dirty, battery: ROBOT_ASK_SVGS.battery,
   brush: `<rect x="1" y="3.6" width="10" height="4.8" rx="2.4" fill="#cfd6db" stroke="#56616a" stroke-width=".8"/><path d="M3.4 2.6 q2.2 3.4 0 6.8 M5.2 2.6 q-2.2 3.4 .2 6.8 M7 2.6 q2.2 3.4 0 6.8 M8.8 2.6 q-2.2 3.4 0 6.8" fill="none" stroke="#e53935" stroke-width=".9" stroke-linecap="round"/>`,
@@ -423,9 +380,6 @@ function shelterHtml(style, color) {
   const g = `rbt-sh${shelterN++}`;
   const drip = (x, y) => `<circle class="rbt-sh-drip" cx="${x}" cy="${y}" r="1"/>`;
   if (style === "garage") {
-    // A garage like the Navimow or Husqvarna ones: a back wall behind the
-    // station that curves into a long roof reaching over the mower, on a
-    // dark mat (#67).
     const [t0, t1, t2, r0, r1, s0, s1, ln, , hl] = SHELTER_COLORS[color] || SHELTER_COLORS.black;
     const dots = Array.from({ length: 10 }, (_, i) => `<circle cx="${30 + i * 6.4}" cy="${90.6 - i * .07}" r=".45"/>`).join("");
     const back = `${SHELTER_SVG}<path d="M22 94.4 L92 93.4 L96.4 88.2 L27.6 88.8 Z" fill="#2a2e33"/>
@@ -487,24 +441,16 @@ function shelterHtml(style, color) {
   return { back, front };
 }
 
-// A rectangular station seen three-quarters (#69): the robot sits half in
-// its low bay, the two water tanks show their level on the front, the dust
-// bin behind its panel, the lids on top. White, black or with a gold front.
 const ROBOT_BOX_SKINS = {
   white: { f0: "#ffffff", f1: "#e4e9ed", side: "#c9d1d7", top: "#f6f8f9", edge: "rgba(0,0,0,.2)", panel: "#eef1f3", bay: "#8e99a2", bay2: "#d3dae0" },
   black: { f0: "#4a5158", f1: "#2b3035", side: "#1d2125", top: "#565d64", edge: "rgba(0,0,0,.5)", panel: "#383e44", bay: "#0f1114", bay2: "#24282c" },
   gold: { f0: "#ffffff", f1: "#e4e9ed", side: "#c9d1d7", top: "#f6f8f9", edge: "rgba(0,0,0,.2)", panel: "gold", bay: "#8e99a2", bay2: "#d3dae0" },
 };
-// The tall station (#175), Mova Z70 style: two panels over the robot's bay,
-// a crystal column down its right side with a light bar in it.
 const ROBOT_TOWER_SKINS = {
   stone: { f0: "#5b5f64", f1: "#30343a", side: "#1c1f22", top: "#44484d", edge: "rgba(0,0,0,.55)", speck: "rgba(255,255,255,.13)", bay: "#0d0f11", bay2: "#25282c" },
   black: { f0: "#3c4146", f1: "#202428", side: "#15181b", top: "#3a3f44", edge: "rgba(0,0,0,.55)", speck: "", bay: "#0d0f11", bay2: "#25282c" },
   white: { f0: "#ffffff", f1: "#e1e6ea", side: "#c4ccd2", top: "#f3f5f7", edge: "rgba(0,0,0,.2)", speck: "", bay: "#2b3035", bay2: "#555c63" },
 };
-// The tanks a sensor tells the level of, as windows wide enough to read at the
-// card's size: the clean water in blue, orange when it runs low, the dirty in
-// brown. A tank without a sensor has no window.
 function robotTankWindows(r, clean, dirty) {
   const win = (cls, [x, y, w, h], pct, low) => {
     const lv = Math.max(10, Math.min(100, pct)) / 100 * (h - 1.6);
@@ -515,9 +461,6 @@ function robotTankWindows(r, clean, dirty) {
   const c = r.cleanTank ? tankLevel(r.cleanTank, 75, 5) : null, d = r.dirtyTank ? tankLevel(r.dirtyTank, 20, 95) : null;
   return (d !== null ? win("rbx-d", dirty, d, false) : "") + (c !== null ? win("rbx-c", clean, c, c <= 15) : "");
 }
-// A level beside the drawing, in a clear tank under its lid, the drop on it
-// saying which water: the robot's own, or the station's two tanks when they
-// are wanted there (#175).
 let robotVialN = 0;
 function robotVial(pct, left = null, dirty = false, pale = false) {
   const lv = Math.max(6, Math.min(100, Math.round(pct))), g = `rwg${robotVialN++}`;
@@ -532,14 +475,11 @@ function robotVial(pct, left = null, dirty = false, pale = false) {
     + `<rect x="3.4" y="9" width="3.2" height="2" rx=".5" fill="${l[2]}"/>`
     + `<path class="rwg-drop" d="M6.4 1.2 C6.4 1.2 4.5 3.5 4.5 4.6 A1.9 1.9 0 0 0 8.3 4.6 C8.3 3.5 6.4 1.2 6.4 1.2 Z"/></svg></div>`;
 }
-// Where each station shows them: the clean water's window, then the dirty's.
 const ROBOT_TANK_WINS = {
   box: [[20.5, 13, 17, 18], [58.5, 13, 17, 18]],
   roborock: [[38.5, 14, 16, 20], [20, 14, 16, 20]],
   tower: [[21, 13, 17, 15.5], [51, 13, 17, 15.5]],
 };
-// The small dock of a plain robot (Xiaomi, first Roborocks): a rounded case
-// standing behind it, its front dark and glossy, two contacts at its foot (#175).
 const ROBOT_DOCK_SKINS = {
   white: { a: "#cfd5da", b: "#ffffff", c: "#d9dee2", top: "#ffffff", edge: "rgba(70,82,90,.45)" },
   black: { a: "#1f2327", b: "#4a5157", c: "#24282c", top: "#4d545a", edge: "rgba(0,0,0,.6)" },
@@ -559,8 +499,6 @@ function robotTowerHtml(color, wins = "") {
   const c = ROBOT_TOWER_SKINS[color] || ROBOT_TOWER_SKINS.stone;
   const g = `rtw${robotTowerN++}`;
   const X0 = 17, X1 = 79, Y0 = 10, Y1 = 74, DX = 9, DY = -5.5, BT = 52, CX = 72.4;
-  // Flecks of the stone finish, always the same so the drawing does not change.
-  // Soft light patches and fine grain, placed by a fixed sequence.
   const rnd = (i, k) => ((Math.sin(i * 12.9898 + k * 78.233) * 43758.5453) % 1 + 1) % 1;
   const specks = c.speck ? Array.from({ length: 12 }, (_, i) =>
     `<ellipse cx="${(X0 + 3 + rnd(i, 1) * 50).toFixed(1)}" cy="${(Y0 + 3 + rnd(i, 2) * 36).toFixed(1)}" rx="${(3 + rnd(i, 3) * 6).toFixed(1)}" ry="${(1.6 + rnd(i, 4) * 3).toFixed(1)}" opacity=".35"/>`).join("")
@@ -586,9 +524,6 @@ function robotTowerHtml(color, wins = "") {
 <path d="M${X0 - 2} ${Y1} H${X1 + 6} L${X1 - 2} 89 H${X0 - 7} Z" fill="${c.side}" stroke="${c.edge}" stroke-width=".45" opacity=".9"/>
 <path d="M${X0 + 4} 77.5 H${X1 - 2} M${X0} 82.5 H${X1 - 4}" stroke="rgba(255,255,255,.07)" stroke-width=".5"/>${robotSpill(c)}</svg>`;
 }
-// Roborock's Ultra dock (HACF #301): a plain front, three lids on its top (the
-// dirty water in its grey frame, the clean water, the dust bin and its slot),
-// and a dark hood opening onto a ribbed ramp.
 const ROBOT_ROBOROCK_SKINS = {
   white: { f0: "#ffffff", f1: "#e9edf0", side: "#cdd4d9", top: "#dfe4e8", lid: "#fbfcfd", lidf: "#d9dfe4", frame: "#8c949b", edge: "rgba(0,0,0,.22)", mark: "rgba(0,0,0,.45)" },
   black: { f0: "#474d53", f1: "#2a2f34", side: "#1b1f23", top: "#24292d", lid: "#4d545b", lidf: "#30363b", frame: "#7b838a", edge: "rgba(0,0,0,.55)", mark: "rgba(255,255,255,.5)" },
@@ -598,7 +533,6 @@ function robotRoborockHtml(color, wins = "") {
   const c = ROBOT_ROBOROCK_SKINS[color] || ROBOT_ROBOROCK_SKINS.white;
   const g = `rrk${robotRoborockN++}`;
   const X0 = 17, X1 = 79, Y0 = 10, Y1 = 74, DX = 9, DY = -5.5, BT = 47;
-  // A lid: its front edge, then its top leaning back.
   const lid = (a, b, h, stroke) => `<path d="M${a} ${Y0 - .3} V${Y0 - h} L${a + 6.4} ${Y0 - h - 4} H${b + 6.4} V${Y0 - 4.2} L${b} ${Y0 - .3} Z" fill="${c.lidf}" stroke="${stroke}" stroke-width=".5" stroke-linejoin="round"/>`
     + `<path d="M${a} ${Y0 - h} L${a + 6.4} ${Y0 - h - 4} H${b + 6.4} L${b} ${Y0 - h} Z" fill="${c.lid}" stroke="${stroke}" stroke-width=".4" stroke-linejoin="round"/>`;
   const drop = (x, y, col) => `<path d="M${x} ${y - 1.1} q1.3 1.1 0 1.7 q-1.5 -.5 0 -1.7 Z" fill="none" stroke="${col}" stroke-width=".4"/>`;
@@ -621,8 +555,6 @@ ${drop(24.4, 6.2, c.mark)}${drop(42.6, 6.6, "#3fa7e8")}<path d="M65 6.6 L67 5.3 
 <path d="M${X0} ${Y1} H${X1} L${X1 + 5} ${Y1 - 3} L${X1 + 4} 84 Q${X1 + 2} 89 ${X1 - 6} 90 H56 Q53.6 90 53 88.6 Q52 86.6 48 86.6 Q44 86.6 43 88.6 Q42.4 90 40 90 H${X0} Q${X0 - 6} 89 ${X0 - 7} 85 Z" fill="#202427" stroke="rgba(0,0,0,.6)" stroke-width=".45"/>
 <path d="${Array.from({ length: 6 }, (_, i) => `M${X0 - 4 + i * .3} ${79 + i * 1.7} H${X0 + 14} M${X1 - 16} ${79 + i * 1.7} H${X1 + 2 - i * .3}`).join(" ")}" stroke="rgba(255,255,255,.13)" stroke-width=".5"/>${robotSpill({ ...c, top: c.lid })}</svg>`;
 }
-// A tank's level to draw: its number, or full or low when its sensor says
-// so, or the usual level when nothing says it.
 function tankLevel(tk, usual, raisedPct) {
   if (!tk) return usual;
   return tk.pct !== null ? tk.pct : tk.raised ? raisedPct : usual;
@@ -640,7 +572,6 @@ function robotBoxHtml(color, tanks, wins = "") {
   const g = `rbx${robotBoxN++}`;
   const X0 = 17, X1 = 79, Y0 = 10, Y1 = 74, DX = 9, DY = -5.5, BT = 52;
   const panel = c.panel === "gold" ? `url(#${g}g)` : c.panel;
-  // A level window: its frame, then the water at its height.
   const tank = (cls, x, pct) => `<rect x="${x}" y="15" width="4.4" height="16" rx="1.8" fill="rgba(0,0,0,.2)" stroke="${c.edge}" stroke-width=".35"/>`
     + `<rect class="rbx-lv ${cls}" x="${x + .7}" y="${15.7 + 14.6 * (1 - pct / 100)}" width="3" height="${14.6 * pct / 100}" rx="1.2"/>`;
   const gauges = wins || (tanks ? tank("rbx-c", X0 + 5, tanks[0]) + tank("rbx-d", X1 - 9.4, tanks[1]) : "");
@@ -664,8 +595,6 @@ function robotBoxHtml(color, tanks, wins = "") {
 <path d="M24 77.5 H79 M19 82.5 H77" stroke="rgba(0,0,0,.1)" stroke-width=".5"/>${robotSpill(c)}</svg>`;
 }
 
-// A full bag (#104): the lid of the dirty side pushed up, the dust heaped out
-// of it, running over the front and falling to the floor, puffs above.
 function robotSpill(c) {
   const grain = (x, d, dx) => `<circle cx="${x}" cy="11" r=".75" style="--d0: ${d}s; --dx: ${dx}px"/>`;
   return `<g class="rbx-spill">
@@ -687,28 +616,20 @@ function robotHtml(cls, r) {
         <div class="machine ${cls} rbt rbt-l-${r.layout} rbt-m-${r.mode || "docked"}${r.dark ? " fw-dark" : ""}${r.fault ? ` fw-e-${r.fault}` : ""}">${r.layout === "stick" ? dysonSvg(r.battery) : washerSvg(r)}</div>`;
   }
   const layout = ROBOT_LAYOUTS.includes(r.layout) ? r.layout : "vacuum";
-  // The floor it works on: the one of its kind, or the one chosen (#49).
   const floor = ROBOT_FLOORS.includes(r.floor) ? r.floor : layout === "mop" || layout === "combo" ? "tiles" : "rug";
   const shade = Object.prototype.hasOwnProperty.call(ROBOT_FLOOR_COLORS, r.floorColor || "") ? ROBOT_FLOOR_COLORS[r.floorColor] : null;
   const floorAt = `class="rbt-floor rbt-${floor}${shade ? ` rbt-flc" style="--fl: ${shade[0]}; --fj: ${shade[1] ? "255, 255, 255" : "0, 0, 0"}` : ""}"`;
   const mode = r.mode || "idle";
   const draw = mode === "edgecut" ? "cleaning" : mode === "docked" ? "charging" : mode === "rain" ? "charging rbt-m-raining" : mode;
-  // Winter (#80): snow on the lawn, on the base and on the mower, and
-  // flakes falling slowly.
   const snow = layout === "mower" && mode === "winter"
     ? `<div class="rbt-snow">${Array.from({ length: 20 }, (_, i) => `<b style="left: ${4 + ((i * 29) % 90)}px; --s: ${(1.8 + (i % 3) * .6).toFixed(1)}px; --d: ${(3.2 + (i % 5) * .5).toFixed(1)}s; --d0: ${(-((i * .61) % 4)).toFixed(2)}s"></b>`).join("")}</div>`
     : "";
   const err = ROBOT_MANGA + ROBOT_ANGER + robotAskHtml(r.notice);
-  // The camera module some robots carry on their bumper (#69).
   const cam = r.camera ? `<i class="rbt-cam"></i><i class="rbt-camb"></i>` : "";
-  // Or both tanks as vials on the left, the station then keeping none.
   const vials = !!r.vials && layout !== "mower" && !!(r.cleanTank || r.dirtyTank);
   const wins = ([clean, dirty]) => vials ? "" : robotTankWindows(r, clean, dirty);
-  // Two vials take their room from the right: the whole drawing moves over,
-  // less so when the robot's own water has one there.
   const two = vials && !!r.cleanTank && !!r.dirtyTank;
   const three = two && layout === "combo" && (mode === "empty" || (r.water !== null && r.water !== undefined));
-  // Their lids go with the station.
   const pale = r.tower ? r.boxColor === "white" : r.roborock || r.box || r.dock ? r.boxColor !== "black" : false;
   const side = vials
     ? (r.cleanTank ? robotVial(tankLevel(r.cleanTank, 75, 5), r.dirtyTank ? (three ? -6.5 : -8.5) : 2, false, pale) : "") + (r.dirtyTank ? robotVial(tankLevel(r.dirtyTank, 20, 95), r.cleanTank ? (three ? 4.5 : 3.8) : 2, true, pale) : "") : "";
@@ -742,13 +663,9 @@ function robotHtml(cls, r) {
     const wet = combo && r.cleanMode !== "vacuum" ? `<i class="rbt-trace rbt-t1 rbt-wet"></i><i class="rbt-trace rbt-t2 rbt-wet"></i>` : "";
     const wash = combo ? `${airFlow("rbt-vapor", 44, 17)}
           <div class="rbt-bubbles">${"<b></b>".repeat(4)}</div>` : "";
-    // The water left, on a gauge beside the drawing, only when a sensor or the
-    // robot itself says it (#175): on the right when the tanks are on the left.
     const left = mode === "empty" ? 0 : r.water;
     const water = combo && left !== null && left !== undefined
       ? robotVial(left, vials ? (three ? 89.5 : 90) : null) : "";
-    // The mop roller, seen through the robot while the station washes or dries
-    // it, turning in hot water (#175).
     const roller = combo && r.tower ? `<div class="rbt-roll"><i></i></div>` : "";
     const drops = roller ? `<div class="rbt-drops">${"<b></b>".repeat(3)}</div>` : "";
     inner = `<div ${floorAt}>${wet}</div>

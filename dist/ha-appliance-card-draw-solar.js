@@ -1,12 +1,7 @@
 // Built by tools/build.mjs from the files of src/: edit those, not this file.
-// The solar drawing and its CSS, loaded by the card the first time it shows one.
 export default function defineDrawing(deps) {
-// A page still running the card of an earlier release: an arrow to reload.
-if (!deps || deps.__v !== "5.52.3") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
+if (!deps || deps.__v !== "5.53.0") return { draw: () => '<div class="machine" style="display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.5">\u21bb</div>', css: "" };
 let { ARC_BUTTONS, ARC_COLORS, BATTERY_LAYOUTS, BBQ_LAYOUTS, BLANKET_COLORS, CABINET_COLORS, CAMERA_LAYOUTS, CANDLE_COLORS, CHARGER_MODES, CO2_ALERT, CO2_COLORS, CO2_WARN, CONVECTOR_LAYOUTS, DIFFUSER_LAYOUTS, DOOR_TRANS_S, EV_FLOW_DEFAULT, FT_FLAVORS, FW_LIGHTS, GAS_COLORS, HRV_LAYOUTS, LAMP_LAYOUTS, LAMP_SPOTS, LAMP_WARM, LAPTOP_COLORS, MAILBOX_LAYOUTS, MAILBOX_MAX_LETTERS, MB3_PAL, MOWER_COLORS, MW_DISHES, NETATMO_COLORS, NET_LAYOUTS, OVEN_DISHES, RACK_TRANS_S, ROBOT_FLOORS, ROBOT_FLOOR_COLORS, ROBOT_LAYOUTS, SCREEN_LAYOUTS, SCREEN_LIT, SCREEN_TABLETS, SHADE_COLORS, SHELTER_COLORS, SOFA_COLORS, SOLAR_LAYOUTS, STAIR_MATERIALS, STAR_LAYOUTS, T, TANK_COLORS, TOASTER_LAYOUTS, TOOL_PACK_COLORS, TREE_PALETTES, TV_LIFT_LAYOUTS, VACUUM_COLORS, VEHICLE_COLORS, co2LevelOf, cvF, esc, hueFinishOf, lampColorOf, ntPhotoArea, ntTint, numberOrNull, photoH, t, thsColor, zoneColumns } = deps;
-// A soft shadow on the floor, blurred so it reads as the object standing on
-// the floor rather than a grey plate laid under it. footPath takes the outline
-// of the footprint itself, for an appliance drawn in three-quarter view.
 const shdBlur = (id, b) => `<filter id="${id}" x="-40%" y="-200%" width="180%" height="500%"><feGaussianBlur stdDeviation="${b}"/></filter>`;
 const softShadow = (cx, cy, rx, ry, op = .26, b = 1.6) => { const id = `shd-${cx}-${cy}-${rx}`.replace(/\./g, "_"); return `${shdBlur(id, b)}<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#000" opacity="${op}" filter="url(#${id})"/>`; };
 const ENERGY_CSS = `
@@ -78,8 +73,6 @@ const ENERGY_CSS = `
         @media (prefers-reduced-motion: reduce) { .machine.en * { animation-name: none !important; } }
 `;
 
-// The drawings of the panels and the battery, built once: only their classes
-// change with what they do, and the battery's level and reserve.
 const ENERGY_SMOKE = (x, y, k) => {
   const C = [[13, 23, 5.5], [20, 18, 6.5], [27, 22, 5], [17, 12, 4.5], [24, 11, 4]];
   const puff = (c, dx, dy, kk) => `<g class="en-pf ${c}">${C.map(([cx, cy, r]) => `<circle class="en-o" cx="${(cx * kk + dx).toFixed(1)}" cy="${(cy * kk + dy).toFixed(1)}" r="${(r * kk + 1.4).toFixed(1)}"/>`).join("")}${C.map(([cx, cy, r]) => `<circle class="en-f" cx="${(cx * kk + dx).toFixed(1)}" cy="${(cy * kk + dy).toFixed(1)}" r="${(r * kk).toFixed(1)}"/>`).join("")}</g>`;
@@ -94,7 +87,6 @@ const ENERGY_SKY = `<g class="en-sun"><g class="en-rays"><path d="M18 3 V7 M18 2
 const SOLAR_SVGS = (() => {
   const L = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
   const f1 = (p) => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`;
-  // A panel: its aluminium frame, its dark blue glass and its grid of cells.
   const panel = (tl, tr, br, bl, cols, rows) => {
     let d = "";
     for (let i = 1; i < cols; i++) d += `M${f1(L(tl, tr, i / cols))} L${f1(L(bl, br, i / cols))} `;
@@ -116,7 +108,6 @@ const SOLAR_SVGS = (() => {
 <linearGradient id="en-shineg" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
 <linearGradient id="en-wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9dfcb"/><stop offset="1" stop-color="#ddd1b8"/></linearGradient>
 <linearGradient id="en-tile" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b84d36"/><stop offset="1" stop-color="#cf6648"/></linearGradient></defs>`;
-  // Two panels on their frame on the ground, seen from the front, tilted to the sky.
   const ground = `<svg class="en-e" viewBox="0 0 96 108">${defs}${ENERGY_SKY}
 ${softShadow(48, 97.9, 33.6, 3.8, 0.25)}
 <path d="M27 74 V96 M69 74 V96" stroke="#7d868e" stroke-width="2"/>
@@ -130,8 +121,6 @@ ${grid([[20, 44], [76, 44], [85, 74], [11, 74]], 2, 1, 0.018, 4, 6)}
 <path class="en-wire" d="M48 75 V82"/><rect x="41" y="81" width="14" height="10" rx="1.6" fill="#3a4148" stroke="#262b30" stroke-width=".6"/><path d="M43.5 84 H52.5 M43.5 86 H52.5" stroke="#566069" stroke-width=".6"/><circle class="sol-led" cx="52" cy="88.6" r="1"/>
 <path class="en-wire" d="M55 86 H61 Q64 86 64 89 V97 H100"/><path class="sol-ef" d="M48 75 V82 M55 86 H61 Q64 86 64 89 V97 H100"/>
 ${ENERGY_SMOKE(37, 64, 0.55)}${ENERGY_ANGER(53, 76)}</svg>`;
-  // A house seen three quarters on: the slope of its roof towards us carries
-  // the panels, and the energy goes into the house's electrical panel.
   const R = [[24, 44], [80, 44], [95, 66], [39, 66]];
   const tiles = [49.5, 54, 58.5, 63].map((y) => {
     const k = (y - 44) / 22;

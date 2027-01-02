@@ -422,7 +422,7 @@ const FR3 = (() => {
       const x0 = 18, x1 = 90, y0 = 6, y1 = 116, mid = 48;
       out += cabinet(x0, y0, x1, y1, g);
       const rFront = handle(mid + 3.5, y0 + 26, 50, g) + lcd(mid + 10, y0 + 8, 18, s.fridgeTemp, s.warn, s.dark);
-      const lFront = lcd(x0 + 5, y0 + 8, 20, s.freezerTemp, false, s.dark) + dispenser(x0 + 3, y0 + 22, 19, 34, s, g) + handle(mid - 5.5, y0 + 26, 50, g);
+      const lFront = lcd(x0 + 5, y0 + 8, 20, s.freezerTemp, s.freezerWarn, s.dark) + dispenser(x0 + 3, y0 + 22, 19, 34, s, g) + handle(mid - 5.5, y0 + 26, 50, g);
       if (s.open) out += inside(mid + 1, y0 + 1, x1 - 1, y1 - 1, g, s, false) + swing(x1, y0, y1, g, -1, x1 - mid, 15, "bins", panel(mid, y0, x1, y1, g) + rFront, s.kF);
       else out += vseam(mid, y0, y1) + rFront + frost(s, [[mid + 22, y0 + 62], [mid + 12, y0 + 92]], 0);
       // Dispenser on the left of the freezer door, handle beside the seam in
@@ -464,7 +464,7 @@ const FR3 = (() => {
     else out += fFront + frost(s, [[x0 + 31, fy0 + (fy1 - fy0) * 0.42], [x0 + 15, fy0 + (fy1 - fy0) * 0.84]], 0);
     if (layout !== "single") {
       out += seam(x0, yc, x1);
-      const zFront = handle(x1 - 7, zy0 + 6, Math.min(18, (zy1 - zy0) * 0.4), g) + lcd(x0 + 5, zy0 + 6, 16, s.freezerTemp, false, s.dark);
+      const zFront = handle(x1 - 7, zy0 + 6, Math.min(18, (zy1 - zy0) * 0.4), g) + lcd(x0 + 5, zy0 + 6, 16, s.freezerTemp, s.freezerWarn, s.dark);
       if (s.freezerOpen) out += inside(x0 + 1, zy0 + 1, x1 - 1, zy1 - 1, g, s, true) + swing(x0, zy0, zy1, g, 1, x1 - x0, 17, "plain", panel(x0, zy0, x1, zy1, g) + zFront, s.kZ);
       else out += zFront + frost(s, [[x0 + 30, zy0 + (zy1 - zy0) * 0.62]], 2);
     }
@@ -479,6 +479,7 @@ const FR3 = (() => {
       fridgeTemp: cold ? ctx.coldText || undefined : ctx.fridgeTemp,
       freezerTemp: L === "single" || cold ? undefined : ctx.freezerTemp,
       warn: !!ctx.fridgeWarn,
+      freezerWarn: !!ctx.freezerWarn,
       dark: !!ctx.dark,
       open: cold ? !!(ctx.doorOpen || ctx.freezerDoorOpen) : !!ctx.doorOpen,
       freezerOpen: !cold && !!ctx.freezerDoorOpen,
